@@ -40,7 +40,7 @@ The agent's branch, index, and working tree are untouched. The identity is the t
 - **The relay stamps `intake_at`** from the triggering event and ignores any time the client supplies. `admit` (plan 2) re-checks that `milestone` was the current milestone at `intake_at`, and refuses otherwise. So a worker can't submit against an already-accepted milestone or skip ahead.
 
 **Ledger** (`reflection/ledger.py`, pure functions over fetched records):
-- `submissions(task)`, from controller runs (the run name carries the submission id), snapshot refs, `ready_for_review` events, and `/resubmit` comments. Each submission gets one of these states: admitted, refused (with the reason), dropped before admission, or duplicate of another submission.
+- `submissions(task)`, from the run records and admission statuses on the task's anchor commit (plan 2), cross-checked with controller runs where `actions: read` is available, plus snapshot refs, `ready_for_review` events, and `/resubmit` comments. The anchor lets a reader without workflow-run access find level-0 submissions, whose carrier commits are pull request heads. Each submission gets one of these states: admitted, refused (with the reason), dropped before admission, or duplicate of another submission.
 - `attempt_number` counts admitted submissions whose receipt is `success`, `failure`, or a timeout classified as failure (plan 2, open question 2). `error` and refusals never count.
 - `receipts(task)` returns a receipt only when all of these bind together. The status's `target_url` is never trusted on its own, because the publisher supplies it.
   1. The status creator is `github-actions[bot]` and its context is `prefrontal/...`.
