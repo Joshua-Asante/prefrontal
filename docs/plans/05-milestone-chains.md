@@ -41,9 +41,9 @@ Let an agent work through an operator-approved list of milestones unattended. Ea
 2. **`verify`** runs the submission's milestone checks (the milestone frozen at intake, plan 3) plus the checks of every milestone accepted before `intake_at`. A hanging check is killed at its deadline.
 3. **`publish`** computes scope against the previous accepted milestone's tree, calls `evaluate` with the usage that includes this run, and posts these statuses:
    - `prefrontal/rule/<chain>/<milestone>`: `success` when accepted by the rule, with the rule named in the description
-   - `prefrontal/chain/<chain>`: the next instruction, or `failure` with "stopped: budget exhausted" or "stopped: run ceiling reached"
+   - `prefrontal/chain/<chain>/<run_id>.<run_attempt>`: the next instruction, or `failure` with "stopped: budget exhausted" or "stopped: run ceiling reached". It is partitioned per run, like plan 2's run records, so a long chain can't reach GitHub's limit of 1,000 statuses per context. The chain's state is the latest of these by creation time, and a stop in any of them is final.
 
-**Stops are persistent.** A `prefrontal/chain/<chain>` stop status, posted on the chain's anchor commit (plan 2), is never followed by a non-stop one. Every later submission, and every re-run of an earlier admitted run, is refused at `admit` without running anything. Restarting means a new chain registration. A stop records the event only, never a cause.
+**Stops are persistent.** A `prefrontal/chain/<chain>/...` stop status, posted on the chain's anchor commit (plan 2), is never followed by a non-stop one. Every later submission, and every re-run of an earlier admitted run, is refused at `admit` without running anything. Restarting means a new chain registration. A stop records the event only, never a cause.
 
 ## Files
 

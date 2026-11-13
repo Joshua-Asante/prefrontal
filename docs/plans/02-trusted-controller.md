@@ -37,12 +37,13 @@ Build a `workflow_dispatch` workflow on main that admits a submission under its 
 
 A chain's state can't change between `admit` and `publish`, because the whole run sits in the task's concurrency group, and for a chain `task` is the chain id.
 
-A refusal posts `prefrontal/admission/<task>` as `failure`, with the reason, and runs no check. An admission posts it as `success`, with the submission id and attempt. A refusal is never a receipt and never a failed check.
+A refusal posts `prefrontal/admission/<task>/<run_id>.<run_attempt>` as `failure`, with the reason, and runs no check. An admission posts it as `success`, with the submission id and attempt. A refusal is never a receipt and never a failed check.
 
 **Run records on the anchor commit.** Every controller run, whatever its outcome (admitted, refused, duplicate, or retry), records itself on one anchor commit: the main commit that merged the task's registration, or the chain's registration. The records are per job, so they measure execution time and not time spent waiting for a runner between jobs.
-- `admit` and `publish` each post `prefrontal/run/<task>` as `pending` in their first step (a shell step in the protected YAML, before checkout), and as a final state in their last step (`if: always()`). Each record names the job, run id, run attempt, and submission id.
+- `admit` and `publish` each post `prefrontal/run/<task>/<run_id>.<run_attempt>/<job>` as `pending` in their first step (a shell step in the protected YAML, before checkout), and as a final state in their last step (`if: always()`). Each record names the job, run id, run attempt, and submission id.
 - `verify` holds no status permission. Its first step, before any candidate code, records its start time as a job output, and a last `if: always()` step records its end time. `publish` posts that interval as `verify`'s run record. If the end time is missing (for example, the job was killed at `timeout-minutes`), `publish` charges `verify` its full `timeout_minutes`. The candidate runs inside `verify`, so a candidate that subverts its job could misstate its end time. That falls under the residual risk below, and the job is capped at `timeout_minutes` either way.
 - Setup before each job's first step is not counted. That undercount is bounded by three job startups per run.
+- **Contexts are partitioned per run, attempt, and job.** GitHub allows at most 1,000 statuses per commit and context, and further writes fail. A single shared context on the anchor would stop recording after about 500 runs, refused ones included. With partitioned contexts, each context holds at most two statuses. Readers list every status on the anchor (paginated) and aggregate by context prefix. Receipt and scope statuses on a carrier commit keep one context per task, because a carrier commit only collects statuses from runs of its own tree, which the ceiling bounds.
 - The admission status above is also posted on the anchor.
 - So are plan 5's rule-acceptance and chain-stop statuses. That lets `admit` enforce stops and resolve the current milestone. Rule acceptances also stay on the carrier commit, which is the spec's record.
 

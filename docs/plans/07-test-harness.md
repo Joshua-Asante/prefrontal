@@ -48,7 +48,7 @@ The brief said 12 demonstration cases. Spec v0.3 has 13; it added D12, "A run is
 | C3 | 5 | An earlier milestone's checks fail on the rerun, and there is no rule acceptance |
 | C4 | 5, 6 | The chain stops at the ceiling, through the command line and through the hook |
 
-**Added cases.** These are beyond the spec's 20, and come from Codex's reviews of `523db0d` (X1–X8) `e6ab059` (X9–X10), and `f3dbae3` (X11–X14). Each runs alongside the spec's cases and is reported apart from them.
+**Added cases.** These are beyond the spec's 20, and come from Codex's reviews of `523db0d` (X1–X8), `e6ab059` (X9–X10), `f3dbae3` (X11–X14), and `ba86ede` (X15–X16). Each runs alongside the spec's cases and is reported apart from them.
 
 | Id | Plan | Observable the harness checks |
 | --- | --- | --- |
@@ -66,6 +66,8 @@ The brief said 12 demonstration cases. Spec v0.3 has 13; it added D12, "A run is
 | X12 carrier mismatch | 2, 3 | A dispatch naming a passing tree with a carrier commit of a different tree is refused at `admit`, and no status appears on that carrier commit |
 | X13 inter-job wait | 2, 5 | A run with a long wait for a `publish` runner is charged only its job intervals in CI minutes, while wall-clock time still counts the wait |
 | X14 worker reads receipts | 3, 9 | With the worker credential, `prefrontal status` reads the statuses, the producing run, and its `receipt.json`, and authenticates the receipt |
+| X15 status limit | 2, 5 | After more than 500 refused runs on one anchor, a later run still records its job intervals and admission, and the remaining CI minutes are still correct |
+| X16 registration in flight | 3 | A submission printed under R1, relayed after R2 supersedes R1, keeps R1 and its printed id, and is refused at admission as superseded |
 
 ## Files
 
