@@ -31,8 +31,31 @@ Plans for the pilot in [Pilot acceptance layer.md](../spec/Pilot%20acceptance%20
 - **3 → 4**: the command line wraps snapshot, submit, and the ledger.
 - **4 → 5**: chains reuse submission and the ledger; the rule runs inside the controller (2).
 - **5 → 6**: the hook only relays what the controller and the command line report.
-- **9** sets up the identities and permissions every GitHub-side test assumes. It can be written alongside 1 and 2, which are testable locally.
+- **9** sets up the identities and permissions every GitHub-side test assumes, and its preflight (X1) must pass before any. It can be written alongside 1 and 2, which are testable locally.
 - **8** has no code dependency. It must be decided before pilot registration.
+
+## Roadmap and execution handoffs
+
+These nine plans are the roadmap. None is an execution handoff. Each piece of work is executed through a bounded handoff, written with `superpowers:writing-plans` when the operator selects it. Each handoff contains:
+- the executor and coordinator, and who owns what
+- one reviewable outcome
+- the verification commands, bound to a revision
+- a checkpoint
+- the return boundary
+
+Combined acceptance stays with the coordinator. A handoff resolves its prerequisites first: the open questions below that block it are decided before the handoff is written, and are not passed to the implementer.
+
+| Handoff candidate | Decisions that block it |
+| --- | --- |
+| Plan 1, pure modules (`package.py`, `registry.py`, `reproduce.classify`, unit tests). Local only | Plan 1 Q4 (one reproduction per package, or a list) |
+| Plan 1, registration gate workflow | Plan 1 Q1 and Q2. Plan 9 Q1 |
+| Plan 2, controller | Plan 2 Q1 (a spec amendment or not), Q2, and Q4. Plan 3 Q2. Plan 9 Q1 |
+| Plan 3, snapshots, intake, and ledger | Plan 3 Q1 and Q2. Plan 9 Q1 |
+| Plan 4, command line | None beyond plans 1 to 3 |
+| Plan 5, milestone chains | Plan 5 Q1 and Q3. Plan 2 Q1 and Q2 |
+| Plan 6, stop hook | Plan 6 Q1 to Q3 (and Q5 if Harbor is used) |
+| Plan 7, harness | Plan 7 Q1 and Q3. Plan 9 Q1 |
+| Plan 8, pilot protocol | All of plan 8, before pilot registration only |
 
 ## Shared conventions
 

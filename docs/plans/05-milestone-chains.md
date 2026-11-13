@@ -26,17 +26,24 @@ Let an agent work through an operator-approved list of milestones unattended. Ea
 **`judgment/chain.py`** (pure, over plan 3's ledger):
 - `state(chain, ledger) -> ChainState`: accepted milestones and their trees, the current milestone, attempts used per milestone, and ceiling usage
 - `next_instruction(state) -> str`: which milestone and checks come next, or why the chain stopped
-- `usage(ledger)` counts attempts across the chain, wall-clock time since the chain registration was merged on main, and CI minutes summed over controller run durations. The agent's own spend is recorded as `unknown`.
+- `usage(ledger)` counts:
+  - attempts across the chain
+  - wall-clock time since the chain registration was merged on main, so time queued counts
+  - CI minutes over every controller run for the chain, including infrastructure re-runs, refused runs, and duplicates. Re-runs spend no attempt but do use minutes.
 
-**Controller integration (plan 2).** For a chain task, the controller does the following in order:
-1. Runs the current milestone's checks plus the checks of every accepted milestone.
-2. Computes scope against the previous accepted milestone's tree.
-3. Calls `evaluate`.
-4. Publishes these statuses:
+  The source of the CI minutes is run timing under plan 2's open question 1, option A, or the controller's own pending-to-final status timestamps under option B. The agent's own spend is recorded as `unknown`.
+- `remaining(state) -> Budget` gives the attempts left for the milestone, and the wall-clock time and CI minutes left in the run.
+
+**Controller integration (plan 2).** The ceiling is checked before anything is consumed, not after.
+1. **`admit`** (before any check runs):
+   - refuses if a stop status exists, or the milestone's attempts are spent, or `remaining()` is below the minimum run time
+   - otherwise sets the `verify` job's `timeout-minutes` and the per-check deadlines from `remaining()`
+2. **`verify`** runs the submission's milestone checks (the milestone frozen at intake, plan 3) plus the checks of every milestone accepted before `intake_at`. A hanging check is killed at its deadline.
+3. **`publish`** computes scope against the previous accepted milestone's tree, calls `evaluate` with the usage that includes this run, and posts these statuses:
    - `prefrontal/rule/<chain>/<milestone>`: `success` when accepted by the rule, with the rule named in the description
    - `prefrontal/chain/<chain>`: the next instruction, or `failure` with "stopped: budget exhausted" or "stopped: run ceiling reached"
 
-Once stopped, the controller refuses later submissions for the chain. A stopped chain records the event only, never a cause.
+**Stops are persistent.** A `prefrontal/chain/<chain>` stop status is never followed by a non-stop one, and every later submission is refused at `admit` without running anything. Restarting means a new chain registration. A stop records the event only, never a cause.
 
 ## Files
 
@@ -52,6 +59,8 @@ Once stopped, the controller refuses later submissions for the chain. A stopped 
 | C2 | Three failed submissions on milestone 1 stop the chain. A submission for milestone 2 is then refused, and nothing later is attempted |
 | C3 | Milestone 2 passes its own checks but breaks milestone 1's checks: it is not accepted |
 | C4 | Usage reaches the ceiling (attempts, wall-clock time, or CI minutes): the chain stops, whatever the submission says |
+| C4 (hanging) | A check that never returns is killed at the deadline derived from the remaining budget. The run doesn't exceed the ceiling by more than `publish`'s own time, and the chain stops if the ceiling is then reached |
+| C4 (after) | A submission arriving after the stop is refused at `admit`. No check runs, and no attempt or verification is recorded |
 | (unit) | The final milestone is never accepted by rule. A file outside milestone 2's scope that only milestone 1 changed doesn't count against milestone 2 |
 
 ## Dependencies
@@ -66,7 +75,8 @@ Once stopped, the controller refuses later submissions for the chain. A stopped 
 1. **Notifying the operator on a stop.** Spec: "the chain stops and the operator is notified." The controller's token holds only `statuses: write`, so its only output is a commit status. Options:
    - (a) The `failure` status plus `prefrontal status` is the notice.
    - (b) Grant `issues: write` and comment to @-mention the operator.
-   - (c) Have the controller run fail so GitHub sends its own notification. That notice reaches the run's actor, who may be the bot rather than the operator.
-2. **When wall-clock time starts.** The plan uses the merge of the chain registration, because implementation start is unknown at level 0. Is that the intended start?
-3. **Measuring CI minutes.** Should CI minutes come from run timestamps or the run-timing API? The run-timing API may not be reliable for private repos.
-4. **How the operator reviews accepted milestones afterwards.** Is `prefrontal status` showing each rule acceptance enough, or is a separate post-run review record needed to count "wrong results that passed an intermediate milestone"?
+   - (c) Have the controller run fail so GitHub sends its own notification. That notice goes to the run's actor. When the relay dispatches, that actor is `github-actions[bot]`, so the notice reaches no one.
+2. **Timeouts and the budget.** A check killed at its deadline counts toward the milestone's attempts or not, according to plan 2's open question 2. The run ceiling's CI minutes count either way.
+3. **When wall-clock time starts.** The plan uses the merge of the chain registration, because implementation start is unknown at level 0. Is that the intended start?
+4. **Measuring CI minutes.** This follows plan 2's open question 1: run timing under option A, or status timestamps under option B. Status timestamps miss a run that never reaches `publish`, but `publish` runs `if: always()`.
+5. **How the operator reviews accepted milestones afterwards.** Is `prefrontal status` showing each rule acceptance enough, or is a separate post-run review record needed to count "wrong results that passed an intermediate milestone"?

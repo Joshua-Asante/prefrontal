@@ -66,8 +66,10 @@ None. This is the first build step. The GitHub half of the gate needs plan 9's b
 
 1. **Which code runs the registration gate.** A `pull_request` workflow runs the pull request's own copy of the vendored verifier, which the bot could edit on the preparation branch. Options:
    - (a) Accept it, relying on CODEOWNERS and the operator's approving review of the diff.
-   - (b) Make registration a mode of the controller (plan 2): `workflow_dispatch` on main, with the package pull request's head as data and main's verifier as code.
+   - (b) Make registration a mode of the controller (plan 2): `workflow_dispatch` on main, with the branch guard in the YAML, trusted code pinned at `github.sha`, and the package pull request's head as data. The base-revision run happens in a job with no write permission, as plan 2's `verify` does.
    - (c) Use `pull_request_target`, run main's verifier, and check out the package only as data.
+
+   (b) and (c) keep the guard and the trusted code out of anything the bot can edit, which is the defect Codex's review found in the controller. (a) does not.
 2. **Environment for the base run.** Should the reproduction run on `base_revision` use the same locked-dependency environment as the controller (plan 2)? Probably yes, so that "fails for the intended reason" and "passes on the candidate" mean the same environment.
 3. **Recording approval.** Is the approving review of the package pull request (plan 9's CODEOWNERS rule) enough by itself? The other option is for the gate to also record the approver's login in the merge commit.
 4. **Packages that need more than one reproduction.** Is one reproduction `test_id` per package enough for the pilot's bug fixes, or do some need a list?

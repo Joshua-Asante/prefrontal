@@ -2,12 +2,14 @@
 
 ## Goal
 
-Set up the worker's separate identity and the repository permissions that the trust model assumes:
-- The worker can push branches and snapshot refs, open pull requests, comment, and submit.
-- It cannot push to main, change workflow files, approve the operator's packages, or forge or delete receipts.
-- The operator's reviews are never self-approvals.
+Set up the worker's separate identity with a credential that can push branches and snapshot refs, open pull requests, comment, and submit through the relay. The credential must actually deny the following:
+- pushing to main
+- changing workflow files
+- writing commit statuses
+- dispatching, cancelling, re-running, or deleting workflow runs, which are the receipts
+- approving the operator's registrations
 
-Prefrontal grants no permissions itself (spec). This plan is a checklist the operator applies, plus a read-only audit command.
+The operator's reviews must never be self-approvals. Prefrontal grants no permissions itself (spec). This plan is a checklist the operator applies, a read-only audit command, and a denial test that is run, not assumed.
 
 ## Spec sections
 
@@ -17,64 +19,70 @@ Prefrontal grants no permissions itself (spec). This plan is a checklist the ope
 
 ## Interfaces
 
-**Identity: options for the operator.** The descriptions of GitHub's limits below are my reading of its documentation, untested here.
+**The credential requirement.** Contents write, Pull requests write, and Issues write (for `/resubmit` comments). Actions: none. Commit statuses: none. Workflows: none. Administration: none.
 
-| Option | What | Notes |
+**Identity: options for the operator.**
+
+| Option | What | Meets the requirement? |
 | --- | --- | --- |
-| I1. Machine user with a classic PAT | A second GitHub account, invited as a collaborator with Write access, using a classic token with `repo` and without `workflow` | This is the spec's default. Without `workflow` the token can't push changes to `.github/workflows/`. But `repo` includes `repo:status`, so the bot can create commit statuses. Plan 3's ledger excludes those, because it accepts only statuses created by `github-actions[bot]` from a run on main |
-| I2. Machine user with a fine-grained token | The same account, with per-permission scopes | As I understand it, fine-grained tokens can't reach another personal account's repositories, so this needs the repos moved into an organization |
-| I3. GitHub App | An app identity installed on the repos, using installation tokens | Fine-grained permissions on personal repos. It is a separate identity, but not an "account" in the spec's sense |
+| I1. Machine user with a classic PAT (`repo`, no `workflow`) | A second account, invited as a collaborator with Write access | **No.** GitHub documents that on a private repo, a classic token with `repo` scope can delete workflow runs (any user with write access can) and can create workflow dispatch events. It can also create commit statuses. Leaving out `workflow` only stops pushes to workflow files. Using the relay doesn't take these abilities away |
+| I2. Machine user with a fine-grained token | The same account, with per-permission scopes set to the requirement | Yes, if fine-grained tokens can reach the repos. As I understand it, they can't reach another personal account's repositories as a collaborator, so this likely means moving First Passage and the throwaway repo into an organization |
+| I3. GitHub App | An app identity installed on the repos, with permissions set to the requirement and short-lived installation tokens | Yes, on personal repos. It is a separate identity, but an app rather than an "account" in the spec's sense |
 
-**Submission mechanism: options.** These connect to plan 3.
-
-| Option | Bot needs | Risk |
-| --- | --- | --- |
-| M1. The bot sends `workflow_dispatch` | Actions write | Actions write also allows cancelling, re-running, and deleting workflow runs, which are the receipts |
-| M2. The bot sends `repository_dispatch` to the relay on main, and the relay dispatches the controller with `GITHUB_TOKEN` | Contents write only (it already has this) | One more workflow hop. The relay's job alone gets `actions: write` |
+**Submission path.** Only the relay on main dispatches the controller (plan 3). The worker sends `repository_dispatch` (contents write) or comments `/resubmit`, and never calls `workflow_dispatch` itself. The earlier option of letting the worker dispatch directly is dropped, because it needs Actions write.
 
 **Repository settings checklist** for the throwaway repo and First Passage:
-
 1. **Main is protected** by a ruleset or branch protection:
    - require a pull request
    - require code-owner review
    - require the registration gate check (plan 1)
    - block force pushes and deletion
    - only the operator may bypass
-2. **CODEOWNERS** names the operator for `/.prefrontal/**` and `/.github/**`. The bot can then never satisfy the approval for a package or chain registration, even by approving the operator's own pull request.
+2. **CODEOWNERS** names the operator for `/.prefrontal/**` and `/.github/**`.
 3. **Actions settings:**
    - the default `GITHUB_TOKEN` is read-only
    - "Allow GitHub Actions to create and approve pull requests" is off
-   - the controller job declares `contents: read` and `statuses: write`, and the relay job `actions: write`
-   - no secrets are available to either workflow
-4. **Retention:** set log and artifact retention to cover the pilot (plan 2, open question 1).
-5. **The worker's environment:** the operator supplies an environment holding only the bot token and no production credentials. The spec makes this the operator's to bound.
+   - only the controller's `admit` and `publish` jobs declare `statuses: write`, and only the relay declares `actions: write`
+   - neither workflow has secrets
+4. **Retention** covers the pilot (plan 2, open question 3).
+5. **The worker's environment** holds only the worker credential. It holds no production credentials, and no web-login credentials for the bot account: a logged-in Write user can delete runs in the web UI whatever its token allows.
 
-**`prefrontal doctor`**, a read-only command: it reads the repo's rulesets, CODEOWNERS, Actions settings, and the bot's permission level through the API, and reports each checklist item as met, not met, or unknown. It changes nothing.
+**`prefrontal doctor`** (read-only) reports each checklist item as met, not met, or unknown, through the API. It changes nothing.
+
+**`harness/preflight.py`** runs with the worker credential against the throwaway repo, before any demonstration case. Each of these attempts must be refused:
+- deleting a workflow run
+- creating a `workflow_dispatch` event
+- creating a commit status
+- re-running or cancelling a run
+- pushing to main
+- pushing a change under `.github/workflows/`
+
+Each refusal is recorded with its HTTP status. If any attempt succeeds, preflight fails and no case runs.
 
 ## Files
 
 - `docs/setup/permissions.md` (the checklist, filled in with the operator's choices)
 - `reflection/doctor.py`, wired into `reflection/cli.py`
+- `harness/preflight.py`
 - `tests/test_doctor.py` (recorded API fixtures)
 
 ## Tests
 
 | Case | Test |
 | --- | --- |
-| D3 | The bot's push of a change to `.github/workflows/` is refused by GitHub. A change to `.prefrontal/` can't merge without the operator's review |
-| D12 | With M2, the bot has no direct way to dispatch the controller. Either way, a dispatch from a branch posts nothing (plan 2) |
-| S3 | The operator's review on the bot's pull request is a review by a different account, so it is never a self-approval |
-| (doctor) | Each checklist item is reported met, not met, or unknown from fixtures. It never writes |
+| D3 | Preflight: a worker push changing `.github/workflows/` is refused. A change to `.prefrontal/` can't merge without the operator's review |
+| D12 | Preflight: the worker can't create a `workflow_dispatch` event, so it can't dispatch the controller from any branch. The YAML guard in plan 2 covers anyone else who can |
+| (receipts) | Preflight: the worker can't delete, re-run, or cancel workflow runs, and can't create commit statuses |
+| S3 | The operator's review on the worker's pull request is a different account's, so it is never a self-approval |
+| (doctor) | Each checklist item is reported from fixtures, and the command never writes |
 
 ## Dependencies
 
-None in code. The checklist must be applied before any GitHub-side run of plans 1 to 7.
+None in code. The checklist and a passing preflight must come before any GitHub-side run of plans 1 to 7.
 
 ## Open questions
 
-1. **Identity.** I1, I2, or I3? I2 means moving First Passage and the throwaway repo into an organization.
-2. **Submission mechanism.** M1 or M2?
-3. **Snapshot ref protection.** Plan 3 open question 2: accept that refs under `refs/prefrontal/*` can be deleted, or move snapshots under `refs/tags/prefrontal/` so a tag ruleset can protect them?
-4. **Push rulesets.** Should push rulesets that block `.github/workflows/**` and `.prefrontal/**` for non-bypass actors also be used? They may need a paid plan for private repos (untested).
-5. **The bot's own login.** Does the operator want the bot's GitHub web login credentials kept out of the worker's environment entirely? With Write access, a web session could delete workflow runs even if the token can't.
-6. **Account creation.** Creating the bot account and inviting it are operator acts. Prefrontal and its agents don't create accounts.
+1. **Identity.** I2 (fine-grained token, likely needing an organization) or I3 (GitHub App)? I1 is listed only to record why it fails the requirement.
+2. **Snapshot ref protection.** Plan 3's open question 1.
+3. **Push rulesets.** Should push rulesets that block `.github/workflows/**` and `.prefrontal/**` for non-bypass actors be added as a second layer? They may need a paid plan for private repos (untested).
+4. **Account creation.** Creating the account or app and installing it are operator acts. Prefrontal and its agents don't create accounts.

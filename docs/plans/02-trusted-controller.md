@@ -2,7 +2,7 @@
 
 ## Goal
 
-Build a `workflow_dispatch` workflow on main that checks out an exact snapshot tree, runs the registered checks at their registered hashes, compares scope, and publishes the receipt as CI's own record. Tests and scope are the controller's only inputs: it trusts nothing the worker says.
+Build a `workflow_dispatch` workflow on main that admits a submission under its frozen identity, checks out the exact snapshot tree, runs the registered checks at their registered hashes, compares scope, and publishes the receipt as CI's own record. It trusts nothing the worker says, and nothing outside the protected workflow file decides whether it runs.
 
 ## Spec sections
 
@@ -13,69 +13,94 @@ Build a `workflow_dispatch` workflow on main that checks out an exact snapshot t
 
 ## Interfaces
 
-**Workflow** `.github/workflows/prefrontal-controller.yml`, from the template `reflection/workflows/prefrontal-controller.yml`:
-- `on: workflow_dispatch`, with inputs `task`, `snapshot_commit`, `tree`, `source` (`cli`, `ready_for_review`, `resubmit`), and `pr`
-- `run-name` includes the task, tree, and source, so the run list shows the submission
-- `permissions: {contents: read, statuses: write}`, and nothing else (spec: "Runner and environment requirements")
-- `concurrency: prefrontal-<task>`, queued and never cancelled, so attempts are counted in order
+**Workflow** `.github/workflows/prefrontal-controller.yml` (template in `reflection/workflows/`):
+- `on: workflow_dispatch`, with the frozen submission identity as inputs (plan 3): `task`, `registration_hash`, `milestone`, `tree`, `carrier_commit`, `source`, `source_event`, `intake_at`, and `pr`. `run-name` includes the submission id.
+- `concurrency: {group: prefrontal-${{ inputs.task }}, queue: max}`, with no `cancel-in-progress`. GitHub documents that `queue: max` holds up to 100 pending runs, cancels beyond that, and doesn't guarantee order. Correctness therefore never depends on order (see "Ordering and overflow").
+- No workflow-level permissions. Each of the three jobs below declares its own.
 
-**`reflection/controller.py`**, run as `python -I` before anything from the snapshot executes, as `order-gates` does. In order:
-1. Refuse unless `GITHUB_REF == refs/heads/main` and `GITHUB_EVENT_NAME == workflow_dispatch` (D12). It posts nothing in that case.
-2. Fetch the snapshot commit and require its tree to equal the `tree` input.
-3. Materialize the tree into a work directory with `git archive`.
-4. Overwrite `.prefrontal/` and the vendored verifier in the work directory with main's copies, after checking them against the registry hashes. Any difference in the snapshot's copies is recorded as a substitution attempt (D3).
-5. Install the target's locked dependencies and run the existing tests plus the regression check with JUnit XML output.
-6. Classify every check with plan 1's `classify`. A skipped or uncollected check counts as not satisfied.
-7. Compare scope.
-8. Ask the ledger (plan 3) for the attempt number and for duplicates.
-9. Publish the results.
+**Three jobs.** Candidate code runs only in `verify`, which holds no write permission.
 
-**`reflection/runner.py`**: `run_checks(workdir, check_ids, env) -> list[CheckResult]`.
+| Job | Permissions | Runs candidate code | What it does |
+| --- | --- | --- | --- |
+| `admit` | `contents: read`, `statuses: write` (plus `actions: read` under open question 1, option A) | No | `if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'`, written in the YAML. The bot can't edit the YAML, so a dispatch from any other branch runs no job and posts nothing (D12). It checks out trusted code at `github.sha`, which is a main commit by the guard; that commit is the verifier version. It reads the ledger and refuses before any execution (see below). It posts a `pending` status naming the submission id, and outputs the attempt number and `timeout_minutes` |
+| `verify` | `contents: read` | Yes | `needs: admit`, `timeout-minutes: ${{ needs.admit.outputs.timeout_minutes }}`. It materializes the tree raw, overlays the protected files, runs the checks with per-check deadlines inside the remaining budget, and uploads the raw results as an artifact |
+| `publish` | `contents: read`, `statuses: write` | No | `needs: [admit, verify]`, `if: always() && needs.admit.outputs.admitted == 'true'`, so it also runs after a crash, a timeout, or cancellation. It checks out trusted code at `github.sha`, builds the receipt, uploads `receipt.json`, and posts the statuses |
 
-**`reflection/scope.py`**: `changed_paths(base_tree, tree)` and `outside_scope(paths, globs) -> list[str]`. The base is the pinned base revision, or the previous accepted milestone's snapshot (plan 5).
+**Admission** (`reflection/admit.py`) applies these checks in order, and stops at the first that applies:
+1. **Verification retry.** The same run id with `github.run_attempt > 1`, where an earlier attempt of that run was admitted, is a retry. A retry is admitted without charging an attempt, and only the ceiling check (step 6) applies to it. Re-running a refused run gets no retry treatment: it goes through checks 2 to 6 again. Retries are "re-run all jobs", so `admit` recomputes the deadline. "Re-run failed jobs" is not used, because it would reuse a stale deadline.
+2. **Duplicate.** The same submission id from a different run is a duplicate. No attempt is charged (plan 3, open question 2). This comes before the milestone check, so a redelivered event is recognised as a duplicate rather than refused as "wrong milestone".
+3. **Superseded.** If `registration_hash` is not the task's current registration, the submission is refused.
+4. **Wrong milestone.** If `milestone` was not the current milestone at `intake_at`, the submission is refused.
+5. **Stopped or spent.** If a stop status exists (stops are persistent, plan 5) or the milestone's attempt budget is spent, the submission is refused.
+6. **Ceiling.** If the remaining wall-clock time or CI minutes are below the minimum run time, the submission is refused.
 
-**`reflection/receipt.py`**: `build_receipt(...) -> dict`, with the fields the spec lists:
-- the registration hash, the pinned base, and the tree hash
-- the verifier version (the vendored Prefrontal commit)
-- the check package and the lock-file hash
-- the environment (runner image and Python)
+A refusal posts `prefrontal/admission/<task>` as `failure`, with the reason, and runs no check. An admission posts it as `success`, with the submission id and attempt. A refusal is never a receipt and never a failed check.
+
+When a submission is admitted, `admit` outputs `timeout_minutes`, the smaller of the remaining wall-clock time and the remaining CI minutes. Wall-clock time spent waiting in the queue therefore counts against the run ceiling (plan 5).
+
+**Materialization** (`reflection/materialize.py`), done in `verify`. It writes every entry of `git ls-tree -r -z <tree>` with `git cat-file blob`, honouring modes: regular, executable, and symlink. A gitlink (submodule) makes the outcome unavailable. It never uses `git archive`, because archive honours `export-ignore` and `export-subst`, nor checkout, because checkout applies smudge filters and line-ending conversion. It then recomputes the tree with `git hash-object --no-filters` and `git mktree` and requires it to equal `tree`. A mismatch makes the outcome unavailable.
+
+**Overlay.** Only after the tree hash matches does it replace `.prefrontal/` and the vendored verifier with main's copies, checked against the registry hashes. Differences in the snapshot's copies are recorded as a substitution attempt (D3).
+
+**`reflection/runner.py`**: `run_checks(workdir, check_ids, env, deadline) -> list[CheckResult]`. It uses JUnit XML and plan 1's `classify`. A check still running at its deadline is killed and classified `timeout`. How a timeout counts is open question 2.
+
+**`reflection/scope.py`**: `changed_paths(base_tree, tree)` and `outside_scope(paths, globs)`. The base is the pinned base, or the previous accepted milestone's tree (plan 5).
+
+**`reflection/receipt.py`**: `build_receipt(...) -> dict`. The receipt binds the following together:
+- the submission id, registration hash, milestone, tree, carrier commit, run id and run attempt
+- the pinned base, the verifier version (`github.sha`), the lock-file hash, and the environment
 - each check's outcome, the known omissions, and the scope report
-- the run id and attempt number
 
-`render_summary(receipt) -> str` writes the full receipt to the job summary. `status_description(receipt) -> str` writes a description of at most 140 characters, such as "All registered checks passed on tree 1a2b3c4 (attempt 2 of 3). Not covered: concurrency."
+`status_description` (140 characters at most) carries the submission id, attempt, and run attempt. The ledger cross-checks these against the run's `receipt.json` (plan 3).
 
-**Published records**, all commit statuses on the snapshot commit, with `target_url` set to the run:
-- `prefrontal/receipt/<task>`: `success` (checks passed), `failure` (a check failed), or `error` (unavailable, meaning the verifier crashed or had no evidence; no attempt is counted)
-- `prefrontal/scope/<task>`: `success`, or `failure` with a count of out-of-scope files
+**Statuses**, all posted on the carrier commit by `publish`:
+- `prefrontal/receipt/<task>`: `success`, `failure`, or `error` (unavailable; no attempt counted)
+- `prefrontal/scope/<task>`: `success`, or `failure` with the out-of-scope count
+
+**Residual risk, within the spec's stated threat model.** `publish` builds the receipt from `verify`'s raw results, and candidate code ran in `verify`. A candidate that subverts its test process could falsify those results. The spec doesn't defend against this. What the job split does remove is the candidate's access to a token that can write statuses.
+
+**Ordering and overflow.**
+- Attempts are charged in admission order. Admission runs one at a time per task because the whole run sits in the concurrency group.
+- The milestone is fixed at intake (plan 3), so a run admitted late is still checked against the milestone it was submitted for.
+- A run cancelled before admission, through queue overflow or by hand, is "dropped before admission". It charges nothing and stays visible in the ledger. The submitter resubmits (plan 4).
 
 ## Files
 
-- `reflection/controller.py`, `reflection/runner.py`, `reflection/scope.py`, `reflection/receipt.py`
+- `reflection/admit.py`, `reflection/materialize.py`, `reflection/runner.py`, `reflection/scope.py`, `reflection/receipt.py`, `reflection/controller.py` (entry points for the three jobs)
 - `reflection/workflows/prefrontal-controller.yml`
-- `tests/test_runner.py`, `tests/test_scope.py`, `tests/test_receipt.py`, `tests/test_controller.py` (the controller runs against temporary git repos with a fake status publisher)
+- `tests/test_admit.py`, `tests/test_materialize.py`, `tests/test_runner.py`, `tests/test_scope.py`, `tests/test_receipt.py`
 
 ## Tests
 
 | Case | Test |
 | --- | --- |
-| D1, S1 | A passing tree gives a `success` receipt naming the tree, the checks, and the omissions. A failing tree gives `failure`, and the failure output is kept in the summary |
-| D2 | A failing check gives `failure` and counts one attempt |
-| D3 | The snapshot changes a check file or the vendored verifier: the run uses main's copy and reports the substitution |
-| D5 | An exception inside the controller, or missing JUnit output, gives `error` ("unavailable") and counts no attempt |
-| D6 | A re-run (same run id, attempt + 1) posts a new status. The earlier status is kept in the status history |
-| D8 | A receipt for tree A doesn't cover tree B: nothing is posted on B's commit until B is submitted |
-| D12 | A dispatch from a non-main ref posts nothing. The ledger side is in plan 3 |
-| S2 | A wrong fix that passes every check gets a `success` receipt that names those checks and the omissions, and claims nothing more |
+| D1, S1 | A passing tree gives a `success` receipt naming the tree, the checks, and the omissions. A failing tree gives `failure`, and the failure output is kept |
+| D2 | A failing check gives `failure` and charges one attempt |
+| D3 | The snapshot changes a check file or the vendored verifier: main's copy is used, and the substitution is reported |
+| D5 | The verifier crashes or JUnit output is missing: `publish` still runs and posts `error` ("unavailable"), and no attempt is charged |
+| D6 | A re-run (same run id, run attempt + 1) keeps the inputs, so the submission id is unchanged. It posts a new status, the earlier status stays in the history, and no attempt is charged |
+| D8 | A receipt for tree A posts nothing on tree B's carrier commit |
+| D12 | A dispatch on a branch whose vendored Python has been edited: the `admit` guard in the YAML skips every job, and no status is posted |
+| S2 | A wrong fix that passes every check gets a `success` receipt naming only those checks and the omissions |
+| (unit) | Materialization: a tracked file marked `export-ignore` is present, the tree hash recomputes equal, a gitlink gives unavailable, and executable and symlink modes are kept |
+| (budget) | A hanging check is killed at its deadline, and `publish` posts the timeout outcome. A submission after exhaustion is refused by `admit`, and no check runs |
+| (queue) | Three rapid submissions while the first is still running: all three are admitted in some order, none is cancelled, and attempts are charged 1, 2, 3 |
 
 ## Dependencies
 
 - Plan 1: registry, hashes, and `classify`.
-- Plan 3: the attempt count and duplicates. The controller can be built and unit-tested first with a stub ledger.
-- Plan 9: the GitHub-side tests.
+- Plan 3: submission identity and the ledger. `admit` can be built with a stub ledger first.
+- Plan 9: credentials and settings for the GitHub-side tests.
 
 ## Open questions
 
-1. **Where the full receipt is stored.** It goes in the job summary and a `receipt.json` artifact. Both expire with log and artifact retention: 90 days by default, and longer is configurable for private repos. Is that long enough for the pilot, or does the receipt need a small dedicated record (the spec allows one)?
-2. **Dependency installation.** Should the controller install the target's locked dependencies itself, or use a pinned container image? This affects how "the environment" is named in the receipt.
-3. **Scope and the receipt state.** Spec: "A passed check can't undo an out-of-scope change. The scope report travels with the receipt." The plan publishes scope as its own status and leaves the receipt state to the checks. Should an out-of-scope change instead turn the receipt into `failure`?
-4. **Controller code location.** If plan 1's open question 1 is answered (b), the registration gate becomes a second mode of this workflow.
+1. **Permissions conflict with the spec.** The spec limits the controller's token to `contents: read` and `statuses: write`. On a private repo, reading workflow runs and artifacts needs `actions: read`. The run-bound authentication and run-timing usage in plans 3 and 5 need that. Options:
+   - (A) Amend the spec to give `admit` and `publish` `actions: read`. Neither runs candidate code.
+   - (B) Keep the spec. `admit` reads only refs and statuses. Status authenticity then rests on three things: the protected YAML being the only workflow with `statuses: write`, read-only default tokens, and a worker credential with no status write (plan 9). CI minutes come from the controller's own pending-to-final status timestamps. Full run-bound authentication happens only in readers outside the controller (plan 3).
+
+   This is the operator's decision.
+2. **Timeout classification.** The spec says timeouts are "classified in advance". Is a check killed at its deadline a failed check (spends an attempt) or unavailable (spends none)? And is a `verify` job killed by `timeout-minutes` treated the same way?
+3. **Receipt retention.** `receipt.json` and the job summary expire with artifact and log retention: 90 days by default, and longer is configurable for private repos. Is that long enough for the pilot, or does the receipt need a small dedicated record?
+4. **Dependency installation.** Should the controller install the target's locked dependencies, or use a pinned container image? This affects how "the environment" is named.
+5. **Scope and the receipt state.** Should an out-of-scope change turn the receipt into `failure`, or stay a separate status (the current plan)?
+6. **The registration gate.** If plan 1's open question 1 is answered (b), registration becomes a fourth job mode of this workflow, using the same guard and job split.
