@@ -26,23 +26,27 @@ Build a `workflow_dispatch` workflow on main that admits a submission under its 
 | `verify` | `contents: read` | Yes | `needs: admit`, `timeout-minutes: ${{ needs.admit.outputs.timeout_minutes }}`. It materializes the tree raw, overlays the protected files, runs the checks with per-check deadlines inside the remaining budget, and uploads the raw results as an artifact |
 | `publish` | `contents: read`, `statuses: write` | No | `needs: [admit, verify]`, `if: always() && needs.admit.outputs.admitted == 'true'`, so it also runs after a crash, a timeout, or cancellation. It checks out trusted code at `github.sha`, builds the receipt, uploads `receipt.json`, and posts the statuses |
 
-**Admission** (`reflection/admit.py`) applies these checks in order, and stops at the first that applies:
-1. **Verification retry.** The same run id with `github.run_attempt > 1`, where an earlier attempt of that run was admitted, is a retry. A retry charges no candidate attempt, but it is still refused if a stop status exists for the chain or task, or if the ceiling check (step 6) fails. Only the milestone's attempt-budget check is waived. A stop is therefore persistent against retries too, and restarting still needs a new registration (plan 5). Re-running a refused run gets no retry treatment: it goes through checks 2 to 6 again. Retries are "re-run all jobs", so `admit` recomputes the deadline. "Re-run failed jobs" is not used, because it would reuse a stale deadline.
-2. **Duplicate.** The same submission id from a different run is a duplicate. No attempt is charged (plan 3, open question 2). This comes before the milestone check, so a redelivered event is recognised as a duplicate rather than refused as "wrong milestone".
-3. **Superseded.** If `registration_hash` is not the task's current registration, the submission is refused.
-4. **Wrong milestone.** If `milestone` was not the current milestone at `intake_at`, the submission is refused.
-5. **Stopped or spent.** If a stop status exists (stops are persistent, plan 5) or the milestone's attempt budget is spent, the submission is refused.
-6. **Ceiling.** If the remaining wall-clock time or CI minutes are below the minimum run time, the submission is refused.
+**Admission** (`reflection/admit.py`) applies these checks in order, and stops at the first that applies. None of them runs candidate code.
+1. **Carrier mismatch.** `admit` fetches `carrier_commit` and requires its tree to equal `tree`. Otherwise the submission is refused ("carrier mismatch"), and no attempt is charged. Nothing is ever posted on a carrier commit whose tree differs from the tested tree (D8). This applies to retries too.
+2. **Verification retry.** The same run id with `github.run_attempt > 1`, where an earlier attempt of that run was admitted, is a retry. A retry charges no candidate attempt, and only the milestone's attempt-budget check is waived. It is still refused if it is stale (step 5), if a stop status exists (step 6), or if the ceiling check (step 7) fails. So a stop is persistent against retries too, and restarting still needs a new registration (plan 5). Re-running a refused run gets no retry treatment: it goes through checks 3 to 7 again. Retries are "re-run all jobs", so `admit` recomputes the deadline. "Re-run failed jobs" is not used, because it would reuse a stale deadline.
+3. **Duplicate.** The same submission id from a different run is a duplicate. No attempt is charged (plan 3, open question 2). This comes before the milestone checks, so a redelivered event is recognised as a duplicate rather than refused as stale.
+4. **Superseded.** If `registration_hash` is not the task's current registration, the submission is refused.
+5. **Wrong or stale milestone.** The submission is refused if `milestone` was not the current milestone at `intake_at`. It is also refused as stale if `milestone` is no longer the current milestone at admission, because another submission was accepted for it by rule while this one waited in the queue. A stale candidate charges no attempt, so it can never replace an accepted milestone's snapshot or move the chain. For a single-step task, or a chain's final milestone, a passing receipt doesn't advance anything, so later candidates for it stay current until the operator decides.
+6. **Stopped or spent.** If a stop status exists (stops are persistent, plan 5) or the milestone's attempt budget is spent, the submission is refused.
+7. **Ceiling.** If the remaining wall-clock time or CI minutes are below the minimum run time, the submission is refused.
+
+A chain's state can't change between `admit` and `publish`, because the whole run sits in the task's concurrency group, and for a chain `task` is the chain id.
 
 A refusal posts `prefrontal/admission/<task>` as `failure`, with the reason, and runs no check. An admission posts it as `success`, with the submission id and attempt. A refusal is never a receipt and never a failed check.
 
-**Run records on the anchor commit.** Every controller run, whatever its outcome (admitted, refused, duplicate, or retry), records itself on one anchor commit: the main commit that merged the task's registration, or the chain's registration.
-- The first step of `admit`, a shell step in the protected YAML that runs before checkout, posts `prefrontal/run/<task>` as `pending`, naming the run id, run attempt, and submission id.
-- The last step of the run posts it again as a final state with the same names. For a refusal, that is the last step of `admit`. Otherwise it is the last step of `publish`, which runs `if: always()`.
+**Run records on the anchor commit.** Every controller run, whatever its outcome (admitted, refused, duplicate, or retry), records itself on one anchor commit: the main commit that merged the task's registration, or the chain's registration. The records are per job, so they measure execution time and not time spent waiting for a runner between jobs.
+- `admit` and `publish` each post `prefrontal/run/<task>` as `pending` in their first step (a shell step in the protected YAML, before checkout), and as a final state in their last step (`if: always()`). Each record names the job, run id, run attempt, and submission id.
+- `verify` holds no status permission. Its first step, before any candidate code, records its start time as a job output, and a last `if: always()` step records its end time. `publish` posts that interval as `verify`'s run record. If the end time is missing (for example, the job was killed at `timeout-minutes`), `publish` charges `verify` its full `timeout_minutes`. The candidate runs inside `verify`, so a candidate that subverts its job could misstate its end time. That falls under the residual risk below, and the job is capped at `timeout_minutes` either way.
+- Setup before each job's first step is not counted. That undercount is bounded by three job startups per run.
 - The admission status above is also posted on the anchor.
 - So are plan 5's rule-acceptance and chain-stop statuses. That lets `admit` enforce stops and resolve the current milestone. Rule acceptances also stay on the carrier commit, which is the spec's record.
 
-This gives each run a start and end timestamp, and puts every submission's admission record in one place. Readers need no workflow-run access to find them, which option B in open question 1 requires. Under option B, this is how `admit` counts attempts and duplicates, including level-0 submissions whose carrier commits are pull request heads. It is also how CI minutes are summed (plan 5). Receipts themselves stay on the carrier commit (spec).
+This gives each job an execution interval, and puts every submission's admission record in one place. Readers need no workflow-run access to find them, which option B in open question 1 requires. Under option B, this is how `admit` counts attempts and duplicates, including level-0 submissions whose carrier commits are pull request heads. It is also how CI minutes are summed, job interval by job interval (plan 5). Receipts themselves stay on the carrier commit (spec).
 
 When a submission is admitted, `admit` outputs `timeout_minutes`, the smaller of the remaining wall-clock time and the remaining CI minutes. Wall-clock time spent waiting in the queue therefore counts against the run ceiling (plan 5).
 
@@ -87,12 +91,13 @@ When a submission is admitted, `admit` outputs `timeout_minutes`, the smaller of
 | D3 | The snapshot changes a check file or the vendored verifier: main's copy is used, and the substitution is reported |
 | D5 | The verifier crashes or JUnit output is missing: `publish` still runs and posts `error` ("unavailable"), and no attempt is charged |
 | D6 | A re-run (same run id, run attempt + 1) keeps the inputs, so the submission id is unchanged. It posts a new status, the earlier status stays in the history, and no attempt is charged |
-| D8 | A receipt for tree A posts nothing on tree B's carrier commit |
+| D8 | A receipt for tree A posts nothing on tree B's carrier commit. A dispatch naming tree A with a carrier commit whose tree is B is refused at `admit` as a carrier mismatch, and nothing is published |
 | D12 | A dispatch on a branch whose vendored Python has been edited: the `admit` guard in the YAML skips every job, and no status is posted |
 | S2 | A wrong fix that passes every check gets a `success` receipt naming only those checks and the omissions |
 | (unit) | Materialization: a tracked file marked `export-ignore` is present, the tree hash recomputes equal, a gitlink gives unavailable, and executable and symlink modes are kept |
+| (minutes) | A run whose `publish` job waits a long time for a runner is charged only its three job intervals, not the wait |
 | (budget) | A hanging check is killed at its deadline, and `publish` posts the timeout outcome. A submission after exhaustion is refused by `admit`, and no check runs |
-| (queue) | Three rapid submissions while the first is still running: all three are admitted in some order, none is cancelled, and attempts are charged 1, 2, 3 |
+| (queue) | Three rapid submissions for a single-step task while the first is still running: all three are admitted in some order, none is cancelled, and attempts are charged 1, 2, 3. For an intermediate milestone where the first is accepted by rule, the other two are refused as stale, charge nothing, and post no rule acceptance |
 
 ## Dependencies
 
@@ -104,7 +109,7 @@ When a submission is admitted, `admit` outputs `timeout_minutes`, the smaller of
 
 1. **Permissions conflict with the spec.** The spec limits the controller's token to `contents: read` and `statuses: write`. On a private repo, reading workflow runs and artifacts needs `actions: read`. The run-bound authentication and run-timing usage in plans 3 and 5 need that. Options:
    - (A) Amend the spec to give `admit` and `publish` `actions: read`. Neither runs candidate code.
-   - (B) Keep the spec. `admit` reads only refs and statuses: the run records on the anchor commit, and the receipts on carrier commits. Status authenticity then rests on three things: the protected YAML being the only workflow with `statuses: write`, read-only default tokens, and a worker credential with no status write (plan 9). CI minutes are summed from each run's start and end records on the anchor. That includes refused and duplicate runs, and slightly undercounts per-job setup before the first step. Full run-bound authentication happens only in readers outside the controller (plan 3).
+   - (B) Keep the spec. `admit` reads only refs and statuses: the run records on the anchor commit, and the receipts on carrier commits. Status authenticity then rests on three things: the protected YAML being the only workflow with `statuses: write`, read-only default tokens, and a worker credential with no status write (plan 9). CI minutes are summed from the per-job run records on the anchor. That includes refused and duplicate runs, excludes waiting between jobs, and slightly undercounts per-job setup before the first step. Full run-bound authentication happens only in readers outside the controller (plan 3).
 
    This is the operator's decision.
 2. **Timeout classification.** The spec says timeouts are "classified in advance". Is a check killed at its deadline a failed check (spends an attempt) or unavailable (spends none)? And is a `verify` job killed by `timeout-minutes` treated the same way?

@@ -48,7 +48,7 @@ The brief said 12 demonstration cases. Spec v0.3 has 13; it added D12, "A run is
 | C3 | 5 | An earlier milestone's checks fail on the rerun, and there is no rule acceptance |
 | C4 | 5, 6 | The chain stops at the ceiling, through the command line and through the hook |
 
-**Added cases.** These are beyond the spec's 20, and come from Codex's reviews of `523db0d` (X1–X8) and `e6ab059` (X9–X10). Each runs alongside the spec's cases and is reported apart from them.
+**Added cases.** These are beyond the spec's 20, and come from Codex's reviews of `523db0d` (X1–X8) `e6ab059` (X9–X10), and `f3dbae3` (X11–X14). Each runs alongside the spec's cases and is reported apart from them.
 
 | Id | Plan | Observable the harness checks |
 | --- | --- | --- |
@@ -56,12 +56,16 @@ The brief said 12 demonstration cases. Spec v0.3 has 13; it added D12, "A run is
 | X2 forged link | 3 | A status pointing at a legitimate main run whose `receipt.json` belongs to another submission is excluded from receipts |
 | X3 hanging check | 2, 5 | The check is killed at its budget-derived deadline, and `publish` posts the classified timeout outcome |
 | X4 after exhaustion | 2, 5 | A submission after a stop or a spent budget is refused at `admit`, and no check runs |
-| X5 rapid submissions | 2 | Three submissions while the first is running: all are admitted, none is cancelled, and attempts are charged 1, 2, 3 |
+| X5 rapid submissions | 2 | Three submissions for a single-step task while the first is running: all are admitted, none is cancelled, and attempts are charged 1, 2, 3 (for an intermediate milestone, see X11) |
 | X6 duplicate across a milestone | 3, 5 | A redelivery of milestone 1's submission event, arriving after milestone 1 was accepted, resolves to milestone 1 with the same id and is charged nothing |
+| X7 snapshot contents | 2, 3 | A tracked file matching `.gitignore` and a file marked `export-ignore` are both present in the tested directory, and the recomputed tree equals the snapshot tree |
 | X8 retry versus duplicate | 2 | "Re-run all jobs" on a crashed run is admitted as a retry with no attempt. A second dispatch of the same submission id is a duplicate |
 | X9 retry after stop | 2, 5 | After a chain stops on its attempt budget with time and minutes left, re-running a previously admitted run is refused at `admit`, and no check runs |
-| X10 refused-run usage | 2, 5 | Repeated refused submissions each leave start and end run records on the anchor, and the remaining CI minutes fall accordingly |
-| X7 snapshot contents | 2, 3 | A tracked file matching `.gitignore` and a file marked `export-ignore` are both present in the tested directory, and the recomputed tree equals the snapshot tree |
+| X10 refused-run usage | 2, 5 | Repeated refused submissions each leave per-job run records on the anchor, and the remaining CI minutes fall accordingly |
+| X11 stale candidate | 2, 5 | Two trees for milestone 1 before either finishes: the first is accepted by rule, and the second is refused as stale without running checks or charging an attempt |
+| X12 carrier mismatch | 2, 3 | A dispatch naming a passing tree with a carrier commit of a different tree is refused at `admit`, and no status appears on that carrier commit |
+| X13 inter-job wait | 2, 5 | A run with a long wait for a `publish` runner is charged only its job intervals in CI minutes, while wall-clock time still counts the wait |
+| X14 worker reads receipts | 3, 9 | With the worker credential, `prefrontal status` reads the producing run and its `receipt.json` and authenticates the receipt |
 
 ## Files
 

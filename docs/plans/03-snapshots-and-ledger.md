@@ -36,8 +36,8 @@ The agent's branch, index, and working tree are untouched. The identity is the t
   - `issue_comment` starting `/resubmit`, where the author must be the pull request's author or the operator
   - `repository_dispatch`
 
-  For the first two, the relay resolves the identity from the head commit and the event timestamp. It then dispatches the controller with `GITHUB_TOKEN`; GitHub lets a `workflow_dispatch` sent with that token start a run. The worker's credential needs no Actions permission (plan 9).
-- **The relay stamps `intake_at`** from the triggering event and ignores any time the client supplies. `admit` (plan 2) re-checks that `milestone` was the current milestone at `intake_at`, and refuses otherwise. So a worker can't submit against an already-accepted milestone or skip ahead.
+  For the first two, the relay resolves the identity from the head commit and the event timestamp. For `repository_dispatch`, it takes only the carrier commit, task, and milestone from `client_payload`, and recomputes `tree` and the submission id from the carrier commit itself, ignoring any tree the client supplies. It then dispatches the controller with `GITHUB_TOKEN`; GitHub lets a `workflow_dispatch` sent with that token start a run. The worker's credential needs no Actions write permission (plan 9). `admit` re-checks that the carrier's tree equals `tree` (plan 2).
+- **The relay stamps `intake_at`** from the triggering event and ignores any time the client supplies. `admit` (plan 2) re-checks that `milestone` was the current milestone at `intake_at`, and is still current at admission, and refuses otherwise. So a worker can't submit against an already-accepted milestone or skip ahead, and a candidate left in the queue after its milestone was accepted can't replace the accepted snapshot.
 
 **Ledger** (`reflection/ledger.py`, pure functions over fetched records):
 - `submissions(task)`, from the run records and admission statuses on the task's anchor commit (plan 2), cross-checked with controller runs where `actions: read` is available, plus snapshot refs, `ready_for_review` events, and `/resubmit` comments. The anchor lets a reader without workflow-run access find level-0 submissions, whose carrier commits are pull request heads. Each submission gets one of these states: admitted, refused (with the reason), dropped before admission, or duplicate of another submission.
@@ -52,7 +52,7 @@ The agent's branch, index, and working tree are untouched. The identity is the t
 - `final_commit_inherits(commit)` returns a receipt only on an exact tree match.
 - `resume_context(task)` returns the requirement, scope, registration, prior receipts, and the pull request discussion (D13).
 
-Readers outside the controller run with the operator's or a read-only token. The full three-part check needs `actions: read`. Inside the controller it is available only under plan 2's open question 1, option A.
+Readers outside the controller run with the operator's token, or the worker's credential, which has Actions read but not write (plan 9). The full three-part check needs `actions: read`. Inside the controller it is available only under plan 2's open question 1, option A.
 
 **`reflection/github.py`**: a thin `urllib` REST client. The token comes from `GITHUB_TOKEN` in CI, or from an environment variable for the command line.
 

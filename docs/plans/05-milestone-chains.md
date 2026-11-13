@@ -31,7 +31,7 @@ Let an agent work through an operator-approved list of milestones unattended. Ea
   - wall-clock time since the chain registration was merged on main, so time queued counts
   - CI minutes over every controller run for the chain, including infrastructure re-runs, refused runs, and duplicates. Re-runs spend no attempt but do use minutes.
 
-  The source of the CI minutes is run timing under plan 2's open question 1, option A. Under option B, it is the start and end run records that every controller run posts on the anchor commit (plan 2), refused runs included. The agent's own spend is recorded as `unknown`.
+  The source of the CI minutes is run timing under plan 2's open question 1, option A. Under option B, it is the sum of the per-job execution intervals that every controller run records on the anchor commit (plan 2), refused runs included. Time waiting for a runner between jobs is not CI minutes. It counts only toward wall-clock time. The agent's own spend is recorded as `unknown`.
 - `remaining(state) -> Budget` gives the attempts left for the milestone, and the wall-clock time and CI minutes left in the run.
 
 **Controller integration (plan 2).** The ceiling is checked before anything is consumed, not after.
@@ -62,6 +62,7 @@ Let an agent work through an operator-approved list of milestones unattended. Ea
 | C4 (hanging) | A check that never returns is killed at the deadline derived from the remaining budget. The run doesn't exceed the ceiling by more than `publish`'s own time, and the chain stops if the ceiling is then reached |
 | C4 (after) | A submission arriving after the stop is refused at `admit`. No check runs, and no attempt or verification is recorded |
 | C4 (retry after stop) | Re-running a run that was admitted before the stop is refused at `admit`. No check runs, and no rule acceptance can follow |
+| C3 (stale) | Two trees are submitted for milestone 1 before either finishes, and the first is accepted by rule. The second is refused at `admit` as stale: no check runs, no attempt is charged, and milestone 1's accepted snapshot and the chain's progress are unchanged |
 | C4 (refused usage) | Under option B, a series of refused submissions still reduces the remaining CI minutes, through their run records on the anchor |
 | (unit) | The final milestone is never accepted by rule. A file outside milestone 2's scope that only milestone 1 changed doesn't count against milestone 2 |
 
@@ -80,5 +81,5 @@ Let an agent work through an operator-approved list of milestones unattended. Ea
    - (c) Have the controller run fail so GitHub sends its own notification. That notice goes to the run's actor. When the relay dispatches, that actor is `github-actions[bot]`, so the notice reaches no one.
 2. **Timeouts and the budget.** A check killed at its deadline counts toward the milestone's attempts or not, according to plan 2's open question 2. The run ceiling's CI minutes count either way.
 3. **When wall-clock time starts.** The plan uses the merge of the chain registration, because implementation start is unknown at level 0. Is that the intended start?
-4. **Measuring CI minutes.** This follows plan 2's open question 1: run timing under option A, or the anchor's run records under option B. The run records cover every run that starts, refused ones included. They slightly undercount per-job setup, so should the ceiling carry a small margin for that?
+4. **Measuring CI minutes.** This follows plan 2's open question 1: run timing under option A, or the anchor's run records under option B. The per-job records cover every run that starts, refused ones included, and exclude waiting between jobs. They undercount per-job setup by at most three job startups per run. Should the ceiling carry a small margin for that?
 5. **How the operator reviews accepted milestones afterwards.** Is `prefrontal status` showing each rule acceptance enough, or is a separate post-run review record needed to count "wrong results that passed an intermediate milestone"?
