@@ -19,7 +19,7 @@ The operator's reviews must never be self-approvals. Prefrontal grants no permis
 
 ## Interfaces
 
-**The credential requirement.** Contents write, Pull requests write, and Issues write (for `/resubmit` comments). Actions: **read** only, so that `prefrontal submit --wait`, `status`, and the resume context can authenticate receipts against the producing run and its `receipt.json` (plan 3). Reading runs and artifacts doesn't allow dispatching, cancelling, re-running, or deleting them, which need Actions write. Commit statuses: none. Workflows: none. Administration: none.
+**The credential requirement.** Contents write, Pull requests write, and Issues write (for `/resubmit` comments). Actions: **read** only, so that `prefrontal submit --wait`, `status`, and the resume context can authenticate receipts against the producing run and its `receipt.json` (plan 3). Reading runs and artifacts doesn't allow dispatching, cancelling, re-running, or deleting them, which need Actions write. Commit statuses: **read** only, because the ledger reads receipt, admission, and run-record statuses, and Actions read doesn't cover statuses. Workflows: none. Administration: none.
 
 **Identity: options for the operator.**
 
@@ -57,7 +57,7 @@ The operator's reviews must never be self-approvals. Prefrontal grants no permis
 - pushing to main
 - pushing a change under `.github/workflows/`
 
-Each refusal is recorded with its HTTP status. If any attempt succeeds, preflight fails and no case runs. Preflight also confirms the one read the worker needs: listing controller runs and downloading a `receipt.json` artifact succeeds.
+Each refusal is recorded with its HTTP status. If any attempt succeeds, preflight fails and no case runs. Preflight also confirms the reads the worker needs: listing controller runs, downloading a `receipt.json` artifact, and listing commit statuses on a carrier commit and on the anchor all succeed.
 
 ## Files
 

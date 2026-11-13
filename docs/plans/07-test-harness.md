@@ -65,7 +65,7 @@ The brief said 12 demonstration cases. Spec v0.3 has 13; it added D12, "A run is
 | X11 stale candidate | 2, 5 | Two trees for milestone 1 before either finishes: the first is accepted by rule, and the second is refused as stale without running checks or charging an attempt |
 | X12 carrier mismatch | 2, 3 | A dispatch naming a passing tree with a carrier commit of a different tree is refused at `admit`, and no status appears on that carrier commit |
 | X13 inter-job wait | 2, 5 | A run with a long wait for a `publish` runner is charged only its job intervals in CI minutes, while wall-clock time still counts the wait |
-| X14 worker reads receipts | 3, 9 | With the worker credential, `prefrontal status` reads the producing run and its `receipt.json` and authenticates the receipt |
+| X14 worker reads receipts | 3, 9 | With the worker credential, `prefrontal status` reads the statuses, the producing run, and its `receipt.json`, and authenticates the receipt |
 
 ## Files
 
