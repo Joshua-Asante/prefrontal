@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git status:*)",
+      "Bash(git show:*)",
+      "Bash(git blame:*)",
+      "Bash(python -m pytest:*)"
+    ],
+    "deny": [
+      "Read(~/.azure/**)",
+      "Read(~/AppData/Roaming/gcloud/**)",
+      "Read(~/.config/gcloud/**)",
+      "Read(~/AppData/Roaming/GitHub CLI/**)",
+      "Read(~/.config/gh/**)",
+      "Read(~/.ssh/**)",
+      "Read(//**/.env)",
+      "Read(//**/.env.*)",
+      "Read(//**/.credentials.json)",
+      "Read(//**/auth.json)",
+      "Read(//**/.sandbox-secrets)",
+      "Read(//**/.sandbox-secrets/**)",
+      "Read(~/keys/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/scripts/guard_shell_command.py\""
+          },
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/scripts/guard_operator_acts.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/scripts/guard_operator_acts.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__github__(merge_pull_request|enable_pr_auto_merge)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/scripts/guard_operator_acts.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

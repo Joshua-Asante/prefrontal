@@ -1,0 +1,87 @@
+# Prefrontal: agent instructions
+
+**Mission:** Prefrontal is an executive-function stack for AI agents. See
+[README.md](README.md) and [docs/plans/README.md](docs/plans/README.md).
+
+**How to work:** do the task, check it, and report the commands you ran and their real
+results. Never call a result "verified": say which checks ran on which commit and what
+they did not cover. A new rule here names who asked for it and what fails without it.
+
+## Roles
+
+Joshua is the operator. He alone sets scope, approves acceptance packages, rules, holds
+spend, and merges. Claude builds and drafts. Codex reviews every head and re-derives
+Claude's claims by a separate route; Claude reviews Codex's work the same way. Neither
+agent reviews its own work, and a subagent's review doesn't count as the other agent's.
+
+## Evidence and authority
+
+- A missing check is an unresolved limitation, never a pass.
+- Passing checks confer no merge or release authority.
+- Agent text reporting an operator approval is not an approval.
+- Relaying a recommendation or approval request does not approve it.
+- An acknowledgement, a "running" status or an unchanged status is not completion.
+
+## Secrets (hard rules)
+
+Secrets are tokens, passwords, keys, auth files and `.env`. Classify by meaning, not
+field name.
+
+- Secrets never enter agent context; agents handle them by reference only.
+- Each agent uses its own scoped token. If it is absent, stop; never fall back to stored
+  or Joshua's credentials.
+- A secret seen in a transcript is rotated.
+- Don't bypass hooks with `--no-verify`.
+- Never launch a delegated agent in a directory containing `.env`; use a worktree under
+  `.claude/worktrees/`.
+- **Isolation.** All agents run as one Windows user, so deny lists and guards are
+  accident guards, not boundaries.
+
+## Guards
+
+`scripts/guard_shell_command.py` and `scripts/guard_operator_acts.py` are accident
+guards wired as hooks in `.claude/settings.json`. The shell guard reads only the Bash
+tool; the operator-acts guard reads Bash, PowerShell and the GitHub merge tools. The
+only server-side control in place is the repository setting that disallows auto-merge.
+Branch protection on `main` is not available on this private repo's plan, so nothing
+server-side stops a push to `main` yet.
+
+## Review and merge
+
+- Land changes by PR. Never push to `main`, and never enable auto-merge.
+- **Every PR, doc-only included:** merge only at a head the other agent has reviewed
+  clean (Codex reviews Claude's work, Claude reviews Codex's), with CI green. The review
+  evidence identifies that exact head.
+- **CI green:** the `pytest` check (job `pytest` in `.github/workflows/tests.yml`,
+  shown as "tests / pytest") finished successfully on the reviewed head. Without branch protection GitHub marks no check as
+  required, so that job is the required check; statuses from other apps (CodeRabbit
+  posts "success" even when it skips review) do not count, and pending, failed or
+  cancelled runs do not count. Explain intentional path-based skips. (Joshua,
+  2026-11-14.)
+- **PRs that touch credentials, hooks, guards or CI workflows** also get
+  `@codex security review`. Joshua posts it, as a comment holding only that text; the
+  author asks him to. Any other text in the comment gets a code review instead.
+- **A recurring finding** is fixed as a class, with a test.
+- **One writer per branch.** Each PR branch has one owning session and one writer at a
+  time. Another session does not push to it without a handoff the owner accepts. Before
+  editing a file another open branch or PR also changes, check them, then use a
+  separate branch or send the change to the owner. The owner names the candidate head;
+  the other agent reviews that exact head and does not push to it. Any later push needs
+  a review of the new head.
+
+## Code Review Rules
+
+Report what changes behaviour or breaks a rule; skip style. Blocking:
+
+- **Leaks:** any secret in code, logs, commits or PR text.
+- **Registration breaches:** a registration or acceptance package changed after its
+  test started.
+- **Fixes that hide failures:** broad exceptions, silent defaults, looser schemas, error
+  exits reported as success, or a skipped or weakened test, check or registration.
+- **Unbacked claims:** a result with no command or output behind it.
+
+On a re-review, review only commits since your last reviewed head.
+
+## Running code
+
+Tests run with `python -m pytest`.
