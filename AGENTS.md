@@ -40,9 +40,10 @@ field name.
 ## Guards
 
 `scripts/guard_shell_command.py` and `scripts/guard_operator_acts.py` are accident
-guards wired as hooks in `.claude/settings.json`. The only server-side control in place
-is the repository setting that disallows auto-merge. Branch protection on `main` is not
-available on this private repo's plan (plan 9 lists it as planned), so nothing
+guards wired as hooks in `.claude/settings.json`. The shell guard reads only the Bash
+tool; the operator-acts guard reads Bash, PowerShell and the GitHub merge tools. The
+only server-side control in place is the repository setting that disallows auto-merge.
+Branch protection on `main` is not available on this private repo's plan, so nothing
 server-side stops a push to `main` yet.
 
 ## Review and merge
@@ -51,8 +52,8 @@ server-side stops a push to `main` yet.
 - **Every PR, doc-only included:** merge only at a head the other agent has reviewed
   clean (Codex reviews Claude's work, Claude reviews Codex's), with CI green. The review
   evidence identifies that exact head.
-- **CI green:** the `tests / pytest` job in `.github/workflows/tests.yml` finished
-  successfully on the reviewed head. Without branch protection GitHub marks no check as
+- **CI green:** the `pytest` check (job `pytest` in `.github/workflows/tests.yml`,
+  shown as "tests / pytest") finished successfully on the reviewed head. Without branch protection GitHub marks no check as
   required, so that job is the required check; statuses from other apps (CodeRabbit
   posts "success" even when it skips review) do not count, and pending, failed or
   cancelled runs do not count. Explain intentional path-based skips. (Joshua,

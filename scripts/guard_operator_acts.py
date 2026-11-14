@@ -12,7 +12,7 @@ form gets past it (see *Not read* below). Server-side enforcement:
   * The repository setting that disallows auto-merge (in place): GitHub then refuses to
     enable auto-merge on any PR, whoever asks.
   * GitHub branch protection on ``main`` is **not** in place: the repository is private
-    on a plan that does not offer it (plans/09 lists it as planned). Until it exists,
+    on a plan that does not offer it. Until it exists,
     nothing server-side stops a direct or forced push to ``main``; this hook and keeping
     write credentials off agent environments are the only limits. Even with branch
     protection, a credential with write access can merge a PR whose required checks are
@@ -157,7 +157,7 @@ MESSAGES = {
                  "if you, the operator, are making this merge.",
                  "Agents do not merge: merges are Joshua's (AGENTS.md Roles). Report the "
                  "PR as ready, naming its head SHA, once AGENTS.md Review and merge holds: "
-                 "the required check (`tests / pytest`) for the pinned head must have "
+                 "the required `pytest` check for the pinned head must have "
                  "finished successfully; pending, failed or cancelled runs do not count, and an "
                  "intentional path-based skip must be explained. Every PR, doc-only "
                  "included, also needs an independent review clean at this head, from the "

@@ -17,6 +17,7 @@
       "Read(~/.config/gh/**)",
       "Read(~/.ssh/**)",
       "Read(//**/.env)",
+      "Read(//**/.env.*)",
       "Read(//**/.credentials.json)",
       "Read(//**/auth.json)",
       "Read(//**/.sandbox-secrets)",
