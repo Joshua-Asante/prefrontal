@@ -1,0 +1,4 @@
+interface:
+  display_name: "Work Decomposition"
+  short_description: "Size work or reading and cut it into checkable children"
+  default_prompt: "Use $work-decomposition to size this task and, if it is too big for one session or one context, cut it into children that each have one output and their own check, with a parent manifest."
