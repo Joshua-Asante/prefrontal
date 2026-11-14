@@ -111,3 +111,43 @@ def test_default_mode_a_quoted_empty_word_starts_a_word(quote):
 def test_default_mode_comments_still_start_where_bash_starts_them(command):
     """Neighbours: after a word, or after `;`, `#` is still a comment."""
     assert tokens.segments(command) == [["echo", "x"]]
+
+
+def _strict_reads(chunk: str) -> bool:
+    try:
+        for words in tokens.segments(chunk, strict=True):
+            if words:
+                tokens.expand([str(w) for w in words], strict=True)
+    except Exception:
+        return False
+    return True
+
+
+@pytest.mark.parametrize("text,expected_end", [
+    ('echo a\necho b\necho "open', len("echo a\necho b\n")),
+    # a `$(…)` spanning lines is read whole, then the broken line is cut off
+    ('x=$(\necho a\n)\necho "open', len("x=$(\necho a\n)\n")),
+    # a `$(` that never closes ends the scan where it starts
+    ('echo a\necho $(\necho b\necho c\n', len("echo a\n")),
+    ('echo "open', 0),
+])
+def test_readable_prefix_ends_after_the_last_complete_readable_line(text, expected_end):
+    # Fails if the shared prefix scan cuts inside a construct, or reads past it.
+    assert tokens.readable_prefix(text, _strict_reads) == (expected_end, True)
+
+
+def test_readable_prefix_reports_a_scan_stopped_by_a_long_construct():
+    # Fails if a multi-line `$(` longer than the attempt cap is reported as read
+    # through: the guards must know the lines past it are unread.
+    text = "echo a\nx=$(\n" + "echo b\n" * tokens.PREFIX_ATTEMPTS + ")\necho \"open"
+    assert tokens.readable_prefix(text, _strict_reads) == (len("echo a\n"), False)
+
+
+@pytest.mark.parametrize("text,cuts", [
+    ("echo $'it\\'s'\necho b\n", [len("echo $'it\\'s'\n"), len("echo $'it\\'s'\necho b\n")]),
+    ("echo $((1<<2))\necho b\n", [len("echo $((1<<2))\n"), len("echo $((1<<2))\necho b\n")]),
+    ("((x<<1))\necho b\n", [len("((x<<1))\n"), len("((x<<1))\necho b\n")]),
+])
+def test_line_cuts_follow_ansi_c_escapes_and_arithmetic(text, cuts):
+    # Fails if `$'…\'…'` leaves a quote open or `<<` in arithmetic starts a heredoc.
+    assert tokens.line_cuts(text) == cuts

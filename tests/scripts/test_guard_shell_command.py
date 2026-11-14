@@ -9,6 +9,7 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -704,7 +705,7 @@ def test_am_no_verify_asks(mod, cmd):
     "git -c commit.gpgSign=false commit -m x",
     "git -c COMMIT.GPGSIGN=false commit -m x",
     "git -c tag.gpgSign=false commit -m x",
-    "git --config-env core.hooksPath:HP commit -m x",
+    "git --config-env core.hooksPath=HP commit -m x",
     "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/x git commit -m x",
     "GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_KEY_1=commit.gpgSign "
     "GIT_CONFIG_VALUE_0=/x GIT_CONFIG_VALUE_1=false git push origin main",
@@ -726,6 +727,49 @@ def test_config_that_disables_signing_or_redirects_hooks_asks(mod, cmd):
 ])
 def test_benign_config_settings_stay_allowed(mod, cmd):
     """Neighbours: signing enabled, unrelated keys."""
+    assert mod.classify(cmd)[0] == "allow", cmd
+
+
+@pytest.mark.parametrize("cmd", [
+    # git's syntax is `--config-env=<name>=<envvar>` (or the value as the next
+    # word); the variable may hold `false`, so the name is not the value
+    "git --config-env=commit.gpgSign=SIGN_SETTING commit -m x",
+    "git --config-env commit.gpgSign=SIGN_SETTING commit -m x",
+    "git --config-env=tag.gpgSign=FALSE commit -m x",   # a variable named FALSE
+    "git --config-env=COMMIT.GPGSIGN=S push origin feature",
+])
+def test_config_env_signing_value_is_unknown_and_asks(mod, cmd):
+    """Codex review of PR 2 (P2): `--config-env` reads the value from the
+    environment, so a signing key named that way asks whatever the variable
+    is called."""
+    permission, agent_msg, _ = mod.classify(cmd)
+    assert permission == "ask" and "standing path" in agent_msg, cmd
+
+
+@pytest.mark.parametrize("cmd", [
+    "git --config-env=clean.requireForce=RF clean -d",
+    "git --config-env remote.origin.push=RS push origin",
+    "git --config-env=alias.x=CMD x",
+    "git --config-env alias.x=CMD x --quiet",
+])
+def test_config_env_values_are_read_as_the_worst_case(mod, cmd):
+    """Every reader of a setting treats a `--config-env` value as unknown:
+    `clean.requireForce` may be false, a `remote.<name>.push` refspec may
+    force, and an alias may run anything."""
+    permission, agent_msg, _ = mod.classify(cmd)
+    assert permission == "ask" and "Destructive" in agent_msg, cmd
+
+
+@pytest.mark.parametrize("cmd", [
+    "git --config-env=user.name=N commit -m x",       # unrelated key
+    "git --config-env=alias.x=CMD status",            # alias not invoked
+    "git --config-env=remote.upstream.push=RS push origin feature",  # other remote
+    "git -c commit.gpgSign=SIGN_SETTING commit -m x",  # `-c` value is literal
+    "git --config-env core.hooksPath:HP status",       # git refuses this spec
+])
+def test_config_env_neighbours_stay_allowed(mod, cmd):
+    """Neighbours: unrelated keys, an alias that is not run, a refspec for
+    another remote, and a literal `-c` value."""
     assert mod.classify(cmd)[0] == "allow", cmd
 
 
@@ -871,7 +915,173 @@ def test_checkout_restoring_files_asks(mod, cmd, expected):
     assert mod.classify(cmd)[0] == expected, cmd
 
 
-GH_TITLE_BODY = "gh pr create --title t --body 'never use " + NOV + " '"
+@pytest.mark.parametrize("cmd,expected", [
+    ("git checkout file.py", "ask"),              # an existing file: restored
+    ("git checkout src", "ask"),                  # an existing directory
+    ("git -C sub checkout inner.py", "ask"),      # the path is under -C
+    ("git -C sub -C deeper checkout x.txt", "ask"),
+    ("git checkout main", "allow"),               # no such path: a branch
+    ("git checkout feature/x", "allow"),
+    ("git checkout HEAD~1", "allow"),
+    ("git checkout -", "allow"),                  # the previous branch
+    ("git checkout inner.py", "allow"),           # exists only under sub/
+    ("git checkout -b file.py", "allow"),         # creates a branch
+])
+def test_checkout_sole_operand_naming_a_path_asks(mod, tmp_path, cmd, expected):
+    """Codex review of PR 2 (P2): `git checkout file.py` restores the file
+    from the index and discards its changes. git reads a sole operand as a
+    branch only when one exists; the guard cannot list refs, so an operand
+    naming an existing path in the directory git runs in asks."""
+    (tmp_path / "file.py").write_text("x")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "sub" / "deeper").mkdir(parents=True)
+    (tmp_path / "sub" / "inner.py").write_text("x")
+    (tmp_path / "sub" / "deeper" / "x.txt").write_text("x")
+    assert mod.classify(cmd, str(tmp_path))[0] == expected, cmd
+
+
+@pytest.mark.parametrize("cmd", [
+    "git checkout '*.py'",      # a glob: no ref name has one
+    "git checkout :/",          # pathspec magic: the whole tree
+    "git checkout docs/",       # no ref ends with /
+    "git checkout ./file.py",   # no ref component starts with .
+    "git checkout ../up.txt",
+    "git checkout .github",
+    "git checkout '/abs/path'",
+    "git checkout 'my file.txt'",
+])
+def test_checkout_sole_operand_that_cannot_be_a_ref_asks(mod, cmd):
+    """An operand `git check-ref-format` rejects is a pathspec whatever the
+    working directory holds, so it asks with no `cwd` at all."""
+    assert mod.classify(cmd)[0] == "ask", cmd
+
+
+@pytest.mark.parametrize("cmd,expected", [
+    ("git checkout $F", "ask"),                       # computed at run time
+    ('git checkout "$(git rev-parse HEAD)"', "ask"),
+    ("git checkout `git rev-parse HEAD~1`", "ask"),
+    ("git checkout ~/file.py", "ask"),                # no ref starts with ~
+    ("git -C $D checkout main", "ask"),               # unknown directory
+    ('git -C "$PWD/sub" checkout inner.py', "ask"),
+    ("git checkout HEAD~1", "allow"),                 # ~ inside a revision
+])
+def test_checkout_operand_or_directory_the_shell_computes_asks(mod, cmd, expected):
+    """A review of this fix found `$F`, `~` and computed `-C` values read as
+    branch names: the guard cannot see what the shell computes, so a sole
+    operand with `$`, a backquote or a leading `~`, or a computed `-C`, asks."""
+    assert mod.classify(cmd, ".")[0] == expected, cmd
+
+
+def test_checkout_follows_tilde_in_c_option(mod, tmp_path, monkeypatch):
+    """`git -C ~/repo checkout file.py` checks the expanded directory."""
+    (tmp_path / "repo").mkdir()
+    (tmp_path / "repo" / "file.py").write_text("x")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    assert mod.classify("git -C ~/repo checkout file.py", ".")[0] == "ask"
+    assert mod.classify("git -C ~/repo checkout main", ".")[0] == "allow"
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="MSYS drive paths are Windows-only")
+def test_checkout_reads_msys_drive_path_in_c_option(mod, tmp_path):
+    """Git Bash passes `-C /c/Users/…` to git as `C:/Users/…`; joined onto the
+    hook's cwd unconverted it named no file, and the restore was allowed."""
+    (tmp_path / "file.py").write_text("x")
+    drive, rest = os.path.splitdrive(str(tmp_path))
+    msys = "/" + drive[0].lower() + rest.replace("\\", "/")
+    assert mod.classify(f"git -C {msys} checkout file.py", str(tmp_path))[0] == "ask"
+
+
+@pytest.mark.parametrize("cmd,expected", [
+    # git uses the last definition: GIT_CONFIG_COUNT, then GIT_CONFIG_PARAMETERS,
+    # then -c (git 2.50)
+    ("E='reset --hard' git -c alias.x=status --config-env=alias.x=E x", "ask"),
+    ("git -c alias.x=status -c alias.x='reset --hard' x", "ask"),
+    ("git -c alias.x='reset --hard' -c alias.x=status x", "allow"),
+    ("GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.x GIT_CONFIG_VALUE_0=status "
+     "git -c alias.x='reset --hard' x", "ask"),
+    ("GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.x GIT_CONFIG_VALUE_0='reset --hard' "
+     "git -c alias.x=status x", "allow"),
+])
+def test_alias_is_judged_by_its_last_definition(mod, cmd, expected):
+    """A review of this fix found the guard reading the first `alias.<name>`
+    definition, so an earlier harmless one hid the destructive one git runs."""
+    assert mod.classify(cmd)[0] == expected, cmd
+
+
+def test_long_command_with_a_broken_last_line_reads_in_linear_time(mod):
+    """The lines before a syntax error are read in one pass: re-reading every
+    prefix from the start took 24 s for 1000 lines."""
+    import time
+    cmd = "git reset --hard\n" + "echo hello world\n" * 3000 + "'"
+    started = time.perf_counter()
+    assert mod.classify(cmd)[0] == "ask"
+    assert time.perf_counter() - started < 10
+
+
+@pytest.mark.parametrize("inner", [62, 63, 100])
+def test_lines_past_a_long_multiline_substitution_still_ask(mod, inner):
+    """A review of this fix found the prefix scan's attempt cap leaving the
+    lines after a 63-line `$(…)` unread, so a reset there was allowed: an
+    unfinished scan now asks."""
+    cmd = ("out=$(\n" + "  echo line\n" * inner + ")\ngit -C . reset --hard\n"
+           'echo "$(case a in a) echo hi;; esac)"')
+    assert mod.classify(cmd)[0] == "ask", inner
+
+
+def test_config_alias_lines_with_a_broken_last_line_read_in_linear_time(mod):
+    """The prefix scan reads chunks with the same parse `classify` runs, so
+    an unreadable `!` alias value does not recurse one line per level."""
+    import time
+    line = "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.q 'GIT_CONFIG_VALUE_0=!echo \"' git q"
+    cmd = "\n".join([line] * 400) + '\necho "unterm'
+    started = time.perf_counter()
+    mod.classify(cmd)
+    assert time.perf_counter() - started < 10
+
+
+@pytest.mark.parametrize("cmd", ["git checkout file.py{,}", "git checkout {HEAD,file.py}",
+                                 "git checkout f{1..3}.py"])
+def test_checkout_operand_with_brace_expansion_asks(mod, cmd):
+    """Brace expansion makes one word several operands (a tree-ish and paths)."""
+    assert mod.classify(cmd, ".")[0] == "ask", cmd
+
+
+@pytest.mark.parametrize("cmd", ["git checkout @{-1}", "git checkout main@{1}"])
+def test_checkout_reflog_braces_stay_allowed(mod, cmd):
+    """Neighbours: `@{…}` revisions are not brace expansion."""
+    assert mod.classify(cmd, ".")[0] == "allow", cmd
+
+
+@pytest.mark.parametrize("cmd", [
+    "git -c alias.reset=status reset --hard",
+    "git -c alias.commit=status commit -n -m x",
+    "E=status git --config-env=alias.reset=E reset --hard",
+])
+def test_alias_named_after_a_guarded_builtin_is_ignored_like_git_does(mod, cmd):
+    """git ignores an alias that hides a builtin, so the builtin is judged."""
+    assert mod.classify(cmd)[0] == "ask", cmd
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="MSYS mounts are Windows-only")
+def test_checkout_under_an_unmapped_msys_mount_asks(mod):
+    """`/tmp` in Git Bash is a mount the guard cannot map, so the directory is
+    unknown and a sole operand asks."""
+    assert mod.classify("git -C /tmp/repo checkout file.py", ".")[0] == "ask"
+
+
+def test_hook_passes_payload_cwd_to_checkout_check(tmp_path):
+    """main() reads the payload's `cwd`, so the hook asks on a file restore
+    run from that directory."""
+    (tmp_path / "file.py").write_text("x")
+    payload = {"tool_name": "Bash", "cwd": str(tmp_path),
+               "tool_input": {"command": "git checkout file.py"}}
+    out = subprocess.run([sys.executable, str(GUARD)], input=json.dumps(payload),
+                         capture_output=True, text=True, check=True).stdout
+    assert json.loads(out)["hookSpecificOutput"]["permissionDecision"] == "ask"
+
+
+GH_TITLE_BODY ="gh pr create --title t --body 'never use " + NOV + " '"
 GH_COMMENT = f'gh issue comment 5 -b "avoid {HARD} "'
 GH_SUBSTITUTION = 'gh pr create --body "$(stdbuf -oL ' + HARD + ' )"'
 

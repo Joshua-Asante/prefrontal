@@ -458,24 +458,31 @@ def line_cuts(text: str) -> list[int]:
     reading on (the shell guard judges those lines when a later one fails to
     parse). A cut that lands inside a construct spanning it, such as an open
     ``$(…)``, is not detected here: the caller's strict reader raises on the
-    cut prefix, which is what discards such a cut.
+    cut prefix, which is what discards such a cut. A ``$'…'`` quote honours
+    backslash escapes (``$'it\'s'``), and an arithmetic ``((…))`` /
+    ``$((…))`` is skipped whole, so its ``<<`` is not read as a heredoc.
     """
     cuts: list[int] = []
-    quote = ""
+    quote = ""  # "'", '"' or "$'"; escapes count inside '"' and "$'"
     pending: list[str] = []  # heredoc delimiters whose bodies start at the next newline
     i = 0
     while i < len(text):
         ch = text[i]
         if quote:
-            if ch == "\\" and quote == '"':
+            if ch == "\\" and quote != "'":
                 i += 2
             else:
-                if ch == quote:
+                if ch == quote[-1]:
                     quote = ""
                 i += 1
+        elif text.startswith("$'", i):
+            quote = "$'"
+            i += 2
         elif ch in "'\"":
             quote = ch
             i += 1
+        elif text.startswith("((", i) or text.startswith("$((", i):
+            i = _arithmetic_end(text, i + (1 if ch == "$" else 0))
         elif ch == "\\":
             i += 2
         elif ch == "#" and (i == 0 or text[i - 1] in " \t\n;|&("):
@@ -501,6 +508,51 @@ def line_cuts(text: str) -> list[int]:
 
 
 # --- strict heredocs and redirections -------------------------------------------
+
+
+def _arithmetic_end(text: str, start: int) -> int:
+    """Index just past the ``))`` closing the arithmetic ``((`` at `start` (the
+    end of `text` when it never closes)."""
+    depth = 0
+    for i in range(start, len(text)):
+        if text[i] == "(":
+            depth += 1
+        elif text[i] == ")":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+    return len(text)
+
+
+# a chunk that this many successive line cuts leave unreadable ends the scan
+PREFIX_ATTEMPTS = 64
+
+
+def readable_prefix(text: str, reads) -> tuple[int, bool]:
+    """(where the longest run of complete lines that `reads` accepts ends, or 0
+    for none; whether the scan reached the last line).
+
+    bash runs each complete line before it reaches a later syntax error, so the
+    guards judge those lines the normal way. The lines are read a chunk at a
+    time: a chunk grows by one complete line (`line_cuts`) until `reads(chunk)`
+    accepts it, so a construct spanning lines (``if`` … ``fi``, a multi-line
+    ``$(…)``) is read whole and an ordinary line is read once. Reading every
+    prefix from the start instead is quadratic: thousands of lines took the
+    hooks tens of seconds. A chunk still unreadable after `PREFIX_ATTEMPTS`
+    cuts ends the scan unfinished: complete lines past a long multi-line
+    ``$(…)`` are then unread, and each guard decides how to fail.
+    """
+    begin, attempts = 0, 0
+    for cut in line_cuts(text):
+        if cut >= len(text):
+            break
+        if reads(text[begin:cut]):
+            begin, attempts = cut, 0
+        else:
+            attempts += 1
+            if attempts >= PREFIX_ATTEMPTS:
+                return begin, False
+    return begin, True
 
 def _unquote(word: str) -> tuple[str, bool]:
     """(delimiter, quoted): bash's quote removal on a heredoc word, and whether any

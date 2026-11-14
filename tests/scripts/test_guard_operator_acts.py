@@ -521,6 +521,63 @@ def test_unreadable_push_to_heads_main_fails_closed():
     assert g.classify_command(command) == ("deny", "main.direct_push")
 
 
+BROKEN_LINE = '\necho "unterminated'
+
+
+@pytest.mark.parametrize("command,expected", [
+    # Codex review of PR 2 (P2): bash runs the push before it reports the
+    # unterminated quote on the next line, so the complete line is judged
+    ("git push origin 'refs/heads/*:refs/heads/*'" + BROKEN_LINE,
+     ("deny", "main.direct_push")),
+    ("git push origin refs/heads/main" + BROKEN_LINE, ("deny", "main.direct_push")),
+    ("echo ok\ngit push origin '+:'" + BROKEN_LINE, ("deny", "main.direct_push")),
+    # the raw fallback still reads the whole text, and unreadable text cannot prove
+    # a pin, so this stays the deny it was before the prefix reading
+    (f"gh pr merge 2 {PIN}" + BROKEN_LINE, ("deny", "pr.merge_unpinned")),
+    # a complete line that misses main stays silent although a later one is broken
+    ("git push origin 'refs/heads/claude/*:refs/heads/claude/*'" + BROKEN_LINE, None),
+    ("git push origin feature" + BROKEN_LINE, None),
+])
+def test_complete_lines_before_a_syntax_error_are_judged(command, expected):
+    # Fails if a later unreadable line hides (or invents) an act in a complete line
+    # before it.
+    assert g.classify_command(command) == expected
+
+
+@pytest.mark.parametrize("command", [
+    "<# it's the release step #>\ngit push origin feature  # ready?",
+    "<# it's the release step #>\ngit push origin 'release/*'",
+    "git commit -m @'\nGuard: a git push to refs/heads/* now denies.\n\nDon't skip hooks.\n'@",
+])
+def test_raw_fallback_does_not_deny_glob_text(command):
+    # Fails if the raw fallback denies glob or `?` text in an unreadable command: a
+    # review of this fix found a raw glob pattern denying commit messages and a
+    # PowerShell comment. A glob refspec on an unreadable line is a documented residual.
+    assert g.classify({"tool_name": "PowerShell", "tool_input": {"command": command}}) \
+        is None
+
+
+def test_long_command_with_a_broken_last_line_reads_in_linear_time():
+    # Fails if the prefix reading re-reads every prefix from the start: a review of
+    # this fix measured 3000 lines at 64 s with that quadratic scan.
+    import time
+    command = "git push origin main\n" + "echo hello world\n" * 3000 + "'"
+    started = time.perf_counter()
+    assert g.classify_command(command) == ("deny", "main.direct_push")
+    assert time.perf_counter() - started < 10
+
+
+@pytest.mark.parametrize("command", [
+    'if true; then\ngit push origin main' + BROKEN_LINE,   # the `if` never closes
+    "echo $'it\\'s'\ngit push origin ma\"\"in" + BROKEN_LINE,   # $'…' escapes
+    'echo $((1<<2))\ngit push origin ma""in' + BROKEN_LINE,   # not a heredoc
+])
+def test_lines_before_a_syntax_error_are_found_past_tricky_quoting(command):
+    # Fails if the line scan loses its place: a review of this fix found `$'it\'s'`
+    # and `$((1<<2))` hiding a push the strict reader alone would deny.
+    assert g.classify_command(command) == ("deny", "main.direct_push")
+
+
 @pytest.mark.parametrize("command,expected", [
     ("gh pr `" + "merge 1", ("deny", "pr.merge_unpinned")),
     ("git push origin `main", ("deny", "main.direct_push")),

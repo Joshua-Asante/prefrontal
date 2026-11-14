@@ -82,7 +82,12 @@ starts with ``-``); flags before the subcommand name are read as cobra reads the
 it looks for the subcommand (only ``-h`` / ``--help`` / ``--version`` are booleans there)
 and also in a looser reading kept beside it. ``git`` global flags the hook does not list
 are read both as taking the next word and as not. A command the tokenizer cannot read
-falls back to raw regexes, toward refusing: unreadable text cannot prove a pin.
+falls back to raw regexes over the whole text, toward refusing: unreadable text cannot
+prove a pin. The complete lines before the unreadable one are also read the normal way,
+because bash runs them before it reports the syntax error (`readable_prefix`). The raw
+patterns do not recognise a glob refspec (``refs/heads/*``): one on a line the strict
+reader cannot read is a residual, because a raw pattern for it would also deny that text
+in a commit message.
 
 **Not read (residual classes, left to the server-side boundaries above).**
 
@@ -121,9 +126,9 @@ import sys
 from typing import NamedTuple
 
 try:  # imported as `scripts.guard_operator_acts` (tests, repo root on sys.path)
-    from scripts._shell_tokens import expand, program, segments
+    from scripts._shell_tokens import expand, program, readable_prefix, segments
 except ImportError:  # run as `python scripts/guard_operator_acts.py`
-    from _shell_tokens import expand, program, segments
+    from _shell_tokens import expand, program, readable_prefix, segments
 
 PASS, ASK, DENY = "pass", "ask", "deny"
 
@@ -794,7 +799,23 @@ def _command_hits_cached(command: str) -> tuple[Hit, ...]:
                     out += _words_hits([str(w) for w in words])
         return tuple(dict.fromkeys(out))
     except Exception:  # unreadable (or unjudgeable): raw patterns, toward refusing
-        return tuple(_fallback_hits(command))
+        # bash runs the complete lines before a syntax error (`git push origin
+        # 'refs/heads/*:…'` then an unterminated quote still pushes), so they are
+        # judged the normal way too
+        cut, _ = readable_prefix(command, _reads)
+        before = _command_hits_cached(command[:cut]) if cut else ()
+        return tuple(dict.fromkeys([*before, *_fallback_hits(command)]))
+
+
+def _reads(chunk: str) -> bool:
+    """Whether the strict reader accepts `chunk`."""
+    try:
+        for tokens in segments(chunk, strict=True):
+            if tokens:
+                expand([str(t) for t in tokens], strict=True)
+    except Exception:
+        return False
+    return True
 
 
 def _ps_escape(match: re.Match) -> str:

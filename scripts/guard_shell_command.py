@@ -64,14 +64,15 @@ long option that takes one — ``--message '-n …'`` is a message):
     ``-c``/``--config-env`` global option or from the segment's leading
     ``GIT_CONFIG_COUNT``/``GIT_CONFIG_KEY_<n>``/``GIT_CONFIG_VALUE_<n>`` or
     ``GIT_CONFIG_PARAMETERS`` environment assignments (a ``--config-env``
-    ``NAME:VAR`` names the key but reads the value from the environment, so
-    naming one of these keys asks). ``pull`` is included because it
+    ``<name>=<envvar>`` names the key but reads the value from the environment,
+    so naming one of these keys asks). ``pull`` is included because it
     merges, so ``git pull --no-verify`` skips the pre-merge-commit hook;
   * an alias judged as what it runs: ``git -c alias.<name>=<value> <name> …``
     reads the value as the subcommand plus its arguments; a value starting
     with ``!`` is a shell command, re-parsed with the strict reader. The
     definition may come from a ``-c``/``--config-env`` option or from the
-    segment's leading ``GIT_CONFIG_*`` environment assignments. A dashed
+    segment's leading ``GIT_CONFIG_*`` environment assignments; an alias set by
+    ``--config-env`` runs text the guard cannot read, so it asks. A dashed
     ``git-<sub>`` program, with or without a path, is judged as ``git <sub>``;
   * destructive: ``reset`` with a prefix of ``--hard`` (``--h`` already resets
     hard in git 2.43) or of
@@ -79,9 +80,11 @@ long option that takes one — ``--message '-n …'`` is a message):
     ``clean -f``/``--force`` or ``-i``/``--interactive``, and any non-dry-run
     ``clean`` once ``clean.requireForce`` is set false (``-n`` alone is a dry
     run); ``checkout`` with ``--``, ``-f``/``--force``, or restoring files —
-    its only operand ``.``, two or more operands (a tree-ish and paths), or
-    ``--pathspec-from-file`` — unless it creates or moves with
-    ``-b``/``-B``/``--orphan``/``--detach`` (a single other operand is a
+    two or more operands (a tree-ish and paths), ``--pathspec-from-file``, or
+    a sole operand that cannot be a ref (``.``, a glob, a ``:`` pathspec) or
+    names an existing path in the directory git runs in (the hook's ``cwd``
+    with any ``-C``) — unless it creates or moves with
+    ``-b``/``-B``/``--orphan``/``--detach`` (any other sole operand is a
     branch switch); ``restore`` unless
     it only touches the index (``--staged``/``-S`` without
     ``--worktree``/``-W``); ``switch -f``/``--force``/``--discard-changes``;
@@ -121,15 +124,16 @@ function; it is what the tests pin, independent of any harness wiring.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 
 try:  # imported as `scripts.guard_shell_command` (tests, repo root on sys.path)
     from scripts._shell_tokens import (SHELLS, ShellSyntaxError, Word, expand, is_assignment,
-                                       line_cuts, program, segments)
+                                       program, readable_prefix, segments)
 except ImportError:  # run as `python scripts/guard_shell_command.py`: scripts/ is sys.path[0]
     from _shell_tokens import (SHELLS, ShellSyntaxError, Word, expand, is_assignment,
-                               line_cuts, program, segments)
+                               program, readable_prefix, segments)
 
 # The raw-string reading: the guard's original form. It asks on any match left
 # after proven data is blanked (`_residual`), and on the whole command when the
@@ -161,6 +165,12 @@ DESTRUCTIVE_AGENT_MSG = (
 )
 NO_VERIFY_USER_MSG = "Command bypasses git hooks/signing. Confirm to proceed."
 DESTRUCTIVE_USER_MSG = "Potentially destructive git/fs command. Confirm to proceed."
+UNREAD_AGENT_MSG = (
+    "The guard could not read this command: a line fails to parse and a multi-line "
+    "construct before it is too long to read line by line. Split it, or confirm it "
+    "neither skips hooks nor discards work."
+)
+UNREAD_USER_MSG = "Command too complex for the guard to read. Confirm to proceed."
 
 # git subcommands that run hooks or sign, and the long options that skip them.
 # `pull` is here because it merges: `git pull --no-verify` skips the
@@ -176,8 +186,18 @@ HOOK_PATH_KEY = "core.hookspath"
 SIGN_OFF_KEYS = frozenset({"commit.gpgsign", "tag.gpgsign"})
 # the values git's config parser reads as a false boolean
 GIT_FALSE = frozenset({"", "false", "no", "off", "0"})
+# The value recorded for a `--config-env <name>=<envvar>` setting: git reads it
+# from `<envvar>`, which this guard cannot see, so every reader of a setting
+# treats this value as the worst case for its key (fail toward asking). A NUL
+# cannot occur in a shell word, so no literal `-c` value equals it.
+ENV_VALUE = "\0"
 # git resolves an alias chain at most this deep here
 ALIAS_LIMIT = 5
+# The subcommands this guard judges. All are git builtins, and git ignores an
+# alias named after a builtin ("aliases that hide existing Git commands are
+# ignored", git help config), so `alias.reset=status` never shadows them.
+GUARDED_SUBS = HOOKED | frozenset({"reset", "clean", "checkout", "restore", "switch",
+                                   "push", "branch"})
 # git global options that take the next word as their value
 GIT_GLOBAL_VALUES = frozenset({"-C", "-c", "--git-dir", "--work-tree", "--namespace",
                                "--config-env", "--super-prefix", "--attr-source",
@@ -300,6 +320,14 @@ def _has(opts: list[tuple[str, str]], letters: str = "", longs: tuple[str, ...] 
                for kind, word in opts)
 
 
+def _env_setting(spec: str) -> list[str]:
+    """The setting a `--config-env <name>=<envvar>` spec makes: `<name>` with the
+    unknown value `ENV_VALUE`. git splits the spec at its last `=` and refuses a
+    spec with none (git 2.50: `invalid config format`), so that sets nothing."""
+    name, sep, _ = spec.rpartition("=")
+    return [f"{name}={ENV_VALUE}"] if sep and name else []
+
+
 def _git_parts(words: list[str]) -> tuple[list[str], str | None, list[str]]:
     """(config settings from global options, subcommand, its args) for a git command."""
     configs: list[str] = []
@@ -307,12 +335,14 @@ def _git_parts(words: list[str]) -> tuple[list[str], str | None, list[str]]:
     while i < len(words) and words[i].startswith("-"):
         word = words[i]
         if word in GIT_GLOBAL_VALUES and i + 1 < len(words):
-            if word in ("-c", "--config-env"):
+            if word == "-c":
                 configs.append(words[i + 1])
+            elif word == "--config-env":
+                configs += _env_setting(words[i + 1])
             i += 2
             continue
         if word.startswith("--config-env="):
-            configs.append(word.split("=", 1)[1])
+            configs += _env_setting(word.split("=", 1)[1])
         i += 1
     if i >= len(words):
         return configs, None, []
@@ -326,19 +356,16 @@ def _config_bypasses(configs: list[str]) -> bool:
 
     `core.hooksPath` set to anything redirects the hooks; `commit.gpgSign` /
     `tag.gpgSign` set to a value git reads as false skip signing. Keys match
-    case-insensitively. `--config-env NAME:VAR` names the key but reads the
-    value from `VAR`, which this guard cannot see, so naming one of these keys
-    asks (fail toward asking).
+    case-insensitively. A `--config-env` setting's value (`ENV_VALUE`) is
+    unknown, so naming one of these keys that way asks (fail toward asking).
     """
     for config in configs:
         name, has_value, value = config.partition("=")
-        name = name.strip()
-        from_env = ":" in name  # `--config-env NAME:VAR` collected with its VAR
-        key = (name.partition(":")[0] if from_env else name).casefold()
+        key = name.strip().casefold()
         if key == HOOK_PATH_KEY:
             return True
-        if key in SIGN_OFF_KEYS and (from_env
-                                     or (has_value and value.strip().casefold() in GIT_FALSE)):
+        if key in SIGN_OFF_KEYS and has_value and (
+                value == ENV_VALUE or value.strip().casefold() in GIT_FALSE):
             return True
     return False
 
@@ -386,11 +413,12 @@ def _restore_discards(opts: list[tuple[str, str]]) -> bool:
 
 
 def _config_is_false(configs: tuple[str, ...] | list[str], key: str) -> bool:
-    """Whether `key` is set to a value git reads as false among `configs`."""
+    """Whether `key` is set to a value git reads as false among `configs`, or
+    to a `--config-env` value the guard cannot see (fail toward asking)."""
     for config in configs:
         name, has_value, value = config.partition("=")
         if has_value and name.strip().casefold() == key \
-                and value.strip().casefold() in GIT_FALSE:
+                and (value == ENV_VALUE or value.strip().casefold() in GIT_FALSE):
             return True
     return False
 
@@ -402,27 +430,73 @@ def _config_push_forces(configs: tuple[str, ...] | list[str],
     git uses `remote.<name>.push` when pushing to `name`, and a leading `+` on
     its refspec is a force push. With no remote operand the push goes to the
     current branch's remote, which the guard cannot read, so a configured `+`
-    asks there too (fail toward asking).
+    asks there too (fail toward asking). A `--config-env` refspec is unknown,
+    so it is read as forcing.
     """
     for config in configs:
         name, has_value, value = config.partition("=")
         parts = name.strip().casefold().split(".")
         if not has_value or len(parts) != 3 or parts[0] != "remote" or parts[2] != "push":
             continue
-        if parts[1] and value.startswith("+") and (
+        if parts[1] and (value.startswith("+") or value == ENV_VALUE) and (
                 not operands or parts[1] in (word.casefold() for word in operands)):
             return True
     return False
 
 
-def _checkout_restores(opts: list[tuple[str, str]]) -> bool:
+# The base `_git_base` returns when a `-C` value is computed by the shell.
+UNKNOWN_DIR = "\0dir"
+# bash brace expansion: `{a,b}` or `{x..y}` (`@{-1}` and `main@{1}` are not)
+BRACE_EXPANSION = re.compile(r"\{[^{}]*(?:,|\.\.)[^{}]*\}")
+
+
+def _maybe_path(word: str) -> bool:
+    """Whether a sole `git checkout` operand may be a pathspec whatever the
+    working directory holds: git could never read it as a branch or commit, or
+    the shell computes it at run time.
+
+    A ref name has no glob character, space or backslash, does not start with
+    `~`, `/` or end with `/`, and has no path component starting with `.`
+    (`git check-ref-format`); a leading `:` is pathspec magic (`:/` is the
+    whole tree) or a commit-message search, and either way the guard asks. A
+    `$` or backquote is a value the shell computes (`$F`, `$(…)`), which the
+    guard cannot see, and brace expansion (`f.py{,}`, `{HEAD,f.py}`) makes one
+    word several operands (fail toward asking)."""
+    return (any(ch in word for ch in "*?[\\ $`") or word.startswith((":", "/", "~"))
+            or word.endswith("/") or any(part.startswith(".") for part in word.split("/"))
+            or BRACE_EXPANSION.search(word) is not None)
+
+
+def _native_dir(path: str) -> str:
+    """`path` as the OS reads it: `~` expanded, and on Windows an MSYS drive
+    path (`/c/Users`, which Git Bash passes to git as `C:/Users`) given its
+    drive letter. Any other path starting with `/` on Windows is an MSYS mount
+    (`/tmp`, `/usr`) the guard cannot map without asking Git Bash, so it is
+    `UNKNOWN_DIR`."""
+    path = os.path.expanduser(path)
+    if os.name == "nt" and path.startswith("/"):
+        match = re.match(r"/([A-Za-z])(?=/|$)", path)
+        return f"{match.group(1)}:/{path[3:]}" if match else UNKNOWN_DIR
+    return path
+
+
+def _checkout_restores(opts: list[tuple[str, str]], base: str | None = None) -> bool:
     """Whether `git checkout` with these options restores files.
 
     Without ``-b``/``-B``/``--orphan``/``--detach`` (which create or move to a
-    branch), checkout discards work-tree changes when its only operand is `.`,
-    when it has two or more operands (a tree-ish followed by paths), or when
-    the paths come from ``--pathspec-from-file``. A single operand other than
-    `.` names a branch and only switches to it.
+    branch), checkout discards work-tree changes when it has two or more
+    operands (a tree-ish followed by paths), when the paths come from
+    ``--pathspec-from-file``, or when its only operand is a path: git reads a
+    sole operand as a branch or commit when one exists, and otherwise as a
+    pathspec, restoring it from the index (``git checkout file.py``). The
+    guard cannot list the repository's refs, so a sole operand asks when it
+    may be a path whatever the directory holds (`_maybe_path`), when a ``-C``
+    value is computed by the shell (`UNKNOWN_DIR`), or when it names an
+    existing path under `base`, the directory git runs in (the hook's working
+    directory with any ``-C``). With no `base` only the first test applies; a
+    branch that shares a path's name asks too (fail toward asking). A ``cd``
+    or ``env -C`` earlier in the command, and the top-level directory git runs
+    a ``!`` alias from, are not followed.
     """
     operands = [word for kind, word in opts if kind == _OPERAND]
     if _has(opts, "bB", ("--orphan", "--detach")):
@@ -430,11 +504,18 @@ def _checkout_restores(opts: list[tuple[str, str]]) -> bool:
     if any(kind == _LONG and word.startswith("--pathspec-from-file")
            for kind, word in opts):
         return True
-    return operands == ["."] or len(operands) >= 2
+    if len(operands) >= 2:
+        return True
+    if len(operands) != 1 or operands[0] in ("-", ""):
+        return False
+    word = operands[0]
+    if _maybe_path(word) or base == UNKNOWN_DIR:
+        return True
+    return base is not None and os.path.lexists(os.path.join(base, word))
 
 
 def _git_destroys(sub: str, opts: list[tuple[str, str]],
-                  configs: tuple[str, ...] = ()) -> bool:
+                  configs: tuple[str, ...] = (), base: str | None = None) -> bool:
     """Whether `git <sub>` with these options discards work."""
     if sub == "reset":
         # `--h` is already a hard reset in git 2.43: no other reset option starts
@@ -451,7 +532,7 @@ def _git_destroys(sub: str, opts: list[tuple[str, str]],
             and _config_is_false(configs, "clean.requireforce")
     if sub == "checkout":
         return any(kind == _END for kind, _ in opts) \
-            or _has(opts, "f", ("--force",)) or _checkout_restores(opts)
+            or _has(opts, "f", ("--force",)) or _checkout_restores(opts, base)
     if sub == "restore":
         return _restore_discards(opts)
     if sub == "switch":
@@ -468,8 +549,33 @@ def _git_destroys(sub: str, opts: list[tuple[str, str]],
     return False
 
 
-def _destroys(words: list[str], configs: tuple[str, ...] = ()) -> bool:
-    """Whether this command is a destructive git or rm operation."""
+def _git_base(words: list[str], cwd: str | None) -> str | None:
+    """The directory git runs in: `cwd` moved by each ``-C <dir>`` global option
+    in turn (an absolute one replaces it, an empty one is ignored; see
+    `_native_dir`), `UNKNOWN_DIR` when a ``-C`` value holds a `$` or backquote
+    the shell expands, or None when `cwd` is unknown."""
+    base, i = cwd, 1
+    while i < len(words) and words[i].startswith("-"):
+        if words[i] in GIT_GLOBAL_VALUES:
+            value = words[i + 1] if i + 1 < len(words) else ""
+            if words[i] == "-C" and value:
+                if "$" in value or "`" in value:
+                    return UNKNOWN_DIR
+                native = _native_dir(value)
+                if native == UNKNOWN_DIR:
+                    return UNKNOWN_DIR
+                if base is not None:
+                    base = os.path.join(base, native)
+            i += 2
+        else:
+            i += 1
+    return base
+
+
+def _destroys(words: list[str], configs: tuple[str, ...] = (),
+              cwd: str | None = None) -> bool:
+    """Whether this command is a destructive git or rm operation. `cwd` is the
+    hook's working directory, used to tell a path from a branch name."""
     name = program(words[0], strict=True)
     if name == "rm":
         opts = _options(words[1:])
@@ -477,26 +583,47 @@ def _destroys(words: list[str], configs: tuple[str, ...] = ()) -> bool:
     if name != "git":
         return False
     found, sub, args = _git_parts(words)
-    return sub is not None and _git_destroys(sub, _options(args, sub), (*found, *configs))
+    if sub is None:
+        return False
+    if sub not in GUARDED_SUBS and _unread_alias((*configs, *found), sub):
+        return True
+    return _git_destroys(sub, _options(args, sub), (*found, *configs), _git_base(words, cwd))
+
+
+def _unread_alias(configs: tuple[str, ...] | list[str], sub: str) -> bool:
+    """Whether the last `alias.<sub>` definition is a `--config-env` setting:
+    git runs whatever the environment variable holds, which the guard cannot
+    read (fail toward asking)."""
+    wanted = f"alias.{sub}".casefold()
+    for config in reversed(configs):
+        name, has_value, value = config.partition("=")
+        if has_value and name.strip().casefold() == wanted:
+            return value == ENV_VALUE
+    return False
 
 
 def _alias_target(configs: list[str], sub: str) -> tuple[bool, str] | None:
     """(is a shell command, its text) for the `alias.<sub>` setting among
-    `configs`, or None when none defines it.
+    `configs`, or None when none defines it. git uses the last definition, so
+    `configs` lists the sources in git's order: `GIT_CONFIG_COUNT` pairs, then
+    `GIT_CONFIG_PARAMETERS`, then `-c` (git 2.50).
 
     A value starting with `!` is a shell command git runs through the shell;
-    any other value is the subcommand plus its arguments.
+    any other value is the subcommand plus its arguments. A `--config-env`
+    alias (`ENV_VALUE`) runs text the guard cannot see, so it is not followed
+    here; `_destroys` asks on it instead.
     """
     wanted = f"alias.{sub}".casefold()
-    for config in configs:
+    for config in reversed(configs):
         name, has_value, value = config.partition("=")
         if not has_value or name.strip().casefold() != wanted:
             continue
+        if value == ENV_VALUE:
+            return None
         value = value.strip()
         if value.startswith("!"):
             return True, value[1:]
-        if value:
-            return False, value
+        return (False, value) if value else None
     return None
 
 
@@ -521,9 +648,9 @@ def _judged(words: list[str], configs: tuple[str, ...] = (),
     if name != "git" or depth >= ALIAS_LIMIT:
         return [words]
     found, sub, args = _git_parts(words)
-    if sub is None:
+    if sub is None or sub in GUARDED_SUBS:
         return [words]
-    alias = _alias_target([*found, *configs], sub)
+    alias = _alias_target([*configs, *found], sub)
     if alias is None:
         return [words]
     is_shell, value = alias
@@ -723,29 +850,41 @@ def _classify_text(cmd: str) -> tuple[str, str, str]:
     return "allow", "", ""
 
 
-def _asks_before_failure(cmd: str) -> tuple[str, str, str] | None:
-    """The ask one of the complete lines before the failing one produces, or None.
+def _asks_before_failure(cmd: str, cwd: str | None = None) -> tuple[str, str, str] | None:
+    """The ask the complete lines before the failing one produce, or None.
 
-    bash runs every complete line before the one it cannot parse, so when the strict reader raises, each line up to the failure is
-    still read the normal way. `line_cuts` finds where a complete line ends
-    (never inside an open quote or heredoc); a cut that lands inside a
-    construct spanning it produces a prefix the strict reader rejects, and
-    such a prefix is skipped. The whole command keeps its raw-string reading.
+    bash runs every complete line before the one it cannot parse, so when the
+    strict reader raises, the lines up to the failure are still read the
+    normal way: `readable_prefix` finds where they end (never inside an open
+    quote, heredoc or a construct spanning lines). The whole command keeps its
+    raw-string reading. A chunk is read with the same parse `classify` runs,
+    so classifying the prefix does not fail again. When the scan stops
+    unfinished (a multi-line construct too long to read line by line), the
+    lines past it are unread, so the guard asks (fail toward asking).
     """
-    for cut in line_cuts(cmd):
-        prefix = cmd[:cut]
+    def reads(chunk: str) -> bool:
         try:
-            _commands(prefix)
+            _commands(chunk)
+            _env_git_configs(chunk)
         except (ShellSyntaxError, IndexError, RecursionError):
-            continue
-        verdict = classify(prefix)
-        if verdict[0] == "ask":
-            return verdict
-    return None
+            return False
+        return True
+
+    cut, finished = readable_prefix(cmd, reads)
+    if not finished:
+        return "ask", UNREAD_AGENT_MSG, UNREAD_USER_MSG
+    if not cut:
+        return None
+    verdict = classify(cmd[:cut], cwd)
+    return verdict if verdict[0] == "ask" else None
 
 
-def classify(cmd: str) -> tuple[str, str, str]:
+def classify(cmd: str, cwd: str | None = None) -> tuple[str, str, str]:
     """Return (permission, agent_message, user_message) for one command.
+
+    `cwd` is the directory the command starts in (the hook payload's ``cwd``);
+    `git checkout <operand>` uses it to tell a path from a branch name. A
+    ``cd`` earlier in the command is not followed.
 
     Fail toward asking: the command-position reading asks on its own, and the
     raw-string reading still asks on whatever is left once proven data is
@@ -759,7 +898,7 @@ def classify(cmd: str) -> tuple[str, str, str]:
         commands = _commands(cmd, bodies)
         env_pairs = _env_git_configs(cmd)
     except (ShellSyntaxError, IndexError, RecursionError):
-        asked = _asks_before_failure(cmd)
+        asked = _asks_before_failure(cmd, cwd)
         if asked is not None:
             return asked
         return _classify_text(cmd)
@@ -767,8 +906,8 @@ def classify(cmd: str) -> tuple[str, str, str]:
             or any(_bypasses(words, tuple(configs))
                    for configs, group in env_pairs for words in group):
         return "ask", NO_VERIFY_AGENT_MSG, NO_VERIFY_USER_MSG
-    if any(_destroys(words) for words in commands) \
-            or any(_destroys(words, tuple(configs))
+    if any(_destroys(words, cwd=cwd) for words in commands) \
+            or any(_destroys(words, tuple(configs), cwd)
                    for configs, group in env_pairs for words in group):
         return "ask", DESTRUCTIVE_AGENT_MSG, DESTRUCTIVE_USER_MSG
     if any(_runs_unread_text(words) for words in commands):
@@ -808,7 +947,9 @@ def main() -> int:
         data = json.load(sys.stdin)
     except Exception:
         return 0
-    permission, agent_msg, user_msg = classify(command_of(data))
+    cwd = data.get("cwd") if isinstance(data, dict) else None
+    permission, agent_msg, user_msg = classify(
+        command_of(data), cwd if isinstance(cwd, str) and cwd else os.getcwd())
     if permission != "allow":
         _emit(permission, agent_msg, user_msg)
     return 0
