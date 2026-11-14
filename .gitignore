@@ -2,3 +2,9 @@ __pycache__/
 *.pyc
 .venv/
 .pytest_cache/
+reports/
+.env
+.env.*
+.claude/worktrees/
+.claude/settings.local.json
+.benchmarks/
