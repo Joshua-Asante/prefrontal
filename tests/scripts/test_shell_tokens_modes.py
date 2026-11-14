@@ -151,3 +151,21 @@ def test_readable_prefix_reports_a_scan_stopped_by_a_long_construct():
 def test_line_cuts_follow_ansi_c_escapes_and_arithmetic(text, cuts):
     # Fails if `$'…\'…'` leaves a quote open or `<<` in arithmetic starts a heredoc.
     assert tokens.line_cuts(text) == cuts
+
+
+def test_line_cuts_end_at_arithmetic_that_never_closes():
+    # Fails if an unterminated `$((` sends the scan back to the same index: Codex
+    # review of PR 2 found `echo $((1` hanging both hooks.
+    assert tokens.line_cuts("echo a\necho $((1\necho b\n") == [len("echo a\n")]
+
+
+def test_no_module_defines_a_top_level_name_twice():
+    # Fails if a later definition silently replaces an earlier one: a second
+    # `_arithmetic_end` with a different contract (-1 for unclosed) caused the hang.
+    import ast
+    from pathlib import Path
+    for path in sorted((Path(__file__).resolve().parents[2] / "scripts").glob("*.py")):
+        names = [node.name for node in ast.parse(path.read_text(encoding="utf-8")).body
+                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))]
+        duplicates = sorted({n for n in names if names.count(n) > 1})
+        assert not duplicates, (path.name, duplicates)

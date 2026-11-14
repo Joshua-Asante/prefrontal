@@ -186,6 +186,7 @@ MESSAGES = {
 # Details that change a hit's message; its capability and decision stay the same.
 OPAQUE = "opaque"
 UNREAD = "unread"
+LONG = "long"  # a multi-line construct too long to read the lines after it
 _DETAIL_MESSAGES = {
     ("pr.merge_unpinned", OPAQUE): (
         "Refused: the request body is in a file the guard cannot read (pr.merge / "
@@ -199,6 +200,18 @@ _DETAIL_MESSAGES = {
         "The guard reads `gh` flags as gh v2.92.0 does; with an unknown flag it cannot tell "
         "an option's value from a flag, so it cannot prove the call is not an unpinned "
         "merge. Re-issue it with the documented flags only; a merge must pin the head SHA."),
+    ("main.direct_push", LONG): (
+        "Refused: a line of this command cannot be parsed, and a multi-line construct "
+        "before it is too long for the guard to read the push after it (main.direct_push).",
+        "bash runs the complete lines before a syntax error, but the guard could not read "
+        "past a long multi-line `$(…)` to judge a later `git push`. Split the command or "
+        "fix the unparseable line; a push must not reach main."),
+    ("pr.merge_unpinned", LONG): (
+        "Refused: a line of this command cannot be parsed, and a multi-line construct "
+        "before it is too long for the guard to read the merge after it (pr.merge).",
+        "bash runs the complete lines before a syntax error, but the guard could not read "
+        "past a long multi-line `$(…)` to judge a later merge. Split the command or fix "
+        "the unparseable line; a merge must pin the head SHA."),
 }
 
 class Hit(NamedTuple):
@@ -802,9 +815,28 @@ def _command_hits_cached(command: str) -> tuple[Hit, ...]:
         # bash runs the complete lines before a syntax error (`git push origin
         # 'refs/heads/*:…'` then an unterminated quote still pushes), so they are
         # judged the normal way too
-        cut, _ = readable_prefix(command, _reads)
+        cut, finished = readable_prefix(command, _reads)
         before = _command_hits_cached(command[:cut]) if cut else ()
-        return tuple(dict.fromkeys([*before, *_fallback_hits(command)]))
+        unread = [] if finished else _unread_hits(command[cut:])
+        return tuple(dict.fromkeys([*before, *unread, *_fallback_hits(command)]))
+
+
+# A push or merge word in text the guard could not read (`_unread_hits`).
+_UNREAD_PUSH = re.compile(r"\bpush\b")
+_UNREAD_MERGE = re.compile(r"merge", re.IGNORECASE)
+
+
+def _unread_hits(rest: str) -> list[Hit]:
+    """Refusals for text past a prefix scan that stopped unfinished: bash may run
+    its complete lines, but the guard could not read them, so a push or merge
+    there is refused (toward refusing) rather than left to the raw patterns,
+    which miss forms such as a glob refspec."""
+    hits = []
+    if _UNREAD_PUSH.search(rest):
+        hits.append(Hit("main.direct_push", LONG))
+    if _UNREAD_MERGE.search(rest):
+        hits.append(Hit("pr.merge_unpinned", LONG))
+    return hits
 
 
 def _reads(chunk: str) -> bool:

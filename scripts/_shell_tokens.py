@@ -482,7 +482,11 @@ def line_cuts(text: str) -> list[int]:
             quote = ch
             i += 1
         elif text.startswith("((", i) or text.startswith("$((", i):
-            i = _arithmetic_end(text, i + (1 if ch == "$" else 0))
+            # -1: the arithmetic never closes, so no later line is complete
+            end = _arithmetic_end(text, i + (1 if ch == "$" else 0))
+            if end < 0:
+                break
+            i = end
         elif ch == "\\":
             i += 2
         elif ch == "#" and (i == 0 or text[i - 1] in " \t\n;|&("):
@@ -508,20 +512,6 @@ def line_cuts(text: str) -> list[int]:
 
 
 # --- strict heredocs and redirections -------------------------------------------
-
-
-def _arithmetic_end(text: str, start: int) -> int:
-    """Index just past the ``))`` closing the arithmetic ``((`` at `start` (the
-    end of `text` when it never closes)."""
-    depth = 0
-    for i in range(start, len(text)):
-        if text[i] == "(":
-            depth += 1
-        elif text[i] == ")":
-            depth -= 1
-            if depth == 0:
-                return i + 1
-    return len(text)
 
 
 # a chunk that this many successive line cuts leave unreadable ends the scan

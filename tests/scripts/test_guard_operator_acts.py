@@ -856,3 +856,35 @@ def test_admin_merge_prompt_names_the_sha():
     assert block["permissionDecision"] == "ask"
     assert "pr.merge_admin" in block["permissionDecisionReason"]
     assert SHA in block["permissionDecisionReason"]
+
+
+@pytest.mark.parametrize("script", ["guard_operator_acts.py", "guard_shell_command.py"])
+def test_unterminated_arithmetic_does_not_hang_the_hook(script):
+    # Fails if an incomplete `$((` stalls a PreToolUse hook (Codex review of PR 2:
+    # both hooks exceeded a timeout on `echo $((1`).
+    payload = {"tool_name": "Bash", "tool_input": {"command": "echo $((1"}}
+    script_path = Path(__file__).resolve().parents[2] / "scripts" / script
+    subprocess.run([sys.executable, str(script_path)], input=json.dumps(payload),
+                   capture_output=True, text=True, timeout=20, check=True)
+
+
+LONG_SUBST = "out=$(\n" + "  echo line\n" * 70 + ")\n"
+
+
+@pytest.mark.parametrize("command,expected", [
+    # Codex review of PR 2: bash ran this push; the scan stopped at the long `$(`
+    (LONG_SUBST + "git push origin 'refs/heads/*:refs/heads/*'" + BROKEN_LINE,
+     ("deny", "main.direct_push")),
+    (LONG_SUBST + "gh pr merge 2 --squash" + BROKEN_LINE, ("deny", "pr.merge_unpinned")),
+    (LONG_SUBST + "echo done" + BROKEN_LINE, None),   # nothing to refuse past the scan
+])
+def test_unfinished_prefix_scan_refuses_a_push_or_merge_it_could_not_read(command, expected):
+    # Fails if a push or merge past a multi-line construct too long to scan is left to
+    # raw patterns that miss it.
+    assert g.classify_command(command) == expected
+
+
+def test_unfinished_scan_refusal_says_why():
+    # Fails if the refusal reuses an unrelated message instead of naming the long construct.
+    assert "too long" in g._DETAIL_MESSAGES[("main.direct_push", g.LONG)][0]
+    assert "too long" in g._DETAIL_MESSAGES[("pr.merge_unpinned", g.LONG)][0]
