@@ -1,0 +1,4 @@
+interface:
+  display_name: "Fable Method"
+  short_description: "Run a repo task through a checked execution loop"
+  default_prompt: "Use $fable-method to work through this repo task: classify the ask, name the done check before starting, gather evidence, act surgically, check by observation, and report outcome-first."

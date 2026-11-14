@@ -82,6 +82,20 @@ Report what changes behaviour or breaks a rule; skip style. Blocking:
 
 On a re-review, review only commits since your last reviewed head.
 
+## Skills
+
+`fable-method`, `handoff-verify`, `work-decomposition` and `verify-source` were ported
+from First Passage at Joshua's request (2026-11-13). Each skill's own description says
+when it applies; each guards against one failure:
+
+- `fable-method`: "done" with no check behind it, and outward acts without the
+  operator's words.
+- `handoff-verify`: executing a handoff whose claims about the repo are stale.
+- `work-decomposition`: units nobody can check, and parallel children that collide.
+- `verify-source`: quoting a value from a stale branch, or from a doc instead of the
+  code.
+- `babysit`: a PR left with failing checks or unanswered review.
+
 ## Running code
 
 Tests run with `python -m pytest`.

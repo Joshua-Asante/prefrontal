@@ -1,0 +1,4 @@
+interface:
+  display_name: "Handoff Verify"
+  short_description: "Run Phase-0 checks before executing a handoff"
+  default_prompt: "Use $handoff-verify to run the Phase-0 checklist on this handoff and return PASS or NEEDS_CONTEXT before any implementation step."
