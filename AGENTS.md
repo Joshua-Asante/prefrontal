@@ -84,8 +84,9 @@ On a re-review, review only commits since your last reviewed head.
 
 ## Skills
 
-Ported from First Passage at Joshua's request (2026-11-13). Each skill's own description
-says when it applies; each guards against one failure:
+`fable-method`, `handoff-verify`, `work-decomposition` and `verify-source` were ported
+from First Passage at Joshua's request (2026-11-13). Each skill's own description says
+when it applies; each guards against one failure:
 
 - `fable-method`: "done" with no check behind it, and outward acts without the
   operator's words.
