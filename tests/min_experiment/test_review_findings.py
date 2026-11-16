@@ -1,7 +1,8 @@
-"""One test group per finding in Codex's review of 0e332f4.
+"""One test group per finding in Codex's reviews of 0e332f4 and 5606ea0.
 
 Codex reproduced each. Findings 1, 2 and 4 were reproduced again against 0e332f4 before the
-fix; finding 3 was confirmed by reading the guard that raised.
+fix; finding 3 was confirmed by reading the guard that raised. Group 5 is the one finding in
+its review of 5606ea0, reproduced against that commit before the fix.
 """
 from __future__ import annotations
 
@@ -102,6 +103,49 @@ def test_unavailable_checks_can_be_run_again_without_spending_an_attempt(toy, mo
     assert experiment.report(path)["episodes"] == 1               # one episode, its latest run
     with pytest.raises(ValueError, match="already recorded"):
         submit(toy, path, "good", CORRECT)                        # a settled run is not repeated
+
+# ---------------------------------------------------------------- 5. registration freeze
+# From Codex's review of 5606ea0: verifying again pinned the candidate but not the checks.
+
+
+def test_a_changed_pack_is_refused_when_verifying_again(toy, monkeypatch):
+    """Swapping a skipped check for one that always passes must not turn into a pass."""
+    path = toy["tmp"] / "ledger.jsonl"
+    (toy["pack"] / "registered_new_test.py").write_text(SOMETIMES_UNAVAILABLE, encoding="utf-8")
+    monkeypatch.setenv("MINEXP_TEST_UNAVAILABLE", "1")
+    assert submit(toy, path, "good", CORRECT)["decision"]["decision"] == "verify_again"
+
+    (toy["pack"] / "registered_new_test.py").write_text(
+        "def test_refuses_minus_one():\n    assert True\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="pack task directory changed"):
+        submit(toy, path, "good", CORRECT)
+    entries = ledger.read(path)
+    assert len(ledger.of_kind(entries, "receipt")) == 1       # nothing ran, nothing recorded
+    assert experiment.report(path)["scores"]["self_first"]["n"] == 0
+
+
+def test_a_changed_pack_or_task_tree_is_refused_on_a_later_attempt(toy):
+    path = toy["tmp"] / "ledger.jsonl"
+    assert submit(toy, path, "reject", REJECT_ALL)["decision"]["decision"] == "retry"
+
+    followups = toy["pack"] / "followup_cases.py"
+    original = followups.read_text(encoding="utf-8")
+    followups.write_text(original + "\n\ndef test_extra():\n    assert True\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="pack task directory changed"):
+        submit(toy, path, "second", CORRECT, attempt=2)
+    followups.write_text(original, encoding="utf-8")
+
+    existing = toy["task_tree"] / "tests" / "scripts" / "test_check_order.py"
+    existing.write_text(existing.read_text(encoding="utf-8") + "\n# edited\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="task tree changed"):
+        submit(toy, path, "second", CORRECT, attempt=2)
+
+
+def test_an_unchanged_registration_still_allows_the_next_attempt(toy):
+    path = toy["tmp"] / "ledger.jsonl"
+    assert submit(toy, path, "reject", REJECT_ALL)["decision"]["decision"] == "retry"
+    second = submit(toy, path, "second", CORRECT, attempt=2)
+    assert second["receipt_outcome"] == "checks_passed" and second["attempt"] == 2
 
 # ---------------------------------------------------------------- 4. file accesses
 

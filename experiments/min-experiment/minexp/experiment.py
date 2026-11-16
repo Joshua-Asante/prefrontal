@@ -72,10 +72,22 @@ def submit(ledger_path, *, task: str, attempt: int, candidate, task_tree, pack_t
     the last run must have ended ``verify_again`` and the candidate must be byte-identical.
     It reuses the forecasts already recorded and spends no attempt. Anything else is a new
     attempt and needs a new attempt number.
+
+    A task's registration inputs freeze at its first check. Every later submission for that
+    task, whether a new attempt or a new verification run, must bring the same pack task
+    directory and the same task tree, byte for byte, or it is refused before anything runs.
     """
     candidate, pack_task = Path(candidate), Path(pack_task)
     episode = f"{task}-a{attempt}"
     entries = ledger.read(ledger_path)
+    first_receipts = [body for body in ledger.of_kind(entries, "receipt") if body["task"] == task]
+    if first_receipts:
+        frozen = first_receipts[0]
+        if runner.content_sha256(pack_task) != frozen["pack_task_content_sha256"]:
+            raise ValueError(f"{task}: the pack task directory changed after this task's first "
+                             "check; a changed registration is a new pack version, not a rerun")
+        if runner.content_sha256(Path(task_tree)) != frozen["base_content_sha256"]:
+            raise ValueError(f"{task}: the task tree changed after this task's first check")
     runs = [body for body in ledger.of_kind(entries, "episode") if body["episode"] == episode]
     if runs:
         if runs[-1]["decision"]["decision"] != "verify_again":
@@ -111,7 +123,7 @@ def submit(ledger_path, *, task: str, attempt: int, candidate, task_tree, pack_t
                                work=work)
     receipt = outcomes.receipt_outcome(checks["registered"])
     ledger.append(ledger_path, "receipt", {
-        "episode": episode, "verification_run": verification_run,
+        "episode": episode, "task": task, "verification_run": verification_run,
         "outcome": receipt, "registered": checks["registered"],
         "scope": checks["scope"], "known_omissions": checks["known_omissions"],
         "base_content_sha256": checks["base_content_sha256"],
