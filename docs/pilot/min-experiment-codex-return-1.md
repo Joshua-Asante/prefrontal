@@ -172,20 +172,32 @@ and run only the hidden check. Linux, Python 3.13.18, pytest 9.2.0, git identity
 | Task | Parent | Hidden check | Parent's own tests |
 |---|---|---|---|
 | T1 | `1f7fec1` | passed | 3 failed, 26 passed |
-| T2 | `3a19894` | failed with `AttributeError` on `co.StateError` | 3 failed, 27 passed |
+| T2 | `3a19894` | failed; see the notes below for why | 3 failed, 27 passed |
 | T3 | `af52cc7` | passed | 3 failed, 34 passed |
 | T4 | `1bb71dc` | passed | 3 failed, 35 passed |
 
 - This agrees with Codex on T1, T3 and T4.
-- T2 is an addition, and it does not show the check catching the candidate. The test's
-  behavioural assertion, `run_gate() == 1`, passed. It then failed on the next line, which names
-  `co.StateError`, a class the historical fix introduces. So the reject-everything candidate
-  satisfies the behavioural part of all four hidden checks.
-- **Corrected 2026-11-16.** At `2446b65` this section said T2's hidden check "is the only one of
-  the four that rejects" the candidate. Claude had read the failure count without the failure
-  type. Codex's review of `2446b65` pointed at the `co.StateError` coupling; re-running with the
-  failure shown gave the `AttributeError` above.
-- Not covered: these ran locally, not in CI or on a trusted runner. Claude did not reproduce the
+- T2 is an addition. Its test has two behavioural requirements: `run_gate() == 1`, and the
+  working-state read, `co._working_state()`, refusing the symlink.
+  - **As written,** the test's `run_gate()` assertion passed for this candidate. The run then
+    stopped with `AttributeError` on `co.StateError`, a class the historical fix introduces, so
+    the second requirement never ran.
+  - **With the class name removed** (`pytest.raises(co.StateError)` changed to
+    `pytest.raises(Exception)`, nothing else), the same test failed for this candidate with
+    `DID NOT RAISE`: the parent's `_working_state()` returns normally for the dangling link. On
+    the unchanged parent that variant fails on `run_gate()`, `0 == 1`; on the historical fix
+    `271f588` it passes.
+  - So the candidate satisfies the `run_gate()` assertion of all four hidden checks, and fails
+    T2's second requirement. A name-neutral T2 check does reject it.
+- **Corrected twice on 2026-11-16.**
+  - At `2446b65` this section said T2's hidden check "is the only one of the four that rejects"
+    the candidate. Claude had read the failure count without the failure type.
+  - At `b5eed2b` it said the candidate "satisfies the behavioural part of all four hidden
+    checks". That did not follow: the run had stopped before T2's second requirement. Codex's
+    re-review of `b5eed2b` showed this from the parent's source, and the name-neutral run above
+    confirmed it.
+- Not covered: these ran locally, not in CI or on a trusted runner. The name-neutral variant is
+  Claude's probe, not the registered test the pack will supply. Claude did not reproduce the
   Windows skip or the missing-identity false pass.
 
 ## Part 3. Corrections adopted in the experiment design
@@ -214,7 +226,8 @@ Added after Codex's review of `2446b65`, which found handoff 2 inconsistent with
    existing test would have been scored as if the event had not happened. The follow-up outcome
    and the assessment are now two records.
 9. **Every check used for a label is implementation-neutral,** the registered new test included.
-   T2's historical test names a class the fix introduces.
+   T2's historical test names a class the fix introduces. Making a test neutral must keep every
+   behaviour it requires; T2 has two, and the second is easy to lose with the class name.
 10. **Outcomes are mutually exclusive, with a known failure kept.** Failed first, then unknown
     where evidence is missing, then passed. The seeded labels may take all three values.
 

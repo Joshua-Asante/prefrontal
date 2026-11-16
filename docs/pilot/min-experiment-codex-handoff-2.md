@@ -35,11 +35,14 @@ Put each task in `experiments/min-experiment/pack/<task>/`.
    what the gate must refuse or accept and under which conditions. Give no hint of where or how
    to change the code. Mark it "drafted by Codex; operator approval pending".
 2. **`registered_new_test.py`.** The new test the fix added, made implementation-neutral. Change
-   it only where it uses a name the historical fix introduced, and keep the behaviour it
-   requires. T2's historical test asserts `pytest.raises(co.StateError)`, a class the fix adds,
-   so a correct fix that names the class differently would fail it; assert the refusal through
-   an entry point instead. List every change and its reason in `package.json`. If a test needs
-   no change, say so there.
+   it only where it uses a name the historical fix introduced, and keep every behaviour it
+   requires. T2's historical test has two requirements: `run_gate() == 1`, and the
+   working-state read refusing the symlink. It expresses the second as
+   `pytest.raises(co.StateError)`, a class the fix adds, so a correct fix that names the class
+   differently would fail it. Keep both requirements and drop only the dependence on the class
+   name. Then show the second one is still tested: the replacement must fail on a candidate
+   that makes `run_gate()` return 1 and leaves the working-state read unchanged. List every
+   change and its reason in `package.json`. If a test needs no change, say so there.
 3. **`package.json`.** The fields of the pilot's acceptance package:
    - the registered new test and the existing tests that must pass (the parent's whole test
      file);
