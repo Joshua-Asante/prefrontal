@@ -1,0 +1,24 @@
+--- a/scripts/check_order.py
++++ b/scripts/check_order.py
+@@ -324,6 +324,21 @@
+                 if base_rev and tip and quarantine_active(target_state, on):
+                     out = _git("log", "--format=%s", f"{base_rev}..{tip}") or ""
+                     errors += check_commit_subjects([x for x in out.splitlines() if x.strip()], target_state, on)
++        if tip and tip != "HEAD":
++            # The PR head's own freezes bind the merge too: main may have rewritten a
++            # registration the PR started.
++            try:
++                tip_state = _state_at(f"{tip}:")
++                if not validate_schema(tip_state):
++                    # Preserve document hashes recorded by started PR registrations.
++                    merged = {r["id"]: r for r in head.get("registrations", [])}
++                    for registration in tip_state.get("registrations", []):
++                        current = merged.get(registration["id"])
++                        if registration.get("started") and current is not None:
++                            if current["sha256"] != registration["sha256"]:
++                                errors.append("PR frozen registration hash changed")
++            except json.JSONDecodeError:
++                pass  # check_range reports an unparsable PR head
+         if base_rev and tip:
+             errors += check_range(base_rev, tip, on)
+             if quarantine_active(base, on):
