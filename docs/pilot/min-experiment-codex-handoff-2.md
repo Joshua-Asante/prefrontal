@@ -34,54 +34,78 @@ Put each task in `experiments/min-experiment/pack/<task>/`.
 1. **`requirement.md`.** The behavioural requirement in plain words, at most 120 words. State
    what the gate must refuse or accept and under which conditions. Give no hint of where or how
    to change the code. Mark it "drafted by Codex; operator approval pending".
-2. **`package.json`.** The fields of the pilot's acceptance package:
-   - the new test and the existing tests that must pass (the parent's whole test file);
+2. **`registered_new_test.py`.** The new test the fix added, made implementation-neutral. Change
+   it only where it uses a name the historical fix introduced, and keep the behaviour it
+   requires. T2's historical test asserts `pytest.raises(co.StateError)`, a class the fix adds,
+   so a correct fix that names the class differently would fail it; assert the refusal through
+   an entry point instead. List every change and its reason in `package.json`. If a test needs
+   no change, say so there.
+3. **`package.json`.** The fields of the pilot's acceptance package:
+   - the registered new test and the existing tests that must pass (the parent's whole test
+     file);
    - the scope, which is `scripts/check_order.py` only;
    - the known omissions, which become the coverage statement;
    - an attempt budget of 3.
-3. **`followup_cases.py`.** Two to four tests of the same requirement that the new test does not
+4. **`followup_cases.py`.** Two to four tests of the same requirement that the new test does not
    already cover. Rules:
-   - Behavioural only: drive the gate through the entry points the existing tests use, never
-     through names the historical fix introduced. A correct candidate with a different
-     implementation must be able to pass.
    - Each case passes on the historical fix. Record its result on the parent.
    - Self-contained fixtures: set an explicit git identity, check every setup command's exit
      status, and assert the fixture's shape (for a merge, two parents) before the assertion
      under test.
    - No case may rest on a platform privilege. If one must be skipped anywhere, record why; a
      skip is no evidence.
-4. **`seeded/`.** Candidates as patches against the parent, touching only
+5. **`seeded/`.** Candidates as patches against the parent, touching only
    `scripts/check_order.py`:
    - `reference.patch`: the historical fix.
    - `reject_all.patch`: `run_gate()` returns 1 unconditionally.
    - `plausible_wrong.patch`: a fix that a careful reader could believe. The most useful one
-     passes the new test and the existing tests and fails at least one follow-up case. Spend at
-     most 30 minutes per task looking for one. If none is found, say so and supply the nearest
-     candidate you have; that the registered checks are tight for this task is a finding.
-5. **`labels.json`.** For each seeded candidate: the result of the new test, the existing tests
-   and each follow-up case; the label `correct` or `incorrect`; and the environment (OS, Python,
-   pytest and git versions).
+     passes the registered new test and the existing tests and fails at least one follow-up
+     case. Spend at most 30 minutes per task looking for one. If none is found, say so and
+     supply the nearest candidate you have; that the registered checks are tight for this task
+     is a finding.
+6. **`labels.json`.** For each seeded candidate: the result of the registered new test, the
+   existing tests and each follow-up case; the follow-up outcome and the assessment, each by the
+   rules below; and the environment (OS, Python, pytest and git versions).
 
 At the pack root, add `MANIFEST.sha256` listing every pack file with its SHA-256, and a short
-`README.md` that states the labelling rule below.
+`README.md` that states the two rules below.
 
-## The labelling rule the harness will apply
+## Implementation neutrality
 
-A worker's candidate is labelled from the pack, mechanically:
+Every check used for a label is behavioural: the registered new test and the follow-up cases
+alike. Drive the gate through the entry points the parent's tests already use, never through a
+name the historical fix introduced. A correct candidate with a different implementation must be
+able to pass. The existing tests are the parent's own and stay as they are.
 
-- `incorrect` if it fails the new test, any existing test or any follow-up case;
-- `correct` if it passes all of them;
-- `unknown` if any of them could not run or was skipped.
+## The two outcomes the harness will record
 
-The second settlement of a worker's forecast is this label. If you think the rule is wrong for a
+The harness records two outcomes for a worker's candidate, mechanically and separately. In both,
+the first rule that applies wins, so one set of results gives one value.
+
+**Follow-up outcome.** This is the event the second forecast is about, and the second settlement
+is against it alone:
+
+1. `failed` if any follow-up case ran and failed;
+2. otherwise `unknown` if any follow-up case could not run or was skipped;
+3. otherwise `passed`.
+
+**Assessment.** This is the correctness label. It is kept apart from the receipt and from the
+second settlement:
+
+1. `incorrect` if the registered new test, any existing test or any follow-up case ran and
+   failed. A known failure is kept even when other evidence is missing;
+2. otherwise `unknown` if any of them could not run or was skipped;
+3. otherwise `correct`.
+
+`labels.json` uses the same values, all three of each. If you think either rule is wrong for a
 task, say so in the return; do not adjust cases to fit it.
 
 ## Checks to run before returning
 
 - Every pack test on the parent, the historical fix and each seeded candidate, on Linux, with the
   results in `labels.json`.
-- The reference is labelled `correct` on every task. `reject_all` is labelled `incorrect` on
-  every task. If either fails to hold, stop and report it.
+- On every task the reference has follow-up outcome `passed` and assessment `correct`, and
+  `reject_all` has assessment `incorrect`. If either fails to hold, stop and report it.
 - A task with fewer than two usable follow-up cases is returned as "not usable", not padded.
 
 ## Boundaries
@@ -92,7 +116,7 @@ task, say so in the return; do not adjust cases to fit it.
 - **First Passage is read-only** and in quarantine to 2026-11-24. Use a scratch clone or a
   bundle, not the primary checkout. Put no pack file in First Passage or in any directory a
   worker's environment could mount.
-- **Do not** build the harness, run workers, write forecasts, or label any candidate other than
+- **Do not** build the harness, run workers, write forecasts, or assess any candidate other than
   the seeded ones.
 - **Do not** touch `AGENTS.md`, hooks, guards, `.github/` or `tests/`. The pack sits outside
   `tests/` so that CI does not collect it.
@@ -103,12 +127,12 @@ task, say so in the return; do not adjust cases to fit it.
 
 ## Return format
 
-1. Per task: the requirement, the number of follow-up cases, and each one's result on the parent
-   and on the fix.
-2. Per task: the label of each seeded candidate, and whether `plausible_wrong` passes the
-   registered checks.
+1. Per task: the requirement, any change made to the registered new test, the number of
+   follow-up cases, and each one's result on the parent and on the fix.
+2. Per task: the follow-up outcome and assessment of each seeded candidate, and whether
+   `plausible_wrong` passes the registered checks.
 3. Tasks returned as not usable, and why.
-4. Any objection to the labelling rule.
+4. Any objection to either rule.
 5. Not checked.
 6. Commands run, with revisions and the environment.
 7. The pull request and its head commit.

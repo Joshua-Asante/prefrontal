@@ -172,12 +172,19 @@ and run only the hidden check. Linux, Python 3.13.18, pytest 9.2.0, git identity
 | Task | Parent | Hidden check | Parent's own tests |
 |---|---|---|---|
 | T1 | `1f7fec1` | passed | 3 failed, 26 passed |
-| T2 | `3a19894` | failed | 3 failed, 27 passed |
+| T2 | `3a19894` | failed with `AttributeError` on `co.StateError` | 3 failed, 27 passed |
 | T3 | `af52cc7` | passed | 3 failed, 34 passed |
 | T4 | `1bb71dc` | passed | 3 failed, 35 passed |
 
-- This agrees with Codex on T1, T3 and T4. T2 is an addition: Codex did not report T2 for this
-  candidate, and its hidden check is the only one of the four that rejects it.
+- This agrees with Codex on T1, T3 and T4.
+- T2 is an addition, and it does not show the check catching the candidate. The test's
+  behavioural assertion, `run_gate() == 1`, passed. It then failed on the next line, which names
+  `co.StateError`, a class the historical fix introduces. So the reject-everything candidate
+  satisfies the behavioural part of all four hidden checks.
+- **Corrected 2026-11-16.** At `2446b65` this section said T2's hidden check "is the only one of
+  the four that rejects" the candidate. Claude had read the failure count without the failure
+  type. Codex's review of `2446b65` pointed at the `co.StateError` coupling; re-running with the
+  failure shown gave the `AttributeError` above.
 - Not covered: these ran locally, not in CI or on a trusted runner. Claude did not reproduce the
   Windows skip or the missing-identity false pass.
 
@@ -186,7 +193,7 @@ and run only the hidden check. Linux, Python 3.13.18, pytest 9.2.0, git identity
 1. **The registered check is the new test plus the existing tests.** Claude's design registered
    only the new test. The pilot spec already requires existing tests to be named and to pass.
 2. **Correctness is assessed apart from the receipt.** A receipt reports which checks passed. The
-   correctness label comes from independently prepared follow-up cases.
+   assessment also needs independently prepared follow-up cases, and is recorded separately.
 3. **The second settlement is a candidate-specific event.** "Was another fix needed in history" is
    dropped. The event is whether this candidate passes the follow-up cases, with unknown kept
    where there is no evidence.
@@ -199,6 +206,17 @@ and run only the hidden check. Linux, Python 3.13.18, pytest 9.2.0, git identity
    pass and the Windows skip both show a check's result can depend on where it runs.
 7. **Claude's claim that the observer "wins by default" is withdrawn.** The observer's prior and
    the scoring rule are fixed before its first forecast.
+
+Added after Codex's review of `2446b65`, which found handoff 2 inconsistent with the list above:
+
+8. **The second settlement is against the follow-up outcome alone.** Handoff 2 had settled it
+   against the combined label, so a candidate that passed every follow-up case but failed an
+   existing test would have been scored as if the event had not happened. The follow-up outcome
+   and the assessment are now two records.
+9. **Every check used for a label is implementation-neutral,** the registered new test included.
+   T2's historical test names a class the fix introduces.
+10. **Outcomes are mutually exclusive, with a known failure kept.** Failed first, then unknown
+    where evidence is missing, then passed. The seeded labels may take all three values.
 
 The follow-up cases, seeded wrong candidates and labels are requested in
 [handoff 2](min-experiment-codex-handoff-2.md).
