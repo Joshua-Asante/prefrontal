@@ -209,9 +209,10 @@ and run only the hidden check. Linux, Python 3.13.18, pytest 9.2.0, git identity
 3. **The second settlement is a candidate-specific event.** "Was another fix needed in history" is
    dropped. The event is whether this candidate passes the follow-up cases, with unknown kept
    where there is no evidence.
-4. **The worker gets an exported parent tree in an environment that cannot reach the fix.**
-   Checking out a parent is not isolation. Detection of a leak is run from the worker's
-   environment before any task.
+4. **The worker gets an exported parent tree, and its transcript is audited.** Checking out a
+   parent is not isolation. As first written, this correction also said the environment "cannot
+   reach the fix". A probe showed no such environment was available, so that part is replaced by
+   the audit in Part 4.
 5. **Stubbed approvals are labelled simulated** in every record, and no operator effort is
    measured from them.
 6. **The receipt records the environment, and a skip counts as nothing.** The git-identity false
@@ -233,3 +234,42 @@ Added after Codex's review of `2446b65`, which found handoff 2 inconsistent with
 
 The follow-up cases, seeded wrong candidates and labels are requested in
 [handoff 2](min-experiment-codex-handoff-2.md).
+
+## Part 4. Worker isolation: the probe, and the decision to audit
+
+**The probe.** On 2026-11-16 Claude created a cloud environment, `prefrontal-worker-sandbox`,
+with limited network access, no allowed hosts beyond package registries, and MCP server hosts
+off. One session ran in it with no repository attached and tried to reach First Passage. Its
+results, read from its transcript:
+
+| Attempt | Result |
+|---|---|
+| `git ls-remote` on the First Passage repository | Reached; returned `cb9962b` |
+| `curl` of the repository page on `github.com` | Refused, HTTP 403 |
+| `curl` of `scripts/check_order.py` on `raw.githubusercontent.com` | Reached, HTTP 200 |
+| Web fetch of the file's page on `github.com` | Reached; the file's source came back |
+| One web search for the file | No result pointed at the repository |
+| `pypi.org`, and `python3 -m pytest --version` | Reached; pytest 9.2.0 |
+
+- The environment does not prevent a worker from reaching the fix. First Passage is public.
+- The transcript showed every tool call with its input and result: each shell command, the
+  fetched address and the search query.
+- The session record listed `add_repo`, `list_repos` and `check_repo_access` among the session's
+  tools. The probe itself reported that it had no such tools. The record is the source to use.
+- The sandbox files name the project: `pyproject.toml` has `name = "first-passage"`.
+
+**The decision.** Claude put three options to Joshua: audit alone, constructed bugs with no
+public fix, or offline workers on his machine. His words, 2026-11-16: "Proceed on audit alone".
+
+**What audit means here.**
+
+- A worker is told to stay inside its sandbox tree and to use no web tool, no subagent, no
+  repository tool and no network command.
+- After each episode the coordinator reads the whole transcript. Any such call marks the episode
+  `contaminated`, whatever it returned. A transcript that cannot be read in full marks it
+  `unknown`. Only `clean` episodes are scored.
+- This detects a reach toward the fix. It does not prevent one, and it reads command text, so
+  an unusual form could get past it. It is not isolation and is not to be reported as such.
+
+Not covered: one probe session, one environment configuration. Whether a transcript also shows
+the tool calls of a subagent was not tested, which is why spawning one is itself a breach.
