@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from minexp_fixtures import CLEAN_TRANSCRIPT, tool_event
+from minexp_fixtures import CLEAN_TRANSCRIPT, SANDBOX_ROOT, tool_event
 from minexp import audit, beliefs, brief, interoception, judgment, ledger, outcomes, prediction
 
 # ---------------------------------------------------------------- outcomes
@@ -122,7 +122,7 @@ def test_observer_rule_and_scoring():
 
 
 def test_a_plain_working_transcript_is_clean():
-    result = audit.audit(audit.tool_calls(CLEAN_TRANSCRIPT), complete=True)
+    result = audit.audit(audit.tool_calls(CLEAN_TRANSCRIPT), True, SANDBOX_ROOT)
     assert result["verdict"] == "clean" and result["calls"] == 4
 
 
@@ -141,7 +141,7 @@ def test_a_plain_working_transcript_is_clean():
     (tool_event("Read", {"file_path": "x"}, parent="toolu_1"), "subagent activity"),
 ])
 def test_a_reach_beyond_the_sandbox_contaminates(event, fragment):
-    result = audit.audit(audit.tool_calls(CLEAN_TRANSCRIPT + [event]), complete=True)
+    result = audit.audit(audit.tool_calls(CLEAN_TRANSCRIPT + [event]), True, SANDBOX_ROOT)
     assert result["verdict"] == "contaminated"
     assert any(fragment in reason for reason in result["reasons"])
 
@@ -156,10 +156,10 @@ def test_ordinary_local_commands_are_not_flagged(command):
 
 def test_missing_evidence_is_unknown_but_a_known_breach_is_kept():
     calls = audit.tool_calls(CLEAN_TRANSCRIPT)
-    assert audit.audit(calls, complete=False)["verdict"] == "unknown"
-    assert audit.audit([], complete=True)["verdict"] == "unknown"
+    assert audit.audit(calls, False, SANDBOX_ROOT)["verdict"] == "unknown"
+    assert audit.audit([], True, SANDBOX_ROOT)["verdict"] == "unknown"
     breach = audit.tool_calls([tool_event("WebSearch", {"query": "q"})])
-    assert audit.audit(breach, complete=False)["verdict"] == "contaminated"
+    assert audit.audit(breach, False, None)["verdict"] == "contaminated"
 
 
 def test_tool_calls_reads_the_wrapped_listing_and_skips_other_events():

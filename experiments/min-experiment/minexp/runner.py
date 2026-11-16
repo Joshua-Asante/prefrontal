@@ -35,6 +35,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 IGNORED = {".git", "forecast.json", "__pycache__", ".pytest_cache"}
+PROCESS = "pytest process"
 NEW_TEST_DEST = "tests/scripts/test_registered_new.py"
 FOLLOWUP_DEST = "tests/scripts/test_followup_cases.py"
 
@@ -109,30 +110,52 @@ def import_check(run_tree: Path, module: str, env: dict, python: str) -> str:
 
 def run_pytest(run_tree: Path, test_path: str, work: Path, env: dict, python: str,
                timeout: int) -> dict[str, str]:
-    """Per-test results for one test file. Empty when pytest produced no report at all."""
+    """Per-test results for one test file, keyed by class and name. Never empty.
+
+    Each key is ``classname::name``, and a repeated key gets a numbered suffix, so one test's
+    result can never overwrite another's.
+
+    The report alone is not trusted. pytest's exit status has to agree with it: 0 with at
+    least one case and none failed or errored, or 1 with at least one failed or errored. Any
+    other combination adds a ``pytest process`` entry with result ``error``. So a run that
+    broke after writing a clean report is unavailable, not passed, and a known test failure
+    is kept either way.
+    """
     report = work / (Path(test_path).stem + ".xml")
     if report.exists():
         report.unlink()
     try:
-        subprocess.run([python, "-m", "pytest", test_path, "-q", "-p", "no:cacheprovider",
-                        f"--junitxml={report}", f"--basetemp={work / 'tmp'}"],
-                       cwd=run_tree, env=env, capture_output=True, text=True, timeout=timeout,
-                       check=False)
+        done = subprocess.run([python, "-m", "pytest", test_path, "-q", "-p", "no:cacheprovider",
+                               f"--junitxml={report}", f"--basetemp={work / 'tmp'}"],
+                              cwd=run_tree, env=env, capture_output=True, text=True,
+                              timeout=timeout, check=False)
     except subprocess.TimeoutExpired:
-        return {f"{test_path}::timeout": "error"}
-    if not report.exists():
-        return {}
+        return {f"{PROCESS} (timed out)": "error"}
     results: dict[str, str] = {}
-    for case in ET.parse(report).getroot().iter("testcase"):
-        name = case.get("name") or case.get("classname") or "unnamed"
+    cases = []
+    if report.exists():
+        try:
+            cases = list(ET.parse(report).getroot().iter("testcase"))
+        except ET.ParseError:
+            results[f"{PROCESS} (unreadable report)"] = "error"
+    for case in cases:
+        base = "::".join(part for part in (case.get("classname"), case.get("name")) if part)
+        key, repeat = base or "unnamed", 1
+        while key in results:
+            repeat += 1
+            key = f"{base or 'unnamed'}#{repeat}"
         if case.find("failure") is not None:
-            results[name] = "failed"
+            results[key] = "failed"
         elif case.find("error") is not None:
-            results[name] = "error"
+            results[key] = "error"
         elif case.find("skipped") is not None:
-            results[name] = "skipped"
+            results[key] = "skipped"
         else:
-            results[name] = "passed"
+            results[key] = "passed"
+    bad = any(value in ("failed", "error") for value in results.values())
+    agrees = (done.returncode == 0 and cases and not bad) or (done.returncode == 1 and bad)
+    if not agrees:
+        results[f"{PROCESS} (exit status {done.returncode})"] = "error"
     return results
 
 
@@ -176,10 +199,6 @@ def run_checks(*, candidate: Path, task_tree: Path, pack_task: Path, work: Path,
         new = run_pytest(run_tree, NEW_TEST_DEST, work, env, python, timeout)
         registered.update({f"existing::{name}": value for name, value in existing.items()})
         registered.update({f"new::{name}": value for name, value in new.items()})
-        if not existing:
-            registered["existing::no report"] = "error"
-        if not new:
-            registered["new::no report"] = "error"
         followups = run_pytest(run_tree, FOLLOWUP_DEST, work, env, python, timeout)
     return {
         "scope": scope_report(candidate, task_tree, scope),

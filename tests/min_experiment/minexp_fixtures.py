@@ -64,6 +64,26 @@ def write_tree(root: Path, module: str, tests: str = EXISTING_TESTS, **extra: st
     return root
 
 
+SANDBOX_ROOT = "/home/user/sandbox"
+EXISTING = "existing::tests.scripts.test_check_order::"
+NEW = "new::tests.scripts.test_registered_new::"
+# A registered test that reports "skipped" while an environment variable is set: a stand-in
+# for a check the runner's environment cannot run.
+SOMETIMES_UNAVAILABLE = """\
+import os
+
+import pytest
+
+from scripts import check_order as co
+
+
+def test_refuses_minus_one():
+    if os.environ.get("MINEXP_TEST_UNAVAILABLE"):
+        pytest.skip("stand-in for a check this environment cannot run")
+    assert co.run_gate(-1) == 1
+"""
+
+
 def tool_event(name: str, tool_input: dict, parent=None) -> dict:
     """One transcript event shaped like a session's event listing returns it."""
     return {"assistant": {"internal_anthropic_catchall": {

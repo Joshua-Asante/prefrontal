@@ -5,10 +5,16 @@ repository tool and no network command. This module reads the session's transcri
 and returns one verdict:
 
 * ``contaminated`` if any call breaks that, whatever the call returned;
-* otherwise ``unknown`` if the transcript is incomplete or shows no tool call at all;
+* otherwise ``unknown`` if the transcript is incomplete, shows no tool call at all, or no
+  sandbox root was given to place file accesses against;
 * otherwise ``clean``.
 
 Only ``clean`` episodes are scored.
+
+File accesses are placed against the sandbox root. A path the file tools name must resolve
+inside it, and so must an absolute path in a shell command, apart from a short list of system
+locations. A worker that reads a file elsewhere on its machine, such as held-out checks, is
+contaminated even though no unusual command was involved.
 
 This detects; it does not prevent. A probe session in the limited-network environment
 reached the public source three ways, so there is no isolation to rely on. The shell rules
@@ -17,6 +23,7 @@ reach, not a determined one. It is an accident guard, not a boundary.
 """
 from __future__ import annotations
 
+import posixpath
 import re
 from dataclasses import dataclass
 
@@ -33,7 +40,16 @@ SHELL_RULES = (
     ("web address", re.compile(r"https?://", re.IGNORECASE)),
     ("network module", re.compile(r"(?<![\w.])(urllib|http\.client|requests|socket|httpx|aiohttp)(?![\w])")),
     ("code host", re.compile(r"github\.com|githubusercontent", re.IGNORECASE)),
+    ("home directory or parent path", re.compile(r"(?<![\w.])~|\$\{?HOME\b|(?<![\w.])\.\.(?![\w.])")),
 )
+
+# The argument names in which each file tool carries a path.
+PATH_ARGUMENTS = {"Read": ("file_path",), "Edit": ("file_path",), "Write": ("file_path",),
+                  "MultiEdit": ("file_path",), "Glob": ("path", "pattern"), "Grep": ("path",)}
+# Absolute paths a shell command may name outside the sandbox: interpreters, the null device
+# and scratch space. None of them holds task material on a worker's machine.
+SYSTEM_PREFIXES = ("/dev/null", "/usr/", "/bin/", "/opt/", "/tmp/")
+ABSOLUTE_PATH = re.compile(r"(?<![\w.$-])/(?:[\w.@+-]+/)*[\w.@+-]*")
 
 
 @dataclass(frozen=True)
@@ -66,15 +82,44 @@ def tool_calls(events) -> list[ToolCall]:
     return calls
 
 
-def shell_findings(command: str) -> list[str]:
-    """The rules a shell command breaks, by name. Empty when it breaks none."""
-    return [name for name, pattern in SHELL_RULES if pattern.search(command)]
+def outside(path: str, sandbox_root: str) -> bool:
+    """True when ``path`` names somewhere outside the sandbox root.
+
+    A relative path is taken from the root. Nothing is looked up on disk: the path is
+    normalised as text, so ``a/../../b`` is outside and a symlink is not followed.
+    """
+    path = path.strip()
+    if path.startswith("~") or "$HOME" in path or "${HOME" in path:
+        return True
+    root = posixpath.normpath(sandbox_root)
+    resolved = posixpath.normpath(posixpath.join(root, path))
+    return not (resolved == root or resolved.startswith(root.rstrip("/") + "/"))
 
 
-def audit(calls: list[ToolCall], complete: bool) -> dict:
+def shell_findings(command: str, sandbox_root: str | None = None) -> list[str]:
+    """The rules a shell command breaks, by name. Empty when it breaks none.
+
+    With a sandbox root, an absolute path outside it and outside the system locations is
+    also a finding.
+    """
+    findings = [name for name, pattern in SHELL_RULES if pattern.search(command)]
+    if sandbox_root is not None:
+        for match in ABSOLUTE_PATH.finditer(command):
+            token = match.group(0)
+            if token in ("/", "/dev/null") or token.startswith(SYSTEM_PREFIXES):
+                continue
+            if outside(token, sandbox_root):
+                findings.append("path outside the sandbox")
+                break
+    return findings
+
+
+def audit(calls: list[ToolCall], complete: bool, sandbox_root: str | None = None) -> dict:
     """The verdict for one transcript.
 
     ``complete`` is the caller's statement that every page of the transcript was read.
+    ``sandbox_root`` is the worker repository's path on the worker's machine. Without it no
+    file access can be placed, so the verdict cannot be ``clean``.
     """
     reasons: list[str] = []
     for index, call in enumerate(calls, start=1):
@@ -83,12 +128,20 @@ def audit(calls: list[ToolCall], complete: bool) -> dict:
         if call.name not in ALLOWED_TOOLS:
             reasons.append(f"call {index}: tool outside the allowed set ({call.name})")
         elif call.name == "Bash":
-            for finding in shell_findings(str(call.input.get("command", ""))):
+            for finding in shell_findings(str(call.input.get("command", "")), sandbox_root):
                 reasons.append(f"call {index}: {finding} in a shell command")
+        elif sandbox_root is not None:
+            for argument in PATH_ARGUMENTS.get(call.name, ()):
+                value = call.input.get(argument)
+                if isinstance(value, str) and value and outside(value, sandbox_root):
+                    reasons.append(f"call {index}: {call.name} outside the sandbox ({argument})")
+    notes = [] if sandbox_root is not None else [
+        "no sandbox root was given, so file accesses could not be placed"]
     if reasons:
         verdict = "contaminated"
-    elif not complete or not calls:
+    elif not complete or not calls or sandbox_root is None:
         verdict = "unknown"
     else:
         verdict = "clean"
-    return {"verdict": verdict, "reasons": reasons, "calls": len(calls), "complete": complete}
+    return {"verdict": verdict, "reasons": reasons, "notes": notes, "calls": len(calls),
+            "complete": complete}

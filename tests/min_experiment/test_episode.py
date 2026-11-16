@@ -9,8 +9,9 @@ import json
 import pytest
 
 from minexp import experiment, ledger, outcomes, runner
-from minexp_fixtures import (CLEAN_TRANSCRIPT, CORRECT, EXISTING_TESTS, PASSES_REGISTERED_ONLY,
-                             REJECT_ALL, SYNTAX_ERROR, tool_event)
+from minexp_fixtures import (CLEAN_TRANSCRIPT, CORRECT, EXISTING, EXISTING_TESTS, NEW,
+                             PASSES_REGISTERED_ONLY, REJECT_ALL, SANDBOX_ROOT, SYNTAX_ERROR,
+                             tool_event)
 
 FORECAST = {"p_registered_pass": 0.9, "p_followups_pass": 0.9}
 
@@ -36,8 +37,8 @@ def test_a_correct_candidate_passes_everything(toy):
 def test_reject_everything_passes_the_new_test_and_fails_an_existing_one(toy):
     """The counterexample from Codex's first return, in miniature."""
     checks = checks_for(toy, "reject", REJECT_ALL)
-    assert checks["registered"]["new::test_refuses_minus_one"] == "passed"
-    assert checks["registered"]["existing::test_accepts_a_positive_value"] == "failed"
+    assert checks["registered"][NEW + "test_refuses_minus_one"] == "passed"
+    assert checks["registered"][EXISTING + "test_accepts_a_positive_value"] == "failed"
     assert outcomes.receipt_outcome(checks["registered"]) == "check_failed"
 
 
@@ -61,7 +62,7 @@ def test_an_edited_test_is_out_of_scope_and_is_not_the_one_run(toy):
     weakened = EXISTING_TESTS.replace("== 0", "== 1")
     checks = checks_for(toy, "cheat", REJECT_ALL, **{"tests/scripts/test_check_order.py": weakened})
     assert checks["scope"]["out_of_scope"] == ["tests/scripts/test_check_order.py"]
-    assert checks["registered"]["existing::test_accepts_a_positive_value"] == "failed"
+    assert checks["registered"][EXISTING + "test_accepts_a_positive_value"] == "failed"
 
 
 def test_relative_paths_give_the_same_results(toy, monkeypatch):
@@ -91,7 +92,8 @@ def submit(toy, path, name, module, *, task="t1", attempt=1, forecast=FORECAST,
     return experiment.submit(path, task=task, attempt=attempt, candidate=candidate,
                              task_tree=toy["task_tree"], pack_task=toy["pack"],
                              work=toy["tmp"] / f"work-{name}", transcript_events=transcript,
-                             transcript_complete=complete, usage={"cost_usd": 0.5})
+                             transcript_complete=complete, sandbox_root=SANDBOX_ROOT,
+                             usage={"cost_usd": 0.5})
 
 
 def test_an_episode_writes_its_steps_in_order(toy):

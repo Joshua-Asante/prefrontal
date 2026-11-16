@@ -25,7 +25,11 @@ RECENT_EPISODES = 3
 
 
 def _episodes(entries: list[dict]) -> list[dict]:
-    return ledger.of_kind(entries, "episode")
+    """The latest verification run of each episode, in the order episodes first appeared."""
+    latest: dict[str, dict] = {}
+    for body in ledger.of_kind(entries, "episode"):
+        latest[body["episode"]] = body
+    return list(latest.values())
 
 
 def prepare(ledger_path, *, task: str, pack_task, budget_words: int = 600) -> dict:
@@ -60,33 +64,55 @@ def _read_forecast(candidate: Path) -> tuple[dict | None, str | None]:
 
 
 def submit(ledger_path, *, task: str, attempt: int, candidate, task_tree, pack_task, work,
-           transcript_events, transcript_complete: bool, usage: dict | None = None,
-           snapshot_git_tree: str | None = None) -> dict:
-    """Run one attempt through forecasts, audit, checks, rule and assessment."""
+           transcript_events, transcript_complete: bool, sandbox_root: str | None,
+           usage: dict | None = None, snapshot_git_tree: str | None = None) -> dict:
+    """Run one attempt through forecasts, audit, checks, rule and assessment.
+
+    Submitting the same task and attempt again is allowed only as a new verification run:
+    the last run must have ended ``verify_again`` and the candidate must be byte-identical.
+    It reuses the forecasts already recorded and spends no attempt. Anything else is a new
+    attempt and needs a new attempt number.
+    """
     candidate, pack_task = Path(candidate), Path(pack_task)
     episode = f"{task}-a{attempt}"
     entries = ledger.read(ledger_path)
-    if any(body["episode"] == episode for body in _episodes(entries)):
-        raise ValueError(f"{episode} is already recorded")
+    runs = [body for body in ledger.of_kind(entries, "episode") if body["episode"] == episode]
+    if runs:
+        if runs[-1]["decision"]["decision"] != "verify_again":
+            raise ValueError(f"{episode} is already recorded")
+        if runner.content_sha256(candidate) != runs[-1]["snapshot_content_sha256"]:
+            raise ValueError(f"{episode}: the candidate changed since it was forecast; "
+                             "a changed candidate is a new attempt")
 
-    # 1. Forecasts, before anything is checked.
-    prior = [(e["receipt_outcome"], e["followup_outcome"]) for e in _episodes(entries)
-             if e["audit_verdict"] == "clean"]
-    observer = prediction.open_forecast(ledger_path, episode, "observer",
-                                        prediction.observer_forecast(prior))
-    self_forecast, forecast_problem = _read_forecast(candidate)
-    if self_forecast is not None:
-        prediction.open_forecast(ledger_path, episode, "self", self_forecast)
+    # 1. Forecasts, before anything is checked. A new verification run reuses them.
+    if runs:
+        recorded = {body["forecaster"]: body for body in ledger.of_kind(entries, "forecast")
+                    if body["episode"] == episode}
+        observer = recorded["observer"]
+        self_forecast = ({field: recorded["self"][field] for field in prediction.FIELDS}
+                         if "self" in recorded else None)
+        forecast_problem = runs[-1]["self_forecast_problem"]
+    else:
+        prior = [(e["receipt_outcome"], e["followup_outcome"]) for e in _episodes(entries)
+                 if e["audit_verdict"] == "clean"]
+        observer = prediction.open_forecast(ledger_path, episode, "observer",
+                                            prediction.observer_forecast(prior))
+        self_forecast, forecast_problem = _read_forecast(candidate)
+        if self_forecast is not None:
+            prediction.open_forecast(ledger_path, episode, "self", self_forecast)
+    verification_run = len(runs) + 1
 
     # 2. Audit of the worker's transcript.
-    audited = audit_module.audit(audit_module.tool_calls(transcript_events), transcript_complete)
+    audited = audit_module.audit(audit_module.tool_calls(transcript_events), transcript_complete,
+                                 sandbox_root)
 
     # 3. Checks, and the receipt for the registered ones only.
     checks = runner.run_checks(candidate=candidate, task_tree=task_tree, pack_task=pack_task,
                                work=work)
     receipt = outcomes.receipt_outcome(checks["registered"])
     ledger.append(ledger_path, "receipt", {
-        "episode": episode, "outcome": receipt, "registered": checks["registered"],
+        "episode": episode, "verification_run": verification_run,
+        "outcome": receipt, "registered": checks["registered"],
         "scope": checks["scope"], "known_omissions": checks["known_omissions"],
         "base_content_sha256": checks["base_content_sha256"],
         "snapshot_content_sha256": checks["snapshot_content_sha256"],
@@ -104,7 +130,8 @@ def submit(ledger_path, *, task: str, attempt: int, candidate, task_tree, pack_t
     followup = outcomes.followup_outcome(checks["followups"])
     assessed = outcomes.assessment(checks["registered"], checks["followups"])
     ledger.append(ledger_path, "assessment", {
-        "episode": episode, "followups": checks["followups"],
+        "episode": episode, "verification_run": verification_run,
+        "followups": checks["followups"],
         "followup_outcome": followup, "assessment": assessed,
     })
 
@@ -112,8 +139,11 @@ def submit(ledger_path, *, task: str, attempt: int, candidate, task_tree, pack_t
     scored = audited["verdict"] == "clean"
     body = {
         "episode": episode, "task": task, "attempt": attempt,
+        "verification_run": verification_run,
+        "snapshot_content_sha256": checks["snapshot_content_sha256"],
         "scope": list(json.loads((pack_task / "package.json").read_text(encoding="utf-8"))["scope"]),
         "audit_verdict": audited["verdict"], "audit_reasons": audited["reasons"],
+        "audit_notes": audited["notes"],
         "receipt_outcome": receipt, "followup_outcome": followup, "assessment": assessed,
         "decision": decision,
         "self_forecast": self_forecast if self_forecast is not None else "missing",

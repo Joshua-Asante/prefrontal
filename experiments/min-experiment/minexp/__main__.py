@@ -33,6 +33,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="JSON file of the worker session's transcript events")
     submit.add_argument("--transcript-complete", action="store_true",
                         help="state that every page of the transcript is in the file")
+    submit.add_argument("--sandbox-root", required=True,
+                        help="path of the worker's repository on the worker's machine")
     submit.add_argument("--snapshot-git-tree")
     submit.add_argument("--cost-usd", type=float)
     submit.add_argument("--output-tokens", type=int)
@@ -60,7 +62,8 @@ def main(argv: list[str] | None = None) -> int:
             args.ledger, task=args.task, attempt=args.attempt, candidate=args.candidate,
             task_tree=args.task_tree, pack_task=args.pack_task, work=args.work,
             transcript_events=json.loads(args.transcript.read_text(encoding="utf-8")),
-            transcript_complete=args.transcript_complete, usage=usage,
+            transcript_complete=args.transcript_complete, sandbox_root=args.sandbox_root,
+            usage=usage,
             snapshot_git_tree=args.snapshot_git_tree)
     elif args.command == "consolidate":
         result = experiment.consolidate(args.ledger)
