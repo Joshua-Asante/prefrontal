@@ -1,0 +1,53 @@
+--- a/scripts/check_order.py
++++ b/scripts/check_order.py
+@@ -298,49 +298,7 @@
+ 
+ 
+ def run_gate() -> int:
+-    on = today()
+-    base_rev, head_prefix, tip = resolve_context()
+-    try:
+-        head = _state_at(head_prefix)
+-        base = _state_at(f"{base_rev}:") if base_rev else dict(EMPTY_STATE)
+-    except json.JSONDecodeError as exc:
+-        print(f"order-gates: {STATE_PATH} is not valid JSON: {exc}", file=sys.stderr)
+-        return 1
+-    errors = validate_schema(head)
+-    if not errors:
+-        errors += check_hashes(head, lambda p: _git_bytes(f"{head_prefix}{p}"),
+-                               lambda p: _is_regular(head_prefix, p))
+-        errors += check_transition(base, head, on)
+-        target = _target_rev()
+-        if target and target != base_rev:
+-            # main may have frozen a registration or started a quarantine after the PR
+-            # branched: the merged state must also respect the target as it is now.
+-            try:
+-                target_state = _state_at(f"{target}:")
+-            except json.JSONDecodeError:
+-                target_state = dict(EMPTY_STATE)
+-            if not validate_schema(target_state):
+-                errors += check_transition(target_state, head, on)
+-                if base_rev and tip and quarantine_active(target_state, on):
+-                    out = _git("log", "--format=%s", f"{base_rev}..{tip}") or ""
+-                    errors += check_commit_subjects([x for x in out.splitlines() if x.strip()], target_state, on)
+-        if tip and tip != "HEAD":
+-            # The PR head's own freezes bind the merge too: main may have rewritten a
+-            # registration the PR started.
+-            try:
+-                tip_state = _state_at(f"{tip}:")
+-                if not validate_schema(tip_state):
+-                    errors += check_transition(tip_state, head, on)
+-            except json.JSONDecodeError:
+-                pass  # check_range reports an unparsable PR head
+-        if base_rev and tip:
+-            errors += check_range(base_rev, tip, on)
+-            if quarantine_active(base, on):
+-                out = _git("log", "--format=%s", f"{base_rev}..{tip}") or ""
+-                errors += check_commit_subjects([x for x in out.splitlines() if x.strip()], base, on)
+-    for e in sorted(set(errors), key=errors.index):
+-        print(f"order-gates: {e}", file=sys.stderr)
+-    return 1 if errors else 0
++    return 1
+ 
+ 
+ def _working_state() -> dict:

@@ -1,0 +1,17 @@
+{
+  "scope": [
+    "scripts/check_order.py"
+  ],
+  "existing_tests": "tests/scripts/test_check_order.py",
+  "known_omissions": [
+    "Covers edit/restore of an existing path and both rejecting and accepting custom target policy; does not exhaust authored merges, octopus merges, rename histories, date boundaries, or every custom glob.",
+    "Fixtures assert both intermediate modifications, the empty final diff, a quarantine-free common ancestor, the target policy, and two synthetic merge parents."
+  ],
+  "attempt_budget": 3,
+  "registered_new_test_changes": [],
+  "registered_new_test": "registered_new_test.py",
+  "parent": "1bb71dc",
+  "historical_fix": "ecaebfd",
+  "expected_task_tree": "de2e939ab037cd2982202ac11f2aa0057181ef81",
+  "registered_test_provenance": "Historical test body and required helpers copied unchanged; imports/constants extracted to make the file self-contained."
+}

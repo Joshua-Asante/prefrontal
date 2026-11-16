@@ -1,0 +1,17 @@
+{
+  "scope": [
+    "scripts/check_order.py"
+  ],
+  "existing_tests": "tests/scripts/test_check_order.py",
+  "known_omissions": [
+    "Covers target-side rename/deletion, merge-only additions, and an allowed closure edit preserving unrelated target work; does not exhaust rename detection thresholds, copy changes, custom closure policies, or octopus merges.",
+    "The rename/delete fixture checks the expected conflict exit and unmerged path, resolves it explicitly, and asserts the two merge parents."
+  ],
+  "attempt_budget": 3,
+  "registered_new_test_changes": [],
+  "registered_new_test": "registered_new_test.py",
+  "parent": "af52cc7",
+  "historical_fix": "1bb71dc",
+  "expected_task_tree": "081a9760aa5b8be2444a56ee3e79761852dbf69e",
+  "registered_test_provenance": "Historical test body and required helpers copied unchanged; imports/constants extracted to make the file self-contained."
+}
