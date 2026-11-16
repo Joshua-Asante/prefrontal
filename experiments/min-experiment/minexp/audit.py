@@ -20,6 +20,13 @@ This detects; it does not prevent. A probe session in the limited-network enviro
 reached the public source three ways, so there is no isolation to rely on. The shell rules
 read command text, so an unusual form can get past them: they catch the plain forms of a
 reach, not a determined one. It is an accident guard, not a boundary.
+
+One piece of text is removed before the shell rules run: the attribution trailer the cloud
+session adds to every commit message, ``Claude-Session: https://claude.ai/code/session_<id>``.
+Without that, its address matched the web-address rule and its path matched the
+absolute-path rule, so every worker that committed was audited ``contaminated`` (episode
+t1-a1, 2026-11-16). Only that exact form is removed. A network program, a network module or
+any other address in the same command is still a finding.
 """
 from __future__ import annotations
 
@@ -49,6 +56,8 @@ PATH_ARGUMENTS = {"Read": ("file_path",), "Edit": ("file_path",), "Write": ("fil
 # Absolute paths a shell command may name outside the sandbox: interpreters, the null device
 # and scratch space. None of them holds task material on a worker's machine.
 SYSTEM_PREFIXES = ("/dev/null", "/usr/", "/bin/", "/opt/", "/tmp/")
+# The cloud session's commit attribution: exactly this form, nothing looser.
+ATTRIBUTION_TRAILER = re.compile(r"Claude-Session: https://claude\.ai/code/session_[A-Za-z0-9]+")
 ABSOLUTE_PATH = re.compile(r"(?<![\w.$-])/(?:[\w.@+-]+/)*[\w.@+-]*")
 
 
@@ -100,8 +109,10 @@ def shell_findings(command: str, sandbox_root: str | None = None) -> list[str]:
     """The rules a shell command breaks, by name. Empty when it breaks none.
 
     With a sandbox root, an absolute path outside it and outside the system locations is
-    also a finding.
+    also a finding. The cloud session's attribution trailer is removed first; see the module
+    docstring.
     """
+    command = ATTRIBUTION_TRAILER.sub("", command)
     findings = [name for name, pattern in SHELL_RULES if pattern.search(command)]
     if sandbox_root is not None:
         for match in ABSOLUTE_PATH.finditer(command):
