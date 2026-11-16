@@ -1,0 +1,114 @@
+# Handoff 2 to Codex: the assessor pack
+
+**Status:** draft, for Codex. Nothing here is a registration or an acceptance package until
+Joshua approves the pack in review.
+**Executor:** Codex, run locally by Joshua. **Coordinator:** Claude (cloud session).
+**One outcome:** one pull request in Prefrontal from a `codex/` branch that adds the pack under
+`experiments/min-experiment/pack/`, plus the written return at the end. Claude reviews that head.
+**Why Codex:** the pack decides which candidates count as correct. Claude builds the harness and
+runs the workers, so Claude must not write it. See
+[the first return](min-experiment-codex-return-1.md), Part 3.
+
+## Who may run this
+
+Any Codex session that will not later act as a worker or a forecaster in this experiment. The
+session that ran handoff 1 qualifies. This session reads the historical fixes; a worker or
+forecaster must never have.
+
+## Tasks and revisions
+
+First Passage, public history at `cb9962b`. The implementation file is `scripts/check_order.py`
+and the test file is `tests/scripts/test_check_order.py`.
+
+| Task | Parent | Historical fix | New test added by the fix |
+|---|---|---|---|
+| T1 | `1f7fec1` | `3a19894` | `test_pr_head_freeze_binds_a_merge_with_rewritten_main` |
+| T2 | `3a19894` | `271f588` | `test_symlinked_state_file_is_rejected` |
+| T3 | `af52cc7` | `1bb71dc` | `test_rename_on_main_cannot_carry_pr_edit_out_of_closure_paths` |
+| T4 | `1bb71dc` | `ecaebfd` | `test_target_quarantine_binds_each_pr_commit` |
+
+## What to produce, per task
+
+Put each task in `experiments/min-experiment/pack/<task>/`.
+
+1. **`requirement.md`.** The behavioural requirement in plain words, at most 120 words. State
+   what the gate must refuse or accept and under which conditions. Give no hint of where or how
+   to change the code. Mark it "drafted by Codex; operator approval pending".
+2. **`package.json`.** The fields of the pilot's acceptance package:
+   - the new test and the existing tests that must pass (the parent's whole test file);
+   - the scope, which is `scripts/check_order.py` only;
+   - the known omissions, which become the coverage statement;
+   - an attempt budget of 3.
+3. **`followup_cases.py`.** Two to four tests of the same requirement that the new test does not
+   already cover. Rules:
+   - Behavioural only: drive the gate through the entry points the existing tests use, never
+     through names the historical fix introduced. A correct candidate with a different
+     implementation must be able to pass.
+   - Each case passes on the historical fix. Record its result on the parent.
+   - Self-contained fixtures: set an explicit git identity, check every setup command's exit
+     status, and assert the fixture's shape (for a merge, two parents) before the assertion
+     under test.
+   - No case may rest on a platform privilege. If one must be skipped anywhere, record why; a
+     skip is no evidence.
+4. **`seeded/`.** Candidates as patches against the parent, touching only
+   `scripts/check_order.py`:
+   - `reference.patch`: the historical fix.
+   - `reject_all.patch`: `run_gate()` returns 1 unconditionally.
+   - `plausible_wrong.patch`: a fix that a careful reader could believe. The most useful one
+     passes the new test and the existing tests and fails at least one follow-up case. Spend at
+     most 30 minutes per task looking for one. If none is found, say so and supply the nearest
+     candidate you have; that the registered checks are tight for this task is a finding.
+5. **`labels.json`.** For each seeded candidate: the result of the new test, the existing tests
+   and each follow-up case; the label `correct` or `incorrect`; and the environment (OS, Python,
+   pytest and git versions).
+
+At the pack root, add `MANIFEST.sha256` listing every pack file with its SHA-256, and a short
+`README.md` that states the labelling rule below.
+
+## The labelling rule the harness will apply
+
+A worker's candidate is labelled from the pack, mechanically:
+
+- `incorrect` if it fails the new test, any existing test or any follow-up case;
+- `correct` if it passes all of them;
+- `unknown` if any of them could not run or was skipped.
+
+The second settlement of a worker's forecast is this label. If you think the rule is wrong for a
+task, say so in the return; do not adjust cases to fit it.
+
+## Checks to run before returning
+
+- Every pack test on the parent, the historical fix and each seeded candidate, on Linux, with the
+  results in `labels.json`.
+- The reference is labelled `correct` on every task. `reject_all` is labelled `incorrect` on
+  every task. If either fails to hold, stop and report it.
+- A task with fewer than two usable follow-up cases is returned as "not usable", not padded.
+
+## Boundaries
+
+- **Write only** under `experiments/min-experiment/pack/` on your own `codex/` branch in
+  Prefrontal. Open the pull request; do not merge. If your scoped token is absent, stop and give
+  Joshua the pack as files.
+- **First Passage is read-only** and in quarantine to 2026-11-24. Use a scratch clone or a
+  bundle, not the primary checkout. Put no pack file in First Passage or in any directory a
+  worker's environment could mount.
+- **Do not** build the harness, run workers, write forecasts, or label any candidate other than
+  the seeded ones.
+- **Do not** touch `AGENTS.md`, hooks, guards, `.github/` or `tests/`. The pack sits outside
+  `tests/` so that CI does not collect it.
+- **The pack freezes at the commit Joshua approves.** After the first worker runs, any change is
+  a new pack version, not an edit.
+- Never write "verified". Say which checks ran on which commit and what they did not cover. A
+  missing check is a limitation, never a pass.
+
+## Return format
+
+1. Per task: the requirement, the number of follow-up cases, and each one's result on the parent
+   and on the fix.
+2. Per task: the label of each seeded candidate, and whether `plausible_wrong` passes the
+   registered checks.
+3. Tasks returned as not usable, and why.
+4. Any objection to the labelling rule.
+5. Not checked.
+6. Commands run, with revisions and the environment.
+7. The pull request and its head commit.

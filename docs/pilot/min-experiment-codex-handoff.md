@@ -1,6 +1,9 @@
 # Handoff to Codex: re-derive the base facts and challenge the experiment design
 
-**Status:** draft, for Codex's return. Nothing here is a registration or an acceptance package.
+**Status:** returned 2026-11-16. The return and the corrections it forced are in
+[min-experiment-codex-return-1.md](min-experiment-codex-return-1.md). The design below is kept as
+issued; it is superseded where that file says so. Nothing here is a registration or an acceptance
+package.
 **Executor:** Codex, run locally by Joshua. **Coordinator:** Claude (cloud session).
 **Mode:** read-only. No commits, pushes, PRs or merges in any repository.
 **One outcome:** a single written return in the format at the end.
