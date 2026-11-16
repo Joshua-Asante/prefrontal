@@ -73,6 +73,32 @@ Put each task in `experiments/min-experiment/pack/<task>/`.
 At the pack root, add `MANIFEST.sha256` listing every pack file with its SHA-256, and a short
 `README.md` that states the two rules below.
 
+## The format the harness reads
+
+The harness is on Prefrontal PR #5 (`experiments/min-experiment/minexp/runner.py`). It reads a
+task directory exactly as follows. Anything else in the directory is ignored by it.
+
+- **`package.json`** has these keys:
+  - `scope`: list of paths the worker may change, here `["scripts/check_order.py"]`;
+  - `existing_tests`: path of the parent's test file in the task tree, here
+    `"tests/scripts/test_check_order.py"`;
+  - `known_omissions`: list of strings;
+  - `attempt_budget`: an integer, here 3;
+  - `registered_new_test_changes`: list of strings, one per change made to the historical
+    test, empty when there were none.
+- **`registered_new_test.py` and `followup_cases.py` are self-contained.** Each imports only
+  the standard library, `pytest` and `from scripts import check_order as co`. Copy in whatever
+  helpers a test needs from the parent's test file; do not import that file.
+- **How they are run.** The harness builds a clean copy of the task tree, lays the candidate's
+  `scripts/check_order.py` over it, copies the two files to
+  `tests/scripts/test_registered_new.py` and `tests/scripts/test_followup_cases.py`, and runs
+  each from the tree's root with `python -m pytest <file> -q`. Git identity is set through the
+  environment and global git configuration is empty, so a test must not rely on either.
+- **Results are read per test function**, by name, so give each a distinct name.
+
+Before returning, run the pack's own files this way on the reference fix at least once, so
+that the format is known to work and not only the tests.
+
 ## Implementation neutrality
 
 Every check used for a label is behavioural: the registered new test and the follow-up cases
