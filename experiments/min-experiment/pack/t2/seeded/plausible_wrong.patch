@@ -1,0 +1,20 @@
+--- a/scripts/check_order.py
++++ b/scripts/check_order.py
+@@ -298,6 +298,8 @@
+ 
+ 
+ def run_gate() -> int:
++    if (REPO_ROOT / STATE_PATH).is_symlink():
++        return 1
+     on = today()
+     base_rev, head_prefix, tip = resolve_context()
+     try:
+@@ -345,6 +347,8 @@
+ 
+ def _working_state() -> dict:
+     p = REPO_ROOT / STATE_PATH
++    if p.is_symlink():
++        raise ValueError("state must be a regular file")
+     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else dict(EMPTY_STATE)
+ 
+ 

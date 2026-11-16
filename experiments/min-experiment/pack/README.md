@@ -1,7 +1,7 @@
-# Assessor pack — checkpoint 1 (T1)
+# Assessor pack — version 2 (T1–T4)
 
-Drafted by Codex (local session); operator approval pending. This checkpoint supplies T1;
-T2–T4 are pending. Later checkpoint commits are new pack versions. Claude reviews the named
+Drafted by Codex (local session); operator approval pending. This version supplies T1–T4. T1 task files are byte-for-byte unchanged from checkpoint
+`e6a2b9abbc417d96ab3a0f915adce243eda56fbb`. Later changes require a new pack version. Claude reviews the named
 head; Joshua alone approves the pack and merges. No worker or forecast was run here.
 
 ## Outcome rules
