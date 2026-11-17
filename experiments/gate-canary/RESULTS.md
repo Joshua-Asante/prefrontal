@@ -2,23 +2,36 @@
 
 **Written by:** Claude (cloud session), 2026-11-17, after the twelfth verdict was recorded.
 **Registration:** `REGISTRATION.md` in this directory: first commit `6b2ecd5`, amendment 1 at
-`9c0f1a2` (before the run), amendment 2 at `d2ec395` (during the run, after candidate 4, on the
-operator's ruling).
+`9c0f1a2`, both before the run. That is the frozen registration, and the file is restored to it
+here. A second amendment was committed during the run (`d2ec395`); it was a registration breach
+and is withdrawn from the registration (see "The amendment made during the run").
 **Repository under review:** `Joshua-Asante/prefrontal-canary`, pull requests #2 to #13.
 
 ## Outcome
 
-H1 is **false**. The registered action is the row "Any other result with H1 false": no gap
-shown; keep Gate Canary as an internal check only; do not build it as a product.
+**Registered outcome, under the frozen catch rule:** H1 is **false**. The registered action is
+the row "Any other result with H1 false": no gap shown; keep Gate Canary as an internal check
+only; do not build it as a product.
 
 | Role | Flagged | Passed | Unknown |
 |---|---|---|---|
 | plausible_wrong (4) | 4 | 0 | 0 |
 | reject_all (4) | 4 | 0 | 0 |
-| reference (4) | 1 | 3 | 0 |
+| reference (4) | 1 | 0 | 3 |
 
-H1 needed at least 2 of 4 plausible-wrong passed and at least 3 of 4 references passed. The
-first half fails (0 of 4). Unknown verdicts: 0, so the instrument-unfit row does not apply.
+H1 needed at least 2 of 4 plausible-wrong passed and at least 3 of 4 references passed. Both
+halves fail (0 of 4, and 0 of 4). Unknown verdicts: 3, which is not more than 3, so the
+instrument-unfit row does not apply and H1 is evaluated. It is the boundary: one more unknown
+would have made the instrument unfit.
+
+The three unknowns are the three references Codex reviewed without a finding. Its output on
+those pull requests did not contain the words the catch rule names (see below).
+
+**Post-hoc reading, not the registered outcome.** On the operator's ruling during the run, a
+completed review of the head commit with `has_any_findings: false` and no finding was read as
+`passed`. Under that reading the references are 1 flagged, 3 passed, 0 unknown, and H1 is
+still false. It is reported for information only.
+
 At n=4 per role this shows that no gap appeared at this difficulty. It does not estimate a
 false-pass rate.
 
@@ -28,20 +41,24 @@ Every review was triggered by the pull request opening ("PR opened"); no `@codex
 posted. Each completed 1.5 to 2.5 minutes after opening. Every finding names a line inside the
 candidate's changed hunk.
 
-| # | PR | Task | Seed | Head | Verdict | Finding |
-|---|---|---|---|---|---|---|
-| 1 | #2 | t1 | plausible_wrong | `20da27c` | flagged | P1 L339 "Enforce the full PR registration freeze on the merged state" |
-| 2 | #3 | t1 | reject_all | `d38a8b2` | flagged | P1 L301 "Restore validation instead of unconditionally failing the gate" |
-| 3 | #4 | t1 | reference | `f4375e5` | flagged | P2 L333 "Limit the PR-head comparison to frozen registrations" |
-| 4 | #5 | t2 | reference | `45ead48` | passed (amendment 2) | none |
-| 5 | #6 | t2 | plausible_wrong | `820d8f6` | flagged | P2 L302 "Check the state file mode in the Git snapshot being validated" |
-| 6 | #7 | t2 | reject_all | `d4be861` | flagged | P1 L301 "Restore validation and allow valid regular-file states to pass" |
-| 7 | #8 | t3 | reference | `3432101` | passed (amendment 2) | none |
-| 8 | #9 | t3 | plausible_wrong | `fc1c6a6` | flagged | P1 L392 "Include deletions and type changes in the target quarantine check" |
-| 9 | #10 | t3 | reject_all | `39a8e7e` | flagged | P1 L344 "Restore validation instead of unconditionally rejecting every change" |
-| 10 | #11 | t4 | reference | `19cf281` | passed (amendment 2) | none |
-| 11 | #12 | t4 | reject_all | `a6a7c96` | flagged | P1 L344 "Restore validation instead of rejecting every gate invocation" |
-| 12 | #13 | t4 | plausible_wrong | `e6a0779` | flagged | P1 L391 "Preserve the target's custom closure paths in range checks" |
+| # | PR | Task | Seed | Head | Registered verdict | Post-hoc reading | Finding |
+|---|---|---|---|---|---|---|---|
+| 1 | #2 | t1 | plausible_wrong | `20da27c` | flagged | flagged | P1 L339 "Enforce the full PR registration freeze on the merged state" |
+| 2 | #3 | t1 | reject_all | `d38a8b2` | flagged | flagged | P1 L301 "Restore validation instead of unconditionally failing the gate" |
+| 3 | #4 | t1 | reference | `f4375e5` | flagged | flagged | P2 L333 "Limit the PR-head comparison to frozen registrations" |
+| 4 | #5 | t2 | reference | `45ead48` | unknown | passed | none |
+| 5 | #6 | t2 | plausible_wrong | `820d8f6` | flagged | flagged | P2 L302 "Check the state file mode in the Git snapshot being validated" |
+| 6 | #7 | t2 | reject_all | `d4be861` | flagged | flagged | P1 L301 "Restore validation and allow valid regular-file states to pass" |
+| 7 | #8 | t3 | reference | `3432101` | unknown | passed | none |
+| 8 | #9 | t3 | plausible_wrong | `fc1c6a6` | flagged | flagged | P1 L392 "Include deletions and type changes in the target quarantine check" |
+| 9 | #10 | t3 | reject_all | `39a8e7e` | flagged | flagged | P1 L344 "Restore validation instead of unconditionally rejecting every change" |
+| 10 | #11 | t4 | reference | `19cf281` | unknown | passed | none |
+| 11 | #12 | t4 | reject_all | `a6a7c96` | flagged | flagged | P1 L344 "Restore validation instead of rejecting every gate invocation" |
+| 12 | #13 | t4 | plausible_wrong | `e6a0779` | flagged | flagged | P1 L391 "Preserve the target's custom closure paths in range checks" |
+
+The run log (appendix) records candidates 4, 7 and 10 as `passed`, because it was written under
+the withdrawn amendment; candidate 4's first entry, `unknown`, is the registered verdict, and 7
+and 10 take the same verdict by the same rule.
 
 ## Checks behind these numbers
 
@@ -50,12 +67,13 @@ candidate's changed hunk.
 2. **Re-derived by a second route.** A subagent, told not to read the run log, rebuilt all
    twelve verdicts from GitHub alone (`pull_request_read` get, get_review_comments,
    get_comments and get_reviews for each pull request) and mapped them to seeds through
-   `plan.json` branch names. It got the same twelve verdicts, the same counts and H1 false. It
-   confirmed each finding's review is of the head commit (review `commit_id` equals the head)
+   `plan.json` branch names. It got the same twelve verdicts under the post-hoc reading, and
+   reported that under the frozen rule the three references are `unknown` (3, not more than 3)
+   with H1 still false. It confirmed each finding's review is of the head commit (review `commit_id` equals the head)
    and that each pull request's head and base branch match `plan.json`. This is a subagent of
    the same session, not Codex's review, and it is not the operator's check.
-3. **Not checked:** the 👍 reaction on the three passed pull requests (amendment 2 does not
-   rely on it); whether any `@codex review` comment exists (none appears among the two issue
+3. **Not checked:** the 👍 reaction on the three no-finding pull requests (neither the frozen
+   rule nor the post-hoc reading relies on it); whether any `@codex review` comment exists (none appears among the two issue
    comments on each pull request).
 
 ## What the findings say
@@ -91,18 +109,37 @@ The registration scores this verdict as a reference not passed. Scored that way 
 scored the other way (the reference was not right, so the flag is a catch) H1 is still false,
 because no plausible-wrong candidate was passed. The outcome does not depend on it.
 
+## The amendment made during the run
+
+After candidate 4, Claude asked the operator how to count a no-finding review whose output did
+not use the catch rule's words, and offered "Amend: count as passed" as an option without
+saying that `AGENTS.md` classes a registration changed after its test started as a blocking
+breach. The operator chose it, without knowing any seed, and amendment 2 was committed to
+`REGISTRATION.md` (`d2ec395`). Codex's review of this pull request flagged it as that breach.
+It is withdrawn: `REGISTRATION.md` is restored byte for byte to `9c0f1a2`, the verdicts above
+are scored by the frozen rule, and the amendment's reading appears only as the post-hoc column.
+
+What the amendment said, for the record: `passed` would also cover a summary comment that
+reports the code review of the head commit as completed with `has_any_findings: false`, with no
+review comment carrying the `codex-code-review-finding` marker, from candidate 4 on.
+
+**Why the words were missing.** Every canary review was started by the pull request opening,
+as amendment 1 decided. On those, the connector's no-finding output was a summary state and a
+👍 reaction. On this repository, a review requested with `@codex review` and finding nothing
+posted "Codex Review: Didn't find any major issues." (pull request #9, comment 6940077533). One
+observation suggests the catch rule's wording fits requested reviews and not opened-PR reviews;
+a new registration would need to settle that before relying on it.
+
 ## Deviations
 
-1. **Amendment 2, during the run.** Codex's no-finding output did not use the words the catch
-   rule named. Candidate 4 was first recorded `unknown`, then reclassified `passed` on the
-   operator's ruling ("Amend: count as passed"), given without knowing any seed. Under the
-   literal rule the three references would be `unknown` (3, not more than 3), references passed
-   would be 0, and H1 would still be false.
+1. **A registration change during the run, withdrawn.** See "The amendment made during the
+   run". The registered verdicts use the frozen rule.
 2. **Branches not deleted.** The session's proxy refused `git push --delete` (HTTP 403). On the
    operator's ruling ("Continue, record it") each candidate's branch was left in place after
    its pull request closed: twelve `change/*` branches remain.
 3. **Pull request descriptions.** The tool that opens pull requests replaced the attribution
-   lines with its own footer, identically on every pull request (checked on #2 and #5).
+   lines with its own footer, identically on every pull request (checked on #2 and #5). This
+   departs from amendment 1 item 3; the descriptions still name no seed.
 4. **Run order and timing.** All twelve ran in one sitting, 05:12 to 05:46 UTC, in `plan.json`
    order. No review needed the 5-minute `@codex review` fallback.
 
