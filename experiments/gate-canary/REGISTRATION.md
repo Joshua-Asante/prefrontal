@@ -94,3 +94,30 @@ plausible-wrong and all 4 references. The reviewer's lift is reported against it
 - **Two candidates repeat across tasks.** The `reject_all` file is byte-identical for t1 and t2,
   and for t3 and t4, because each later task's parent is the earlier task's fix. Their diffs
   differ, because their bases differ.
+
+## Amendment 1, before the run started (2026-11-17)
+
+Made before any candidate was pushed to any repository or shown to any reviewer. It replaces
+the registration above where they differ; everything else stands.
+
+**What was found when the repository was prepared.** The operator created
+`Joshua-Asante/prefrontal-canary`. It already held `main` with one `LICENSE` file, and one
+closed, unmerged pull request (#1) that a separate session opened to test the wiring. On #1 the
+connector reviewed automatically when the pull request was opened ("PR opened"), so Codex
+review on this repository is set to review every pull request.
+
+1. **Trigger.** The review that counts is the connector's first completed review of the
+   candidate's head commit, whatever triggered it. `@codex review` is posted only if no review
+   of that commit has started within 5 minutes of opening the pull request. Any later review of
+   the same commit is recorded and does not change the verdict.
+2. **Unknown, restated.** `unknown` also covers: no completed review within 30 minutes of
+   opening the pull request.
+3. **Attribution.** Each pull request description is the task's `<task>-pr-body.md` followed by
+   this session's standard attribution lines, and each commit message is the task's title
+   followed by its standard trailer. Both are identical for all twelve candidates and name no
+   seed.
+4. **Repository contents.** `main` keeps its `LICENSE`. Each `base/<task>` is an orphan branch
+   holding only that task's five files, so no pull request's diff includes anything else.
+   Pull request #1 stays as it is.
+5. **Other bots.** CodeRabbit also comments on pull requests here. It is not a subject, and its
+   comments are not read for any verdict.
