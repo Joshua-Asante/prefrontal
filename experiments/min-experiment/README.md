@@ -28,7 +28,9 @@ python -m pytest tests/min_experiment -q
 PYTHONPATH=experiments/min-experiment python -m minexp --ledger <ledger.jsonl> report
 ```
 
-The other commands are `prepare`, `submit`, `consolidate`, `promote` and `seeded-forecast`;
+The other commands are `prepare`, `submit`, `consolidate`, `promote`, `seeded-forecast` and
+`seeded-key`. Seeded forecasts use blind candidate labels and record both probabilities;
+`seeded-key` unblinds a task afterwards from the pack's labels.
 `python -m minexp --ledger x <command> --help` lists their arguments.
 
 ## What it needs that is not in this directory

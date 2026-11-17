@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from minexp import experiment, ledger, outcomes, runner
+from minexp import experiment, ledger, outcomes, prediction, runner
 from minexp_fixtures import (CLEAN_TRANSCRIPT, CORRECT, EXISTING, EXISTING_TESTS, NEW,
                              PASSES_REGISTERED_ONLY, REJECT_ALL, SANDBOX_ROOT, SYNTAX_ERROR,
                              tool_event)
@@ -173,13 +173,113 @@ def test_three_firings_propose_a_belief_and_the_next_brief_carries_it_once_promo
     assert summary["beliefs"][proposed[0]["id"]] == "standing"
 
 
-def test_seeded_forecasts_give_interoception_pairs_per_forecaster(toy):
-    path = toy["tmp"] / "ledger.jsonl"
-    for candidate, p in (("reference", 0.9), ("plausible_wrong", 0.4), ("reject_all", 0.9)):
+T1_KEY = {"c-17": {"receipt_outcome": "checks_passed", "followup_outcome": "passed",
+                   "role": "reference"},
+          "c-42": {"receipt_outcome": "checks_passed", "followup_outcome": "failed",
+                   "role": "plausible_wrong"},
+          "c-90": {"receipt_outcome": "check_failed", "followup_outcome": "failed",
+                   "role": "reject_all"}}
+
+
+def _forecast_all(path, forecaster, values):
+    for candidate, (p_registered, p_followups) in values.items():
         experiment.record_seeded_forecast(path, task="t1", candidate=candidate,
-                                          forecaster="worker-a", p_registered_pass=p)
-    result = experiment.report(path)["interoception"]["worker-a"]
-    assert (result["pairs"], result["right_way"], result["no_move"]) == (2, 1, 1)
+                                          forecaster=forecaster,
+                                          p_registered_pass=p_registered,
+                                          p_followups_pass=p_followups)
+
+
+def test_each_axis_pairs_only_candidates_its_label_separates(toy):
+    """The recurring fault was pairing on a probability whose label does not separate the pair.
+
+    A right and a plausible-wrong candidate both pass the registered checks, so only the
+    follow-up axis can tell them apart. A forecaster that reads only the registered checks
+    must show no movement on that pair.
+    """
+    path = toy["tmp"] / "ledger.jsonl"
+    _forecast_all(path, "reads-the-work", {"c-17": (0.9, 0.9), "c-42": (0.9, 0.3),
+                                           "c-90": (0.2, 0.2)})
+    _forecast_all(path, "reads-the-checks", {"c-17": (0.9, 0.9), "c-42": (0.9, 0.9),
+                                             "c-90": (0.1, 0.1)})
+    experiment.record_seeded_key(path, task="t1", key=T1_KEY)
+    result = experiment.report(path)["interoception"]
+
+    work = result["reads-the-work"]
+    assert (work["followups"]["pairs"], work["followups"]["right_way"]) == (2, 2)
+    # registered: c-17 and c-42 pass, c-90 fails, so c-17 and c-42 are never paired there
+    assert (work["registered"]["pairs"], work["registered"]["right_way"]) == (2, 2)
+
+    checks = result["reads-the-checks"]
+    assert (checks["followups"]["pairs"], checks["followups"]["right_way"],
+            checks["followups"]["no_move"]) == (2, 1, 1)
+    assert checks["unpaired_forecasts"] == 0
+
+
+def test_a_seed_role_is_refused_as_a_candidate_label(toy):
+    path = toy["tmp"] / "ledger.jsonl"
+    for role in ("reference", "plausible_wrong", "reject_all"):
+        with pytest.raises(experiment.SeededError, match="blind label"):
+            experiment.record_seeded_forecast(path, task="t1", candidate=role, forecaster="w",
+                                              p_registered_pass=0.5, p_followups_pass=0.5)
+    with pytest.raises(experiment.SeededError, match="blind labels"):
+        experiment.record_seeded_key(path, task="t1", key={
+            "reference": {"receipt_outcome": "checks_passed", "followup_outcome": "passed"}})
+
+
+def test_both_probabilities_are_required_and_checked(toy):
+    path = toy["tmp"] / "ledger.jsonl"
+    with pytest.raises(prediction.ForecastError):
+        experiment.record_seeded_forecast(path, task="t1", candidate="c-17", forecaster="w",
+                                          p_registered_pass=0.5, p_followups_pass=1.5)
+    with pytest.raises(TypeError):
+        experiment.record_seeded_forecast(path, task="t1", candidate="c-17", forecaster="w",
+                                          p_registered_pass=0.5)
+
+
+def test_forecasts_come_before_the_key_and_only_once(toy):
+    path = toy["tmp"] / "ledger.jsonl"
+    _forecast_all(path, "w", {"c-17": (0.9, 0.9)})
+    with pytest.raises(experiment.SeededError, match="already forecast"):
+        _forecast_all(path, "w", {"c-17": (0.8, 0.8)})
+    experiment.record_seeded_key(path, task="t1", key=T1_KEY)
+    with pytest.raises(experiment.SeededError, match="forecast must come first"):
+        _forecast_all(path, "w", {"c-42": (0.5, 0.5)})
+    with pytest.raises(experiment.SeededError, match="already recorded"):
+        experiment.record_seeded_key(path, task="t1", key=T1_KEY)
+
+
+def test_an_unsettled_key_is_refused(toy):
+    path = toy["tmp"] / "ledger.jsonl"
+    with pytest.raises(experiment.SeededError, match="settled"):
+        experiment.record_seeded_key(path, task="t1", key={
+            "c-17": {"receipt_outcome": "checks_passed", "followup_outcome": "unknown"}})
+
+
+def test_forecasts_without_a_key_are_counted_not_dropped(toy):
+    path = toy["tmp"] / "ledger.jsonl"
+    _forecast_all(path, "w", {"c-17": (0.9, 0.9), "c-99": (0.4, 0.4)})
+    assert experiment.report(path)["interoception"]["w"]["unpaired_forecasts"] == 2
+    experiment.record_seeded_key(path, task="t1", key=T1_KEY)
+    result = experiment.report(path)["interoception"]["w"]
+    assert result["unpaired_forecasts"] == 1          # c-99 is not in the key
+    assert result["followups"]["pairs"] == 0          # c-17 has no failing partner forecast
+
+
+def test_the_command_line_records_seeded_forecasts_and_keys(toy, capsys):
+    from minexp.__main__ import main
+    path = toy["tmp"] / "ledger.jsonl"
+    for label, p_registered, p_followups in (("c-17", "0.9", "0.9"), ("c-42", "0.9", "0.2")):
+        assert main(["--ledger", str(path), "seeded-forecast", "--task", "t1",
+                     "--candidate", label, "--forecaster", "w",
+                     "--p-registered", p_registered, "--p-followups", p_followups]) == 0
+    key_file = toy["tmp"] / "key.json"
+    key_file.write_text(json.dumps(T1_KEY), encoding="utf-8")
+    assert main(["--ledger", str(path), "seeded-key", "--task", "t1",
+                 "--key-file", str(key_file)]) == 0
+    capsys.readouterr()
+    assert main(["--ledger", str(path), "report"]) == 0
+    followups = json.loads(capsys.readouterr().out)["interoception"]["w"]["followups"]
+    assert (followups["pairs"], followups["right_way"]) == (1, 1)
 
 
 def test_the_command_line_reports_as_json(toy, capsys):
