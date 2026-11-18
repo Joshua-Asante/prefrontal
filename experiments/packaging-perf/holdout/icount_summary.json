@@ -1,0 +1,223 @@
+{
+ "measurements": {
+  "AA 313 holdout version_parse": {
+   "setup": [
+    701385029,
+    701385029,
+    701385029
+   ],
+   "full": [
+    1975964214,
+    1975964214,
+    1975964214
+   ],
+   "icount": 1274579185,
+   "rep_spread": 0.0
+  },
+  "AA 313 tune version_parse": {
+   "setup": [
+    1106161740
+   ],
+   "full": [
+    3859979281
+   ],
+   "icount": 2753817541,
+   "rep_spread": 0.0
+  },
+  "BASE 312 holdout version_parse": {
+   "setup": [
+    705077118
+   ],
+   "full": [
+    2207382413
+   ],
+   "icount": 1502305295,
+   "rep_spread": 0.0
+  },
+  "BASE 313 holdout marker_evaluate": {
+   "setup": [
+    2663724748
+   ],
+   "full": [
+    2900578941
+   ],
+   "icount": 236854193,
+   "rep_spread": 0.0
+  },
+  "BASE 313 holdout requirement_parse": {
+   "setup": [
+    701392044
+   ],
+   "full": [
+    2664026210
+   ],
+   "icount": 1962634166,
+   "rep_spread": 0.0
+  },
+  "BASE 313 holdout specifier_filter": {
+   "setup": [
+    2828103822
+   ],
+   "full": [
+    8030677850
+   ],
+   "icount": 5202574028,
+   "rep_spread": 0.0
+  },
+  "BASE 313 holdout version_parse": {
+   "setup": [
+    701386512,
+    701386512,
+    701386512
+   ],
+   "full": [
+    1975965697,
+    1975965697,
+    1975965697
+   ],
+   "icount": 1274579185,
+   "rep_spread": 0.0
+  },
+  "BASE 313 holdout version_sort": {
+   "setup": [
+    2291995624
+   ],
+   "full": [
+    3374482820
+   ],
+   "icount": 1082487196,
+   "rep_spread": 0.0
+  },
+  "BASE 313 tune version_parse": {
+   "setup": [
+    1106163223
+   ],
+   "full": [
+    3859980764
+   ],
+   "icount": 2753817541,
+   "rep_spread": 0.0
+  },
+  "CAND 312 holdout version_parse": {
+   "setup": [
+    705140584
+   ],
+   "full": [
+    2085021192
+   ],
+   "icount": 1379880608,
+   "rep_spread": 0.0
+  },
+  "CAND 313 holdout marker_evaluate": {
+   "setup": [
+    2663827438
+   ],
+   "full": [
+    2900794581
+   ],
+   "icount": 236967143,
+   "rep_spread": 0.0
+  },
+  "CAND 313 holdout requirement_parse": {
+   "setup": [
+    701384438
+   ],
+   "full": [
+    2664018634
+   ],
+   "icount": 1962634196,
+   "rep_spread": 0.0
+  },
+  "CAND 313 holdout specifier_filter": {
+   "setup": [
+    2715579193
+   ],
+   "full": [
+    7918298049
+   ],
+   "icount": 5202718856,
+   "rep_spread": 0.0
+  },
+  "CAND 313 holdout version_parse": {
+   "setup": [
+    701379712,
+    701379712,
+    701379712
+   ],
+   "full": [
+    1876636968,
+    1876636968,
+    1876636968
+   ],
+   "icount": 1175257256,
+   "rep_spread": 0.0
+  },
+  "CAND 313 holdout version_sort": {
+   "setup": [
+    2195544497
+   ],
+   "full": [
+    3278026930
+   ],
+   "icount": 1082482433,
+   "rep_spread": 0.0
+  },
+  "CAND 313 tune version_parse": {
+   "setup": [
+    1105079927
+   ],
+   "full": [
+    3650242410
+   ],
+   "icount": 2545162483,
+   "rep_spread": 0.0
+  }
+ },
+ "comparisons": {
+  "GATE holdout version_parse 3.13 (BASE vs CAND)": {
+   "base": 1274579185,
+   "other": 1175257256,
+   "gain_pct": 7.792527146910845
+  },
+  "A/A holdout version_parse 3.13 (BASE vs AA at candidate path)": {
+   "base": 1274579185,
+   "other": 1274579185,
+   "gain_pct": 0.0
+  },
+  "A/A tune version_parse 3.13": {
+   "base": 2753817541,
+   "other": 2753817541,
+   "gain_pct": 0.0
+  },
+  "tune version_parse 3.13": {
+   "base": 2753817541,
+   "other": 2545162483,
+   "gain_pct": 7.5769383734926254
+  },
+  "holdout version_parse 3.12": {
+   "base": 1502305295,
+   "other": 1379880608,
+   "gain_pct": 8.149121713639436
+  },
+  "holdout version_sort 3.13": {
+   "base": 1082487196,
+   "other": 1082482433,
+   "gain_pct": 0.0004400052044587879
+  },
+  "holdout specifier_filter 3.13": {
+   "base": 5202574028,
+   "other": 5202718856,
+   "gain_pct": -0.002783775862112538
+  },
+  "holdout requirement_parse 3.13": {
+   "base": 1962634166,
+   "other": 1962634196,
+   "gain_pct": -1.5285579207633138e-06
+  },
+  "holdout marker_evaluate 3.13": {
+   "base": 236854193,
+   "other": 236967143,
+   "gain_pct": -0.047687566164387046
+  }
+ }
+}

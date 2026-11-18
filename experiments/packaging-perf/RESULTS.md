@@ -309,6 +309,104 @@ verification finished and before any held-out measurement):**
    regex path, next to the tune figure (16.7%). This is descriptive only and
    does not change the verdict.
 
+### Step 5: the candidate commit
+
+- Local commit `20224af` on branch `perf-candidate` of the scratch clone,
+  parent `6a69a83`. Exported as `candidate/0001-regex-groups-once.patch`.
+- Its hunks are identical to the frozen `selection/regex-groups-once.diff`.
+- It lives in a worktree at `scratchpad/cand0000`, so its `src` path is 96
+  characters, the same as `scratchpad/baseline/src`.
+- Not pushed anywhere.
+
+### Step 6a: full test suite, unmodified, on `20224af`
+
+Command: `PYTHONPATH=<cand>/src python -m pytest -q -p no:cacheprovider`, run
+from the candidate worktree, after a probe confirmed that `packaging.version`
+imports from `<cand>/src` and contains `match.groups()`. Results are in
+`candidate/pytest_*.txt`.
+
+| Interpreter | Result | Baseline (step 1) |
+|---|---|---|
+| 3.13.18 | 64192 passed, 446 deselected | same |
+| 3.13.18, `-m property` | 446 passed | same |
+| 3.12.3 | 64189 passed, 3 skipped, 446 deselected | same |
+
+Limit: the import probe ran in a separate process, not inside the pytest
+session. The behavior verifier did probe inside the session, against its own
+patched copy, and got the same counts.
+
+### Step 6b: old-vs-new outputs over the entire corpus
+
+`harness/dump_outputs.py` was run on both splits with 3.13, as registered.
+Baseline and candidate gave 560,216 records each, including 204 exception
+records, and `cmp` reports them **byte-identical**: both sha256
+`bcd34325...fd78` (`candidate/outputs_dump_sha256.txt`). The baseline dump was
+made before any change. The 3.12 equivalence comes from the behavior verifier
+(above), not from this dump.
+
+### Step 6c: instruction counts (registered method), 19:28-19:34 UTC
+
+Run with `harness/run_icount_jobs.sh` (at most 2 valgrind processes at once,
+no other load) and summarized by `harness/icount_summary.py`. Raw lines:
+`holdout/icount_raw.txt`; summary: `holdout/icount_summary.json`. The A/A
+tree was the candidate worktree checked out at `6a69a83` (`diff -r` against
+the baseline: identical). `.pyc` files were precompiled for every tree before
+measuring.
+
+**Determinism checks:**
+
+| Check | Result | Limit | Pass |
+|---|---|---|---|
+| Repeatability: baseline setup and full, 3 runs each | spread 0 (bit-identical) | 0.1% | yes |
+| Repeatability: candidate setup and full, 3 runs each | spread 0 (bit-identical) | 0.1% | yes |
+| A/A: unmodified baseline at the candidate's path, held-out (3 runs, spread 0) | 1,274,579,185 vs 1,274,579,185: 0.000% | 0.1% | yes |
+| A/A on tune (1 run) | 2,753,817,541 vs 2,753,817,541: 0.000% | (extra check) | yes |
+
+**Gate (held-out split, version_parse, Python 3.13):**
+
+| Tree | icount (full - setup) |
+|---|---|
+| baseline `6a69a83` | 1,274,579,185 |
+| candidate `20224af` | 1,175,257,256 |
+| **gain** | **7.79%** (99,321,929 fewer instructions) |
+
+The gain is above the 5% bar, and above 3 times the larger repeatability
+spread (that spread is 0). Both determinism checks pass, the full suite
+passes, and the corpus diff is byte-identical. **The instruction-count gate
+passes.**
+
+**Reported, not gating:**
+
+| Measurement | Baseline | Candidate | Change |
+|---|---|---|---|
+| tune version_parse, 3.13 | 2,753,817,541 | 2,545,162,483 | -7.58% |
+| held-out version_parse, **3.12** | 1,502,305,295 | 1,379,880,608 | -8.15% |
+| held-out version_sort, 3.13 | 1,082,487,196 | 1,082,482,433 | -0.0004% |
+| held-out specifier_filter, 3.13 | 5,202,574,028 | 5,202,718,856 | +0.0028% |
+| held-out requirement_parse, 3.13 | 1,962,634,166 | 1,962,634,196 | +0.0000% |
+| held-out marker_evaluate, 3.13 | 236,854,193 | 236,967,143 | **+0.048%** |
+
+Small increases on three of the other four benchmarks are reported, as the
+registration requires. The largest is marker_evaluate, +0.048%
+(+112,950 instructions). The candidate does not touch the marker code.
+Code-layout effects of that size were seen between identical trees in
+verification (up to 0.12%), so this is reported as an observation, not
+explained.
+
+**Regex-path share (descriptive, Joshua's rule 2).** Counted with the
+baseline's own fast-path predicate (`_SIMPLE_VERSION_INDICATORS.issuperset`):
+
+| Split | Versions | Regex path | Share |
+|---|---|---|---|
+| tune | 266,216 | 44,381 | 16.67% |
+| held-out | 121,573 | 20,903 | **17.19%** |
+
+The held-out split has slightly more regex-path versions. That fits its
+slightly larger gain (7.79% against 7.58% on tune), since the saving falls
+only on that path.
+
+### Step 6d: asv gate (_running_)
+
 ## Cost accounting (partly _pending_)
 
 Tokens use Joshua's rule: **fresh input + cache writes + output**, with

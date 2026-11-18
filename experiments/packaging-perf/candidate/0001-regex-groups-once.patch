@@ -1,0 +1,63 @@
+From 20224afe5edfe1ff5e3cff0e00c5d778c8c792e9 Mon Sep 17 00:00:00 2001
+From: "Claude (local experiment)" <noreply@anthropic.com>
+Date: Wed, 18 Nov 2026 19:19:22 +0000
+Subject: [PATCH] perf(version): read regex groups once in Version.__init__
+
+Replace the 10 match.group(name) calls on the regex path with one
+match.groups() unpacked by position, and skip _parse_letter_version /
+_parse_local_version when the relevant groups are absent.
+
+Local experiment commit; not for upstream.
+---
+ src/packaging/version.py | 32 +++++++++++++++++++++++++-------
+ 1 file changed, 25 insertions(+), 7 deletions(-)
+
+diff --git a/src/packaging/version.py b/src/packaging/version.py
+index 1c17a9d..db4a60e 100644
+--- a/src/packaging/version.py
++++ b/src/packaging/version.py
+@@ -464,16 +464,34 @@ class Version(_BaseVersion):
+             raise InvalidVersion(f"Invalid version: {version!r}") from None
+         if not match:
+             raise InvalidVersion(f"Invalid version: {version!r}")
+-        self._epoch = int(match.group("epoch")) if match.group("epoch") else 0
+-        self._release = tuple(map(int, match.group("release").split(".")))
++        # One groups() call is cheaper than a group() call per name.
++        (
++            epoch,
++            release,
++            _,
++            pre_l,
++            pre_n,
++            _,
++            post_n1,
++            post_l,
++            post_n2,
++            _,
++            dev_l,
++            dev_n,
++            local,
++        ) = match.groups()
++        self._epoch = int(epoch) if epoch else 0
++        self._release = tuple(map(int, release.split(".")))
+         # We can type ignore the assignments below because the regex guarantees
+         # the correct strings
+-        self._pre = _parse_letter_version(match.group("pre_l"), match.group("pre_n"))  # type: ignore[assignment]
+-        self._post = _parse_letter_version(  # type: ignore[assignment]
+-            match.group("post_l"), match.group("post_n1") or match.group("post_n2")
++        self._pre = _parse_letter_version(pre_l, pre_n) if pre_l else None  # type: ignore[assignment]
++        self._post = (
++            _parse_letter_version(post_l, post_n1 or post_n2)  # type: ignore[assignment]
++            if post_l or post_n1
++            else None
+         )
+-        self._dev = _parse_letter_version(match.group("dev_l"), match.group("dev_n"))  # type: ignore[assignment]
+-        self._local = _parse_local_version(match.group("local"))
++        self._dev = _parse_letter_version(dev_l, dev_n) if dev_l else None  # type: ignore[assignment]
++        self._local = _parse_local_version(local) if local else None
+ 
+         # Key which will be used for sorting
+         self._key_cache = None
+-- 
+2.43.0
+
