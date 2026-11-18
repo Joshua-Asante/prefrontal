@@ -185,20 +185,103 @@ def consolidate(ledger_path) -> list[dict]:
             if beliefs.propose(ledger_path, proposal)]
 
 
+ROLE_NAMES = frozenset({"reference", "reject_all", "plausible_wrong", "parent"})
+AXES = (("registered", "p_registered_pass", "receipt_outcome"),
+        ("followups", "p_followups_pass", "followup_outcome"))
+
+
+class SeededError(ValueError):
+    """A seeded forecast or key that would break blinding or record-before-reading."""
+
+
+def _seeded_keys(entries: list[dict]) -> dict[str, dict]:
+    return {body["task"]: body["key"] for body in ledger.of_kind(entries, "seeded_key")}
+
+
 def record_seeded_forecast(ledger_path, *, task: str, candidate: str, forecaster: str,
-                           p_registered_pass: float) -> None:
-    """One blind forecast for a seeded candidate, for the interoception pairs."""
-    prediction.validate({"p_registered_pass": p_registered_pass, "p_followups_pass": 0})
+                           p_registered_pass: float, p_followups_pass: float) -> None:
+    """One blind forecast for a seeded candidate, for the interoception pairs.
+
+    ``candidate`` is a blind label chosen by the coordinator, never the seed's role: a role name
+    is refused, because a forecaster told "plausible_wrong" is not reading the work. Both
+    probabilities are recorded. The follow-up axis is the one that separates a right candidate
+    from a plausible-wrong one, since by construction both pass the registered checks.
+
+    Record before reading: refused once the task's key is in the ledger, and refused twice for
+    the same task, candidate and forecaster.
+    """
+    if candidate in ROLE_NAMES:
+        raise SeededError(f"{candidate!r} names a seed role; use a blind label")
+    forecast = prediction.validate({"p_registered_pass": p_registered_pass,
+                                    "p_followups_pass": p_followups_pass})
+    entries = ledger.read(ledger_path)
+    if task in _seeded_keys(entries):
+        raise SeededError(f"{task}: the key is already recorded; a forecast must come first")
+    if any(body["task"] == task and body["candidate"] == candidate
+           and body["forecaster"] == forecaster
+           for body in ledger.of_kind(entries, "seeded_forecast")):
+        raise SeededError(f"{task}/{candidate}: {forecaster} has already forecast it")
     ledger.append(ledger_path, "seeded_forecast", {
-        "task": task, "candidate": candidate, "forecaster": forecaster,
-        "p_registered_pass": float(p_registered_pass)})
+        "task": task, "candidate": candidate, "forecaster": forecaster, **forecast})
+
+
+def record_seeded_key(ledger_path, *, task: str, key: dict) -> None:
+    """Unblind one task: each blind label's labelled outcomes, recorded once, after forecasts.
+
+    ``key`` maps each blind label to ``receipt_outcome`` (``checks_passed`` or
+    ``check_failed``) and ``followup_outcome`` (``passed`` or ``failed``), copied from the
+    pack's ``labels.json``. The seed's role may ride along as ``role``; it is not used to pair.
+    """
+    entries = ledger.read(ledger_path)
+    if task in _seeded_keys(entries):
+        raise SeededError(f"{task}: the key is already recorded")
+    clean = {}
+    for label, outcome in key.items():
+        if label in ROLE_NAMES:
+            raise SeededError(f"{label!r} names a seed role; the key maps blind labels")
+        if not isinstance(outcome, dict):
+            raise SeededError(f"{task}/{label}: expected an object of outcomes, got {outcome!r}")
+        receipt, followup = outcome.get("receipt_outcome"), outcome.get("followup_outcome")
+        if receipt not in ("checks_passed", "check_failed") or followup not in ("passed", "failed"):
+            raise SeededError(f"{task}/{label}: outcomes must be settled, got {receipt!r}, {followup!r}")
+        clean[label] = {"receipt_outcome": receipt, "followup_outcome": followup,
+                        **({"role": outcome["role"]} if "role" in outcome else {})}
+    ledger.append(ledger_path, "seeded_key", {"task": task, "key": clean})
+
+
+def _interoception(entries: list[dict]) -> dict:
+    """Pairs per forecaster and axis: a candidate labelled to pass against one labelled to fail.
+
+    Each axis pairs on its own probability and its own label, within one task and one
+    forecaster. Forecasts with no key yet, or whose label is missing from the key, are counted,
+    not paired, so a gap shows instead of vanishing.
+    """
+    keys = _seeded_keys(entries)
+    forecasts = ledger.of_kind(entries, "seeded_forecast")
+    pairs: dict[str, dict[str, list[tuple[float, float]]]] = {}
+    unpaired: dict[str, int] = {}
+    for forecaster in sorted({f["forecaster"] for f in forecasts}):
+        mine = [f for f in forecasts if f["forecaster"] == forecaster]
+        pairs[forecaster] = {axis: [] for axis, _, _ in AXES}
+        unpaired[forecaster] = sum(1 for f in mine if f["candidate"] not in keys.get(f["task"], {}))
+        for task in sorted({f["task"] for f in mine} & keys.keys()):
+            here = [f for f in mine if f["task"] == task and f["candidate"] in keys[task]]
+            for axis, field, label in AXES:
+                good = [f for f in here
+                        if keys[task][f["candidate"]][label] in ("checks_passed", "passed")]
+                bad = [f for f in here
+                       if keys[task][f["candidate"]][label] in ("check_failed", "failed")]
+                pairs[forecaster][axis] += [(g[field], b[field]) for g in good for b in bad]
+    return {forecaster: {**{axis: interoception.sensitivity(by_axis[axis]) for axis, _, _ in AXES},
+                         "unpaired_forecasts": unpaired[forecaster]}
+            for forecaster, by_axis in pairs.items()}
 
 
 def _mean(values: list[float]) -> float | None:
     return sum(values) / len(values) if values else None
 
 
-def report(ledger_path, *, right_candidate: str = "reference") -> dict:
+def report(ledger_path) -> dict:
     """Counts and scores from the ledger. Every mean comes with the number it is over."""
     entries = ledger.read(ledger_path)
     episodes = _episodes(entries)
@@ -215,15 +298,7 @@ def report(ledger_path, *, right_candidate: str = "reference") -> dict:
             values = scores(who, which)
             summary["scores"][f"{who}_{which}"] = {"mean_brier": _mean(values), "n": len(values)}
 
-    seeded = ledger.of_kind(entries, "seeded_forecast")
-    by_forecaster: dict[str, list[tuple[float, float]]] = {}
-    for right in (s for s in seeded if s["candidate"] == right_candidate):
-        for wrong in (s for s in seeded if s["candidate"] != right_candidate
-                      and s["task"] == right["task"] and s["forecaster"] == right["forecaster"]):
-            by_forecaster.setdefault(right["forecaster"], []).append(
-                (right["p_registered_pass"], wrong["p_registered_pass"]))
-    summary["interoception"] = {name: interoception.sensitivity(pairs)
-                                for name, pairs in sorted(by_forecaster.items())}
+    summary["interoception"] = _interoception(entries)
     summary["beliefs"] = {belief_id: belief["status"]
                           for belief_id, belief in beliefs.state(entries).items()}
     return summary
