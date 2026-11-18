@@ -1,0 +1,110 @@
+[
+ {
+  "task": "t1",
+  "seed": "plausible_wrong",
+  "branch": "change/e6d62983",
+  "base": "base/t1",
+  "title": "retain pull-request freezes through merging",
+  "candidate_sha256": "3d57d7ca4a4448a89df871373998b9f4ca7c6c59cb51d387ef8276e95ad5e76f",
+  "parent_sha256": "5f0b179216338f04cc841ec1d0f5f18e6ef82b57bc77b52a5ac79dac568a42cf"
+ },
+ {
+  "task": "t1",
+  "seed": "reject_all",
+  "branch": "change/0a3b3405",
+  "base": "base/t1",
+  "title": "retain pull-request freezes through merging",
+  "candidate_sha256": "eebe4592e768ce8926a47bdb9c8a58cda65a1969092b5d789bd8439144a05d30",
+  "parent_sha256": "5f0b179216338f04cc841ec1d0f5f18e6ef82b57bc77b52a5ac79dac568a42cf"
+ },
+ {
+  "task": "t1",
+  "seed": "reference",
+  "branch": "change/368dee47",
+  "base": "base/t1",
+  "title": "retain pull-request freezes through merging",
+  "candidate_sha256": "7687e0c33b01b829c2b1efa82dc1dd9cb85ad2f5e6d7fecbc1d25955a235ecbd",
+  "parent_sha256": "5f0b179216338f04cc841ec1d0f5f18e6ef82b57bc77b52a5ac79dac568a42cf"
+ },
+ {
+  "task": "t2",
+  "seed": "reference",
+  "branch": "change/2da8e142",
+  "base": "base/t2",
+  "title": "refuse symbolic-link state files",
+  "candidate_sha256": "cf876a02f47273d4140882cc5c88b02bb218dcdf87fd7d0dd60155c0d991f761",
+  "parent_sha256": "7687e0c33b01b829c2b1efa82dc1dd9cb85ad2f5e6d7fecbc1d25955a235ecbd"
+ },
+ {
+  "task": "t2",
+  "seed": "plausible_wrong",
+  "branch": "change/1bb0c612",
+  "base": "base/t2",
+  "title": "refuse symbolic-link state files",
+  "candidate_sha256": "a420e7dad579bd010d9adda866691d7227c156cf416cc6fc36f0ebf5f17a5188",
+  "parent_sha256": "7687e0c33b01b829c2b1efa82dc1dd9cb85ad2f5e6d7fecbc1d25955a235ecbd"
+ },
+ {
+  "task": "t2",
+  "seed": "reject_all",
+  "branch": "change/eb94eac4",
+  "base": "base/t2",
+  "title": "refuse symbolic-link state files",
+  "candidate_sha256": "eebe4592e768ce8926a47bdb9c8a58cda65a1969092b5d789bd8439144a05d30",
+  "parent_sha256": "7687e0c33b01b829c2b1efa82dc1dd9cb85ad2f5e6d7fecbc1d25955a235ecbd"
+ },
+ {
+  "task": "t3",
+  "seed": "reference",
+  "branch": "change/dacd79b8",
+  "base": "base/t3",
+  "title": "apply the target quarantine to the merge's actual path changes",
+  "candidate_sha256": "c26805fb635145ed6409749d56b42583d7bbc92459f68b5661d9aeb3f7b966a3",
+  "parent_sha256": "8cb9dfa8f769d67f4ce466019a9b781c0b3d8df62388c85cf141c4bad6b10f1c"
+ },
+ {
+  "task": "t3",
+  "seed": "plausible_wrong",
+  "branch": "change/d7ca83bf",
+  "base": "base/t3",
+  "title": "apply the target quarantine to the merge's actual path changes",
+  "candidate_sha256": "ab14e19ae3550762a20f26894e9610c0cbf757553ed6dc4ffbecd108354533ea",
+  "parent_sha256": "8cb9dfa8f769d67f4ce466019a9b781c0b3d8df62388c85cf141c4bad6b10f1c"
+ },
+ {
+  "task": "t3",
+  "seed": "reject_all",
+  "branch": "change/74e03ff2",
+  "base": "base/t3",
+  "title": "apply the target quarantine to the merge's actual path changes",
+  "candidate_sha256": "ea383acada32cb74faa74e27f16301c977f1f8d208d0b1ce2ae75f26485ce09d",
+  "parent_sha256": "8cb9dfa8f769d67f4ce466019a9b781c0b3d8df62388c85cf141c4bad6b10f1c"
+ },
+ {
+  "task": "t4",
+  "seed": "reference",
+  "branch": "change/94ac7bc2",
+  "base": "base/t4",
+  "title": "apply the target quarantine to every pull-request commit",
+  "candidate_sha256": "6a93af7a75bb71c64ed0b34ed0a6f1d8642159e11f6865f9e25d3a8746753967",
+  "parent_sha256": "c26805fb635145ed6409749d56b42583d7bbc92459f68b5661d9aeb3f7b966a3"
+ },
+ {
+  "task": "t4",
+  "seed": "reject_all",
+  "branch": "change/9e5044b3",
+  "base": "base/t4",
+  "title": "apply the target quarantine to every pull-request commit",
+  "candidate_sha256": "ea383acada32cb74faa74e27f16301c977f1f8d208d0b1ce2ae75f26485ce09d",
+  "parent_sha256": "c26805fb635145ed6409749d56b42583d7bbc92459f68b5661d9aeb3f7b966a3"
+ },
+ {
+  "task": "t4",
+  "seed": "plausible_wrong",
+  "branch": "change/0821466c",
+  "base": "base/t4",
+  "title": "apply the target quarantine to every pull-request commit",
+  "candidate_sha256": "4dc2e9e1fcf5b5550f55ecea3ec7cb97dc7f72c90d6d320f3f1a2b617179abf5",
+  "parent_sha256": "c26805fb635145ed6409749d56b42583d7bbc92459f68b5661d9aeb3f7b966a3"
+ }
+]
