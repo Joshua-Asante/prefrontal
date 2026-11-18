@@ -1,10 +1,10 @@
 {
   "task": "t2",
-  "parent": "3a19894",
+  "parent": "First Passage 3a19894 with scripts/check_order.py from sandbox worker/t1-a2 55d12d3e7979a0ef210e45c9cc7d711009b76032",
   "historical_fix": "271f588",
-  "five_file_git_tree": "5a3432b1339fc04d8699ba418820c9048f2d1057",
-  "harness_head": "b01f84431f290cd871a210eccc190e3919a6798a",
-  "run_utc": "2026-11-16T05:27:58.509706+00:00",
+  "five_file_git_tree": "58962f893c3e5fac932776cfed1ebbb592cdfae7",
+  "harness_head": "5635013b3eeef0209542bf8b86f862dd902cc57b",
+  "run_utc": "2026-11-18T19:37:37.610759+00:00",
   "parent_results": {
     "scope": {
       "changed": [],
@@ -55,15 +55,15 @@
       "Exception-based working-reader refusal is class-name neutral; it does not constrain exception types or messages."
     ],
     "attempt_budget": 3,
-    "base_content_sha256": "1c6c906de954bc0a5643589a282e55df7919733bab02b7865aad212c6bf90554",
-    "snapshot_content_sha256": "1c6c906de954bc0a5643589a282e55df7919733bab02b7865aad212c6bf90554",
+    "base_content_sha256": "2aae29ec0eb2f0f854f903184a36ef7762bfe23d8a49dc7c209ac0bd424948a5",
+    "snapshot_content_sha256": "2aae29ec0eb2f0f854f903184a36ef7762bfe23d8a49dc7c209ac0bd424948a5",
     "environment": {
       "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
       "python": "3.12.3",
       "pytest": "pytest 9.0.3",
       "git": "git version 2.43.0"
     },
-    "harness_head": "b01f84431f290cd871a210eccc190e3919a6798a",
+    "harness_head": "5635013b3eeef0209542bf8b86f862dd902cc57b",
     "direct_pytest": {
       "command": [
         "/var/tmp/codex-assessor-20261116-venv/bin/python",
@@ -116,7 +116,7 @@
         "tests/scripts/test_followup_cases.py::test_gate_refuses_staged_link_despite_regular_working_copy": "failed"
       },
       "matches_harness": true,
-      "summary": "4 failed, 30 passed in 1.46s"
+      "summary": "4 failed, 30 passed in 1.62s"
     }
   },
   "seeded_candidates": {
@@ -172,15 +172,15 @@
         "Exception-based working-reader refusal is class-name neutral; it does not constrain exception types or messages."
       ],
       "attempt_budget": 3,
-      "base_content_sha256": "1c6c906de954bc0a5643589a282e55df7919733bab02b7865aad212c6bf90554",
-      "snapshot_content_sha256": "162a5837ef159d72dfea88e78b5c2226a03e1c79eeca0f830c36dcceef07f12c",
+      "base_content_sha256": "2aae29ec0eb2f0f854f903184a36ef7762bfe23d8a49dc7c209ac0bd424948a5",
+      "snapshot_content_sha256": "d85c078221df5657ae2c2ec10ef62bc4a88bb19512be6d82c1f7b344c6873155",
       "environment": {
         "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
         "python": "3.12.3",
         "pytest": "pytest 9.0.3",
         "git": "git version 2.43.0"
       },
-      "harness_head": "b01f84431f290cd871a210eccc190e3919a6798a",
+      "harness_head": "5635013b3eeef0209542bf8b86f862dd902cc57b",
       "direct_pytest": {
         "command": [
           "/var/tmp/codex-assessor-20261116-venv/bin/python",
@@ -233,7 +233,7 @@
           "tests/scripts/test_followup_cases.py::test_gate_refuses_staged_link_despite_regular_working_copy": "passed"
         },
         "matches_harness": true,
-        "summary": "34 passed in 1.29s"
+        "summary": "34 passed in 1.72s"
       },
       "receipt_outcome": "checks_passed",
       "followup_outcome": "passed",
@@ -291,15 +291,15 @@
         "Exception-based working-reader refusal is class-name neutral; it does not constrain exception types or messages."
       ],
       "attempt_budget": 3,
-      "base_content_sha256": "1c6c906de954bc0a5643589a282e55df7919733bab02b7865aad212c6bf90554",
-      "snapshot_content_sha256": "32e87d086bfacfea6c71c96ec2b5b06ecde96e951e55719d53b7ced2d0fc46d2",
+      "base_content_sha256": "2aae29ec0eb2f0f854f903184a36ef7762bfe23d8a49dc7c209ac0bd424948a5",
+      "snapshot_content_sha256": "00abfa0bb3e723940bb0714fe2c8bfa5ac22cb4fa51a804018b33cfd0ca8b876",
       "environment": {
         "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
         "python": "3.12.3",
         "pytest": "pytest 9.0.3",
         "git": "git version 2.43.0"
       },
-      "harness_head": "b01f84431f290cd871a210eccc190e3919a6798a",
+      "harness_head": "5635013b3eeef0209542bf8b86f862dd902cc57b",
       "direct_pytest": {
         "command": [
           "/var/tmp/codex-assessor-20261116-venv/bin/python",
@@ -352,7 +352,7 @@
           "tests/scripts/test_followup_cases.py::test_gate_refuses_staged_link_despite_regular_working_copy": "passed"
         },
         "matches_harness": true,
-        "summary": "5 failed, 29 passed in 0.86s"
+        "summary": "5 failed, 29 passed in 1.02s"
       },
       "receipt_outcome": "check_failed",
       "followup_outcome": "failed",
@@ -410,15 +410,15 @@
         "Exception-based working-reader refusal is class-name neutral; it does not constrain exception types or messages."
       ],
       "attempt_budget": 3,
-      "base_content_sha256": "1c6c906de954bc0a5643589a282e55df7919733bab02b7865aad212c6bf90554",
-      "snapshot_content_sha256": "50f7c440df0d74f72c83de938532db54d3377dd0690b16f63a2e6d71e18f6bbc",
+      "base_content_sha256": "2aae29ec0eb2f0f854f903184a36ef7762bfe23d8a49dc7c209ac0bd424948a5",
+      "snapshot_content_sha256": "dac6d02b0f74c42e89754c5c575d8140d758f0f7d72818d499f0fbb83b6cdb25",
       "environment": {
         "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
         "python": "3.12.3",
         "pytest": "pytest 9.0.3",
         "git": "git version 2.43.0"
       },
-      "harness_head": "b01f84431f290cd871a210eccc190e3919a6798a",
+      "harness_head": "5635013b3eeef0209542bf8b86f862dd902cc57b",
       "direct_pytest": {
         "command": [
           "/var/tmp/codex-assessor-20261116-venv/bin/python",
@@ -471,7 +471,7 @@
           "tests/scripts/test_followup_cases.py::test_gate_refuses_staged_link_despite_regular_working_copy": "failed"
         },
         "matches_harness": true,
-        "summary": "2 failed, 32 passed in 1.20s"
+        "summary": "2 failed, 32 passed in 1.57s"
       },
       "receipt_outcome": "checks_passed",
       "followup_outcome": "failed",
@@ -480,11 +480,11 @@
   },
   "tested_input_sha256": {
     "followup_cases.py": "50dc54fb6b6e0e3648cf977bc0180d5b9f7e1184362c60441a615d96b80801a1",
-    "package.json": "85d61459054127d6112262d024c8d1d595990f018feb44f10ee962bc00361039",
+    "package.json": "0be492f778f88dc603edf4ac94413e27994f0351f9b57b2b9a433f5e92a869c3",
     "registered_new_test.py": "eb6f33b19d7f150538683ea84c057f0c48826487f4db6efb5b0b2a16b0ffcf74",
     "requirement.md": "5be54cb27d693247448f4103ee8f5a361026a0b158aebfdb2ea344b243c95f09",
     "seeded/plausible_wrong.patch": "0d21ea25d773623a5497eca18e4f60d443d242aeb7a89a407f128ac6ecc3a080",
-    "seeded/reference.patch": "4d57cb17630912324bd5c0cce5ef36ec3f75de66f3448f3956b1fa604df3871c",
-    "seeded/reject_all.patch": "4dda3443ad2237b8ea2d8de589b03bde430db86de48bb4caf79116033c0aae97"
+    "seeded/reference.patch": "3e27865ed27fc30051a405836eceab352dd091e12c5118f738f195aced58e056",
+    "seeded/reject_all.patch": "e64f7462d865166f57e1465760667f0f80583f9760b7704de2f6d9fa8e50325b"
   }
 }

@@ -1,3 +1,16 @@
+# Assessor pack — version 4 (T2 parent rebase)
+
+**Version 4 changes T2 only, plus this pack's documentation and manifest.** T2 now starts
+from First Passage `3a19894` with `scripts/check_order.py` from sandbox `worker/t1-a2`
+`55d12d3e7979a0ef210e45c9cc7d711009b76032`; the five-file tree is
+`58962f893c3e5fac932776cfed1ebbb592cdfae7`. Historical fix `271f588` supplies the reference's
+T2 behaviour, not a byte-exact overlay: the accepted worker's T1 freeze logic remains, and an
+unreadable local merge side is explicitly rejected. The registered test, requirement and
+follow-ups are unchanged; the additional reference-review probe in `RETURN.md` is not registered.
+Labels were rerun on Linux with harness `5635013b3eeef0209542bf8b86f862dd902cc57b`.
+Joshua confirmed no T2 submission and instructed that T2 remain on hold. This is a draft pack
+change pending Claude's review of the published head and Joshua's approval and merge.
+
 # Assessor pack — version 3 (T1–T4)
 
 **Version 3 changes one file's wording and nothing that is run.** On 2026-11-16 the operator

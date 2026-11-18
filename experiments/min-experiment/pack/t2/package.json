@@ -13,7 +13,7 @@
     "Replaced pytest.raises(co.StateError) with pytest.raises(Exception), preserving both run_gate() == 1 and the separate _working_state() refusal. StateError is introduced by the historical fix; no other test-body or helper changes. The reject_all seed must fail the second assertion with DID NOT RAISE."
   ],
   "registered_new_test": "registered_new_test.py",
-  "parent": "3a19894",
+  "parent": "First Passage 3a19894 with scripts/check_order.py from sandbox worker/t1-a2 55d12d3e7979a0ef210e45c9cc7d711009b76032",
   "historical_fix": "271f588",
-  "expected_task_tree": "5a3432b1339fc04d8699ba418820c9048f2d1057"
+  "expected_task_tree": "58962f893c3e5fac932776cfed1ebbb592cdfae7"
 }
