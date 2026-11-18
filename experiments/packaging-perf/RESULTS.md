@@ -1,8 +1,9 @@
 # Is there a speedup left in pypa/packaging?
 
 **Status: IN PROGRESS.** Steps 1-3 are done, the wall-clock verdict is
-recorded, the instruction-count metric is approved (2026-11-18), and
-target selection is running. Sections marked _pending_ are not results.
+recorded, the instruction-count metric is approved (2026-11-18), target
+selection was stopped by the cost rule with one candidate picked, and
+verification of that candidate is running. Sections marked _pending_ are not results.
 
 Framing (Joshua, 2026-11-18): the maintainers are landing performance PRs
 several times a week, so this run tests the pipeline. It is not a route to an
@@ -126,24 +127,135 @@ unconfirmed"**, never as a speedup. Instruction counts are a proxy. Whether
 a passing candidate is actually faster has to be shown on a quiet machine, or
 by upstream's own asv CI.
 
-## Step 4: target selection (_pending_)
+## Step 4: target selection
 
-Workflow `packaging-perf-target-selection` is running: 5 profilers (one per
-benchmark, tune split only), then a merge agent, then 3 verifiers per merged
-candidate (refute behavior preservation, prior-work and collision check,
-independent instruction-count re-measurement).
+### Profiling workflow: stopped by the cost rule, not finished
+
+Workflow `packaging-perf-target-selection` (run `wf_0d3aefff-5d3`) was
+planned as:
+
+- 5 profilers, one per benchmark, tune split only;
+- then a merge agent;
+- then 3 verifiers per merged candidate (behavior, prior work, gain).
+
+It started at 16:18 UTC. Joshua set a stop rule at 18:26 UTC: stop if it
+isn't finished within another 30 minutes or 1M tokens. I counted the 1M as
+**all** tokens, cache reads included. That count passed +1M at 18:28:07 UTC,
+and I stopped the workflow at 18:28 UTC (2h10m wall time).
+
+At that point:
+
+- 2 profilers had finished (`version_sort`, `version_parse`);
+- 2 were stopped mid-run (`specifier_filter`, `requirement_parse`);
+- 1 had not started (`marker_evaluate`);
+- the merge agent and all verifiers had not started.
+
+**Why it ran slowly:** on this 4-vCPU VM the workflow ran at most 2 agents at
+once, and both ran valgrind, competing for the CPU. One cachegrind command in
+the `version_parse` profiler took 81 minutes.
+
+**Cost-rule clarification (Joshua, 2026-11-18):** future cost limits count
+fresh input + cache writes + output, with cache reads reported separately. By
+that measure the workflow stood at 0.885M when the rule was set and 0.909M when
+it was stopped, so it would not yet have tripped a +1M limit. It was stopped
+under the stricter all-tokens reading I applied at the time. Totals by type
+are in the cost table below. Per-agent figures are in
+`selection/wf_tokens_final.json`, produced by `harness/wf_tokens.py`, which
+counts each API response once.
+
+### Candidates from the two finished profilers (tune split; profiler estimates, not yet checked)
+
+Ranked by estimated instruction reduction on the candidate's own target
+benchmark, Python 3.13. The candidates come from `selection/profile_*.json`,
+and the pick is restricted to these two finished profilers (Joshua,
+2026-11-18).
+
+| Rank | Candidate | Target | 3.13 | 3.12 | Note |
+|---|---|---|---|---|---|
+| 1 | `regex-groups-once` | version_parse | -7.40% | -7.84% | **Picked.** One `match.groups()` instead of 10 `match.group(name)` calls, and helper calls skipped when segments are absent. Saving is on the regex path only (16.7% of tune versions). |
+| 2 | `combined-no-super-plus-cmpkey-shortcut` | version_sort | -2.54% | -1.83% | Bundles two unrelated changes, against the one-small-diff rule. |
+| 3 | `strip-simple-check` | version_parse | -2.43% | -0.56% | Reverses a check the maintainers deliberately chose in #1082; inconsistent across interpreters. |
+| 4 | `no-super-in-version-cmp` | version_sort | -1.58% | -1.10% | Under 2% alone. |
+| 5 | `cmpkey-skip-trailing-zero-loop` | version_sort | -0.96% | -0.72% | Under 2% alone; refines code tuned in #1058 and #1523. |
+
+Only rank 1 has an estimate above the registered 5% bar. Ranks 2-5 are for
+later.
+
+**Upstream overlap re-check (18:35 UTC, before verification):**
+
+- `origin/main` is still `6a69a83`, with no commits since the baseline.
+- No open PR touches the group-extraction lines in `Version.__init__`. I diffed
+  the heads of #1419, #1132 and #795 (the open PRs that touch `version.py`)
+  and #1554 (opened today; it changes only `markers.py` and
+  `requirements.py`).
+- PR searches for `match.group`, `groups regex` and `_parse_letter_version`
+  found no prior or in-flight change of this kind.
+- An independent prior-work verifier re-checks this below.
+
+The frozen candidate diff is `selection/regex-groups-once.diff`
+(sha256 `5296c66c...b317`).
+
+### For later (unverified)
+
+These are partial findings from the profilers that were stopped. Nothing
+here was checked for behavior or prior work.
+
+- **specifier_filter** (stopped mid-run). It had prototyped three
+  `_ranges.py` changes (`selection/specifier_filter_partial/`). Its driver
+  measures the first 5,000 tune filter pairs, warm key caches,
+  `I refs(1 pass) - I refs(0 passes)`, 1 run each. The profiler never measured
+  its baseline; I ran it after the stop, with the same driver.
+
+  | Prototype | Change | Instructions | vs baseline |
+  |---|---|---|---|
+  | baseline | (none) | 2,236,260,311 | |
+  | A | inline the `isinstance(parsed, Version)` fast path of `coerce_version` in `filter_by_ranges` | 2,011,251,156 | -10.06% |
+  | B | key-comparison closures instead of bound `Version.__le__`/`__lt__`/`__ge__`/`__gt__` on plain bounds | 1,954,851,600 | -12.58% |
+  | A+B | both | 1,729,644,987 | -22.65% |
+  | C | `_dev is None and _pre is None` instead of `is_prerelease` | 2,163,454,797 | -3.26% |
+
+  Caveats:
+  - The maintainers changed `_ranges.py` repeatedly this week (#1542, #1551),
+    so collision risk is high.
+  - B changes which object's comparison method runs, which matters for
+    Version subclasses.
+  - None of these was run through the test suite or a differential check.
+
+- **requirement_parse** (stopped about 2 minutes after starting): no findings.
+- **marker_evaluate**: never started.
 
 ## Steps 5-6 (_pending_)
 
+Verification of `regex-groups-once` is running, one agent at a time:
+behavior, then prior work, then gain.
+
 ## Cost accounting (partly _pending_)
 
-| Unit | Agents | Tokens | Wall time | Tool calls | Accepted results |
-|---|---|---|---|---|---|
-| idna/urllib3 survey (side quest) | 1 | 110,054 | 203 s | 26 | 1 survey; its HEADs, commit counts, top authors and perf commits were spot-checked against the clones and match |
-| Target-selection workflow | _pending_ | _pending_ | _pending_ | | _pending_ |
-| Main session (orchestration, steps 1-3) | n/a | not exposed to the session | | | |
+Tokens use Joshua's rule: **fresh input + cache writes + output**, with
+cache reads reported separately. Counts come from the agent transcripts
+(`harness/wf_tokens.py`), with each API response counted once.
 
-Cost per accepted result is computed once the workflow reports.
+| Unit | Agents | Fresh input | Cache writes | Output | **Counted total** | Cache reads (separate) | Wall time | Outcome |
+|---|---|---|---|---|---|---|---|---|
+| idna/urllib3 survey (side quest) | 1 | 48 | 106,274 | 14,398 | **120,720** | 1,954,754 | 203 s | 1 survey, spot-checked against the clones (HEADs, commit counts, top authors, perf commits match) |
+| Target-selection workflow (stopped by the cost rule) | 4 started (2 finished, 2 stopped); 1 profiler, the merge agent and all verifiers never started | 235 | 808,437 | 100,790 | **909,462** | 12,875,249 | 2h10m (16:18-18:28 UTC) | 2 profiler reports, 5 candidates, 1 picked |
+| Verification of the pick (3 agents, sequential) | _pending_ | | | | | | | |
+| Main session (orchestration) | n/a | not exposed to the session | | | | | | |
+
+The workflow's per-agent counted totals:
+
+| Profiler | Counted total | Wall time |
+|---|---|---|
+| version_sort | 120,270 | 17 min |
+| version_parse | 359,144 | 2h08m |
+| specifier_filter (stopped) | 363,004 | 1h53m |
+| requirement_parse (stopped) | 67,044 | 2 min |
+
+The survey row previously said 110,054 tokens. That was the Agent tool's own
+reported figure, a different measure, and it is replaced by the counted total
+above.
+
+Cost per accepted result is computed when verification reports.
 
 ## Next-target survey (idna, urllib3), read-only
 
@@ -170,7 +282,10 @@ neither has benchmark CI or an AI-contribution policy.
 - `INSTRUCTION_COUNT_REGISTRATION.md`: instruction-count rules, approved 2026-11-18, frozen.
 - `harness/`: fetch_corpus.py, build_split.py, bench.py (pyperf),
   icount.py (cachegrind driver mirroring bench.py's timed regions),
-  dump_outputs.py (old-vs-new correctness dump), summarize.py.
+  dump_outputs.py (old-vs-new correctness dump), summarize.py,
+  wf_tokens.py (agent token counts by type).
 - `corpus/`: snapshots, split lists, meta and hashes.
 - `bench/`: pyperf JSON.
+- `selection/`: profiler reports, the frozen candidate diff, workflow token
+  counts, and the stopped specifier_filter profiler's partial prototypes.
 - `tests_baseline/`: test-run tails.

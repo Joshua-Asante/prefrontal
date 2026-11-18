@@ -1,0 +1,73 @@
+--- SCRATCH/baseline/src/packaging/_ranges.py	2026-11-18 16:13:03.914588865 +0000
++++ SCRATCH/scratch/profile-specifier_filter/B/src/packaging/_ranges.py	2026-11-18 18:24:29.329827603 +0000
+@@ -210,9 +210,9 @@
+             else:
+                 self._above = _make_above_after_locals(version.version)
+         elif inclusive:
+-            self._above = version.__le__
++            self._above = _make_at_or_above(version)
+         else:
+-            self._above = version.__lt__
++            self._above = _make_above(version)
+ 
+     def __eq__(self, other: object) -> bool:
+         if not isinstance(other, LowerBound):
+@@ -319,9 +319,9 @@
+                 # ``AFTER_POSTS(V)`` lower into this upper bound.
+                 self._below = version.__ge__
+         elif inclusive:
+-            self._below = version.__ge__
++            self._below = _make_at_or_below(version)
+         else:
+-            self._below = version.__gt__
++            self._below = _make_below(version)
+ 
+     def __eq__(self, other: object) -> bool:
+         if not isinstance(other, UpperBound):
+@@ -413,6 +413,46 @@
+     return version
+ 
+ 
++def _make_at_or_above(version: Version) -> Callable[[Version], bool]:
++    """Predicate ``parsed >= V`` comparing cached keys directly."""
++    version_key = version._key
++
++    def above(parsed: Version) -> bool:
++        return (parsed._key_cache or parsed._key) >= version_key
++
++    return above
++
++
++def _make_above(version: Version) -> Callable[[Version], bool]:
++    """Predicate ``parsed > V`` comparing cached keys directly."""
++    version_key = version._key
++
++    def above(parsed: Version) -> bool:
++        return (parsed._key_cache or parsed._key) > version_key
++
++    return above
++
++
++def _make_at_or_below(version: Version) -> Callable[[Version], bool]:
++    """Predicate ``parsed <= V`` comparing cached keys directly."""
++    version_key = version._key
++
++    def below(parsed: Version) -> bool:
++        return (parsed._key_cache or parsed._key) <= version_key
++
++    return below
++
++
++def _make_below(version: Version) -> Callable[[Version], bool]:
++    """Predicate ``parsed < V`` comparing cached keys directly."""
++    version_key = version._key
++
++    def below(parsed: Version) -> bool:
++        return (parsed._key_cache or parsed._key) < version_key
++
++    return below
++
++
+ def _make_above_after_posts(version: Version) -> Callable[[Version], bool]:
+     """Predicate ``parsed > AFTER_POSTS(V)`` for a lower bound.
+ 

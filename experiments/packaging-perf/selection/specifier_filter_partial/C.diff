@@ -1,0 +1,42 @@
+--- SCRATCH/baseline/src/packaging/_ranges.py	2026-11-18 16:13:03.914588865 +0000
++++ SCRATCH/scratch/profile-specifier_filter/C/src/packaging/_ranges.py	2026-11-18 18:25:55.097704085 +0000
+@@ -592,7 +592,7 @@
+                     continue
+                 if below is not None and not below(parsed):
+                     continue
+-                if not parsed.is_prerelease:
++                if parsed._dev is None and parsed._pre is None:
+                     found_final = True
+                     yield item
+                 elif region and matches_bounds_only(region, parsed):
+@@ -613,7 +613,7 @@
+                     break
+                 below = upper._below
+                 if below is None or below(parsed):
+-                    if not parsed.is_prerelease:
++                    if parsed._dev is None and parsed._pre is None:
+                         found_final = True
+                         yield item
+                     elif region and matches_bounds_only(region, parsed):
+@@ -637,7 +637,9 @@
+             parsed = coerce_version(item if key is None else key(item))
+             if parsed is None:
+                 continue
+-            if exclude_prereleases and parsed.is_prerelease:
++            if exclude_prereleases and (
++                parsed._dev is not None or parsed._pre is not None
++            ):
+                 continue
+             if above is not None and not above(parsed):
+                 continue
+@@ -649,7 +651,9 @@
+         parsed = coerce_version(item if key is None else key(item))
+         if parsed is None:
+             continue
+-        if exclude_prereleases and parsed.is_prerelease:
++        if exclude_prereleases and (
++                parsed._dev is not None or parsed._pre is not None
++            ):
+             continue
+         for lower, upper in ranges:
+             above = lower._above
