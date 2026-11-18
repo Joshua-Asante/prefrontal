@@ -1,9 +1,55 @@
 # Is there a speedup left in pypa/packaging?
 
-**Status: IN PROGRESS.** Steps 1-3 are done, the wall-clock verdict is
-recorded, the instruction-count metric is approved (2026-11-18), target
-selection was stopped by the cost rule with one candidate picked, and
-verification of that candidate is running. Sections marked _pending_ are not results.
+**Status: COMPLETE**, except the operator-attention figure, which is asked
+at the end. Last measurement: 2026-11-18 19:42 UTC.
+
+## Verdict
+
+**Instruction-count win, wall-clock unconfirmed.** This is the registered
+wording (Joshua, 2026-11-18). It is not a claim of a speedup.
+
+| Gate (registration) | Result |
+|---|---|
+| Wall-clock, `PREREGISTRATION.md` (tune, then held-out) | **Too noisy to call.** Baseline held-out spread 46.6%, against a 5% limit. |
+| Instruction count, `INSTRUCTION_COUNT_REGISTRATION.md` (held-out, version_parse, 3.13) | **Pass.** 7.79% fewer instructions against a 5% bar; repeatability spread 0; A/A difference 0.000%; full suite passes; whole-corpus output diff byte-identical. |
+| asv, repo suite unchanged (3.13 and 3.12) | **Pass.** One 3.13 first-run flag did not repeat on the registered re-run; 3.12 had no flags. |
+
+The candidate is `regex-groups-once` (local commit `20224af`, exported as
+`candidate/0001-regex-groups-once.patch`). In `Version.__init__`'s regex
+path it reads all 13 groups with one `match.groups()` instead of 10
+`match.group(name)` calls, and skips the helper calls for absent segments.
+That is 25 lines added and 7 removed, in `version.py` only.
+
+What the win means:
+
+- Parsing a non-simple version (pre-, post- or dev-release, local, or epoch)
+  executes about 20% fewer instructions (verifier's measurement on tune,
+  3.13).
+- Those versions are 17.19% of held-out versions and 16.67% of tune
+  versions, which is why the whole benchmark drops about 7.8%.
+- Simple digits-and-dots versions execute about 65 more instructions each
+  (+0.8%), probably from the larger frame. That cost is included in the
+  7.79%.
+- Whether any of this is faster in time was not shown on this machine (see
+  "Limit of any win" below).
+
+Answer to the brief's question ("is there still a speedup in pypa/packaging
+worth proposing upstream?"): **there is a measurable instruction-count gain,
+but this run cannot say whether it is worth proposing.** Reasons:
+
+- The wall-clock effect is unconfirmed.
+- henryiii called a similar 6-8% complex-version gain (#1538) "below noise"
+  in upstream's benchmarks.
+- The maintainers asked for a slow stream of PRs (#1239).
+
+This run was framed as a pipeline test, so nothing was posted upstream.
+What passed but is not fully trusted, what is unverified, and other hot
+paths are listed under "Final notes" below.
+
+Upstream overlap was re-checked before this write-up (19:42 UTC).
+`origin/main` moved to `dec6213`, a docs-only change (#1553) that does not
+touch `version.py`. The only PR opened today is #1554, which touches
+markers and requirements only. No overlap.
 
 Framing (Joshua, 2026-11-18): the maintainers are landing performance PRs
 several times a week, so this run tests the pipeline. It is not a route to an
@@ -296,7 +342,7 @@ path length" as the baseline, so the held-out run puts the candidate at a
 - What the check cannot show: the file's access time is no evidence either
   way, because `relatime` does not update it on later reads.
 
-## Steps 5-6 (_in progress_)
+## Steps 5-6: implementation and checks
 
 **Rules for the rest of this run (Joshua, 2026-11-18, set before
 verification finished and before any held-out measurement):**
@@ -452,7 +498,43 @@ by a clean re-run, shows how much noise there is. "No significant
 regression" here means asv could not show one; it does not show there is
 none.
 
-## Cost accounting (partly _pending_)
+### Step 6e: pre-registered wall-clock held-out run: TOO NOISY TO CALL
+
+Done once, as `PREREGISTRATION.md` specifies. The file's sha256 was
+re-checked first and still matches the frozen `0ec4764c...`. For each
+benchmark, baseline and candidate worker processes alternated A, B, A, B,
+10 each:
+
+    bench.py --processes 1 --values 3 --warmups 1 --loops 1 --append <side>.json
+
+Held-out split, 3.13, 19:40-19:42 UTC. No valgrind or agent ran. A
+"valgrind=2" count in the run log came from my own shell's command text;
+`ps -eo comm` showed no valgrind process. JSON: `bench_holdout/`; summary:
+`bench_holdout/summary.txt`.
+
+| Benchmark | Baseline median | Baseline spread | Candidate median | Candidate spread | Gain |
+|---|---|---|---|---|---|
+| **version_parse** (target) | 94.85 ms | **46.58%** | 87.81 ms | 60.50% | +7.43% |
+| version_sort | 118.69 ms | 32.70% | 120.32 ms | 23.67% | -1.38% |
+| specifier_filter | 344.12 ms | 26.76% | 362.74 ms | 28.21% | -5.41% |
+| requirement_parse | 207.47 ms | 29.70% | 203.35 ms | 42.58% | +1.99% |
+| marker_evaluate | 20.75 ms | 62.90% | 19.72 ms | 47.22% | +4.94% |
+
+Applying the registered rules:
+
+- The baseline held-out spread on the target is 46.58%, above 5%, so the
+  result is **"too noisy to call"**. That matches the tune-split verdict, so
+  there is no contradiction to report.
+- The registered win test (gain > 3 x baseline spread = 139.7%) could not
+  have been met.
+- No benchmark shows a "regression > 3 x its spread". specifier_filter's
+  -5.41% is reported anyway. It is below its 80% threshold, and its
+  instruction count moved +0.003%, so this is noise, not a measured effect.
+- The +7.43% point estimate on version_parse lies close to the
+  instruction-count figure. At this noise level that agreement is not
+  evidence.
+
+## Cost accounting
 
 Tokens use Joshua's rule: **fresh input + cache writes + output**, with
 cache reads reported separately. Counts come from the agent transcripts
@@ -482,14 +564,134 @@ Per verifier (counted total): behavior 277,272 (28 min), prior work 72,210
 (3 min), gain 190,837 (15 min). Verifier token figures:
 `selection/verify_tokens.json`.
 
-**Cost per accepted result, so far:**
+Main-session measurement time (no agents), all 2026-11-18 UTC:
 
-- Selection plus verification produced 1 accepted candidate (verified on
-  tune) for 909,462 + 540,319 = **1,449,781 counted tokens** (21.0M cache
-  reads) and about 3h of agent wall time. The held-out verdict is still
-  pending.
-- "Accepted" here means it passed verification, not that it won. The
-  per-win figure is filled in after the held-out gates.
+| Step | Time |
+|---|---|
+| Test suites | ~19:20-19:25 |
+| Output diff | 20 s |
+| Instruction counts | 19:28-19:34 |
+| asv | 19:35-19:39 |
+| Wall-clock held-out run | 19:40-19:42 |
+
+The whole task ran from 05:51 to about 19:45 UTC (14 h). Most of that span
+was spent waiting for operator replies and for the profiling workflow.
+
+**Cost per accepted result:**
+
+| Measure | Value |
+|---|---|
+| Accepted results (verdict) | **1**: "instruction-count win, wall-clock unconfirmed" |
+| Agents used for it | **7** (4 profilers, of which 2 finished, plus 3 verifiers) |
+| Counted tokens for it | **1,449,781** (909,462 selection + 540,319 verification), plus 21,012,818 cache reads |
+| Agent wall time for it | about 2h57m (2h10m selection + 47 min verification) |
+| Main-session tokens | not exposed to the session, so **not included**; the true total is higher |
+| Side quest, not counted above | idna/urllib3 survey: 1 agent, 120,720 counted tokens |
+| All agents in the session | 8 agents, 1,570,501 counted tokens, 22,967,572 cache reads |
+
+The 2 stopped profilers (specifier_filter, requirement_parse) cost 430,048
+counted tokens and produced only the unverified "for later" items. That
+spend went into the accepted result's cost without contributing to it.
+
+## Final notes
+
+### Passed, but not fully trusted
+
+- **The asv gate.** It passed because the 3.13 flag (`time_constructor_warm`,
+  1.22x) did not repeat on the one registered re-run. On this VM asv noise
+  is the size of the effect, so the pass means asv could not show a
+  regression, not that none exists. The target benchmark
+  (`version.time_constructor`) improved 0.91x on 3.13 and 0.95x on 3.12,
+  neither significant.
+- **The A/A check.** It passes, but only because the candidate path had
+  exactly the baseline's length. Verification found a 0.183% count shift
+  between path lengths on 3.13. Equal-length paths gave identical counts,
+  and the gate result (7.79%) is about 40 times that shift.
+- **Behavior equivalence** rests on:
+  - byte-identical diffs over the 560,216-record corpus dump (3.13);
+  - a verifier's 311k-input differential on 3.13 and 3.12;
+  - hypothesis runs and the full suite.
+
+  One private-API change: a `Version` subclass that overrides `_regex` with
+  extra capture groups now raises `ValueError`.
+- **Tune coverage of local versions is zero.** No tune version string has a
+  local segment, so local-version handling was exercised only by the
+  verifier's adversarial and hypothesis inputs, not by real corpus data.
+- **The test-suite import probe** ran in a separate process, not inside the
+  pytest session. The behavior verifier probed inside the session, against
+  its own copy, with the same counts.
+- **Small unexplained instruction increases** on untouched code:
+  marker_evaluate +0.048%, specifier_filter +0.003%. Their size matches the
+  code-layout effects seen between identical trees.
+- **Two figures disagree.** The profiler's absolute tune baseline was 2.5%
+  higher than every later measurement, for a reason not found. Its
+  absolute saving agreed within 0.3%.
+
+### Unverified, and why
+
+- **A wall-clock speedup.** This machine's run-to-run spread (17-63%)
+  cannot resolve a 7% effect. It needs a quiet machine or upstream's asv CI.
+- **PyPy, free-threaded CPython, and CPython 3.10, 3.11 and 3.14.** Only
+  3.13.18 and 3.12.3 were run. The 13-group numbering on other interpreters
+  rests on code reading: `_adapt_possessive` changes only quantifiers.
+- **Whether third-party code overrides `Version._regex`.** There was no
+  network search of downstream projects.
+- **Whether upstream would want it.** Not asked, per the brief. Relevant
+  context: henryiii on #1538 ("about 6-8%, it doesn't really show up well in
+  the benchmarks on GHA, below noise"), the slow-stream request in #1239,
+  and #996, where maintainers worried about "implementation specific
+  details".
+- **The cause of the +65 instructions per simple version.** The suspected
+  cause is the frame growing from 4 to 15 locals; that was not tested.
+- **The 3.12 corpus dump.** Not run; 3.12 equivalence comes from the
+  behavior verifier's differential.
+- **Held-out isolation.** It is shown only from transcripts: no agent tool
+  call names the held-out or raw corpus files. The file's access time
+  cannot show reads (`relatime`).
+
+### Other hot paths worth a look (next run's plan, per Joshua's rule 1)
+
+1. **`_ranges.filter_by_ranges`** (specifier_filter; partial profiler,
+   unverified). On 5,000 tune filter pairs:
+   - prototype A (skip `coerce_version` for actual `Version`s): -10.1%
+     instructions;
+   - prototype B (compare cached keys instead of bound comparison methods):
+     -12.6%;
+   - A+B: -22.7%.
+
+   This is the largest estimate seen. The maintainers changed `_ranges.py`
+   twice this week (#1542, #1551), so collision risk is high. B changes
+   which comparison method runs for `Version` subclasses.
+2. **requirement_parse and marker_evaluate:** never profiled. The workflow
+   was stopped first.
+3. **Version comparisons** (version_sort): `super()` removal (-1.6%) and the
+   `_cmpkey` trailing-zero shortcut (-1.0%). Each is under 2% alone.
+4. **The simple-version check** (`strip` instead of `issuperset`): -2.4% on
+   3.13 but -0.6% on 3.12. It reverses a deliberate choice made in #1082.
+5. **The +0.8% frame cost this candidate adds to simple versions.**
+   Splitting the regex branch into a helper might keep the gain without it.
+   Not tried.
+
+### Deviations from the plan
+
+- **Metric change.** Wall-clock was replaced as the primary metric by
+  instruction counts. Joshua approved this after the tune baseline was too
+  noisy, before any candidate was measured. Both registrations were
+  followed as written.
+- **Profiling workflow stopped** by Joshua's cost rule after 2h10m. Only 2 of
+  5 profilers finished; the merge step and the workflow's own verifiers
+  never ran. Verification was re-run separately, one agent at a time.
+- **Token counting.** The first stop was triggered with cache reads
+  counted. Joshua then set the rule (fresh input + cache writes + output,
+  with cache reads separate), and all cost figures here use it.
+- **The gain verifier ran `compileall` over the baseline tree.** This wrote
+  29 missing `.pyc` files and no sources. Every tree was precompiled again
+  before the registered measurements.
+
+## Operator attention (_pending_)
+
+Joshua is asked at the end of the run how many minutes of attention it
+took; the answer is recorded here.
 
 ## Next-target survey (idna, urllib3), read-only
 
@@ -508,8 +710,6 @@ neither has benchmark CI or an AI-contribution policy.
   target is moderately crowded, and the crowding comes from contributors, not
   maintainers.
 
-## Operator attention (_pending_; asked at the end)
-
 ## Files
 
 - `PREREGISTRATION.md` and `.sha256`: wall-clock rules, frozen.
@@ -523,3 +723,10 @@ neither has benchmark CI or an AI-contribution policy.
 - `selection/`: profiler reports, the frozen candidate diff, workflow token
   counts, and the stopped specifier_filter profiler's partial prototypes.
 - `tests_baseline/`: test-run tails.
+- `candidate/`: the candidate patch, test-run tails, output-dump hashes.
+- `holdout/`: instruction-count job lists, raw counts, summary.
+- `asv/`: asv continuous logs (3.13, 3.12) and the 3.13 re-run.
+- `bench_holdout/`: pre-registered wall-clock held-out pyperf JSON and
+  summary.
+- `harness/run_icount_jobs.sh`, `harness/icount_summary.py`: held-out
+  instruction-count runner and summary.
