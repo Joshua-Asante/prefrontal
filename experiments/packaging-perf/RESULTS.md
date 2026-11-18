@@ -229,6 +229,17 @@ here was checked for behavior or prior work.
 Verification of `regex-groups-once` is running, one agent at a time:
 behavior, then prior work, then gain.
 
+**Rules for the rest of this run (Joshua, 2026-11-18, set before
+verification finished and before any held-out measurement):**
+
+1. If `regex-groups-once` fails verification or misses 5% on the held-out
+   split, that verdict is recorded and the run stops. No switch to the
+   `_ranges.py` prototypes or any other candidate in this run; those go into
+   the next run's plan.
+2. The held-out report gives the share of held-out versions that take the
+   regex path, next to the tune figure (16.7%). This is descriptive only and
+   does not change the verdict.
+
 ## Cost accounting (partly _pending_)
 
 Tokens use Joshua's rule: **fresh input + cache writes + output**, with
