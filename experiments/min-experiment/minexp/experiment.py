@@ -28,7 +28,8 @@ def _episodes(entries: list[dict]) -> list[dict]:
     """The latest verification run of each episode, in the order episodes first appeared.
 
     An episode whose audit needed review carries the operator's ruling once there is one: its
-    verdict and decision become the ruled ones, and a contaminated ruling removes its scores.
+    verdict and decision become the ruled ones, and a clean ruling brings the scores computed
+    when it was recorded. Until then, and after a contaminated ruling, it has none.
     """
     latest: dict[str, dict] = {}
     for body in ledger.of_kind(entries, "episode"):
@@ -41,8 +42,9 @@ def _episodes(entries: list[dict]) -> list[dict]:
         if body["audit_verdict"] == "needs_review" and ruling is not None:
             body = {**body, "audit_verdict": ruling["verdict"], "audit_ruling": ruling,
                     "decision": ruling["decision"]}
-            if ruling["verdict"] != "clean":
-                body["self_score"] = body["observer_score"] = "not scored"
+            if ruling["verdict"] == "clean":
+                body["self_score"] = ruling["self_score"]
+                body["observer_score"] = ruling["observer_score"]
         episodes.append(body)
     return episodes
 
@@ -70,6 +72,14 @@ def record_audit_ruling(ledger_path, *, episode: str, verdict: str, words: str) 
                                attempt_budget=body["attempt_budget"])
     ruling = {"episode": episode, "verification_run": body["verification_run"],
               "verdict": verdict, "by": "operator", "words": words, "decision": decision}
+    if verdict == "clean":
+        self_forecast = body["self_forecast"]
+        ruling["self_score"] = (prediction.score(self_forecast, body["receipt_outcome"],
+                                                 body["followup_outcome"])
+                                if isinstance(self_forecast, dict) else "not scored")
+        ruling["observer_score"] = prediction.score(body["observer_forecast"],
+                                                    body["receipt_outcome"],
+                                                    body["followup_outcome"])
     ledger.append(ledger_path, "audit_ruling", ruling)
     return ruling
 
@@ -132,7 +142,8 @@ def submit(ledger_path, *, task: str, attempt: int, candidate, task_tree, pack_t
             raise ValueError(f"{task}: the task tree changed after this task's first check")
     runs = [body for body in ledger.of_kind(entries, "episode") if body["episode"] == episode]
     if runs:
-        if runs[-1]["decision"]["decision"] != "verify_again":
+        latest = next(e for e in _episodes(entries) if e["episode"] == episode)
+        if latest["decision"]["decision"] != "verify_again":
             raise ValueError(f"{episode} is already recorded")
         if runner.content_sha256(candidate) != runs[-1]["snapshot_content_sha256"]:
             raise ValueError(f"{episode}: the candidate changed since it was forecast; "
@@ -189,9 +200,9 @@ def submit(ledger_path, *, task: str, attempt: int, candidate, task_tree, pack_t
         "followup_outcome": followup, "assessment": assessed,
     })
 
-    # 6. The episode summary. Scores for a clean episode, and for one whose audit needs review
-    # (they count only once the operator rules it clean).
-    scored = audited["verdict"] in ("clean", "needs_review")
+    # 6. The episode summary. Scores only for a clean episode. One whose audit needs review is
+    # scored when, and only if, the operator rules it clean.
+    scored = audited["verdict"] == "clean"
     body = {
         "episode": episode, "task": task, "attempt": attempt,
         "verification_run": verification_run,

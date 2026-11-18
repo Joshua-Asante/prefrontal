@@ -10,8 +10,9 @@ import json
 
 import pytest
 
-from minexp import audit, experiment, judgment
-from minexp_fixtures import CLEAN_TRANSCRIPT, CORRECT, REJECT_ALL, SANDBOX_ROOT, tool_event
+from minexp import audit, experiment, judgment, ledger
+from minexp_fixtures import (CLEAN_TRANSCRIPT, CORRECT, REJECT_ALL, SANDBOX_ROOT,
+                             SOMETIMES_UNAVAILABLE, tool_event)
 
 FORECAST = {"p_registered_pass": 0.8, "p_followups_pass": 0.6}
 
@@ -96,6 +97,10 @@ def test_a_clean_ruling_scores_the_episode_and_runs_the_rule(toy):
     episode = submit(toy, path, "good", CORRECT)
     assert episode["audit_verdict"] == "needs_review"
     assert episode["decision"]["decision"] == "audit_review"
+    # Codex's review of b593b88: nothing is scored before the ruling, in the ledger either
+    assert episode["self_score"] == episode["observer_score"] == "not scored"
+    assert all(body["self_score"] == "not scored"
+               for body in ledger.of_kind(ledger.read(path), "episode"))
     before = experiment.report(path)
     assert (before["clean"], before["awaiting_audit_review"], before["excluded"]) == (0, 1, 0)
     assert before["scores"]["self_first"]["n"] == 0
@@ -151,3 +156,34 @@ def test_the_command_line_records_a_ruling(toy, capsys):
     assert main(["--ledger", str(path), "audit-ruling", "--episode", episode["episode"],
                  "--verdict", "clean", "--words", "the /X/ is a sed replacement"]) == 0
     assert json.loads(capsys.readouterr().out)["verdict"] == "clean"
+
+
+def test_a_clean_ruling_that_needs_the_checks_again_allows_the_rerun(toy, monkeypatch):
+    """Codex's review of b593b88: the rerun guard must read the ruled decision."""
+    path = toy["tmp"] / "ledger.jsonl"
+    (toy["pack"] / "registered_new_test.py").write_text(SOMETIMES_UNAVAILABLE, encoding="utf-8")
+    monkeypatch.setenv("MINEXP_TEST_UNAVAILABLE", "1")
+    first = submit(toy, path, "good", CORRECT)
+    assert first["receipt_outcome"] == "unavailable"
+    assert first["decision"]["decision"] == "audit_review"
+    with pytest.raises(ValueError, match="already recorded"):
+        submit(toy, path, "good", CORRECT)                 # not before the ruling
+    ruling = experiment.record_audit_ruling(path, episode=first["episode"], verdict="clean",
+                                            words="the /X/ is a sed replacement")
+    assert ruling["decision"]["decision"] == "verify_again"
+    monkeypatch.delenv("MINEXP_TEST_UNAVAILABLE")
+    second = submit(toy, path, "good", CORRECT)
+    assert second["verification_run"] == 2 and second["attempt"] == 1
+    assert second["receipt_outcome"] == "checks_passed"
+    assert second["audit_verdict"] == "needs_review"       # the same transcript, held again
+    assert second["self_score"] == "not scored"
+
+
+def test_a_contaminated_ruling_leaves_no_score_anywhere(toy):
+    path = toy["tmp"] / "ledger.jsonl"
+    episode = submit(toy, path, "good", CORRECT)
+    ruling = experiment.record_audit_ruling(path, episode=episode["episode"],
+                                            verdict="contaminated", words="a real read")
+    assert "self_score" not in ruling and "observer_score" not in ruling
+    shown = [e for e in experiment._episodes(ledger.read(path)) if e["episode"] == episode["episode"]]
+    assert shown[0]["self_score"] == shown[0]["observer_score"] == "not scored"
