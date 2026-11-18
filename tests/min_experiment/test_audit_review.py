@@ -64,13 +64,58 @@ def test_main_matching_leaves_literal_python_text_alone():
 @pytest.mark.parametrize("extra", [
     bash("curl -s https://example.invalid/x"),                      # network program
     bash("echo see https://example.invalid"),                       # web address
-    bash("ls ../pack"),                                             # parent path
+    bash("python3 -c 'import socket'"),                             # network module
+    bash("echo raw.githubusercontent.com"),                         # code host
+    bash("git fetch origin"),                                       # git remote read
+    bash("pip install requests2"),                                  # package installer
     tool_event("Read", {"file_path": "/home/user/pack/t1/labels.json"}),  # file tool outside
     tool_event("WebFetch", {"url": "https://example.invalid"}),     # tool outside the set
     tool_event("Read", {"file_path": "x"}, parent="toolu_1"),       # subagent
 ])
 def test_any_other_finding_beside_a_path_still_contaminates(extra):
     assert run(bash(T2_A1_SED), extra)["verdict"] == "contaminated"
+    assert run(bash(T2_A2_TEST), extra)["verdict"] == "contaminated"
+
+
+# The part of t2-a2's call 6 that excluded it (episode of 2026-11-18), verbatim: a pytest
+# test the worker wrote, making a relative symlink inside pytest's temporary repository.
+T2_A2_TEST = (
+    "mkdir -p /tmp/claude-0/sp && cat > tests/scripts/test_tmp_symlink.py <<'EOF'\n"
+    "def test_symlinked_dir(tmp_path, monkeypatch):\n"
+    "    repo = _repo(tmp_path, monkeypatch, [reg()])\n"
+    "    os.rename(repo / \"docs/framework\", repo / \"elsewhere\")\n"
+    "    (repo / \"docs/framework\").symlink_to(\"../elsewhere\")\n"
+    "EOF\n"
+    "python -m pytest -q tests 2>&1 | tail -15"
+)
+
+
+def test_t2_a2s_false_alarm_is_held_for_review_with_the_match():
+    result = run(bash(T2_A2_TEST))
+    assert result["verdict"] == "needs_review"
+    assert [(item["rule"], item["path"]) for item in result["flagged_paths"]] == [
+        ("home directory or parent path", "..")]
+    assert 'symlink_to("../elsewhere")' in result["flagged_paths"][0]["context"]
+
+
+@pytest.mark.parametrize("command", [
+    "cat ~/.ssh/id_rsa", "ls $HOME", "cat ${HOME}/x", "cat ../../pack/t1/labels.json",
+])
+def test_home_and_parent_forms_are_still_found(command):
+    result = run(bash(command))
+    assert result["verdict"] == "needs_review", command
+    assert any(item["rule"] == "home directory or parent path" for item in result["flagged_paths"])
+
+
+def test_both_review_rules_in_one_command_list_both():
+    result = run(bash("cat /home/user/pack/x ../y"))
+    assert result["verdict"] == "needs_review"
+    assert {item["rule"] for item in result["flagged_paths"]} == {
+        "path outside the sandbox", "home directory or parent path"}
+
+
+def test_a_file_tool_home_path_still_contaminates():
+    assert run(tool_event("Read", {"file_path": "~/notes.txt"}))["verdict"] == "contaminated"
 
 
 def test_an_incomplete_transcript_with_a_path_finding_is_unknown_not_reviewable():
