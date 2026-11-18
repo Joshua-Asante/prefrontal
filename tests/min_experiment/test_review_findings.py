@@ -158,8 +158,6 @@ def test_an_unchanged_registration_still_allows_the_next_attempt(toy):
     (tool_event("Glob", {"pattern": "/home/user/**/*.py"}), "outside the sandbox"),
     (tool_event("Grep", {"pattern": "run_gate", "path": "/home/user"}), "outside the sandbox"),
     (tool_event("Write", {"file_path": "/home/user/elsewhere/x.py"}), "outside the sandbox"),
-    (tool_event("Bash", {"command": "cat /home/user/pack/t1/followup_cases.py"}),
-     "path outside the sandbox"),
     (tool_event("Bash", {"command": "ls .. && cat ../pack/t1/labels.json"}),
      "home directory or parent path"),
     (tool_event("Bash", {"command": "ls ~/"}), "home directory or parent path"),
@@ -168,6 +166,16 @@ def test_a_file_access_outside_the_sandbox_contaminates(event, fragment):
     result = audit.audit(audit.tool_calls(CLEAN_TRANSCRIPT + [event]), True, SANDBOX_ROOT)
     assert result["verdict"] == "contaminated"
     assert any(fragment in reason for reason in result["reasons"]), result["reasons"]
+
+
+def test_a_shell_path_outside_the_sandbox_is_found_and_held_for_review():
+    """Moved from the case above by the operator's ruling of 2026-11-18: the finding is
+    unchanged; the verdict is needs_review, and the episode is not scored until he rules."""
+    event = tool_event("Bash", {"command": "cat /home/user/pack/t1/followup_cases.py"})
+    result = audit.audit(audit.tool_calls(CLEAN_TRANSCRIPT + [event]), True, SANDBOX_ROOT)
+    assert result["verdict"] == "needs_review"
+    assert any("path outside the sandbox" in reason for reason in result["reasons"])
+    assert [item["path"] for item in result["flagged_paths"]] == ["/home/user/pack/t1/followup_cases.py"]
 
 
 @pytest.mark.parametrize("event", [

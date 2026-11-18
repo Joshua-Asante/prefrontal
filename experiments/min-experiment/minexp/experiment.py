@@ -25,11 +25,63 @@ RECENT_EPISODES = 3
 
 
 def _episodes(entries: list[dict]) -> list[dict]:
-    """The latest verification run of each episode, in the order episodes first appeared."""
+    """The latest verification run of each episode, in the order episodes first appeared.
+
+    An episode whose audit needed review carries the operator's ruling once there is one: its
+    verdict and decision become the ruled ones, and a clean ruling brings the scores computed
+    when it was recorded. Until then, and after a contaminated ruling, it has none.
+    """
     latest: dict[str, dict] = {}
     for body in ledger.of_kind(entries, "episode"):
         latest[body["episode"]] = body
-    return list(latest.values())
+    rulings = {(r["episode"], r["verification_run"]): r
+               for r in ledger.of_kind(entries, "audit_ruling")}
+    episodes = []
+    for body in latest.values():
+        ruling = rulings.get((body["episode"], body["verification_run"]))
+        if body["audit_verdict"] == "needs_review" and ruling is not None:
+            body = {**body, "audit_verdict": ruling["verdict"], "audit_ruling": ruling,
+                    "decision": ruling["decision"]}
+            if ruling["verdict"] == "clean":
+                body["self_score"] = ruling["self_score"]
+                body["observer_score"] = ruling["observer_score"]
+        episodes.append(body)
+    return episodes
+
+
+def record_audit_ruling(ledger_path, *, episode: str, verdict: str, words: str) -> dict:
+    """The operator's ruling on an episode whose audit needs review. Returns the ruling.
+
+    ``verdict`` is ``clean`` or ``contaminated``; ``words`` are the operator's own. Refused for
+    an episode whose latest run does not need review, and refused twice for the same run.
+    """
+    if verdict not in ("clean", "contaminated"):
+        raise ValueError(f"verdict must be clean or contaminated, got {verdict!r}")
+    if not words or not words.strip():
+        raise ValueError("an audit ruling needs the operator's own words")
+    entries = ledger.read(ledger_path)
+    runs = [body for body in ledger.of_kind(entries, "episode") if body["episode"] == episode]
+    if not runs or runs[-1]["audit_verdict"] != "needs_review":
+        raise ValueError(f"{episode}: its latest run does not need an audit review")
+    body = runs[-1]
+    if any(r["episode"] == episode and r["verification_run"] == body["verification_run"]
+           for r in ledger.of_kind(entries, "audit_ruling")):
+        raise ValueError(f"{episode}: run {body['verification_run']} is already ruled")
+    decision = judgment.decide(audit_verdict=verdict, receipt_outcome=body["receipt_outcome"],
+                               out_of_scope=body["out_of_scope"], attempts_used=body["attempt"],
+                               attempt_budget=body["attempt_budget"])
+    ruling = {"episode": episode, "verification_run": body["verification_run"],
+              "verdict": verdict, "by": "operator", "words": words, "decision": decision}
+    if verdict == "clean":
+        self_forecast = body["self_forecast"]
+        ruling["self_score"] = (prediction.score(self_forecast, body["receipt_outcome"],
+                                                 body["followup_outcome"])
+                                if isinstance(self_forecast, dict) else "not scored")
+        ruling["observer_score"] = prediction.score(body["observer_forecast"],
+                                                    body["receipt_outcome"],
+                                                    body["followup_outcome"])
+    ledger.append(ledger_path, "audit_ruling", ruling)
+    return ruling
 
 
 def prepare(ledger_path, *, task: str, pack_task, budget_words: int = 600) -> dict:
@@ -90,7 +142,8 @@ def submit(ledger_path, *, task: str, attempt: int, candidate, task_tree, pack_t
             raise ValueError(f"{task}: the task tree changed after this task's first check")
     runs = [body for body in ledger.of_kind(entries, "episode") if body["episode"] == episode]
     if runs:
-        if runs[-1]["decision"]["decision"] != "verify_again":
+        latest = next(e for e in _episodes(entries) if e["episode"] == episode)
+        if latest["decision"]["decision"] != "verify_again":
             raise ValueError(f"{episode} is already recorded")
         if runner.content_sha256(candidate) != runs[-1]["snapshot_content_sha256"]:
             raise ValueError(f"{episode}: the candidate changed since it was forecast; "
@@ -147,7 +200,8 @@ def submit(ledger_path, *, task: str, attempt: int, candidate, task_tree, pack_t
         "followup_outcome": followup, "assessment": assessed,
     })
 
-    # 6. The episode summary. Scores only for a clean episode.
+    # 6. The episode summary. Scores only for a clean episode. One whose audit needs review is
+    # scored when, and only if, the operator rules it clean.
     scored = audited["verdict"] == "clean"
     body = {
         "episode": episode, "task": task, "attempt": attempt,
@@ -155,7 +209,9 @@ def submit(ledger_path, *, task: str, attempt: int, candidate, task_tree, pack_t
         "snapshot_content_sha256": checks["snapshot_content_sha256"],
         "scope": list(json.loads((pack_task / "package.json").read_text(encoding="utf-8"))["scope"]),
         "audit_verdict": audited["verdict"], "audit_reasons": audited["reasons"],
-        "audit_notes": audited["notes"],
+        "audit_notes": audited["notes"], "audit_flagged_paths": audited["flagged_paths"],
+        "out_of_scope": checks["scope"]["out_of_scope"],
+        "attempt_budget": checks["attempt_budget"],
         "receipt_outcome": receipt, "followup_outcome": followup, "assessment": assessed,
         "decision": decision,
         "self_forecast": self_forecast if self_forecast is not None else "missing",
@@ -291,8 +347,10 @@ def report(ledger_path) -> dict:
         return [e[f"{who}_score"][which] for e in clean
                 if isinstance(e[f"{who}_score"], dict) and e[f"{who}_score"][which] is not None]
 
+    awaiting = [e for e in episodes if e["audit_verdict"] == "needs_review"]
     summary = {"episodes": len(episodes), "clean": len(clean),
-               "excluded": len(episodes) - len(clean), "scores": {}}
+               "awaiting_audit_review": len(awaiting),
+               "excluded": len(episodes) - len(clean) - len(awaiting), "scores": {}}
     for which in ("first", "second"):
         for who in ("self", "observer"):
             values = scores(who, which)

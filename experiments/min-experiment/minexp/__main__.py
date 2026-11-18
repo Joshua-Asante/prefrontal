@@ -57,6 +57,12 @@ def main(argv: list[str] | None = None) -> int:
     key.add_argument("--key-file", required=True, type=Path,
                      help="JSON: blind label -> {receipt_outcome, followup_outcome}")
 
+    ruling = commands.add_parser("audit-ruling",
+                                 help="record the operator's ruling on an audit needing review")
+    ruling.add_argument("--episode", required=True)
+    ruling.add_argument("--verdict", required=True, choices=("clean", "contaminated"))
+    ruling.add_argument("--words", required=True, help="the operator's own words")
+
     commands.add_parser("report", help="counts and scores from the ledger")
 
     args = parser.parse_args(argv)
@@ -86,6 +92,9 @@ def main(argv: list[str] | None = None) -> int:
         experiment.record_seeded_key(args.ledger, task=args.task,
                                      key=json.loads(args.key_file.read_text(encoding="utf-8")))
         result = {"recorded": True}
+    elif args.command == "audit-ruling":
+        result = experiment.record_audit_ruling(args.ledger, episode=args.episode,
+                                                verdict=args.verdict, words=args.words)
     else:
         result = experiment.report(args.ledger)
     json.dump(result, sys.stdout, indent=2, sort_keys=True)

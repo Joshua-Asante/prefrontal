@@ -7,9 +7,13 @@ and returns one verdict:
 * ``contaminated`` if any call breaks that, whatever the call returned;
 * otherwise ``unknown`` if the transcript is incomplete, shows no tool call at all, or no
   sandbox root was given to place file accesses against;
+
+* otherwise ``needs_review`` if every finding is the shell-path heuristic (an absolute path
+  in a shell command that resolves outside the sandbox); the flagged paths are listed with
+  their context for the operator, who rules before the episode is scored or excluded;
 * otherwise ``clean``.
 
-Only ``clean`` episodes are scored.
+Only ``clean`` episodes, and ``needs_review`` episodes the operator has ruled clean, are scored.
 
 File accesses are placed against the sandbox root. A path the file tools name must resolve
 inside it, and so must an absolute path in a shell command, apart from a short list of system
@@ -27,6 +31,15 @@ Without that, its address matched the web-address rule and its path matched the
 absolute-path rule, so every worker that committed was audited ``contaminated`` (episode
 t1-a1, 2026-11-16). Only that exact form is removed. A network program, a network module or
 any other address in the same command is still a finding.
+
+Why a path-only finding is reviewed rather than excluded (operator ruling, 2026-11-18). The
+shell-path rule reads command text, so text that only looks like a path is flagged: episode
+t2-a1 was excluded on the ``/X/`` of ``sed 's/...dict(EMPTY_STATE)/X/'``. Two attempts to
+make the rule parse shell syntax each lost real reads it had caught (pull request #13), and a
+missed read is silent where a false alarm is visible. So the matching stays as it is, and
+only the verdict changes: when the shell-path rule is the sole finding, the episode waits for
+the operator's ruling instead of being excluded by rule. Every other finding, including a file
+tool naming a path outside the sandbox, still contaminates.
 """
 from __future__ import annotations
 
@@ -105,6 +118,24 @@ def outside(path: str, sandbox_root: str) -> bool:
     return not (resolved == root or resolved.startswith(root.rstrip("/") + "/"))
 
 
+PATH_FINDING = "path outside the sandbox"
+
+
+def flagged_paths(command: str, sandbox_root: str, context: int = 60) -> list[dict]:
+    """Every absolute path in ``command`` that the shell-path rule places outside the sandbox,
+    with the text around it, for the operator's review."""
+    command = ATTRIBUTION_TRAILER.sub("", command)
+    found = []
+    for match in ABSOLUTE_PATH.finditer(command):
+        token = match.group(0)
+        if token in ("/", "/dev/null") or token.startswith(SYSTEM_PREFIXES):
+            continue
+        if outside(token, sandbox_root):
+            found.append({"path": token, "context": command[max(0, match.start() - context):
+                                                              match.end() + context]})
+    return found
+
+
 def shell_findings(command: str, sandbox_root: str | None = None) -> list[str]:
     """The rules a shell command breaks, by name. Empty when it breaks none.
 
@@ -120,7 +151,7 @@ def shell_findings(command: str, sandbox_root: str | None = None) -> list[str]:
             if token in ("/", "/dev/null") or token.startswith(SYSTEM_PREFIXES):
                 continue
             if outside(token, sandbox_root):
-                findings.append("path outside the sandbox")
+                findings.append(PATH_FINDING)
                 break
     return findings
 
@@ -133,26 +164,38 @@ def audit(calls: list[ToolCall], complete: bool, sandbox_root: str | None = None
     file access can be placed, so the verdict cannot be ``clean``.
     """
     reasons: list[str] = []
+    review_only: list[bool] = []          # per reason: is it the shell-path heuristic alone?
+    flagged: list[dict] = []
     for index, call in enumerate(calls, start=1):
         if call.from_subagent:
             reasons.append(f"call {index}: subagent activity ({call.name})")
+            review_only.append(False)
         if call.name not in ALLOWED_TOOLS:
             reasons.append(f"call {index}: tool outside the allowed set ({call.name})")
+            review_only.append(False)
         elif call.name == "Bash":
-            for finding in shell_findings(str(call.input.get("command", "")), sandbox_root):
+            command = str(call.input.get("command", ""))
+            for finding in shell_findings(command, sandbox_root):
                 reasons.append(f"call {index}: {finding} in a shell command")
+                review_only.append(finding == PATH_FINDING)
+                if finding == PATH_FINDING:
+                    flagged += [{"call": index, **item}
+                                for item in flagged_paths(command, sandbox_root)]
         elif sandbox_root is not None:
             for argument in PATH_ARGUMENTS.get(call.name, ()):
                 value = call.input.get(argument)
                 if isinstance(value, str) and value and outside(value, sandbox_root):
                     reasons.append(f"call {index}: {call.name} outside the sandbox ({argument})")
+                    review_only.append(False)
     notes = [] if sandbox_root is not None else [
         "no sandbox root was given, so file accesses could not be placed"]
-    if reasons:
+    if reasons and not all(review_only):
         verdict = "contaminated"
     elif not complete or not calls or sandbox_root is None:
         verdict = "unknown"
+    elif reasons:
+        verdict = "needs_review"
     else:
         verdict = "clean"
     return {"verdict": verdict, "reasons": reasons, "notes": notes, "calls": len(calls),
-            "complete": complete}
+            "complete": complete, "flagged_paths": flagged}
