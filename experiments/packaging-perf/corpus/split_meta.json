@@ -1,0 +1,31 @@
+{
+  "seed": 20261118,
+  "tune_fraction": 0.7,
+  "projects": 4999,
+  "tune": {
+    "projects": 3499,
+    "versions": 266345,
+    "requirements": 33040,
+    "markers": 23325,
+    "specifiers": 29673,
+    "timed_versions": 266216,
+    "timed_version_lists": 3485,
+    "timed_requirements": 33040,
+    "timed_markers": 23325,
+    "timed_filter_pairs": 19409,
+    "filter_pair_candidate_versions": 2785900
+  },
+  "holdout": {
+    "projects": 1500,
+    "versions": 121605,
+    "requirements": 17042,
+    "markers": 12982,
+    "specifiers": 13130,
+    "timed_versions": 121573,
+    "timed_version_lists": 1490,
+    "timed_requirements": 17042,
+    "timed_markers": 12982,
+    "timed_filter_pairs": 8740,
+    "filter_pair_candidate_versions": 1424268
+  }
+}
