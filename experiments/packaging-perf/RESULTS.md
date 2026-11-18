@@ -224,10 +224,79 @@ here was checked for behavior or prior work.
 - **requirement_parse** (stopped about 2 minutes after starting): no findings.
 - **marker_evaluate**: never started.
 
-## Steps 5-6 (_pending_)
+### Verification of the pick: all three checks hold (tune split only)
 
-Verification of `regex-groups-once` is running, one agent at a time:
-behavior, then prior work, then gain.
+Three agents ran one at a time (workflow `wf_c2176910-879`, 18:31-19:18 UTC),
+each told to try to refute one claim about the frozen diff. Full returns:
+`selection/verification.json`.
+
+- **Behavior: holds.**
+  - A differential harness written independently of the profiler's compared
+    baseline and candidate in separate processes, on 3.13 and 3.12. Inputs:
+    59,980 unique tune strings, 251,120 adversarial strings and 25 non-str
+    objects. Compared per input: every public field, `_key`, hash, pickle
+    bytes for protocols 0-5, and the exception type, message, args and cause.
+  - Result: the output files are byte-identical. They stay identical at
+    int-max-str-digits limits of 640 and 0, and over 80k hypothesis examples
+    per interpreter.
+  - Two deliberate mutants confirmed the harness can see breakage.
+  - The full unmodified suite passed against the candidate: 3.13 64192
+    passed / 446 deselected; 3.12 64189 passed, 3 skipped; property tests on
+    3.13, 446 passed.
+  - One difference, in private API only: a `Version` subclass that overrides
+    the private `_regex` with a pattern holding extra capture groups now
+    raises `ValueError` (too many values to unpack) for non-simple versions.
+    No in-repo use of overriding `_regex` was found; third-party use was not
+    searched.
+- **Prior work: holds.**
+  - `origin/main` was still `6a69a83` at 18:59 UTC.
+  - The 10 named `match.group()` calls have come through every version perf
+    rewrite unchanged (#995, #996, #987, #988, #1082, #1538). Neither
+    `groups()` nor `groupdict` was ever used in `Version.__init__`.
+  - Of the 53 open PRs, 4 touch `version.py` (#1419, #1132, #1091, #795).
+    None touches these lines, and the patch applies to each head with an
+    offset or fuzz 1.
+  - Context, not refutation:
+    - henryiii in #1538: complex-version speedups of "about 6-8%" don't "show
+      up well in the benchmarks on GHA, below noise".
+    - #1239 asks for a slow stream of PRs.
+- **Gain: holds,** re-measured with the registered `icount.py` on the tune
+  split.
+
+  | Python | Baseline | Candidate | Change |
+  |---|---|---|---|
+  | 3.13 (equal-length paths) | 2,759,213,440 | 2,545,519,818 | **-7.745%** |
+  | 3.13 (original baseline path) | 2,754,165,652 | 2,545,519,818 | -7.576% |
+  | 3.12 | 3,244,092,327 | 2,985,520,163 | **-7.971%** |
+
+  - Repeatability: on 3.13, three runs per tree gave bit-identical counts.
+  - Other benchmarks on 3.13: none rises by more than 0.079%
+    (marker_evaluate).
+  - The verifier's own driver puts the saving on the regex path: -20.7% on
+    3.13, about 5,071 instructions per version. It also found a real cost on
+    the untouched all-numeric fast path: +0.82%, about 65 instructions per
+    version. That cost is already netted into the -7.7%. A plausible but
+    unproven cause is that `Version.__init__` grows from 4 to 15 local
+    variables.
+  - pyperf: 1.10x faster wall-clock, which is inconclusive on this VM.
+
+**Found by verification and relevant to the held-out measurement:** on 3.13,
+path length moves the count by 0.183%. Original 96-character baseline path
+versus a 104-character copy: +5,047,788 instructions. That exceeds the
+registered 0.1% A/A limit. Two copies at the same path length gave identical
+counts. The registration already requires the candidate tree to have "same
+path length" as the baseline, so the held-out run puts the candidate at a
+96-character path and runs the A/A check at that exact path. No rule changes.
+
+**Held-out isolation:**
+
+- What was checked: no tool call by any of the 7 workflow agents names
+  `holdout.json` or `raw_corpus.json`. A search for wildcard or glob reads
+  of the data directory found only a code comment.
+- What the check cannot show: the file's access time is no evidence either
+  way, because `relatime` does not update it on later reads.
+
+## Steps 5-6 (_in progress_)
 
 **Rules for the rest of this run (Joshua, 2026-11-18, set before
 verification finished and before any held-out measurement):**
@@ -250,7 +319,7 @@ cache reads reported separately. Counts come from the agent transcripts
 |---|---|---|---|---|---|---|---|---|
 | idna/urllib3 survey (side quest) | 1 | 48 | 106,274 | 14,398 | **120,720** | 1,954,754 | 203 s | 1 survey, spot-checked against the clones (HEADs, commit counts, top authors, perf commits match) |
 | Target-selection workflow (stopped by the cost rule) | 4 started (2 finished, 2 stopped); 1 profiler, the merge agent and all verifiers never started | 235 | 808,437 | 100,790 | **909,462** | 12,875,249 | 2h10m (16:18-18:28 UTC) | 2 profiler reports, 5 candidates, 1 picked |
-| Verification of the pick (3 agents, sequential) | _pending_ | | | | | | | |
+| Verification of the pick (3 agents, sequential) | 3 (all finished) | 166 | 476,541 | 63,612 | **540,319** | 8,137,569 | 47 min (18:31-19:18 UTC) | 3 verdicts, all "holds"; their key figures appear in this file |
 | Main session (orchestration) | n/a | not exposed to the session | | | | | | |
 
 The workflow's per-agent counted totals:
@@ -266,7 +335,18 @@ The survey row previously said 110,054 tokens. That was the Agent tool's own
 reported figure, a different measure, and it is replaced by the counted total
 above.
 
-Cost per accepted result is computed when verification reports.
+Per verifier (counted total): behavior 277,272 (28 min), prior work 72,210
+(3 min), gain 190,837 (15 min). Verifier token figures:
+`selection/verify_tokens.json`.
+
+**Cost per accepted result, so far:**
+
+- Selection plus verification produced 1 accepted candidate (verified on
+  tune) for 909,462 + 540,319 = **1,449,781 counted tokens** (21.0M cache
+  reads) and about 3h of agent wall time. The held-out verdict is still
+  pending.
+- "Accepted" here means it passed verification, not that it won. The
+  per-win figure is filled in after the held-out gates.
 
 ## Next-target survey (idna, urllib3), read-only
 
