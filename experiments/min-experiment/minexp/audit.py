@@ -27,6 +27,16 @@ Without that, its address matched the web-address rule and its path matched the
 absolute-path rule, so every worker that committed was audited ``contaminated`` (episode
 t1-a1, 2026-11-16). Only that exact form is removed. A network program, a network module or
 any other address in the same command is still a finding.
+
+An absolute path counts only where a path can begin: at the start of a shell word or a quoted
+string, after a separator, a redirection or an ``=``, or straight after a ``$(...)`` or ``${...}``
+expansion. A run of slashes inside other text is not a path. Episode t2-a1 (2026-11-18) was
+audited ``contaminated`` on the ``/X/`` of ``sed 's/...dict(EMPTY_STATE)/X/'``, a replacement
+string that only looked like a path because a ``)`` came before it. The same happened for
+any sed or regex text whose pattern ends in ``)``, ``]``, ``*`` and the like. The cost of the
+rule: a slash that follows other punctuation is not read as a path, so a form such as
+``cat //etc/passwd`` is missed. That is a determined form, which this audit does not claim to
+catch.
 """
 from __future__ import annotations
 
@@ -59,6 +69,34 @@ SYSTEM_PREFIXES = ("/dev/null", "/usr/", "/bin/", "/opt/", "/tmp/")
 # The cloud session's commit attribution: exactly this form, nothing looser.
 ATTRIBUTION_TRAILER = re.compile(r"Claude-Session: https://claude\.ai/code/session_[A-Za-z0-9]+")
 ABSOLUTE_PATH = re.compile(r"(?<![\w.$-])/(?:[\w.@+-]+/)*[\w.@+-]*")
+# Characters after which a shell word, or a quoted string, can begin.
+PATH_STARTS = frozenset(" \t\n'\"`=<>|;&(:,{")
+
+
+def _closes_expansion(command: str, close: int) -> bool:
+    """True when the bracket at ``close`` ends a ``$(...)`` or ``${...}`` expansion."""
+    pair = {")": "(", "}": "{"}[command[close]]
+    depth = 0
+    for index in range(close, -1, -1):
+        if command[index] == command[close]:
+            depth += 1
+        elif command[index] == pair:
+            depth -= 1
+            if depth == 0:
+                return index > 0 and command[index - 1] == "$"
+    return False
+
+
+def _starts_a_path(command: str, start: int) -> bool:
+    """True when a slash at ``start`` is where a path can begin in a shell command."""
+    if start == 0:
+        return True
+    before = command[start - 1]
+    if before in PATH_STARTS:
+        return True
+    if before in ")}":
+        return _closes_expansion(command, start - 1)
+    return False
 
 
 @dataclass(frozen=True)
@@ -117,6 +155,8 @@ def shell_findings(command: str, sandbox_root: str | None = None) -> list[str]:
     if sandbox_root is not None:
         for match in ABSOLUTE_PATH.finditer(command):
             token = match.group(0)
+            if not _starts_a_path(command, match.start()):
+                continue
             if token in ("/", "/dev/null") or token.startswith(SYSTEM_PREFIXES):
                 continue
             if outside(token, sandbox_root):
