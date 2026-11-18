@@ -1,0 +1,196 @@
+· No executable found for python 3.10
+· No executable found for python 3.14
+· No executable found for python 3.15
+· Creating environments
+· Discovering benchmarks
+·· Uninstalling from virtualenv-py3.12-PYTHONHASHSEED0
+·· Building 20224afe <perf-candidate> for virtualenv-py3.12-PYTHONHASHSEED0
+·· Installing 20224afe <perf-candidate> into virtualenv-py3.12-PYTHONHASHSEED0
+· Running 90 total benchmarks (2 commits * 1 environments * 45 benchmarks)
+[ 0.00%] · For packaging commit 6a69a83d <main> (round 1/4):
+[ 0.00%] ·· Building for virtualenv-py3.12-PYTHONHASHSEED0
+[ 0.00%] ·· Benchmarking virtualenv-py3.12-PYTHONHASHSEED0
+[ 0.28%] ··· Running (markers.TimeMarkerSuite.time_constructor--).............................................
+[12.50%] · For packaging commit 20224afe <perf-candidate> (round 1/4):
+[12.50%] ·· Building for virtualenv-py3.12-PYTHONHASHSEED0
+[12.50%] ·· Benchmarking virtualenv-py3.12-PYTHONHASHSEED0
+[12.78%] ··· Running (markers.TimeMarkerSuite.time_constructor--).............................................
+[25.00%] · For packaging commit 20224afe <perf-candidate> (round 2/4):
+[25.00%] ·· Benchmarking virtualenv-py3.12-PYTHONHASHSEED0
+[25.28%] ··· Running (markers.TimeMarkerSuite.time_constructor--).............................................
+[37.50%] · For packaging commit 6a69a83d <main> (round 2/4):
+[37.50%] ·· Building for virtualenv-py3.12-PYTHONHASHSEED0
+[37.50%] ·· Benchmarking virtualenv-py3.12-PYTHONHASHSEED0
+[37.78%] ··· Running (markers.TimeMarkerSuite.time_constructor--).............................................
+[50.00%] · For packaging commit 6a69a83d <main> (round 3/4):
+[50.00%] ·· Benchmarking virtualenv-py3.12-PYTHONHASHSEED0
+[50.28%] ··· Running (markers.TimeMarkerSuite.time_constructor--).............................................
+[62.50%] · For packaging commit 20224afe <perf-candidate> (round 3/4):
+[62.50%] ·· Building for virtualenv-py3.12-PYTHONHASHSEED0
+[62.50%] ·· Benchmarking virtualenv-py3.12-PYTHONHASHSEED0
+[62.78%] ··· Running (markers.TimeMarkerSuite.time_constructor--).............................................
+[75.00%] · For packaging commit 20224afe <perf-candidate> (round 4/4):
+[75.00%] ·· Benchmarking virtualenv-py3.12-PYTHONHASHSEED0
+[75.28%] ··· markers.TimeMarkerSuite.time_constructor               1.56±0.04ms
+[75.56%] ··· markers.TimeMarkerSuite.time_evaluate                     521±10μs
+[75.83%] ··· markers.TimeMarkerSuite.time_evaluate_many                385±20μs
+[76.11%] ··· markers.TimeMarkerSuite.time_first_str                     173±7μs
+[76.39%] ··· markers.TimeMarkerSuite.time_hash                       29.4±0.5μs
+[76.67%] ··· markers.TimeMarkerSuite.time_str                          12.4±2μs
+[76.94%] ··· pubgrub.TimePubGrubSuite.time_resolver_loop            7.74±0.07ms
+[77.22%] ··· ranges.TimeRangeSuite.time_complement                     940±20μs
+[77.50%] ··· ranges.TimeRangeSuite.time_constructor_cold             6.78±0.2ms
+[77.78%] ··· ranges.TimeRangeSuite.time_constructor_warm            1.39±0.06ms
+[78.06%] ··· ranges.TimeRangeSuite.time_contains                       402±30μs
+[78.33%] ··· ranges.TimeRangeSuite.time_difference                   4.52±0.1ms
+[78.61%] ··· ranges.TimeRangeSuite.time_filter_complex                 32.3±4μs
+[78.89%] ··· ranges.TimeRangeSuite.time_filter_default               7.14±0.5μs
+[79.17%] ··· ...meRangeSuite.time_filter_prerelease_fallback         7.62±0.5μs
+[79.44%] ··· ranges.TimeRangeSuite.time_filter_simple                13.2±0.3μs
+[79.72%] ··· ranges.TimeRangeSuite.time_intersection                 4.43±0.2ms
+[80.00%] ··· ranges.TimeRangeSuite.time_is_disjoint                    979±50μs
+[80.28%] ··· ranges.TimeRangeSuite.time_is_subset                   1.53±0.07ms
+[80.56%] ··· ranges.TimeRangeSuite.time_relation                    1.51±0.07ms
+[80.83%] ··· ranges.TimeRangeSuite.time_singleton                      32.3±1μs
+[81.11%] ··· ranges.TimeRangeSuite.time_union                        9.00±0.3ms
+[81.39%] ··· ...rement.TimeRequirementSuite.time_constructor         6.00±0.6ms
+[81.67%] ··· resolver.TimeResolverSuite.time_resolver_loop              154±5μs
+[81.94%] ··· specifiers.TimeSpecSuite.time_constructor              1.23±0.06ms
+[82.22%] ··· specifiers.TimeSpecSuite.time_contains_cold             3.52±0.3ms
+[82.50%] ··· ...ers.TimeSpecSuite.time_contains_complex_warm           44.5±3μs
+[82.78%] ··· specifiers.TimeSpecSuite.time_contains_warm               373±50μs
+[83.06%] ··· specifiers.TimeSpecSuite.time_eq_specifier_warm           182±20μs
+[83.33%] ··· ...rs.TimeSpecSuite.time_filter_compatible_warm           37.9±2μs
+[83.61%] ··· ...fiers.TimeSpecSuite.time_filter_complex_cold           118±10μs
+[83.89%] ··· ...fiers.TimeSpecSuite.time_filter_complex_warm           34.1±3μs
+[84.17%] ··· ...ifiers.TimeSpecSuite.time_filter_simple_cold           22.3±2μs
+[84.44%] ··· ...ifiers.TimeSpecSuite.time_filter_simple_warm           12.5±2μs
+[84.72%] ··· ...fiers.TimeSpecSuite.time_hash_specifier_warm           121±20μs
+[85.00%] ··· specifiers.TimeSpecSuite.time_is_subset                         ok
+[85.00%] ··· ============= ============
+              prereleases              
+             ------------- ------------
+                  None      11.8±0.4ms 
+                 False      12.8±0.8ms 
+                  True      10.8±0.3ms 
+             ============= ============
+
+[85.28%] ··· ...SpecSuite.time_is_unsatisfiable_complex_cold          95.4±10μs
+[85.56%] ··· ...fiers.TimeSpecSuite.time_sort_and_dedup_warm           390±30μs
+[85.83%] ··· utils.TimeUtils.time_canonicalize_name                  2.48±0.3μs
+[86.11%] ··· version.TimeVersionSuite.time_constructor              1.25±0.05ms
+[86.39%] ··· version.TimeVersionSuite.time_hash                        424±40μs
+[86.67%] ··· version.TimeVersionSuite.time_hash_warm                   87.6±3μs
+[86.94%] ··· version.TimeVersionSuite.time_sort_cold                1.56±0.03ms
+[87.22%] ··· version.TimeVersionSuite.time_sort_warm                1.22±0.07ms
+[87.50%] ··· version.TimeVersionSuite.time_str                         687±30μs
+[87.50%] · For packaging commit 6a69a83d <main> (round 4/4):
+[87.50%] ·· Building for virtualenv-py3.12-PYTHONHASHSEED0
+[87.50%] ·· Benchmarking virtualenv-py3.12-PYTHONHASHSEED0
+[87.78%] ··· markers.TimeMarkerSuite.time_constructor               1.60±0.06ms
+[88.06%] ··· markers.TimeMarkerSuite.time_evaluate                    500±100μs
+[88.33%] ··· markers.TimeMarkerSuite.time_evaluate_many                365±60μs
+[88.61%] ··· markers.TimeMarkerSuite.time_first_str                    165±10μs
+[88.89%] ··· markers.TimeMarkerSuite.time_hash                         29.6±1μs
+[89.17%] ··· markers.TimeMarkerSuite.time_str                        12.6±0.5μs
+[89.44%] ··· pubgrub.TimePubGrubSuite.time_resolver_loop             7.23±0.5ms
+[89.72%] ··· ranges.TimeRangeSuite.time_complement                     944±50μs
+[90.00%] ··· ranges.TimeRangeSuite.time_constructor_cold             6.99±0.8ms
+[90.28%] ··· ranges.TimeRangeSuite.time_constructor_warm             1.46±0.2ms
+[90.56%] ··· ranges.TimeRangeSuite.time_contains                       391±20μs
+[90.83%] ··· ranges.TimeRangeSuite.time_difference                   4.58±0.1ms
+[91.11%] ··· ranges.TimeRangeSuite.time_filter_complex               32.2±0.9μs
+[91.39%] ··· ranges.TimeRangeSuite.time_filter_default               7.69±0.4μs
+[91.67%] ··· ...meRangeSuite.time_filter_prerelease_fallback         7.83±0.6μs
+[91.94%] ··· ranges.TimeRangeSuite.time_filter_simple                13.4±0.3μs
+[92.22%] ··· ranges.TimeRangeSuite.time_intersection                   4.80±1ms
+[92.50%] ··· ranges.TimeRangeSuite.time_is_disjoint                    965±50μs
+[92.78%] ··· ranges.TimeRangeSuite.time_is_subset                   1.49±0.04ms
+[93.06%] ··· ranges.TimeRangeSuite.time_relation                     1.63±0.5ms
+[93.33%] ··· ranges.TimeRangeSuite.time_singleton                      33.6±6μs
+[93.61%] ··· ranges.TimeRangeSuite.time_union                        9.35±0.3ms
+[93.89%] ··· ...rement.TimeRequirementSuite.time_constructor         6.17±0.3ms
+[94.17%] ··· resolver.TimeResolverSuite.time_resolver_loop              158±9μs
+[94.44%] ··· specifiers.TimeSpecSuite.time_constructor              1.24±0.05ms
+[94.72%] ··· specifiers.TimeSpecSuite.time_contains_cold             3.48±0.1ms
+[95.00%] ··· ...ers.TimeSpecSuite.time_contains_complex_warm           43.1±4μs
+[95.28%] ··· specifiers.TimeSpecSuite.time_contains_warm               403±20μs
+[95.56%] ··· specifiers.TimeSpecSuite.time_eq_specifier_warm           183±20μs
+[95.83%] ··· ...rs.TimeSpecSuite.time_filter_compatible_warm          44.4±10μs
+[96.11%] ··· ...fiers.TimeSpecSuite.time_filter_complex_cold           123±10μs
+[96.39%] ··· ...fiers.TimeSpecSuite.time_filter_complex_warm           35.6±5μs
+[96.67%] ··· ...ifiers.TimeSpecSuite.time_filter_simple_cold           22.6±1μs
+[96.94%] ··· ...ifiers.TimeSpecSuite.time_filter_simple_warm         11.6±0.8μs
+[97.22%] ··· ...fiers.TimeSpecSuite.time_hash_specifier_warm           127±10μs
+[97.50%] ··· specifiers.TimeSpecSuite.time_is_subset                         ok
+[97.50%] ··· ============= ============
+              prereleases              
+             ------------- ------------
+                  None      12.1±0.2ms 
+                 False      12.6±0.3ms 
+                  True       10.6±1ms  
+             ============= ============
+
+[97.78%] ··· ...SpecSuite.time_is_unsatisfiable_complex_cold           103±20μs
+[98.06%] ··· ...fiers.TimeSpecSuite.time_sort_and_dedup_warm           381±20μs
+[98.33%] ··· utils.TimeUtils.time_canonicalize_name                 2.45±0.05μs
+[98.61%] ··· version.TimeVersionSuite.time_constructor               1.32±0.1ms
+[98.89%] ··· version.TimeVersionSuite.time_hash                        406±30μs
+[99.17%] ··· version.TimeVersionSuite.time_hash_warm                  92.5±30μs
+[99.44%] ··· version.TimeVersionSuite.time_sort_cold                1.54±0.02ms
+[99.72%] ··· version.TimeVersionSuite.time_sort_warm                1.27±0.03ms
+[100.00%] ··· version.TimeVersionSuite.time_str                        713±200μs
+
+All benchmarks:
+
+| Change   | Before [6a69a83d] <main>   | After [20224afe] <perf-candidate>   | Ratio   | Benchmark (Parameter)                                       |
+|----------|----------------------------|-------------------------------------|---------|-------------------------------------------------------------|
+|          | 1.60±0.06ms                | 1.56±0.04ms                         | 0.98    | markers.TimeMarkerSuite.time_constructor                    |
+|          | 500±100μs                  | 521±10μs                            | 1.04    | markers.TimeMarkerSuite.time_evaluate                       |
+|          | 365±60μs                   | 385±20μs                            | 1.05    | markers.TimeMarkerSuite.time_evaluate_many                  |
+|          | 165±10μs                   | 173±7μs                             | 1.05    | markers.TimeMarkerSuite.time_first_str                      |
+|          | 29.6±1μs                   | 29.4±0.5μs                          | 0.99    | markers.TimeMarkerSuite.time_hash                           |
+|          | 12.6±0.5μs                 | 12.4±2μs                            | 0.98    | markers.TimeMarkerSuite.time_str                            |
+|          | 7.23±0.5ms                 | 7.74±0.07ms                         | 1.07    | pubgrub.TimePubGrubSuite.time_resolver_loop                 |
+|          | 944±50μs                   | 940±20μs                            | 1.00    | ranges.TimeRangeSuite.time_complement                       |
+|          | 6.99±0.8ms                 | 6.78±0.2ms                          | 0.97    | ranges.TimeRangeSuite.time_constructor_cold                 |
+|          | 1.46±0.2ms                 | 1.39±0.06ms                         | 0.96    | ranges.TimeRangeSuite.time_constructor_warm                 |
+|          | 391±20μs                   | 402±30μs                            | 1.03    | ranges.TimeRangeSuite.time_contains                         |
+|          | 4.58±0.1ms                 | 4.52±0.1ms                          | 0.99    | ranges.TimeRangeSuite.time_difference                       |
+|          | 32.2±0.9μs                 | 32.3±4μs                            | 1.00    | ranges.TimeRangeSuite.time_filter_complex                   |
+|          | 7.69±0.4μs                 | 7.14±0.5μs                          | 0.93    | ranges.TimeRangeSuite.time_filter_default                   |
+|          | 7.83±0.6μs                 | 7.62±0.5μs                          | 0.97    | ranges.TimeRangeSuite.time_filter_prerelease_fallback       |
+|          | 13.4±0.3μs                 | 13.2±0.3μs                          | 0.99    | ranges.TimeRangeSuite.time_filter_simple                    |
+|          | 4.80±1ms                   | 4.43±0.2ms                          | 0.92    | ranges.TimeRangeSuite.time_intersection                     |
+|          | 965±50μs                   | 979±50μs                            | 1.01    | ranges.TimeRangeSuite.time_is_disjoint                      |
+|          | 1.49±0.04ms                | 1.53±0.07ms                         | 1.02    | ranges.TimeRangeSuite.time_is_subset                        |
+|          | 1.63±0.5ms                 | 1.51±0.07ms                         | 0.92    | ranges.TimeRangeSuite.time_relation                         |
+|          | 33.6±6μs                   | 32.3±1μs                            | 0.96    | ranges.TimeRangeSuite.time_singleton                        |
+|          | 9.35±0.3ms                 | 9.00±0.3ms                          | 0.96    | ranges.TimeRangeSuite.time_union                            |
+|          | 6.17±0.3ms                 | 6.00±0.6ms                          | 0.97    | requirement.TimeRequirementSuite.time_constructor           |
+|          | 158±9μs                    | 154±5μs                             | 0.98    | resolver.TimeResolverSuite.time_resolver_loop               |
+|          | 1.24±0.05ms                | 1.23±0.06ms                         | 0.99    | specifiers.TimeSpecSuite.time_constructor                   |
+|          | 3.48±0.1ms                 | 3.52±0.3ms                          | 1.01    | specifiers.TimeSpecSuite.time_contains_cold                 |
+|          | 43.1±4μs                   | 44.5±3μs                            | 1.03    | specifiers.TimeSpecSuite.time_contains_complex_warm         |
+|          | 403±20μs                   | 373±50μs                            | 0.93    | specifiers.TimeSpecSuite.time_contains_warm                 |
+|          | 183±20μs                   | 182±20μs                            | 1.00    | specifiers.TimeSpecSuite.time_eq_specifier_warm             |
+|          | 44.4±10μs                  | 37.9±2μs                            | ~0.86   | specifiers.TimeSpecSuite.time_filter_compatible_warm        |
+|          | 123±10μs                   | 118±10μs                            | 0.96    | specifiers.TimeSpecSuite.time_filter_complex_cold           |
+|          | 35.6±5μs                   | 34.1±3μs                            | 0.96    | specifiers.TimeSpecSuite.time_filter_complex_warm           |
+|          | 22.6±1μs                   | 22.3±2μs                            | 0.99    | specifiers.TimeSpecSuite.time_filter_simple_cold            |
+|          | 11.6±0.8μs                 | 12.5±2μs                            | 1.08    | specifiers.TimeSpecSuite.time_filter_simple_warm            |
+|          | 127±10μs                   | 121±20μs                            | 0.95    | specifiers.TimeSpecSuite.time_hash_specifier_warm           |
+|          | 12.6±0.3ms                 | 12.8±0.8ms                          | 1.01    | specifiers.TimeSpecSuite.time_is_subset(False)              |
+|          | 12.1±0.2ms                 | 11.8±0.4ms                          | 0.97    | specifiers.TimeSpecSuite.time_is_subset(None)               |
+|          | 10.6±1ms                   | 10.8±0.3ms                          | 1.01    | specifiers.TimeSpecSuite.time_is_subset(True)               |
+|          | 103±20μs                   | 95.4±10μs                           | 0.93    | specifiers.TimeSpecSuite.time_is_unsatisfiable_complex_cold |
+|          | 381±20μs                   | 390±30μs                            | 1.02    | specifiers.TimeSpecSuite.time_sort_and_dedup_warm           |
+|          | 2.45±0.05μs                | 2.48±0.3μs                          | 1.01    | utils.TimeUtils.time_canonicalize_name                      |
+|          | 1.32±0.1ms                 | 1.25±0.05ms                         | 0.95    | version.TimeVersionSuite.time_constructor                   |
+|          | 406±30μs                   | 424±40μs                            | 1.05    | version.TimeVersionSuite.time_hash                          |
+|          | 92.5±30μs                  | 87.6±3μs                            | 0.95    | version.TimeVersionSuite.time_hash_warm                     |
+|          | 1.54±0.02ms                | 1.56±0.03ms                         | 1.01    | version.TimeVersionSuite.time_sort_cold                     |
+|          | 1.27±0.03ms                | 1.22±0.07ms                         | 0.96    | version.TimeVersionSuite.time_sort_warm                     |
+|          | 713±200μs                  | 687±30μs                            | 0.96    | version.TimeVersionSuite.time_str                           |
+
+BENCHMARKS NOT SIGNIFICANTLY CHANGED.

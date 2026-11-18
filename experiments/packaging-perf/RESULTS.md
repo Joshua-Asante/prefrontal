@@ -405,7 +405,52 @@ The held-out split has slightly more regex-path versions. That fits its
 slightly larger gain (7.79% against 7.58% on tune), since the saving falls
 only on that path.
 
-### Step 6d: asv gate (_running_)
+### Step 6d: asv gate (repo suite, unchanged): passes
+
+Run in a separate clone (`scratchpad/asvrepo`) holding both commits.
+`git diff 6a69a83 20224af -- asv.conf.json benchmarks` is empty, so the
+repo's config and all 45 benchmarks are unchanged. asv 0.6.6 ran `asv
+machine --yes`, then the registered command:
+
+    asv continuous 6a69a83d8d89c6a01d554a8ad1b420cbb45fb4bc 20224af \
+        --interleave-rounds --sort default --no-only-changed --python=<3.13 | 3.12>
+
+Nothing else ran during the asv runs (no valgrind, no agents). Logs are in
+`asv/`.
+
+| Interpreter | Time (UTC) | asv summary | Flagged worse (factor 1.1) | Flagged better |
+|---|---|---|---|---|
+| 3.13 | 19:35-19:37 | "PERFORMANCE DECREASED" | `ranges.TimeRangeSuite.time_constructor_warm` 1.11 ms -> 1.36 ms (1.22) | `ranges.TimeRangeSuite.time_contains` 417 -> 372 us (0.89) |
+| 3.12 | 19:37-19:39 | "BENCHMARKS NOT SIGNIFICANTLY CHANGED" | none | none |
+
+**Re-run of the flagged benchmark** (registered rule), at 19:39 UTC:
+
+    asv continuous 6a69a83... 20224af --interleave-rounds --python=3.13 \
+        -b '^ranges.TimeRangeSuite.time_constructor_warm$'
+
+The re-run gave 1.37 ms before and 1.32 ms after: "BENCHMARKS NOT
+SIGNIFICANTLY CHANGED". The flag did not repeat, so under the registered rule
+it is **not a regression**. On 3.12 the same benchmark was 1.46 -> 1.39 ms
+(0.96). The first run's 1.11 ms baseline is the outlier among these numbers.
+`VersionRange` construction does not reach the changed regex branch unless it
+parses non-simple versions; this was not traced.
+
+**asv gate: passes** on 3.13 and 3.12.
+
+What asv shows for the target code (not significant on either
+interpreter):
+
+| Benchmark | 3.13 | 3.12 |
+|---|---|---|
+| `version.TimeVersionSuite.time_constructor` | 1.13 -> 1.03 ms (0.91) | 1.32 -> 1.25 ms (0.95) |
+
+That benchmark uses the repo's own fixed version sample, not this corpus.
+
+Not trusted: on this VM, asv's run-to-run noise is of the same size as the
+effect. A first-run flag of 1.22 on code the change barely reaches, followed
+by a clean re-run, shows how much noise there is. "No significant
+regression" here means asv could not show one; it does not show there is
+none.
 
 ## Cost accounting (partly _pending_)
 
