@@ -181,7 +181,7 @@ and the pick is restricted to these two finished profilers (Joshua,
 Only rank 1 has an estimate above the registered 5% bar. Ranks 2-5 are for
 later.
 
-**Upstream overlap re-check (18:35 UTC, before verification):**
+**Upstream overlap re-check (about 18:30 UTC, before verification):**
 
 - `origin/main` is still `6a69a83`, with no commits since the baseline.
 - No open PR touches the group-extraction lines in `Version.__init__`. I diffed
