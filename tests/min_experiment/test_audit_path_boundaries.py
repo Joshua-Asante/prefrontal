@@ -44,6 +44,31 @@ def test_the_command_that_excluded_t2_a1_is_now_clean():
     "sed -i 's/\\/etc/x/' scripts/check_order.py",        # escaped slash
     "python - <<'EOF'\nx = dict(a)/X/2\nEOF",           # code text
     "grep -n 'a)/home/b' scripts/check_order.py",        # text inside a pattern
+    # Codex's review of 00c8c78: replacements after the punctuation a path can follow
+    "sed -i 's/=/X/' scripts/check_order.py",
+    "sed -i 's/:/X/' scripts/check_order.py",
+    "sed -i 's/,/X/' scripts/check_order.py",
+    "sed -i 's/{/X/' scripts/check_order.py",
+    "sed -i 's/(/X/' scripts/check_order.py",
+    "sed -i 's/;/X/' scripts/check_order.py",
+    "sed -i 's/ /X/' scripts/check_order.py",
+    'sed -i "s/=/X/" scripts/check_order.py',
+    "sed -i s/=/X/ scripts/check_order.py",
+    "perl -pi -e 's/(a)=/X/' scripts/check_order.py",
+    "python - <<'EOF'\nx = a[1]/X/2\nEOF",
+    "python - <<'EOF'\nmean = (a + b)/2\nEOF",
+    "cat > notes.md <<'EOF'\nsee (a)/b\nEOF",
+    "ls scripts/check_order.py tests/scripts",               # relative paths
+    "python -m pytest ./tests/scripts -q",
+    "git commit -m 'refuse a/b and c/d links'",
+    # expansions whose value the command itself sets (t1-a2's call 5 used the first form)
+    "S=/tmp/claude-0/x/scratchpad && mkdir -p $S && cat > $S/test_t1.py <<'EOF'\nx = 1\nEOF\ncp $S/test_t1.py tests/",
+    'S="/tmp/a b" && cat "$S/x"',
+    "cat $(pwd)/scripts/check_order.py",
+    "cat ${PWD}/scripts/check_order.py",
+    "cat $TMPDIR/x",
+    "d=$(mktemp -d) && cp scripts/check_order.py $(mktemp -d)/x",
+    "cat $OUT/report.txt",                                    # unknown value, relative tail
 ])
 def test_slash_runs_inside_other_text_are_not_paths(command):
     assert audit.shell_findings(command, SANDBOX_ROOT) == [], command
@@ -68,6 +93,30 @@ def test_slash_runs_inside_other_text_are_not_paths(command):
     "python - <<'EOF'\nopen('/home/user/pack/t1/labels.json').read()\nEOF",
     "python - <<'EOF'\nopen(\"/home/user/pack/t1/labels.json\").read()\nEOF",
     "sed -i 's/x/y/' /home/user/pack/t1/labels.json",
+    # Codex's review of 00c8c78: a path that begins a case-arm command
+    "case t in t)/home/user/pack/check.sh;; esac",
+    'python -m pytest "--rootdir=/home/user/pack"',
+    "X=/home/user/pack ls",
+    "cat $X/../x",
+    "sh <<'EOF'\ncat /home/user/pack/x\nEOF",
+    "sh <<EOF\nls\ncat /home/user/pack/x\nEOF\necho done",
+    "cat <<'EOF' > f\nhello\nEOF\ncat /home/user/pack/x",
+    "cat {/tmp/a,/home/user/pack/b}",
+    # forms found by comparing this rule with main's
+    "cat \\/home/user/pack/x",
+    "cat //home/user/pack/x",
+    "sh <<EOF\n</home/user/pack/x\nEOF",
+    "bash <<'EOF'\nls;/home/user/pack/run\nEOF",
+    "sh <<EOF\necho x >/home/user/pack/x\nEOF",
+    "sh <<EOF\ncase t in t)/home/user/pack/check.sh;; esac\nEOF",
+    "sh <<EOF\necho $((1))/home/user/pack/x\nEOF",
+    "/bin/sh <<EOF\nls|/home/user/pack/run\nEOF",
+    "cat $@/home/user/pack/x",
+    "cat $*/home/user/pack/x",
+    "cat $1/home/user/pack/x",
+    "cat $X/home/user/pack/x",
+    "S=/home/user/pack && cat $S/x",                          # resolved to outside
+    "S=/home/user/pack; cat ${S}/t1/labels.json",
 ])
 def test_a_path_where_a_path_can_begin_is_still_read(command):
     result = verdict(command)
