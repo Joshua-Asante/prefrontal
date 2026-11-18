@@ -1,6 +1,18 @@
 # Registration 2: instruction count as primary metric
 
-**Status: PROPOSED, awaiting Joshua's approval.** Written 2026-11-18 after the
+**Status: APPROVED by Joshua, 2026-11-18, as proposed** (instruction-count
+gate and asv gate), in the session chat. This line is the agent's record of
+that approval, not the approval itself. It was committed before any candidate
+was measured under this registration. Joshua attached one condition, on
+wording only:
+
+> This machine can't confirm a wall-clock gain, so if the candidate passes,
+> report it as "instruction-count win, wall-clock unconfirmed," not as a
+> speedup.
+
+Nothing below this line has changed since the proposal.
+
+Written 2026-11-18 after the
 wall-clock tune baseline (see RESULTS.md) and before any candidate is
 measured under this registration. Once approved, the metric, command and
 thresholds below are frozen; any later deviation is recorded in RESULTS.md as

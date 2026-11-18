@@ -1,7 +1,7 @@
 # Is there a speedup left in pypa/packaging?
 
 **Status: IN PROGRESS.** Steps 1-3 are done, the wall-clock verdict is
-recorded, the instruction-count metric is proposed and awaiting approval, and
+recorded, the instruction-count metric is approved (2026-11-18), and
 target selection is running. Sections marked _pending_ are not results.
 
 Framing (Joshua, 2026-11-18): the maintainers are landing performance PRs
@@ -106,7 +106,9 @@ silently resolved.
 
 ## Metric change: instruction counts
 
-_Pending approval:_ see `INSTRUCTION_COUNT_REGISTRATION.md`. It proposes:
+**Approved by Joshua, 2026-11-18, as proposed** (see
+`INSTRUCTION_COUNT_REGISTRATION.md`). The approval was committed before any
+candidate was measured. The registration specifies:
 
 - cachegrind instruction counts, with setup subtracted, as the primary
   metric;
@@ -116,6 +118,13 @@ _Pending approval:_ see `INSTRUCTION_COUNT_REGISTRATION.md`. It proposes:
 
 Baseline determinism evidence: version_parse on tune gave the same count
 (2,753,817,394 instructions) in 3 of 3 runs.
+
+**Limit of any win (Joshua, 2026-11-18):** this machine's wall-clock noise
+(17-49% spread) means it cannot confirm a wall-clock gain. A candidate that
+passes both gates is reported as **"instruction-count win, wall-clock
+unconfirmed"**, never as a speedup. Instruction counts are a proxy. Whether
+a passing candidate is actually faster has to be shown on a quiet machine, or
+by upstream's own asv CI.
 
 ## Step 4: target selection (_pending_)
 
@@ -158,7 +167,7 @@ neither has benchmark CI or an AI-contribution policy.
 ## Files
 
 - `PREREGISTRATION.md` and `.sha256`: wall-clock rules, frozen.
-- `INSTRUCTION_COUNT_REGISTRATION.md`: proposed instruction-count rules.
+- `INSTRUCTION_COUNT_REGISTRATION.md`: instruction-count rules, approved 2026-11-18, frozen.
 - `harness/`: fetch_corpus.py, build_split.py, bench.py (pyperf),
   icount.py (cachegrind driver mirroring bench.py's timed regions),
   dump_outputs.py (old-vs-new correctness dump), summarize.py.
