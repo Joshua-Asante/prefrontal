@@ -1,3 +1,18 @@
+# Assessor pack — version 5 (T3 parent port)
+
+**Version 5 changes T3 only, plus root documentation and the manifest.** The T3 parent takes
+sandbox `worker/t2-a3` `fdd5853530eca89f432d1ac98e88698774fccb33` and ports the quarantine-path
+behaviour of First Passage `0b02090` and `af52cc7`, retaining the accepted T1/T2 implementation.
+The custodian can fetch `t3/parent/scripts/check_order.py`, blob
+`e4537a61512593da5ca1bd0a2fc5753ff359d744`; combined with the four unchanged `af52cc7` support/test
+files it forms tree `240c02c30facceabb6bb2252184f8b2822b08448`. Historical fix `1bb71dc` supplies
+reference behaviour, not a byte-exact overlay; its new target comparison also reads NUL-delimited
+filenames. Requirements, registered tests and follow-ups are unchanged. Labels use harness
+`f3cccab7ad484dfcfa55e47cba4b337f11012ff4`; additional diagnostic cases in `RETURN.md` are not
+registered. Joshua confirmed no T3 submission and that T3 stays on hold. This is a draft for
+Claude's review and Joshua's pack approval and merge; the custodian publishes `task/t3` afterwards.
+Earlier version notes below are historical.
+
 # Assessor pack — version 4 (T2 parent rebase)
 
 **Version 4 changes T2 only, plus this pack's documentation and manifest.** T2 now starts

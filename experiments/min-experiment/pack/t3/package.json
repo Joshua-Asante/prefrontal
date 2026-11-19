@@ -10,8 +10,8 @@
   "attempt_budget": 3,
   "registered_new_test_changes": [],
   "registered_new_test": "registered_new_test.py",
-  "parent": "af52cc7",
+  "parent": "Sandbox worker/t2-a3 fdd5853530eca89f432d1ac98e88698774fccb33 with First Passage 0b02090 and af52cc7 behavior ported onto scripts/check_order.py; four support/test files from af52cc7",
   "historical_fix": "1bb71dc",
-  "expected_task_tree": "081a9760aa5b8be2444a56ee3e79761852dbf69e",
+  "expected_task_tree": "240c02c30facceabb6bb2252184f8b2822b08448",
   "registered_test_provenance": "Historical test body and required helpers copied unchanged; imports/constants extracted to make the file self-contained."
 }

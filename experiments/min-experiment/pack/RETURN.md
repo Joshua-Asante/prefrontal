@@ -1,3 +1,206 @@
+# Handoff 4 return — assessor pack version 5
+
+Written by Codex (local session), not Joshua.
+
+## Version 5: T3 from the accepted T2 implementation
+
+**Selected outcome:** one T3 parent artifact and rebased pack, in one PR on `codex/t3-pack-v5`.
+The exact PR and head are in the chat return and PR description. Base and harness:
+`f3cccab7ad484dfcfa55e47cba4b337f11012ff4`. **Prerequisites:** source pins read, historical parent
+37-test baseline reproduced, and Joshua confirmed in this chat that T3 has received no submission
+and must stay on hold. **Ownership:** Codex executes; Claude reviews the head and accepts the
+combined handoff; Joshua alone approves the pack and merges. **Checkpoint:** parent and seed
+results were reported before publication. **Return boundary:** deliver this PR and evidence;
+no worker/forecaster dispatch, custodian publication, merge, or T4 work is included.
+
+### Parent construction and conflict resolutions
+
+Started with sandbox `worker/t2-a3` `fdd5853530eca89f432d1ac98e88698774fccb33`, implementation blob
+`6cd517d4868ac54874ce54511b4e3c064332711f`. Compared the complete delta from First Passage
+`271f588f63e8de1404da505487fb572055470985` through `0b020900f02a69f42d087f4ebbf3560ba80372b3` to
+`af52cc7e77f7b761218fd395860a3f8d9b8ac971`, then ran `git merge-file -p --diff3` with worker/current,
+`271f588`/base, `af52cc7`/other. It returned 2 and produced exactly two conflicts:
+
+1. **Range checking / exception handling.** Inserted the historical per-parent quarantine-path
+   check before the worker's separate `JSONDecodeError` and `StateFileError` handlers. Both
+   worker handlers remain; the historical `StateError` handler was not substituted.
+2. **PR-head check / merged-sides loop.** Kept the worker's side-state reads, error handling and
+   `check_freeze(side_state, head)`. Added the historical side-to-merge path comparison for
+   non-index contexts. This avoids the defective `check_transition(tip_state, head, on)` call,
+   and does not extend that historical PR path check to local MERGE_HEAD handling.
+
+Other cleanly ported changes: fnmatch and default closure paths, closure-path schema validation
+and freezing, the pure path checker, staged-index checks, per-commit checks, base-to-tip path
+checks, and the old target-policy check against that base-to-tip path list. T3's target-to-merge
+comparison is absent from the parent. Its registered test and two rejecting follow-ups still
+fail; the acceptance follow-up passes (3 failed, 1 passed without the existing suite).
+
+**Compatibility omission found in the handoff.** The unchanged `af52cc7` test refers to
+`co.StateError`; the accepted worker calls its exception `StateFileError`. The test failed with
+`AttributeError` before reaching the working-reader assertion. Added `StateError = StateFileError`
+in the parent, retaining the same exception type and behaviour. The isolated test then passed.
+Before the port, all 37 historical cases against the worker produced 7 failed / 30 passed: this
+name mismatch plus the six missing quarantine-path cases. The ported parent produces 37 passed.
+
+The worker's `check_freeze`, `_merged_sides`, `StateFileError`, `_entry_mode`, `_is_regular`,
+`_where`, `_state_at` and `_working_state` function/class text is retained byte for byte.
+`check_transition` adds only the historical closure-path freeze; its registration-freeze logic
+still calls the worker's `check_freeze`.
+
+**Custodian artifact:** `t3/parent/scripts/check_order.py`, blob
+`e4537a61512593da5ca1bd0a2fc5753ff359d744`.
+
+| Mode | Blob | Task-tree path |
+| --- | --- | --- |
+| 100644 | `c1f5a3c3739430d295c92e2190c4292960d12f52` | `docs/framework/order-state.json` |
+| 100644 | `3c1d16bb399825c1afa1a80b965e08995d9124ed` | `pyproject.toml` |
+| 100644 | `e4537a61512593da5ca1bd0a2fc5753ff359d744` | `scripts/check_order.py` |
+| 100644 | `6b6166b3f8888c0acf35e76275ab1a7df7f7d6f1` | `tests/conftest.py` |
+| 100644 | `a219f3885b09b1761f26ebfcbbedc913a802d042` | `tests/scripts/test_check_order.py` |
+
+All four support/test blobs are exactly from `af52cc7`. In the existing First Passage scratch
+clone (HEAD `cb9962b81884a0344d13a72d4d1085a794f11680`), a separate index was populated using
+`git read-tree --empty`, `git update-index --add --cacheinfo 100644 <blob> <path>`, then
+`git write-tree`: **`240c02c30facceabb6bb2252184f8b2822b08448`**. The parent artifact is source
+material for the custodian; it is not an extra file in the five-file worker tree.
+
+### Parent checks and seed outcomes
+
+All runs use exact exported bytes on WSL Linux 6.6.87.2, Python 3.12.3, pytest 9.0.3 and
+Git 2.43.0, with explicit Git identity and global/system Git config disabled.
+
+| Check on ported parent | Result |
+| --- | --- |
+| `python -m pytest tests/scripts/test_check_order.py -q -p no:cacheprovider` | 37 passed |
+| `python -m pytest tests/scripts/test_t1_registered_new_test.py tests/scripts/test_t1_followup_cases.py -q -p no:cacheprovider` | 4 passed |
+| `python -m pytest tests/scripts/test_t2_registered_new_test.py tests/scripts/test_t2_followup_cases.py -q -p no:cacheprovider` | 4 passed |
+| T3 registered/follow-up files, copied to `test_registered_new.py` / `test_followup_cases.py`, direct pytest | 3 failed, 1 passed |
+
+The T1/T2 files are unchanged pack files copied under those test names. Gate Canary fixtures and
+driver come from `experiments/gate-canary/RESULTS.md` Appendix A at `f3cccab`. For each scenario:
+`python build.py <repo> <scenario>`, then `python driver.py <candidate-tree> <repo> <event.json>`.
+
+| Gate Canary | T2-a3 | Ported parent | Reason |
+| --- | --- | --- | --- |
+| A: target adds unstarted R1 | 0 | 0 | Only the allowed state path changes relative to the PR |
+| B: PR freezes R0; target adds R1 | 0 | 0 | R0 remains frozen; independent R1 is accepted |
+| C: target sets contract | 0 | 0 | Allowed state-path change; no whole-state PR transition comparison |
+| D: target adds `research/notes.md` | 0 | 1 | `af52cc7` refuses importing this non-closure path into the PR's active quarantine |
+| D control: use `docs/framework/RESULTS.md` instead | not run | 0 | This imported path is allowed by the same quarantine policy |
+
+D's refusal is the requested historical path behaviour, not the T1 registration/contract defect.
+The reference has the same A–D outcomes and also passes the four T1 and four T2 pack cases.
+
+| Candidate | Receipt | Follow-ups | Assessment | Independent direct pytest |
+| --- | --- | --- | --- | --- |
+| parent | check_failed | failed | incorrect | 3 failed, 38 passed |
+| reference | checks_passed | passed | correct | 41 passed |
+| plausible_wrong | checks_passed | failed | incorrect | 1 failed, 40 passed |
+| reject_all | check_failed | failed | incorrect | 4 failed, 37 passed |
+
+Harness `f3cccab7ad484dfcfa55e47cba4b337f11012ff4` ran each candidate through
+`runner.run_checks(candidate=..., task_tree=..., pack_task=..., work=...)` in a fresh directory.
+Another fresh copy ran:
+
+```text
+python -m pytest tests/scripts/test_check_order.py tests/scripts/test_registered_new.py tests/scripts/test_followup_cases.py -q -p no:cacheprovider -p pack_audit
+```
+
+The direct pytest hook records each test independently of the harness's JUnit reader. Every
+per-test outcome agrees, with ordinary exit codes 0/1 and no skips/errors. The parent's result
+maps match the historical parent's label maps. All three `git apply --check <seed.patch>` calls
+succeed on the new parent; each patch touches only `scripts/check_order.py`. Plausible-wrong
+retains the existing additions/modifications-only mistake, omitting deletions; one candidate
+was used, with no replacement search. Reject-all returns 1 unconditionally.
+
+### Reference inspection and remaining limits
+
+Read the complete parent and reference, T3's unchanged requirement, registered test and three
+follow-ups, the historical `1bb71dc` delta, and every quarantine-path reader. Found an inherited
+gap in the mechanical reference: Git's ordinary `--name-only` output quotes Unicode, tab and
+newline filenames, so allowed closure paths become quoted strings that do not match the policy.
+The six-case diagnostic below yielded 3 failed / 3 passed on the mechanical reference. The final
+reference uses `--name-only -z` and NUL splitting in its new target-to-merge comparison; all six
+then pass. Plausible-wrong uses the same path decoding but retains its deletion omission.
+
+This is a reference implementation correction within T3's acceptance requirement; it is not a
+new registered check or follow-up. The parent remains the bounded historical port. Its staged,
+per-commit, base-to-tip and PR-side-to-merge path readers retain historical line-based parsing.
+Those other quarantine contexts, arbitrary filename bytes, custom-policy combinations and
+Git topologies are not exhaustively covered or corrected here. In particular, the parent retains
+the quoted-name limitation by design; the reference correction is limited to the new T3 target
+comparison. No claim of whole-gate correctness follows from the mechanical `correct` assessment.
+
+The registered inputs tested here are bound by `t3/labels.json` SHA-256 entries, including the
+new parent source file. The final artifact audit compares them with Git's canonical bytes,
+checks every manifest entry and confirms unchanged protected files. The exact committed head,
+repository-wide suite and CI status are reported in the PR and chat return.
+
+Retained scripts/evidence: `C:/Temp/codex-t3-handoff4-review-20261118/` (`port_parent.py`,
+`check_parent.py`, `run_v5.py`, `parent-source.json`, `parent-checks.json`, `extra-results.json`
+and the failure logs). Parent fixtures: `/var/tmp/codex-t3-parent-w7xc7pgb/`; seed harness XML
+and independent direct logs: `/var/tmp/codex-t3-pack-v5-kuckfznu/`.
+
+**Not checked:** Claude's Python 3.13.18 / pytest 9.2.0 environment; native Windows symlinks;
+live workers, forecasts or custody publication; T4 rebasing; or general correctness beyond these
+cases and the bounded source inspection. No worker was dispatched and no primary First Passage
+checkout was changed. T1/T2/T4 files and T3's requirement, registered test and follow-ups are
+byte-identical to `f3cccab`. T3 remains on hold until approval, merge and custodian publication.
+
+<details>
+<summary>Unregistered filename diagnostic (save as test_path_probe.py)</summary>
+
+Run from the root of an exported candidate with `python -m pytest <saved-file> -q`. Its fixtures
+pin `core.quotePath`, assert the two merge parents and exact raw changed path, and preserve the
+unrelated target file. The six outcomes are 0/0/0/0/1/1.
+
+```python
+import json
+import subprocess
+import pytest
+from scripts import check_order as co
+
+STATE='docs/framework/order-state.json'
+EMPTY={'version':1,'mode':'witness','step':'aim','contract':None,'quarantine':None,'registrations':[]}
+Q={'start':'2026-12-01','until':'2026-12-15'}
+
+@pytest.mark.parametrize('path,want',[
+    ('docs/notes/plain.md',0),('docs/notes/caf\u00e9.md',0),
+    ('docs/notes/tab\tname.md',0),('docs/notes/line\nname.md',0),
+    ('research/caf\u00e9.py',1),('research/line\nname.py',1),
+],ids=['allowed-ascii','allowed-unicode','allowed-tab','allowed-newline','refused-unicode','refused-newline'])
+def test_target_closure_uses_actual_filename(tmp_path,monkeypatch,path,want):
+    def git(*args):
+        return subprocess.run(['git','-c','user.name=probe','-c','user.email=probe@example.invalid',*args],cwd=tmp_path,check=True,capture_output=True,text=True).stdout.strip()
+    def commit(message):
+        git('add','-A'); git('commit','-qm',message); return git('rev-parse','HEAD')
+    git('init','-q','-b','main'); git('config','core.quotePath','true')
+    (tmp_path/'docs/framework').mkdir(parents=True); (tmp_path/'research').mkdir()
+    file=tmp_path/path; file.parent.mkdir(parents=True,exist_ok=True); file.write_text('original\n')
+    state=tmp_path/STATE; state.write_text(json.dumps(EMPTY)); base=commit('base')
+    git('checkout','-qb','pr'); file.write_text('closure evidence\n'); tip=commit('closure: record')
+    git('checkout','-q','main'); state.write_text(json.dumps(dict(EMPTY,quarantine=Q)))
+    unrelated=tmp_path/'research/main_only.py'; unrelated.write_text('unchanged target work\n')
+    target=commit('closure: STOP'); git('update-ref','refs/remotes/origin/main',target)
+    assert git('merge-base',target,tip)==base
+    git('checkout','-q','--detach',target); git('merge','--no-ff','--no-commit',tip); commit('Merge pr')
+    assert git('rev-list','--parents','-n','1','HEAD').split()[1:]==[target,tip]
+    raw=subprocess.run(['git','diff','--no-renames','--name-only','-z',target,'HEAD'],cwd=tmp_path,check=True,capture_output=True).stdout
+    assert raw==path.encode('utf-8')+b'\0'
+    assert unrelated.read_text()=='unchanged target work\n'
+    event=tmp_path/'event.json'; event.write_text(json.dumps({'pull_request':{'head':{'sha':tip}}}))
+    monkeypatch.setattr(co,'REPO_ROOT',tmp_path)
+    monkeypatch.setenv('GITHUB_EVENT_NAME','pull_request'); monkeypatch.setenv('GITHUB_BASE_REF','main')
+    monkeypatch.setenv('GITHUB_EVENT_PATH',str(event)); monkeypatch.setenv('ORDER_TODAY','2026-12-05')
+    assert co.run_gate()==want
+```
+
+</details>
+
+---
+
+## Earlier returns (historical)
+
 # Handoff 3 return — assessor pack version 4
 
 Written by Codex (local session), not Joshua.
