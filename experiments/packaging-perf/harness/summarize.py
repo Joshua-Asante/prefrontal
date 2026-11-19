@@ -1,8 +1,9 @@
 """Median and spread per PREREGISTRATION.md.
 
 Usage: python summarize.py FILE.json [FILE.json ...]
-Median = median of all values; spread = (max - min) / median of per-run
-(per-process) medians. Prints one line per file.
+Median = median of all values. Spread = (max - min) / median, both taken over
+the per-run (per-process) medians, as PREREGISTRATION.md defines it. Prints one
+line per file.
 """
 
 from __future__ import annotations
@@ -10,10 +11,15 @@ from __future__ import annotations
 import statistics
 import sys
 
-import pyperf
+
+def spread(per_run_medians: list[float]) -> float:
+    """Registered spread: (max - min) / median of the per-run medians."""
+    return (max(per_run_medians) - min(per_run_medians)) / statistics.median(per_run_medians)
 
 
 def stats(path: str) -> dict:
+    import pyperf
+
     suite = pyperf.BenchmarkSuite.load(path)
     (bench,) = suite.get_benchmarks()
     runs = [r.values for r in bench.get_runs() if r.values]
@@ -25,7 +31,7 @@ def stats(path: str) -> dict:
         "runs": len(runs),
         "values": len(allv),
         "median_s": med,
-        "spread": (max(per_run) - min(per_run)) / med,
+        "spread": spread(per_run),
         "stdev_rel": statistics.stdev(allv) / med,
     }
 

@@ -10,7 +10,7 @@ wording (Joshua, 2026-11-18). It is not a claim of a speedup.
 
 | Gate (registration) | Result |
 |---|---|
-| Wall-clock, `PREREGISTRATION.md` (tune, then held-out) | **Too noisy to call.** Baseline held-out spread 46.6%, against a 5% limit. |
+| Wall-clock, `PREREGISTRATION.md` (tune, then held-out) | **Too noisy to call.** Baseline held-out spread 46.2%, against a 5% limit. |
 | Instruction count, `INSTRUCTION_COUNT_REGISTRATION.md` (held-out, version_parse, 3.13) | **Pass.** 7.79% fewer instructions against a 5% bar; repeatability spread 0; A/A difference 0.000%; full suite passes; whole-corpus output diff byte-identical. |
 | asv, repo suite unchanged (3.13 and 3.12) | **Pass.** One 3.13 first-run flag did not repeat on the registered re-run; 3.12 had no flags. |
 
@@ -110,8 +110,19 @@ Raw tails: `tests_baseline/`.
 - **Split by project, seed 20261118:**
   `random.Random(20261118).shuffle(sorted(names))`, with the first 70% as tune.
   This gives 3,499 tune projects and 1,500 held-out (`corpus/*_projects.txt`).
-  Counts per split: `corpus/split_meta.json`. The held-out split has not been
-  used for anything except building its file.
+  Counts per split: `corpus/split_meta.json`.
+- **Isolation defect (found by Codex review of `d78b9b8`, 2026-11-19).** The
+  split is clean for version_parse, version_sort, requirement_parse and
+  marker_evaluate. It is not clean for specifier_filter: `build_split.py`
+  built the dependency-version map from all projects, so the tune
+  `dep_versions` holds 60,962 versions from 784 held-out projects. 5,027 of
+  the 19,409 tune filter pairs reference a held-out dependency, and so do
+  345 projects among the first 5,000 pairs. The held-out file likewise holds
+  tune projects' versions. Earlier statements here that held-out data was
+  never used while tuning were wrong for that one workload. The workloads
+  were not rebuilt, because that would change benchmark inputs after results
+  were seen. See "Codex review of `d78b9b8`" for what this does and does not
+  affect.
 - Rebuild: `python harness/fetch_corpus.py DATA 5000` is live and drifts with
   PyPI; for exact reproduction, use the snapshot. Then run
   `python harness/build_split.py DATA/raw_corpus.json DATA/split`, with baseline
@@ -124,15 +135,18 @@ Harness: `harness/bench.py` (pyperf). The rules in `PREREGISTRATION.md`
 (sha256 in `PREREGISTRATION.sha256`) were written before any timing.
 Each measurement is 10 runs (worker processes), each with 1 warmup and 3
 values at loops=1. Median is over all 30 values. Spread is (max - min) /
-median of the per-run medians.
+median of the per-run medians. Until Codex's review of `d78b9b8`,
+`harness/summarize.py` wrongly divided by the median of all 30 values. Every
+spread in this file has since been recomputed with the registered formula,
+and no verdict changed.
 
 | Benchmark | Median | Spread | Rel. stdev |
 |---|---|---|---|
-| version_parse | 205.29 ms | 49.12% | 18.90% |
-| version_sort | 248.52 ms | 18.46% | 16.85% |
-| specifier_filter | 693.76 ms | 25.84% | 9.28% |
-| requirement_parse | 371.56 ms | 17.01% | 7.24% |
-| marker_evaluate | 39.98 ms | 25.22% | 10.06% |
+| version_parse | 205.29 ms | 48.47% | 18.90% |
+| version_sort | 248.52 ms | 18.49% | 16.85% |
+| specifier_filter | 693.76 ms | 25.36% | 9.28% |
+| requirement_parse | 371.56 ms | 17.04% | 7.24% |
+| marker_evaluate | 39.98 ms | 25.37% | 10.06% |
 
 JSON: `bench/baseline_tune_313_*.json`. Per-run medians vary across the board,
 not through one or two outliers (for example, specifier_filter runs ranged from
@@ -141,8 +155,8 @@ not through one or two outliers (for example, specifier_filter runs ranged from
 ### Wall-clock verdict (pre-registered rule): TOO NOISY TO CALL
 
 The registered rule says a result is too noisy to call if the baseline spread
-exceeds 5%. Every baseline spread on this machine is between 17% and 49%,
-which is 3.4 to 9.8 times that limit. This is recorded as the wall-clock verdict,
+exceeds 5%. Every baseline spread on this machine is between 17% and 48%,
+which is 3.4 to 9.7 times that limit. This is recorded as the wall-clock verdict,
 as-is (Joshua, 2026-11-18).
 
 Strictly, the rule names the **held-out** baseline spread, which has not been
@@ -167,7 +181,7 @@ Baseline determinism evidence: version_parse on tune gave the same count
 (2,753,817,394 instructions) in 3 of 3 runs.
 
 **Limit of any win (Joshua, 2026-11-18):** this machine's wall-clock noise
-(17-49% spread) means it cannot confirm a wall-clock gain. A candidate that
+(17-48% spread on tune) means it cannot confirm a wall-clock gain. A candidate that
 passes both gates is reported as **"instruction-count win, wall-clock
 unconfirmed"**, never as a speedup. Instruction counts are a proxy. Whether
 a passing candidate is actually faster has to be shown on a quiet machine, or
@@ -514,25 +528,80 @@ Held-out split, 3.13, 19:40-19:42 UTC. No valgrind or agent ran. A
 
 | Benchmark | Baseline median | Baseline spread | Candidate median | Candidate spread | Gain |
 |---|---|---|---|---|---|
-| **version_parse** (target) | 94.85 ms | **46.58%** | 87.81 ms | 60.50% | +7.43% |
-| version_sort | 118.69 ms | 32.70% | 120.32 ms | 23.67% | -1.38% |
-| specifier_filter | 344.12 ms | 26.76% | 362.74 ms | 28.21% | -5.41% |
-| requirement_parse | 207.47 ms | 29.70% | 203.35 ms | 42.58% | +1.99% |
-| marker_evaluate | 20.75 ms | 62.90% | 19.72 ms | 47.22% | +4.94% |
+| **version_parse** (target) | 94.85 ms | **46.18%** | 87.81 ms | 60.81% | +7.43% |
+| version_sort | 118.69 ms | 32.27% | 120.32 ms | 23.67% | -1.38% |
+| specifier_filter | 344.12 ms | 26.64% | 362.74 ms | 27.98% | -5.41% |
+| requirement_parse | 207.47 ms | 29.80% | 203.35 ms | 42.47% | +1.99% |
+| marker_evaluate | 20.75 ms | 62.96% | 19.72 ms | 46.36% | +4.94% |
 
 Applying the registered rules:
 
-- The baseline held-out spread on the target is 46.58%, above 5%, so the
+- The baseline held-out spread on the target is 46.18%, above 5%, so the
   result is **"too noisy to call"**. That matches the tune-split verdict, so
   there is no contradiction to report.
-- The registered win test (gain > 3 x baseline spread = 139.7%) could not
+- The registered win test (gain > 3 x baseline spread = 138.5%) could not
   have been met.
 - No benchmark shows a "regression > 3 x its spread". specifier_filter's
-  -5.41% is reported anyway. It is below its 80% threshold, and its
+  -5.41% is reported anyway. It is below its 79.9% threshold, and its
   instruction count moved +0.003%, so this is noise, not a measured effect.
 - The +7.43% point estimate on version_parse lies close to the
   instruction-count figure. At this noise level that agreement is not
   evidence.
+
+### Codex review of `d78b9b8` (2026-11-19): 3 findings, all confirmed
+
+Codex reviewed head `d78b9b8` (review 5969820228) and left three findings. I
+re-derived each one before acting.
+
+1. **P1: `run_icount_jobs.sh` reported failed jobs as success.**
+   - Confirmed: `one()` ended with `echo`, so the runner exited 0 even when
+     it could not `cd` or a measurement failed. Valgrind also prints an
+     "I refs" line when the measured Python program crashes, so a crashed
+     run could have been recorded as a count.
+   - Fixed: the runner now uses `set -uo pipefail`, exits 2 if `$S` is
+     missing, and fails a job (writing a FAIL line and returning 1) if
+     valgrind or the program exits non-zero or no count is found. xargs then
+     makes the runner exit non-zero.
+   - Tests in `tests/packaging_perf/test_harness.py`: both runner tests fail
+     against the old runner and pass against the new one.
+   - Checked on a real tune job: exit 0. Its setup count was 1,106,158,781,
+     against 1,106,163,223 recorded on 2026-11-18, a 0.0004% difference.
+     Startup counts move slightly with process environment and path; the
+     registered metric subtracts setup from full within one session.
+   - Effect on recorded results: the runner did not capture exit codes in
+     the 2026-11-18 runs, so their success rests on other evidence. All 44
+     jobs produced counts (no FAIL). Repeats were bit-identical, the A/A
+     tree matched the baseline exactly, and the gate's absolute saving
+     agrees with the gain verifier's independent driver.
+2. **P2: held-out dependency versions in the tune specifier_filter workload.**
+   - Confirmed exactly: 784 held-out projects and 60,962 versions; 345
+     held-out projects among the first 5,000 tune pairs. See "Isolation
+     defect" under step 2.
+   - Not affected: the pick and the gate. The candidate was chosen from the
+     version_parse and version_sort profilers, whose tune inputs contain only
+     tune projects, and the gate measures version_parse.
+   - Affected, and now marked as exposed to held-out data:
+     - the stopped specifier_filter profiler's "for later" prototype numbers;
+     - the gain verifier's tune specifier_filter instruction check;
+     - the held-out specifier_filter measurements (non-gating), whose
+       candidate versions include tune projects.
+   - Not fixed in the data (that would change benchmark inputs after
+     results were seen). `build_split.py` now documents the defect, and the
+     next run's plan builds dependency candidates within each split.
+3. **P2: wrong spread denominator in `summarize.py`.**
+   - Confirmed: the code divided by the median of all values, while
+     `PREREGISTRATION.md` says the median of the per-run medians.
+   - Fixed with a pure `spread()` function and 2 unit tests.
+   - Recomputed every spread. Tune version_parse is 48.47% (was published as
+     49.12%) and held-out version_parse is 46.18% (was 46.58%). Both are far
+     above the 5% limit, so no verdict changed. `bench_holdout/summary.txt`
+     was regenerated.
+   - The frozen `INSTRUCTION_COUNT_REGISTRATION.md` quotes "17-49%", taken
+     from the old formula. It is left unedited; the corrected tune range is
+     17.04-48.47%.
+
+Checks after the fixes: `python -m pytest tests -q` gave 990 passed and 2
+skipped, including the 4 new tests.
 
 ## Cost accounting
 
@@ -661,7 +730,10 @@ spend went into the accepted result's cost without contributing to it.
 
    This is the largest estimate seen. The maintainers changed `_ranges.py`
    twice this week (#1542, #1551), so collision risk is high. B changes
-   which comparison method runs for `Version` subclasses.
+   which comparison method runs for `Version` subclasses. These numbers were
+   measured on tune pairs that include held-out projects' versions (the
+   isolation defect), so the next run must rebuild the split before using
+   them.
 2. **requirement_parse and marker_evaluate:** never profiled. The workflow
    was stopped first.
 3. **Version comparisons** (version_sort): `super()` removal (-1.6%) and the
@@ -674,6 +746,9 @@ spend went into the accepted result's cost without contributing to it.
 
 ### Deviations from the plan
 
+- **Isolation defect in the specifier_filter workload,** found after the
+  fact by Codex review. It does not touch the pick or the gate (see "Codex
+  review of `d78b9b8`").
 - **Metric change.** Wall-clock was replaced as the primary metric by
   instruction counts. Joshua approved this after the tune baseline was too
   noisy, before any candidate was measured. Both registrations were

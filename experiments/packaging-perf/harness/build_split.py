@@ -5,8 +5,15 @@ Run with the BASELINE packaging installed: it is used only to drop inputs
 that baseline rejects from the timed workloads (all inputs, valid or not,
 go into the correctness diff separately).
 
-The split is by project (projects in the held-out set are never seen while
-tuning). Seed is fixed below and recorded in split_meta.json.
+The split is by project. Seed is fixed below and recorded in split_meta.json.
+
+Known isolation defect (found by Codex review, 2026-11-19; left in place
+because changing it now would change benchmark inputs after results were seen):
+`dep_versions` is built from ALL projects, so each split's specifier_filter
+workload ("dep_versions", used with "filter_pairs") includes release versions
+of projects from the OTHER split. The tune file holds 60,962 versions from 784
+held-out projects. Every other workload key holds only its own split's projects.
+A future run should build dependency candidates within each split.
 """
 
 from __future__ import annotations
@@ -48,7 +55,8 @@ def main() -> None:
 
     # Valid versions of every corpus project, keyed by canonical name, for
     # specifier filtering (a requirement's specifier filters its dependency's
-    # releases, as a resolver does).
+    # releases, as a resolver does). NOTE: spans both splits; see the
+    # isolation defect in the module docstring.
     dep_versions = {
         canonicalize_name(n): [v for v in raw[n]["versions"] if ok(Version, v)]
         for n in names
