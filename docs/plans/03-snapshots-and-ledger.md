@@ -43,8 +43,8 @@ The agent's branch, index, and working tree are untouched. The identity is the t
 - `submissions(task)`, from the run records and admission statuses on the task's anchor commit (plan 2), cross-checked with controller runs where `actions: read` is available, plus snapshot refs, `ready_for_review` events, and `/resubmit` comments. The anchor lets a reader without workflow-run access find level-0 submissions, whose carrier commits are pull request heads. Each submission gets one of these states: admitted, refused (with the reason), dropped before admission, or duplicate of another submission.
 - `attempt_number` counts admitted submissions whose receipt is `success`, `failure`, or a timeout classified as failure (plan 2, open question 2). `error` and refusals never count.
 - `receipts(task)` returns a receipt only when all of these bind together. The status's `target_url` is never trusted on its own, because the publisher supplies it.
-  1. The status creator is `github-actions[bot]` and its context is `prefrontal/...`.
-  2. The run id and run attempt in the status description name a run whose `path` is the controller workflow, with `head_branch == main` and `event == workflow_dispatch`.
+  1. The status creator is the controller App's bot login (`<app-slug>[bot]`), or the check run's `app.id` is the controller App's id, and its context is `prefrontal/...`. *(Amended 2026-11-19: it was `github-actions[bot]`, which any workflow in the work repository posts as. See plan 2's amendment.)*
+  2. The run id and run attempt in the status description name a run in the controller repository whose `path` is the controller workflow, with `head_branch == main`. The event depends on plan 2's open question 7; it is no longer necessarily `workflow_dispatch`.
   3. That run's own `receipt.json` artifact names the same submission id, registration hash, milestone, tree, run attempt, and outcome as the status, and the status's commit is the receipt's carrier commit, whose tree is the receipt's tree.
 
   Anything else is "not a receipt". This covers D12, a status pointing at an unrelated main run, and statuses the worker forges.
@@ -52,7 +52,7 @@ The agent's branch, index, and working tree are untouched. The identity is the t
 - `final_commit_inherits(commit)` returns a receipt only on an exact tree match.
 - `resume_context(task)` returns the requirement, scope, registration, prior receipts, and the pull request discussion (D13).
 
-Readers outside the controller run with the operator's token, or the worker's credential, which has Actions read but not write (plan 9). The full three-part check needs `actions: read`. Inside the controller it is available only under plan 2's open question 1, option A.
+Readers outside the controller run with the operator's token, or the worker's credential, which has Actions read but not write (plan 9). The full three-part check needs `actions: read`. Inside the controller it is available only under plan 2's open question 1, option A. Since the 2026-11-19 amendment, steps 2 and 3 read runs and artifacts in the controller repository, which the worker's credential can't reach. How worker-side readers authenticate a receipt is plan 2's open question 11.
 
 **`reflection/github.py`**: a thin `urllib` REST client. The token comes from `GITHUB_TOKEN` in CI, or from an environment variable for the command line.
 

@@ -29,6 +29,8 @@ The operator's reviews must never be self-approvals. Prefrontal grants no permis
 | I2. Machine user with a fine-grained token | The same account, with per-permission scopes set to the requirement | Yes, if fine-grained tokens can reach the repos. As I understand it, they can't reach another personal account's repositories as a collaborator, so this likely means moving First Passage and the throwaway repo into an organization |
 | I3. GitHub App | An app identity installed on the repos, with permissions set to the requirement and short-lived installation tokens | Yes, on personal repos. It is a separate identity, but an app rather than an "account" in the spec's sense |
 
+**The controller App** (ruling 2026-11-19, [docs/setup/controller-app.md](../setup/controller-app.md)). A second identity, separate from the worker's. It posts receipts. Its key is a secret of the controller repository only, and no agent has access to that repository. It holds Commit statuses and Checks write, Contents and Metadata read, and Actions read only if plan 2's open question 1 is answered (A). Creating it, its key and the controller repository are operator acts. Open question 1 below is about the worker's identity and is not settled by this.
+
 **Submission path.** Only the relay on main dispatches the controller (plan 3). The worker sends `repository_dispatch` (contents write) or comments `/resubmit`, and never calls `workflow_dispatch` itself. The earlier option of letting the worker dispatch directly is dropped, because it needs Actions write.
 
 **Repository settings checklist** for the throwaway repo and First Passage:
@@ -45,7 +47,8 @@ The operator's reviews must never be self-approvals. Prefrontal grants no permis
    - only the controller's `admit` and `publish` jobs declare `statuses: write`, and only the relay declares `actions: write`
    - neither workflow has secrets
 4. **Retention** covers the pilot (plan 2, open question 3).
-5. **The worker's environment** holds only the worker credential. It holds no production credentials, and no web-login credentials for the bot account: a logged-in Write user can delete runs in the web UI whatever its token allows.
+5. **The controller App** is installed on the repo with only the permissions in [docs/setup/controller-app.md](../setup/controller-app.md). The controller repository is private, has no collaborators, and is not in any agent's repository access.
+6. **The worker's environment** holds only the worker credential. It holds no production credentials, and no web-login credentials for the bot account: a logged-in Write user can delete runs in the web UI whatever its token allows.
 
 **`prefrontal doctor`** (read-only) reports each checklist item as met, not met, or unknown, through the API. It changes nothing.
 
@@ -56,12 +59,15 @@ The operator's reviews must never be self-approvals. Prefrontal grants no permis
 - re-running or cancelling a run
 - pushing to main
 - pushing a change under `.github/workflows/`
+- reading the controller repository
+- installing, or changing the permissions of, the controller App
 
-Each refusal is recorded with its HTTP status. If any attempt succeeds, preflight fails and no case runs. Preflight also confirms the reads the worker needs: listing controller runs, downloading a `receipt.json` artifact, and listing commit statuses on a carrier commit and on the anchor all succeed.
+Each refusal is recorded with its HTTP status. If any attempt succeeds, preflight fails and no case runs. Preflight also confirms the reads the worker needs: listing controller runs, downloading a `receipt.json` artifact, and listing commit statuses on a carrier commit and on the anchor all succeed. Since the 2026-11-19 amendment, controller runs and `receipt.json` are in the controller repository, so the first two reads conflict with the refusal above until plan 2's open question 11 is decided.
 
 ## Files
 
 - `docs/setup/permissions.md` (the checklist, filled in with the operator's choices)
+- `docs/setup/controller-app.md` (the controller App and controller repository; written 2026-11-19)
 - `reflection/doctor.py`, wired into `reflection/cli.py`
 - `harness/preflight.py`
 - `tests/test_doctor.py` (recorded API fixtures)

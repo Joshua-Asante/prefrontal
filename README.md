@@ -4,7 +4,7 @@ Prefrontal is an executive-function stack for AI agents. It keeps the operator's
 
 Prefrontal is the flagship. Its mission, in Joshua's words: generalise the best of First Passage beyond trading and combine it with Worldview into Prefrontal.
 
-**Start here:** [docs/goals.md](docs/goals.md) (the five goals) and [docs/rulings.md](docs/rulings.md) (the operator's rulings). Every session reads both before working.
+**Start here:** [docs/goals.md](docs/goals.md) (the goals) and [docs/rulings.md](docs/rulings.md) (the operator's rulings). Every session reads both before working.
 
 ## The construction
 
@@ -33,7 +33,7 @@ Prefrontal is the flagship. Its mission, in Joshua's words: generalise the best 
 
 ```
 README.md            this file
-docs/goals.md        the five goals; read first
+docs/goals.md        the goals; read first
 docs/rulings.md      the operator's rulings; read first
 docs/spec/           the specification; "Pilot acceptance layer.md" is authoritative for the pilot
 docs/plans/          implementation plans, numbered in build order

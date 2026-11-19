@@ -8,6 +8,8 @@ search in parallel with self use" (seq 31, superseding the third ruling in seq 3
 this version into a local Claude session and asked for it in the goals pane ("include these in
 the goals pane for prefrontal"). The ledger is
 [experiments/min-experiment/run/ledger.jsonl](../experiments/min-experiment/run/ledger.jsonl).
+On 2026-11-19, after the pypa/packaging performance run, Joshua added goal 6 in a cloud
+session: "we can add it to the goals, it will come after the others, so it will stay in plan phase for now". His words are recorded here, and goal 6's section quotes them.
 
 **How it is kept.** This file holds the goals, their done checks and their fail rules. Changing
 any of them needs an operator ruling, recorded in [rulings.md](rulings.md) in the same pull
@@ -20,7 +22,7 @@ Worldview into Prefrontal, the flagship.
 Each goal names the decision it feeds, a check that says it is done, and what happens if it
 fails. The action is fixed before the result is in.
 
-## The five goals
+## The goals
 
 | # | Goal | Status, 2026-11-18 |
 | --- | --- | --- |
@@ -29,6 +31,7 @@ fails. The action is fixed before the result is in.
 | 3 | Record: put the design, goals and rulings in the repo | This file is part of it |
 | 4 | Pilot: build the acceptance layer, reusing what the experiment proved | Waits on goal 1 |
 | 5 | Use: Joshua is the first user, and a search for outside users runs alongside | Not started |
+| 6 | Performance pipeline: plan a second open-source performance run | Added 2026-11-19; plan phase only, after goals 1–5 |
 
 ## 1. Experiment: close T1–T4 and report what broke
 
@@ -106,6 +109,17 @@ fails. The action is fixed before the result is in.
     someone run it on their own work?
   - **Done when:** at least one outside user has run Prefrontal on their own work and reported
     what it caught and what it cost them, or the search is closed with what it found.
+
+## 6. Performance pipeline: plan a second open-source performance run
+
+- **Ruling (2026-11-19):** "we can add it to the goals, it will come after the others, so it will stay in plan phase for now".
+- **Background:** the first run, on pypa/packaging, was a test of the agentic performance
+  pipeline. It ended "instruction-count win, wall-clock unconfirmed"
+  ([experiments/packaging-perf/RESULTS.md](../experiments/packaging-perf/RESULTS.md)).
+- **Order:** after goals 1–5. Until then it stays in plan phase.
+- **Decides:** not set. Joshua rules on it with the plan.
+- **Done when:** not set. Joshua rules on it with the plan.
+- **If it fails:** not set. Joshua rules on it with the plan.
 
 ## Not goals
 
