@@ -66,7 +66,17 @@ A PR needs one if **any** rule fires. Rule ids match `.github/security-review.to
 
 Joshua accepts false positives in section B (ruling 2). For every hit, the checker must
 log the rule id, the file, the line number and the matched text, so he can clear a false
-positive quickly.
+positive quickly. **One exception: rules marked `redact = true` (B7, secrets) never log or
+repost the matched text.** A real credential matches its pattern in full, and logging it
+would copy the secret into CI logs and PR comments, which AGENTS.md forbids. For those
+hits the log gives:
+- the rule id, the file and the line number;
+- which pattern matched (its index in the rule);
+- the match length;
+- the line with the match replaced by `[REDACTED]`.
+
+Every content rule declares `redact` explicitly, so a new secret-like rule can't log raw
+matches by default. (Codex review of `4e7b2a6`.)
 
 **C. Flags.** Any agent or reviewer may flag a PR "needs security review". One flag is
 enough. **Only Joshua can clear a flag** or a section-B false positive (see "Clearing"
@@ -78,7 +88,10 @@ needs a security review.
 ## When the gate fires
 
 The PR's author posts **one concise comment** listing the rules that fired, with the
-checker's log lines once the checker exists, then **stops and waits for Joshua** (ruling 5).
+checker's log lines once the checker exists (redacted as section B requires), then **stops
+and waits for Joshua** (ruling 5). The comment names the security review in words and does
+not contain the `@`-mention itself. Codex treats any comment containing the mention as a
+trigger and, given the other text, runs a code review instead (seen on PR #21).
 Joshua alone posts `@codex security review`. Such a PR is never merged by an agent; Joshua
 merges it after the security review.
 
@@ -103,7 +116,8 @@ and a merge call reached GitHub on 2026-11-19 (PR #18, refused only for a confli
 
 - **A required status check.** A GitHub Actions workflow evaluates eligibility conditions 1
   to 6 and the security-review rules on every PR event, and posts a status such as
-  `merge-eligibility`. It logs every hit as section B requires.
+  `merge-eligibility`. It logs every hit as section B requires, with secret matches
+  redacted.
 - **Branch protection or a ruleset on `main`.** It requires that status and
   `tests / pytest`, and turns on GitHub's "Require conversation resolution before merging".
   GitHub itself then refuses non-compliant merges, whoever asks.

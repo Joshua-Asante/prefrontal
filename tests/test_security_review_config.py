@@ -65,6 +65,7 @@ def test_config_is_well_formed():
     for rule in config["content_rule"]:
         assert rule["title"] and rule["paths"] and rule["patterns"], rule["id"]
         assert rule["on"] in ON_VALUES, rule["id"]
+        assert isinstance(rule.get("redact"), bool), f"{rule['id']} must set redact explicitly"
         for pattern in rule["patterns"]:
             re.compile(pattern)
 
@@ -115,6 +116,13 @@ def test_plain_docs_fire_no_path_rule(path):
 ])
 def test_content_rules_cover_their_paths(path, rule):
     assert rule in content_rules_for(path, load())
+
+
+def test_secret_rule_redacts_its_matches():
+    # A real credential matches B7's patterns in full; logging the match would copy the
+    # secret into CI logs and PR comments (Codex review of 4e7b2a6).
+    (b7,) = [r for r in load()["content_rule"] if r["id"] == "B7"]
+    assert b7["redact"] is True
 
 
 def test_b8_does_not_scan_plain_docs():

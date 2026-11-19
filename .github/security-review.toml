@@ -10,8 +10,13 @@
 # Path rules (section A) fire when a PR adds, changes, deletes or renames a matching file
 # (old or new path). Content rules (section B) fire when a regex matches a line of the
 # diff for a file under the rule's `paths`. `on` selects the lines: "added", "removed",
-# or "deleted_file" (the file is deleted). Patterns are Python `re` syntax. A section B
-# hit is logged as rule id, file, line number and matched text.
+# or "deleted_file" (the file is deleted). Patterns are Python `re` syntax.
+#
+# Logging contract: a section B hit is logged as rule id, file, line number and matched
+# text, except that a rule with `redact = true` never logs or reposts the matched text.
+# For those hits the log gives the rule id, file, line number, the index of the pattern
+# that matched, the match length, and the line with the match replaced by [REDACTED].
+# Every content rule must set `redact` explicitly.
 #
 # Section C (a flag by any agent or reviewer, cleared only by Joshua) and section D (fail
 # closed) are behaviors of the checker, not patterns, and are described in the document.
@@ -83,6 +88,7 @@ globs = [
 
 [[content_rule]]
 id = "B7"
+redact = true
 title = "Secrets and secret handling"
 on = "added"
 paths = ["**"]
@@ -104,6 +110,7 @@ patterns = [
 
 [[content_rule]]
 id = "B8"
+redact = false
 title = "Execution, network or dependencies"
 on = "added"
 paths = [
@@ -127,6 +134,7 @@ patterns = [
 
 [[content_rule]]
 id = "B9"
+redact = false
 title = "Permission changes"
 on = "added"
 paths = ["**"]
@@ -139,6 +147,7 @@ patterns = [
 
 [[content_rule]]
 id = "B10"
+redact = false
 title = "Weaker tests (added markers)"
 on = "added"
 paths = ["tests/**", "**/conftest.py", "pytest.ini", "**/pyproject.toml"]
@@ -154,6 +163,7 @@ patterns = [
 
 [[content_rule]]
 id = "B10-removed"
+redact = false
 title = "Weaker tests (removed tests)"
 on = "removed"
 paths = ["tests/**", "**/conftest.py"]
@@ -164,6 +174,7 @@ patterns = [
 
 [[content_rule]]
 id = "B10-deleted"
+redact = false
 title = "Weaker tests (deleted test files)"
 on = "deleted_file"
 paths = ["tests/**", "**/conftest.py", "pytest.ini"]
