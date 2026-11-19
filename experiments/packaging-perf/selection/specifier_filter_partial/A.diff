@@ -1,0 +1,62 @@
+--- SCRATCH/baseline/src/packaging/_ranges.py	2026-11-18 16:13:03.914588865 +0000
++++ SCRATCH/scratch/profile-specifier_filter/A/src/packaging/_ranges.py	2026-11-18 18:24:20.344397063 +0000
+@@ -585,9 +585,11 @@
+             above = lower._above
+             below = upper._below
+             for item in iterable:
+-                parsed = coerce_version(item if key is None else key(item))
+-                if parsed is None:
+-                    continue
++                parsed = item if key is None else key(item)
++                if not isinstance(parsed, Version):
++                    parsed = coerce_version(parsed)
++                    if parsed is None:
++                        continue
+                 if above is not None and not above(parsed):
+                     continue
+                 if below is not None and not below(parsed):
+@@ -604,9 +606,11 @@
+             return
+ 
+         for item in iterable:
+-            parsed = coerce_version(item if key is None else key(item))
+-            if parsed is None:
+-                continue
++            parsed = item if key is None else key(item)
++            if not isinstance(parsed, Version):
++                parsed = coerce_version(parsed)
++                if parsed is None:
++                    continue
+             for lower, upper in ranges:
+                 above = lower._above
+                 if above is not None and not above(parsed):
+@@ -634,9 +638,11 @@
+         above = lower._above
+         below = upper._below
+         for item in iterable:
+-            parsed = coerce_version(item if key is None else key(item))
+-            if parsed is None:
+-                continue
++            parsed = item if key is None else key(item)
++            if not isinstance(parsed, Version):
++                parsed = coerce_version(parsed)
++                if parsed is None:
++                    continue
+             if exclude_prereleases and parsed.is_prerelease:
+                 continue
+             if above is not None and not above(parsed):
+@@ -646,9 +652,11 @@
+         return
+ 
+     for item in iterable:
+-        parsed = coerce_version(item if key is None else key(item))
+-        if parsed is None:
+-            continue
++        parsed = item if key is None else key(item)
++        if not isinstance(parsed, Version):
++            parsed = coerce_version(parsed)
++            if parsed is None:
++                continue
+         if exclude_prereleases and parsed.is_prerelease:
+             continue
+         for lower, upper in ranges:

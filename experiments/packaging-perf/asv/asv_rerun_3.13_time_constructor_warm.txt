@@ -1,0 +1,39 @@
+· No executable found for python 3.10
+· No executable found for python 3.14
+· No executable found for python 3.15
+· Creating environments
+· Discovering benchmarks
+·· Uninstalling from virtualenv-py3.13-PYTHONHASHSEED0
+·· Installing 20224afe <perf-candidate> into virtualenv-py3.13-PYTHONHASHSEED0
+· Running 2 total benchmarks (2 commits * 1 environments * 1 benchmarks)
+[ 0.00%] · For packaging commit 6a69a83d <main> (round 1/4):
+[ 0.00%] ·· Building for virtualenv-py3.13-PYTHONHASHSEED0
+[ 0.00%] ·· Benchmarking virtualenv-py3.13-PYTHONHASHSEED0
+[12.50%] ··· Running (ranges.TimeRangeSuite.time_constructor_warm--).
+[12.50%] · For packaging commit 20224afe <perf-candidate> (round 1/4):
+[12.50%] ·· Building for virtualenv-py3.13-PYTHONHASHSEED0
+[12.50%] ·· Benchmarking virtualenv-py3.13-PYTHONHASHSEED0
+[25.00%] ··· Running (ranges.TimeRangeSuite.time_constructor_warm--).
+[25.00%] · For packaging commit 20224afe <perf-candidate> (round 2/4):
+[25.00%] ·· Benchmarking virtualenv-py3.13-PYTHONHASHSEED0
+[37.50%] ··· Running (ranges.TimeRangeSuite.time_constructor_warm--).
+[37.50%] · For packaging commit 6a69a83d <main> (round 2/4):
+[37.50%] ·· Building for virtualenv-py3.13-PYTHONHASHSEED0
+[37.50%] ·· Benchmarking virtualenv-py3.13-PYTHONHASHSEED0
+[50.00%] ··· Running (ranges.TimeRangeSuite.time_constructor_warm--).
+[50.00%] · For packaging commit 6a69a83d <main> (round 3/4):
+[50.00%] ·· Benchmarking virtualenv-py3.13-PYTHONHASHSEED0
+[62.50%] ··· Running (ranges.TimeRangeSuite.time_constructor_warm--).
+[62.50%] · For packaging commit 20224afe <perf-candidate> (round 3/4):
+[62.50%] ·· Building for virtualenv-py3.13-PYTHONHASHSEED0
+[62.50%] ·· Benchmarking virtualenv-py3.13-PYTHONHASHSEED0
+[75.00%] ··· Running (ranges.TimeRangeSuite.time_constructor_warm--).
+[75.00%] · For packaging commit 20224afe <perf-candidate> (round 4/4):
+[75.00%] ·· Benchmarking virtualenv-py3.13-PYTHONHASHSEED0
+[87.50%] ··· ranges.TimeRangeSuite.time_constructor_warm             1.32±0.1ms
+[87.50%] · For packaging commit 6a69a83d <main> (round 4/4):
+[87.50%] ·· Building for virtualenv-py3.13-PYTHONHASHSEED0
+[87.50%] ·· Benchmarking virtualenv-py3.13-PYTHONHASHSEED0
+[100.00%] ··· ranges.TimeRangeSuite.time_constructor_warm            1.37±0.05ms
+
+BENCHMARKS NOT SIGNIFICANTLY CHANGED.

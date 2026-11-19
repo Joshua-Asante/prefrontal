@@ -1,0 +1,48 @@
+{
+ "agents": {
+  "agent-a0b278abd7228f891.jsonl": {
+   "input": 63,
+   "cache_create": 344247,
+   "cache_read": 3529271,
+   "output": 18694,
+   "first": "2026-11-18T16:35:02.209Z",
+   "last": "2026-11-18T18:28:24.139Z",
+   "label": "profile:specifier_filter"
+  },
+  "agent-aaba2800eb49065bd.jsonl": {
+   "input": 84,
+   "cache_create": 319621,
+   "cache_read": 4690496,
+   "output": 39439,
+   "first": "2026-11-18T16:18:17.496Z",
+   "last": "2026-11-18T18:26:15.391Z",
+   "label": "profile:version_parse"
+  },
+  "agent-af5d6d8b1f2473df8.jsonl": {
+   "input": 25,
+   "cache_create": 60516,
+   "cache_read": 1114559,
+   "output": 6503,
+   "first": "2026-11-18T18:26:15.521Z",
+   "last": "2026-11-18T18:28:24.207Z",
+   "label": "profile:requirement_parse"
+  },
+  "agent-afc423ed6350ac31c.jsonl": {
+   "input": 63,
+   "cache_create": 84053,
+   "cache_read": 3540923,
+   "output": 36154,
+   "first": "2026-11-18T16:18:18.607Z",
+   "last": "2026-11-18T16:35:02.031Z",
+   "label": "profile:version_sort"
+  }
+ },
+ "total": {
+  "input": 235,
+  "cache_create": 808437,
+  "cache_read": 12875249,
+  "output": 100790,
+  "all": 13784711,
+  "excl_cache_read": 909462
+ }
+}

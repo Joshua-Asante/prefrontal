@@ -1,0 +1,10 @@
+marker_evaluate    runs=10 values=30 median=    20.75 ms  spread=62.96%  rel_stdev=18.47%  baseline_holdout_313_marker_evaluate.json
+requirement_parse  runs=10 values=30 median=   207.47 ms  spread=29.80%  rel_stdev= 7.98%  baseline_holdout_313_requirement_parse.json
+specifier_filter   runs=10 values=30 median=   344.12 ms  spread=26.64%  rel_stdev= 9.60%  baseline_holdout_313_specifier_filter.json
+version_parse      runs=10 values=30 median=    94.85 ms  spread=46.18%  rel_stdev=13.65%  baseline_holdout_313_version_parse.json
+version_sort       runs=10 values=30 median=   118.69 ms  spread=32.27%  rel_stdev=19.20%  baseline_holdout_313_version_sort.json
+marker_evaluate    runs=10 values=30 median=    19.72 ms  spread=46.36%  rel_stdev=16.19%  candidate_holdout_313_marker_evaluate.json
+requirement_parse  runs=10 values=30 median=   203.35 ms  spread=42.47%  rel_stdev=12.69%  candidate_holdout_313_requirement_parse.json
+specifier_filter   runs=10 values=30 median=   362.74 ms  spread=27.98%  rel_stdev= 9.88%  candidate_holdout_313_specifier_filter.json
+version_parse      runs=10 values=30 median=    87.81 ms  spread=60.81%  rel_stdev=16.77%  candidate_holdout_313_version_parse.json
+version_sort       runs=10 values=30 median=   120.32 ms  spread=23.67%  rel_stdev=18.00%  candidate_holdout_313_version_sort.json
