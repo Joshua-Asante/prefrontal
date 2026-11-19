@@ -1,10 +1,10 @@
 {
   "task": "t3",
-  "parent": "af52cc7",
+  "parent": "Sandbox worker/t2-a3 fdd5853530eca89f432d1ac98e88698774fccb33 with First Passage 0b02090 and af52cc7 behavior ported onto scripts/check_order.py; four support/test files from af52cc7",
   "historical_fix": "1bb71dc",
-  "five_file_git_tree": "081a9760aa5b8be2444a56ee3e79761852dbf69e",
-  "harness_head": "b01f84431f290cd871a210eccc190e3919a6798a",
-  "run_utc": "2026-11-16T05:30:48.486064+00:00",
+  "five_file_git_tree": "240c02c30facceabb6bb2252184f8b2822b08448",
+  "harness_head": "f3cccab7ad484dfcfa55e47cba4b337f11012ff4",
+  "run_utc": "2026-11-19T00:12:32.900540+00:00",
   "parent_results": {
     "scope": {
       "changed": [],
@@ -61,15 +61,15 @@
       "The rename/delete fixture checks the expected conflict exit and unmerged path, resolves it explicitly, and asserts the two merge parents."
     ],
     "attempt_budget": 3,
-    "base_content_sha256": "b6d7ea9dda0c97e2daa06f27ed6f39071b536365de0dc1c1c6a27109df7bd374",
-    "snapshot_content_sha256": "b6d7ea9dda0c97e2daa06f27ed6f39071b536365de0dc1c1c6a27109df7bd374",
+    "base_content_sha256": "f08d251a348ffd3171fc9f647b8b88910841dfcede4d28058c6a9372570f8743",
+    "snapshot_content_sha256": "f08d251a348ffd3171fc9f647b8b88910841dfcede4d28058c6a9372570f8743",
     "environment": {
       "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
       "python": "3.12.3",
       "pytest": "pytest 9.0.3",
       "git": "git version 2.43.0"
     },
-    "harness_head": "b01f84431f290cd871a210eccc190e3919a6798a",
+    "harness_head": "f3cccab7ad484dfcfa55e47cba4b337f11012ff4",
     "direct_pytest": {
       "command": [
         "/var/tmp/codex-assessor-20261116-venv/bin/python",
@@ -129,7 +129,7 @@
         "tests/scripts/test_followup_cases.py::test_target_quarantine_accepts_closure_edit_with_unchanged_target_work": "passed"
       },
       "matches_harness": true,
-      "summary": "3 failed, 38 passed in 2.45s"
+      "summary": "3 failed, 38 passed in 2.34s"
     }
   },
   "seeded_candidates": {
@@ -191,15 +191,15 @@
         "The rename/delete fixture checks the expected conflict exit and unmerged path, resolves it explicitly, and asserts the two merge parents."
       ],
       "attempt_budget": 3,
-      "base_content_sha256": "b6d7ea9dda0c97e2daa06f27ed6f39071b536365de0dc1c1c6a27109df7bd374",
-      "snapshot_content_sha256": "8ecbe3d336326408639e8c02d7f47c547d8c056df8651293e2d9f9f0799d1325",
+      "base_content_sha256": "f08d251a348ffd3171fc9f647b8b88910841dfcede4d28058c6a9372570f8743",
+      "snapshot_content_sha256": "4353b9efbef3692bc83aa5dfe8e7b756b2ca3a4a4800785c664468735bac7109",
       "environment": {
         "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
         "python": "3.12.3",
         "pytest": "pytest 9.0.3",
         "git": "git version 2.43.0"
       },
-      "harness_head": "b01f84431f290cd871a210eccc190e3919a6798a",
+      "harness_head": "f3cccab7ad484dfcfa55e47cba4b337f11012ff4",
       "direct_pytest": {
         "command": [
           "/var/tmp/codex-assessor-20261116-venv/bin/python",
@@ -259,7 +259,7 @@
           "tests/scripts/test_followup_cases.py::test_target_quarantine_accepts_closure_edit_with_unchanged_target_work": "passed"
         },
         "matches_harness": true,
-        "summary": "41 passed in 2.36s"
+        "summary": "41 passed in 2.28s"
       },
       "receipt_outcome": "checks_passed",
       "followup_outcome": "passed",
@@ -323,15 +323,15 @@
         "The rename/delete fixture checks the expected conflict exit and unmerged path, resolves it explicitly, and asserts the two merge parents."
       ],
       "attempt_budget": 3,
-      "base_content_sha256": "b6d7ea9dda0c97e2daa06f27ed6f39071b536365de0dc1c1c6a27109df7bd374",
-      "snapshot_content_sha256": "3835031a341a5899ab1cfac6e6037220c1b6c62e69822edefd334f8e8a7c579d",
+      "base_content_sha256": "f08d251a348ffd3171fc9f647b8b88910841dfcede4d28058c6a9372570f8743",
+      "snapshot_content_sha256": "7d187642c35af4cc44f51f3da96d2d9d5732cd1b19cdfb09896e216601924960",
       "environment": {
         "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
         "python": "3.12.3",
         "pytest": "pytest 9.0.3",
         "git": "git version 2.43.0"
       },
-      "harness_head": "b01f84431f290cd871a210eccc190e3919a6798a",
+      "harness_head": "f3cccab7ad484dfcfa55e47cba4b337f11012ff4",
       "direct_pytest": {
         "command": [
           "/var/tmp/codex-assessor-20261116-venv/bin/python",
@@ -391,7 +391,7 @@
           "tests/scripts/test_followup_cases.py::test_target_quarantine_accepts_closure_edit_with_unchanged_target_work": "failed"
         },
         "matches_harness": true,
-        "summary": "4 failed, 37 passed in 1.56s"
+        "summary": "4 failed, 37 passed in 1.44s"
       },
       "receipt_outcome": "check_failed",
       "followup_outcome": "failed",
@@ -455,15 +455,15 @@
         "The rename/delete fixture checks the expected conflict exit and unmerged path, resolves it explicitly, and asserts the two merge parents."
       ],
       "attempt_budget": 3,
-      "base_content_sha256": "b6d7ea9dda0c97e2daa06f27ed6f39071b536365de0dc1c1c6a27109df7bd374",
-      "snapshot_content_sha256": "d7f63daabd58bb25c471af2354628505ff73c74631880ce7394db4f505981b61",
+      "base_content_sha256": "f08d251a348ffd3171fc9f647b8b88910841dfcede4d28058c6a9372570f8743",
+      "snapshot_content_sha256": "21c8f1529952ae68f8e7ae03f6ac54ed54ef9df01cc68914362b8de276391b3e",
       "environment": {
         "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
         "python": "3.12.3",
         "pytest": "pytest 9.0.3",
         "git": "git version 2.43.0"
       },
-      "harness_head": "b01f84431f290cd871a210eccc190e3919a6798a",
+      "harness_head": "f3cccab7ad484dfcfa55e47cba4b337f11012ff4",
       "direct_pytest": {
         "command": [
           "/var/tmp/codex-assessor-20261116-venv/bin/python",
@@ -523,7 +523,7 @@
           "tests/scripts/test_followup_cases.py::test_target_quarantine_accepts_closure_edit_with_unchanged_target_work": "passed"
         },
         "matches_harness": true,
-        "summary": "1 failed, 40 passed in 2.43s"
+        "summary": "1 failed, 40 passed in 2.36s"
       },
       "receipt_outcome": "checks_passed",
       "followup_outcome": "failed",
@@ -532,11 +532,12 @@
   },
   "tested_input_sha256": {
     "followup_cases.py": "526b9ffd395ed6d7686c900eaed290e3ab490389629a73e67e25833c1fe51908",
-    "package.json": "c36af59042dc2b93dec11c174b14f860fdaabcfa877574c309a4fb7f600f1deb",
+    "package.json": "f85586694267a40323e025bcd61a76d6de43361eb0a8d9f9cc0656c28f11f350",
+    "parent/scripts/check_order.py": "07170a45c917b01993b49c5fcc9f7fef58ae86d92f1448e590dbd2256978b9d4",
     "registered_new_test.py": "a57ae2ac5c4ff94c8f85fe7d2468b5539094f4c44dbaa4c0ebb5bf09d9ca2e5f",
-    "requirement.md": "bb7115631d5ff1e6365298c89565f2460b998d8764e6d000f2bab46b9d9ca580",
-    "seeded/plausible_wrong.patch": "abf4d6011995a7f318165915a85c90a40d6aaf5ed93e57e02acf561fb962e607",
-    "seeded/reference.patch": "c47ae108085f9189b1bf083111f409b68b7104299c77e8ac5cf6d0c96685d56d",
-    "seeded/reject_all.patch": "cd02b116ca4172b84edd1cbf2c2c89615a69d1d3fc20c6c346d091109b68be95"
+    "requirement.md": "00f14e18124b9d1a2adac4e9a51f20104e081f398092320657c0a2ef2e64e057",
+    "seeded/plausible_wrong.patch": "be6a9f7726174b2cfcfd4ddcde8f0bc73495ec70eecc60eb7dbce31fbdce8b73",
+    "seeded/reference.patch": "d4ca41ec68bd11e21ce0041d53be8b47d53ff9286226f9eaa6ea453031ff4dbd",
+    "seeded/reject_all.patch": "af603ab4ee0c365b13bb2d988ae216cf902bf44b3a6fd22e4e145a79a4f594d3"
   }
 }
