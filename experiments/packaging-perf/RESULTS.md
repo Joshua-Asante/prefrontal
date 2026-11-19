@@ -763,6 +763,74 @@ spend went into the accepted result's cost without contributing to it.
   29 missing `.pyc` files and no sources. Every tree was precompiled again
   before the registered measurements.
 
+## Operator rulings for this run (verbatim)
+
+Joshua's messages that set or changed this run's rules, copied exactly from
+the session transcript, so the rows in `docs/rulings.md` can cite them. The
+initial brief (an uploaded handoff file) is not reproduced; its constraints
+are summarized under "Pre-work findings".
+
+2026-11-18 16:07 UTC:
+
+```text
+Go on packaging, top 5,000, defaults otherwise
+```
+
+2026-11-18 16:25 UTC:
+
+```text
+Good work so far, especially stopping before changes and writing the verdict rules down first. Four steers before you go further:
+
+1. Save results now. Commit RESULTS.md, the corpus seed and split, the pre-registered rules and the baseline JSON to a branch in this repo. Don't leave them only in the scratchpad.
+
+2. Metric change. Wall-clock is too noisy here by the rules you registered, so record that verdict as-is. Then, before measuring any candidate, register instruction counts (Valgrind) as the new primary metric: state the exact command, the threshold for a win, and how you'll confirm run-to-run determinism. Propose the threshold and tell me your reasoning before proceeding. After that, no further changes to metric or threshold.
+
+3. A win needs two things: the instruction-count gate on the held-out projects, and no regression in the repo's own asv suite, run unchanged. Instruction counts are a proxy; upstream judges by asv.
+
+4. One candidate only. If the profiling workflow surfaces several, rank them, pick one, and list the rest for later. Tell me the pick and expected gain before writing code.
+
+Given how actively the maintainers are landing performance PRs, treat this run as a test of the pipeline, not a route to an upstream PR. Before you write anything up, re-check upstream main for overlap with the candidate.
+
+Separately, and without acting on it: check recent commit and PR activity on idna and urllib3 and tell me whether either is being worked on for performance the way packaging is. I want a less crowded next target.
+```
+
+2026-11-18 18:25 UTC:
+
+```text
+Approved: the instruction-count registration and the asv gate, as proposed. Mark the file approved with today's date and commit it before measuring any candidate.
+
+Two additions:
+
+1. Verdict wording. This machine can't confirm a wall-clock gain, so if the candidate passes, report it as "instruction-count win, wall-clock unconfirmed," not as a speedup. State that limit in RESULTS.md.
+
+2. Workflow cost. The profiling workflow has run over two hours. Tell me now: agents used, tokens so far, and what's left. If it isn't finished within another 30 minutes or 1M tokens, whichever comes first, stop it and rank whatever candidates it has.
+
+On the next target: noted that urllib3 looks more workable than idna. No action on that yet.
+```
+
+2026-11-18 18:29 UTC:
+
+```text
+Right call to stop. My limit was underspecified: for future cost limits, count fresh input + cache writes + output, and report cache reads separately.
+
+Next:
+1. Pick only from the two finished profilers (version_sort, version_parse). List the in-flight profilers' partial findings under "for later," unverified.
+2. Before writing code, run verification on the chosen candidate only, one agent at a time, so valgrind isn't competing for the CPU.
+3. Re-check upstream main for overlap, then give me the pick, its expected gain on tune, and the verification result.
+
+In RESULTS.md, record the workflow's cost as it stands (agents, tokens split by type, wall time) and note that it was stopped by the cost rule, not finished. Add one line on why it ran slowly: parallel valgrind on 4 vCPUs.
+```
+
+2026-11-18 18:50 UTC:
+
+```text
+No changes; let verification finish. Two rules for what comes next:
+
+1. If regex-groups-once fails verification or misses 5% on holdout, record that verdict and stop. Don't switch to the _ranges.py prototypes or any other candidate in this run; they go in the next run's plan.
+
+2. In the holdout report, include the share of held-out versions that take the regex path, next to the tune figure (16.7%). It's descriptive only and doesn't change the verdict, but it explains the result either way.
+```
+
 ## Operator attention
 
 **About 10 minutes**, as Joshua estimated from memory when asked at the end
