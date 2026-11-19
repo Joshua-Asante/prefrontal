@@ -125,6 +125,14 @@ def test_secret_rule_redacts_its_matches():
     assert b7["redact"] is True
 
 
+def test_redacted_hits_log_only_metadata():
+    # A redacted hit may carry no text from the line: B7's `password` pattern matches the
+    # word, not the value beside it, so logging the line with the match replaced would
+    # still leak the value (Codex review of 5101a08).
+    fields = load()["logging"]["redacted_fields"]
+    assert set(fields) == {"rule", "file", "line", "pattern_index", "match_length"}, fields
+
+
 def test_b8_does_not_scan_plain_docs():
     assert "B8" not in content_rules_for("docs/goals.md", load())
 

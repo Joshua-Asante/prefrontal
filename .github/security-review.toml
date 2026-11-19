@@ -13,15 +13,18 @@
 # or "deleted_file" (the file is deleted). Patterns are Python `re` syntax.
 #
 # Logging contract: a section B hit is logged as rule id, file, line number and matched
-# text, except that a rule with `redact = true` never logs or reposts the matched text.
-# For those hits the log gives the rule id, file, line number, the index of the pattern
-# that matched, the match length, and the line with the match replaced by [REDACTED].
-# Every content rule must set `redact` explicitly.
+# text, except that a hit from a rule with `redact = true` logs or reposts ONLY the fields
+# in [logging].redacted_fields: no matched text and no other text from the line (a secret
+# can sit beside its match, e.g. the value after `password`). Every content rule must set
+# `redact` explicitly.
 #
 # Section C (a flag by any agent or reviewer, cleared only by Joshua) and section D (fail
 # closed) are behaviors of the checker, not patterns, and are described in the document.
 
 version = 1
+
+[logging]
+redacted_fields = ["rule", "file", "line", "pattern_index", "match_length"]
 
 [[path_rule]]
 id = "A1"

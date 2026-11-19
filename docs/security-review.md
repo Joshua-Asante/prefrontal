@@ -67,16 +67,17 @@ A PR needs one if **any** rule fires. Rule ids match `.github/security-review.to
 Joshua accepts false positives in section B (ruling 2). For every hit, the checker must
 log the rule id, the file, the line number and the matched text, so he can clear a false
 positive quickly. **One exception: rules marked `redact = true` (B7, secrets) never log or
-repost the matched text.** A real credential matches its pattern in full, and logging it
-would copy the secret into CI logs and PR comments, which AGENTS.md forbids. For those
-hits the log gives:
+repost any text from the matched line, neither the match nor the rest of the line.** A real
+credential can sit beside its match: B7's `password` pattern matches the word, not the
+value after it. So any line text could copy a secret into CI logs and PR comments, which
+AGENTS.md forbids. For those hits the log gives only the metadata listed in the TOML's
+`[logging] redacted_fields`:
 - the rule id, the file and the line number;
 - which pattern matched (its index in the rule);
-- the match length;
-- the line with the match replaced by `[REDACTED]`.
+- the match length.
 
 Every content rule declares `redact` explicitly, so a new secret-like rule can't log raw
-matches by default. (Codex review of `4e7b2a6`.)
+matches by default. (Codex reviews of `4e7b2a6` and `5101a08`.)
 
 **C. Flags.** Any agent or reviewer may flag a PR "needs security review". One flag is
 enough. **Only Joshua can clear a flag** or a section-B false positive (see "Clearing"
