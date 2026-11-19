@@ -18,8 +18,13 @@ On a match it adds context telling Claude to invoke the ``babysit`` skill. It de
 nothing and blocks nothing: the skill and AGENTS.md still govern what babysitting may do,
 and merging stays Joshua's.
 
-Limits: shell commands are read with ``scripts/_shell_tokens.py`` in its lenient mode, so a
-PR opened through a script, an alias or a computed command is not seen. A Bash command that
+Shell commands are read with ``scripts/_shell_tokens.py`` in its lenient mode. PowerShell
+text is first normalised the way ``guard_operator_acts.py`` does it: backslashes become path
+separators and backtick escapes are decoded. ``gh pr create`` flags are read as gh's flag
+parser reads them, so grouped short flags (``-df``), ``--draft=false`` and flag values
+(``--title -d``) are handled.
+
+Limits: a PR opened through a script, an alias or a computed command is not seen. A Bash command that
 exits non-zero may still reach PostToolUse, so the reminder says to check the PR exists.
 Fails open: any error means no reminder, never a blocked call.
 """
@@ -30,14 +35,49 @@ import sys
 
 try:  # imported as `scripts.remind_babysit_on_pr` (tests, repo root on sys.path)
     from scripts._shell_tokens import expand, program, segments, strip_assignments
+    from scripts.guard_operator_acts import _PS_ESCAPE, _ps_escape
 except ImportError:  # run as `python scripts/remind_babysit_on_pr.py`
     from _shell_tokens import expand, program, segments, strip_assignments
+    from guard_operator_acts import _PS_ESCAPE, _ps_escape
 
 MCP_CREATE = "mcp__github__create_pull_request"
 MCP_UPDATE = "mcp__github__update_pull_request"
 SHELL_TOOLS = frozenset({"Bash", "PowerShell"})
 
-DRAFT_FLAGS = frozenset({"--draft", "-d", "--draft=true"})
+# `gh pr create` flags that take a value (gh 2.x `gh pr create --help`, plus the inherited
+# `--repo`). A value is never read as a flag: `--title -d` is a title, not a draft.
+LONG_WITH_VALUE = frozenset({"--assignee", "--base", "--body", "--body-file", "--head",
+                             "--label", "--milestone", "--project", "--recover", "--repo",
+                             "--reviewer", "--template", "--title"})
+SHORT_WITH_VALUE = frozenset("aBbFHlmprRtT")
+FALSE_WORDS = frozenset({"false", "f", "0"})
+
+
+def _creates_draft(rest: list[str]) -> bool:
+    """Whether `gh pr create` arguments make a draft, reading flags as pflag does: grouped
+    short flags (`-df`), `--draft=false`, values that look like flags, and `--`."""
+    draft = False
+    skip = False
+    for word in rest:
+        if skip:
+            skip = False
+            continue
+        if word == "--":
+            break
+        if word.startswith("--"):
+            name, eq, value = word.partition("=")
+            if name == "--draft":
+                draft = not (eq and value.casefold() in FALSE_WORDS)
+            elif name in LONG_WITH_VALUE and not eq:
+                skip = True
+        elif word.startswith("-") and len(word) > 1:
+            for index, letter in enumerate(word[1:], start=1):
+                if letter == "d":
+                    draft = True
+                elif letter in SHORT_WITH_VALUE:
+                    skip = index == len(word) - 1  # `-t x`; `-tx` carries its value
+                    break
+    return draft
 
 
 def _opens_ready_pr(words: list[str]) -> bool:
@@ -46,10 +86,17 @@ def _opens_ready_pr(words: list[str]) -> bool:
         return False
     rest = words[3:]
     if words[2] in ("create", "new"):
-        return not any(word in DRAFT_FLAGS for word in rest)
+        return not _creates_draft(rest)
     if words[2] == "ready":
         return "--undo" not in rest
     return False
+
+
+def _powershell_text(command: str) -> str:
+    """PowerShell text in the form the shell tokenizer reads, as `guard_operator_acts` does:
+    a backslash is a path separator (`C:\\tools\\gh.exe`), and backtick escapes, line
+    continuations included, are decoded."""
+    return _PS_ESCAPE.sub(_ps_escape, command.replace("\\", "/"))
 
 
 def _shell_opens_ready_pr(command: str) -> bool:
@@ -97,7 +144,11 @@ def matches(payload: dict) -> tuple[bool, str | None]:
         return False, None
     if name in SHELL_TOOLS:
         command = tool_input.get("command")
-        return (isinstance(command, str) and _shell_opens_ready_pr(command)), None
+        if not isinstance(command, str):
+            return False, None
+        if name == "PowerShell":
+            command = _powershell_text(command)
+        return _shell_opens_ready_pr(command), None
     return False, None
 
 
