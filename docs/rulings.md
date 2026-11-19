@@ -15,6 +15,12 @@ earlier one says so, and the earlier row stays, marked superseded.
 words" column appears in the record the row cites: a run ledger entry
 (`experiments/min-experiment/run/ledger.jsonl`, by `seq`) or a file in this repository.
 
+## 2026-11-19
+
+| Ruling | His words | Recorded in |
+| --- | --- | --- |
+| The controller lives in its own repository, which no agent can write to, and posts receipts as a dedicated GitHub App instead of `github-actions[bot]`. Amends the spec's trust model and plans 2, 3 and 9 | "Controller App in its own repo, and receipts posted as that App: yes." | `docs/setup/controller-app.md` |
+
 ## 2026-11-18
 
 | Ruling | His words | Recorded in |

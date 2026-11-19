@@ -151,9 +151,10 @@ The worker writes the implementation. What it must not be able to do is forge an
 - **Registrations live on the protected branch.** Git is the authority for definitions and policy.
 - **The pattern is already in use.** Registration hashing and frozen-file checks follow `check_order.py` and the `order-gates` CI job in First Passage, as read at commit `cb9962b`.
 - **Three actors are kept distinct:** the agent that writes code, the candidate program under test, and the controller that decides and publishes the result.
-- **The controller sits outside the test process.** It is a workflow\_dispatch workflow on main that takes the snapshot hash as input, so it always runs main's copy. It reads the checks at the registered hash, launches the tests, compares scope, and publishes the receipt.
+- **The controller sits outside the test process.** It is a workflow on the main branch of a separate controller repository, driven by the snapshot hash, so it always runs that main's copy. It reads the checks at the registered hash, launches the tests, compares scope, and publishes the receipt. No agent can write to the controller repository.
 - **The threat model is narrow, and stated.** Ordinary tests import the candidate, so candidate code runs inside the test process. The first build guards against overclaiming, edited checks, and out-of-scope changes. It does not defend against a candidate that subverts the test process from inside.
-- **The receipt is CI's own record.** The operator reads it from the CI system, published under the workflow's identity. A file in the repository is not a receipt, and nor is the result of a run dispatched from any branch but main. The worker's bot account can push, but can't change workflow files or push to main.
+- **The receipt is CI's own record.** The operator reads it from the CI system, posted under the controller GitHub App's identity. The App's key is held only by the controller repository. A file in the repository is not a receipt, nor is the result of a run from any branch but the controller repository's main, nor a status posted by any other identity. The worker's bot account can push, but can't change workflow files or push to main.
+- *Amended 2026-11-19* (operator ruling, [rulings.md](../rulings.md); setup in [docs/setup/controller-app.md](../setup/controller-app.md)). Before this, the controller was a `workflow_dispatch` workflow on the work repository's main and posted as `github-actions[bot]`. Any workflow in that repository posts as the same identity, and any token with push access can create a commit status.
 - **A local check is unattested.** It gives fast feedback and accepts nothing.
 
 **The receipt** names the registration hash, the pinned base revision, the snapshot's tree hash, the verifier version, the check package with its locked dependencies, the environment, each check's outcome, and the known omissions. The controller checks out that exact tree. A changed tree needs a new receipt, and the old one remains history.
@@ -358,7 +359,7 @@ Scheduling, operator hours, and The Order's personal constraints belong in Joshu
 
 | Question | Default |
 | --- | --- |
-| Controller | `workflow_dispatch` on main, with the snapshot hash as input |
+| Controller | A workflow on the controller repository's main, posting as the controller GitHub App, with the snapshot hash as input (amended 2026-11-19; it was `workflow_dispatch` on main) |
 | Milestone scope | Compared with the previous accepted milestone's snapshot |
 | Chains and pull requests | One pull request per chain. Milestones are snapshots within it |
 | Run ceiling | Attempts, wall-clock time, and CI minutes. The agent's own spend is recorded as unknown |
