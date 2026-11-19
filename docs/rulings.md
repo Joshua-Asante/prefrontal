@@ -22,6 +22,8 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| The controller lives in its own repository, which no agent can write to, and posts receipts as a dedicated GitHub App instead of `github-actions[bot]`. Amends the spec's trust model and plans 2, 3 and 9 | "Controller App in its own repo, and receipts posted as that App: yes." | `docs/setup/controller-app.md` | — |
+| Add a goal for the performance pipeline (goal 6). It comes after goals 1–5 and stays in plan phase until then. Its done check and fail rule are not yet set | "we can add it to the goals, it will come after the others, so it will stay in plan phase for now" | `docs/goals.md` | — |
 | Worldview stays out of the minimum experiment's harness until the pilot: goal 4 decides which experiment parts graduate, after goal 1's report | "wait for the pilot" | `worldview/README.md` | — |
 | Worldview drops valid time (`valid_from`, `valid_until`) and keeps only ledger seq and commit. Restore the fields only if an audit of the gap between a ruling being said and being recorded is wanted | "drop it and keep only seq and commit" | `worldview/README.md` | — |
 | Worldview does not add Pydantic. Revisit only if plan 1 picks a schema library for acceptance packages, and then use the same one | "Revisit only if plan 1 picks a schema library for acceptance packages; then use the same one here" | `worldview/README.md` | — |
@@ -30,13 +32,6 @@ supersession in its text instead.
 | Worldview keeps refusing cross-scope supersession. A ruling that spans scopes retires the old belief, with a reason naming the new one, and promotes the new one in its own scope | "keep refusing" | `worldview/README.md` | — |
 | Worldview: no AI contradiction check is built yet | "don’t build it yet" | `worldview/README.md` | — |
 | Worldview: copy elements of Graphiti's data model into Worldview, tuned in a separate session. The data model only; nothing from Graphiti is run. The prototype is in `worldview/`, outside the running experiment's code | "We can copy elements Graphiti's data model into Worldview and tune it in a separate session" | `worldview/README.md` | — |
-
-## 2026-11-19
-
-| Ruling | His words | Recorded in |
-| --- | --- | --- |
-| The controller lives in its own repository, which no agent can write to, and posts receipts as a dedicated GitHub App instead of `github-actions[bot]`. Amends the spec's trust model and plans 2, 3 and 9 | "Controller App in its own repo, and receipts posted as that App: yes." | `docs/setup/controller-app.md` |
-| Add a goal for the performance pipeline (goal 6). It comes after goals 1–5 and stays in plan phase until then. Its done check and fail rule are not yet set | "we can add it to the goals, it will come after the others, so it will stay in plan phase for now" | `docs/goals.md` |
 
 ## 2026-11-18
 
