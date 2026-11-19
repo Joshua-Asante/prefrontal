@@ -15,6 +15,12 @@ earlier one says so, and the earlier row stays, marked superseded.
 words" column appears in the record the row cites: a run ledger entry
 (`experiments/min-experiment/run/ledger.jsonl`, by `seq`) or a file in this repository.
 
+## 2026-11-19
+
+| Ruling | His words | Recorded in |
+| --- | --- | --- |
+| Worldview: copy elements of Graphiti's data model into Worldview, tuned in a separate session. The data model only; nothing from Graphiti is run. The prototype is in `worldview/`, outside the running experiment's code | "We can copy elements Graphiti's data model into Worldview and tune it in a separate session" | `worldview/README.md` |
+
 ## 2026-11-18
 
 | Ruling | His words | Recorded in |
