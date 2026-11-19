@@ -1,0 +1,116 @@
+# Prefrontal goals
+
+Read this and [rulings.md](rulings.md) before starting any work in this repository.
+
+**Source.** Drafted by Claude (cloud session) on 2026-11-18. Joshua ruled on it the same day:
+"it looks good" and "I accept" (run ledger seq 30), then "rephrase the buyer search with a user
+search in parallel with self use" (seq 31, superseding the third ruling in seq 30). He pasted
+this version into a local Claude session and asked for it in the goals pane ("include these in
+the goals pane for prefrontal"). The ledger is
+[experiments/min-experiment/run/ledger.jsonl](../experiments/min-experiment/run/ledger.jsonl).
+
+**How it is kept.** This file holds the goals, their done checks and their fail rules. Changing
+any of them needs an operator ruling, recorded in [rulings.md](rulings.md) in the same pull
+request. Live status (which step is moving, what blocks it) is kept in the shared goals tracker,
+not here. The status column below is as of 2026-11-18.
+
+**Mission (Joshua's):** generalise the best of First Passage beyond trading and combine it with
+Worldview into Prefrontal, the flagship.
+
+Each goal names the decision it feeds, a check that says it is done, and what happens if it
+fails. The action is fixed before the result is in.
+
+## The five goals
+
+| # | Goal | Status, 2026-11-18 |
+| --- | --- | --- |
+| 1 | Experiment: close T1–T4 (and the duration rehearsal) and report what broke | T1 closed; T2 running |
+| 2 | Calibration: decide if forecasts earn a place: 8 tasks, pass at 7 of 8, else cut | Threshold and cut rule set; registration not written |
+| 3 | Record: put the design, goals and rulings in the repo | This file is part of it |
+| 4 | Pilot: build the acceptance layer, reusing what the experiment proved | Waits on goal 1 |
+| 5 | Use: Joshua is the first user, and a search for outside users runs alongside | Not started |
+
+## 1. Experiment: close T1–T4 and report what broke
+
+- **Decides:** what the pilot spec must change before anything is built properly.
+- **Includes:** the duration local rehearsal that another local session is preparing (Joshua's
+  ruling: "part of goal 1", seq 30). It reports into the same ledger and the same report.
+- **Done when:**
+  - each task is closed in the ledger with Joshua's decision;
+  - a report lists every break, sorted into "fix in the harness", "amend the spec" and "accept
+    as a limit";
+  - the ledger is in the repository, not only in a session's scratch space.
+- **If it fails:** a task that uses its 3 attempts without a clean, correct candidate is closed
+  as failed and reported. It is not retried with a changed pack.
+- **Limit to state in the report:** all four tasks change one file in one repository, First
+  Passage's own gate. The run can show where the construction breaks. It cannot show that it
+  generalises.
+
+## 2. Calibration: decide whether forecasts earn a place in the flagship
+
+- **Decides:** keep Prediction and Interoception in the product, or cut them.
+- **What T1–T4 can give:** one informative pair per task (right against plausible-wrong;
+  reject-all is trivial to spot). Four pairs cannot reach a 5% test: even 4 of 4 has a 1 in 16
+  chance by luck. So this run proves the instrument and shows a direction, no more.
+- **Done when:**
+  - blind seeded forecasts are recorded for T1–T4, each before its key is revealed;
+  - a sized test is registered before it runs: at least 8 tasks, passing at 7 of 8 informative
+    pairs the right way (about 3.5% by luck).
+- **If the registered test fails:** Calibration is cut from the flagship and kept as an internal
+  check, as Gate Canary was.
+- **Still open:** the registration must be written and approved before any seeded forecast is
+  made. The threshold and cut rule are set (seq 30); the document is not.
+
+## 3. Record: put the design, the goals and the rulings in the repository
+
+- **Decides:** nothing; it stops sessions working from stale context.
+- **Why now:** on 2026-11-18 a session built `task/t2` from a superseded table, because the
+  ruling lived only in one session (ledger seq 25). The spec says Attention enters "when lost
+  context is shown to cause failures or rework". That has now happened once.
+- **Done when, in one reviewed PR:**
+  - `README.md` and the spec describe Prefrontal, Worldview and Calibration, and record Mirror's
+    and exp0's retirement;
+  - one goals file and one rulings log exist that every session reads first.
+- **Order:** alongside T2, not after T4.
+
+## 4. Pilot: build the acceptance layer, reusing what the experiment proved
+
+- **Decides:** which parts of the experiment harness graduate into `reflection/` and
+  `judgment/`, and which are rewritten.
+- **Done when:** the pilot is registered after plan 7's cases pass (as
+  [docs/plans/](plans/README.md) says), and its task set includes at least one codebase that is
+  not First Passage. That second codebase is the first real test of "beyond trading".
+- **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
+- **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
+
+## 5. Use: Joshua as first user, and a search for outside users in parallel
+
+- **What the evidence says so far.** The stack's catches this week were process catches:
+  - a rule changed after a test started;
+  - a reference that passed every check and was still wrong;
+  - a tree built from stale context.
+
+  Plain review by a second agent already catches wrong code (Codex: 4 of 4). So the value shown
+  so far is in keeping a multi-agent process honest for its operator.
+- **Self-use test:** the pilot build (goal 4) runs under Prefrontal's own receipts. Count what it
+  catches that review alone missed, against the minutes of Joshua's attention it costs.
+- **Done when (self-use):** that count exists for at least three pilot handoffs, and Joshua
+  rules on whether it is worth having.
+- **In parallel, a search for users** (seq 31). It looks for people who would use Prefrontal,
+  not people who would pay for it.
+  - It starts from what the stack has actually caught: process failures in multi-agent work,
+    such as a rule changed after a test started, a check that passed on a wrong answer, or work
+    built from stale context.
+  - It looks for operators who run several agents and already lose time to those failures.
+  - Twelve buyer candidates failed on demand. This search asks a different question: would
+    someone run it on their own work?
+  - **Done when:** at least one outside user has run Prefrontal on their own work and reported
+    what it caught and what it cost them, or the search is closed with what it found.
+
+## Not goals
+
+- **Exp0:** abandoned.
+- **Mirror:** retired into Prefrontal.
+- **Gate Canary as a product:** closed by its registered outcome
+  ([experiments/gate-canary/RESULTS.md](../experiments/gate-canary/RESULTS.md)).
+- **First Passage trading work as the objective:** superseded.

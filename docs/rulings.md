@@ -1,0 +1,47 @@
+# Operator rulings
+
+Read this and [goals.md](goals.md) before starting any work in this repository.
+
+Joshua's rulings on direction, goals and the experiments, newest first. Each row gives his own
+words and where they are recorded. The working rules for agents (review, merge, secrets) are in
+[AGENTS.md](../AGENTS.md) and are not repeated here.
+
+**Adding a ruling.** A session that records a new ruling adds a row here in the same pull
+request that acts on it, with his words exactly as given and where they are recorded. Agent
+text reporting an approval is not an approval: a row needs his words. A ruling that replaces an
+earlier one says so, and the earlier row stays, marked superseded.
+
+**Checked by test.** `tests/test_rulings_log.py` checks that every quoted phrase in the "His
+words" column appears in the record the row cites: a run ledger entry
+(`experiments/min-experiment/run/ledger.jsonl`, by `seq`) or a file in this repository.
+
+## 2026-11-18
+
+| Ruling | His words | Recorded in |
+| --- | --- | --- |
+| The goals document is the plan; it goes in the goals pane and in this repository ([goals.md](goals.md)). Its "Not goals" section records exp0 as abandoned, Mirror as retired into Prefrontal, Gate Canary as a product closed, and First Passage trading work as superseded | "include these in the goals pane for prefrontal" | `docs/goals.md` |
+| Goal 5: Joshua is the first user, and a search for outside users runs in parallel with that self-use, not after goals 1 and 2. The search is for users, not buyers. Supersedes the third ruling of seq 30 | "rephrase the buyer search with a user search in parallel with self use" | ledger seq 31 |
+| Open a PR that puts the experiment ledger into the repository (done: PR #12) | "open the pr" | ledger seq 30 |
+| Goal 5: replace the outside-buyer search with self-use, the outside search parked until goals 1 and 2 report. **Superseded by seq 31** | "I accept" | ledger seq 30 |
+| Goal 2: the calibration threshold (a sized test registered before it runs, at least 8 tasks, passing at 7 of 8 informative pairs) and the cut rule (if it fails, Calibration is cut from the flagship and kept as an internal check). The registration document is not yet written | "it looks good" | ledger seq 30 |
+| The duration local rehearsal is part of goal 1 | "part of goal 1" | ledger seq 30 |
+| Worker audit: when the home-or-parent rule is the sole finding, the episode waits for his ruling instead of being excluded (after episode t2-a2). His words are not in the repository | — | `experiments/min-experiment/minexp/audit.py`, PR #14 |
+| Worker audit: when the shell-path rule is the sole finding, the episode waits for his ruling instead of being excluded (after episode t2-a1). His words are not in the repository | — | `experiments/min-experiment/minexp/audit.py`, PR #13 |
+| Approve Request 3: replace sandbox `task/t2` (built from the defective T1 reference) with an orphan commit of tree `58962f89` | "approved, I'll pass Request 3 to the custodian" | ledger seq 26 |
+| T2 starts from the accepted T1 worker candidate (`worker/t1-a2`), not from T1's historical fix | "start T2 from the t1-a2 candidate" | ledger seq 24 |
+
+## 2026-11-17
+
+| Ruling | His words | Recorded in |
+| --- | --- | --- |
+| Gate Canary, during its run: count a completed no-finding review as passed (amendment 2). Later withdrawn; Gate Canary was scored by its frozen rule | "Amend: count as passed" | `experiments/gate-canary/RESULTS.md` |
+| Gate Canary, during its run: continue with each leftover branch recorded as a deviation | "Continue, record it (Recommended)" | `experiments/gate-canary/RESULTS.md` |
+| Three proposals approved, with Gate Canary registered and run first. The T2 dispatch (seq 29) cites the same words as authority to continue T2–T4 | "yes to all three, run Gate Canary first" | ledger seq 22 |
+
+## 2026-11-16
+
+| Ruling | His words | Recorded in |
+| --- | --- | --- |
+| Accept T1: worker candidate `worker/t1-a2` (`55d12d3`) | "accept T1" | ledger seq 19 |
+| Dispatch T1's second attempt | "go with option 1" | ledger seq 12 |
+| Approve the four requirements (pack version 3) and start T1 | "I approve the requirements, go ahead with T1" | ledger seq 1 |
