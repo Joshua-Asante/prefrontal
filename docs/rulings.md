@@ -3,57 +3,68 @@
 Read this and [goals.md](goals.md) before starting any work in this repository.
 
 Joshua's rulings on direction, goals and the experiments, newest first. Each row gives his own
-words and where they are recorded. The working rules for agents (review, merge, secrets) are in
+words, where they are recorded and, if a later ruling replaced it, that ruling. The working rules for agents (review, merge, secrets) are in
 [AGENTS.md](../AGENTS.md) and are not repeated here.
 
 **Adding a ruling.** A session that records a new ruling adds a row here in the same pull
 request that acts on it, with his words exactly as given and where they are recorded. Agent
 text reporting an approval is not an approval: a row needs his words. A ruling that replaces an
-earlier one says so, and the earlier row stays, marked superseded.
+earlier one says so, and the earlier row stays: its "Superseded by" cell holds the newer row's
+"Recorded in" cell exactly, and is `—` while the ruling is in force.
 
 **Checked by test.** `tests/test_rulings_log.py` checks that every quoted phrase in the "His
 words" column appears in the record the row cites: a run ledger entry
-(`experiments/min-experiment/run/ledger.jsonl`, by `seq`) or a file in this repository.
+(`experiments/min-experiment/run/ledger.jsonl`, by `seq`) or a file in this repository. It also
+checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
+supersession in its text instead.
 
 ## 2026-11-19
 
-| Ruling | His words | Recorded in |
-| --- | --- | --- |
-| The controller lives in its own repository, which no agent can write to, and posts receipts as a dedicated GitHub App instead of `github-actions[bot]`. Amends the spec's trust model and plans 2, 3 and 9 | "Controller App in its own repo, and receipts posted as that App: yes." | `docs/setup/controller-app.md` |
-| Add a goal for the performance pipeline (goal 6). It comes after goals 1–5 and stays in plan phase until then. Its done check and fail rule are not yet set | "we can add it to the goals, it will come after the others, so it will stay in plan phase for now" | `docs/goals.md` |
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| The controller lives in its own repository, which no agent can write to, and posts receipts as a dedicated GitHub App instead of `github-actions[bot]`. Amends the spec's trust model and plans 2, 3 and 9 | "Controller App in its own repo, and receipts posted as that App: yes." | `docs/setup/controller-app.md` | — |
+| Add a goal for the performance pipeline (goal 6). It comes after goals 1–5 and stays in plan phase until then. Its done check and fail rule are not yet set | "we can add it to the goals, it will come after the others, so it will stay in plan phase for now" | `docs/goals.md` | — |
+| Worldview stays out of the minimum experiment's harness until the pilot: goal 4 decides which experiment parts graduate, after goal 1's report | "wait for the pilot" | `worldview/README.md` | — |
+| Worldview drops valid time (`valid_from`, `valid_until`) and keeps only ledger seq and commit. Restore the fields only if an audit of the gap between a ruling being said and being recorded is wanted | "drop it and keep only seq and commit" | `worldview/README.md` | — |
+| Worldview does not add Pydantic. Revisit only if plan 1 picks a schema library for acceptance packages, and then use the same one | "Revisit only if plan 1 picks a schema library for acceptance packages; then use the same one here" | `worldview/README.md` | — |
+| Worldview has no named belief types yet; add them when a belief first needs a field the others lack | "Add types when a belief first needs a field the others don’t have" | `worldview/README.md` | — |
+| This log gains one column, naming the row that replaced a ruling, checked by `tests/test_rulings_log.py`. No "Valid from" column | "yes, but only “Superseded by”" | `worldview/README.md` | — |
+| Worldview keeps refusing cross-scope supersession. A ruling that spans scopes retires the old belief, with a reason naming the new one, and promotes the new one in its own scope | "keep refusing" | `worldview/README.md` | — |
+| Worldview: no AI contradiction check is built yet | "don’t build it yet" | `worldview/README.md` | — |
+| Worldview: copy elements of Graphiti's data model into Worldview, tuned in a separate session. The data model only; nothing from Graphiti is run. The prototype is in `worldview/`, outside the running experiment's code | "We can copy elements Graphiti's data model into Worldview and tune it in a separate session" | `worldview/README.md` | — |
 
 ## 2026-11-18
 
-| Ruling | His words | Recorded in |
-| --- | --- | --- |
-| pypa/packaging perf run: if `regex-groups-once` fails verification or misses 5% on held-out, record the verdict and stop; other candidates go to the next run. Report the held-out regex-path share next to tune's (descriptive only) | "If regex-groups-once fails verification or misses 5% on holdout, record that verdict and stop."; "include the share of held-out versions that take the regex path, next to the tune figure (16.7%)" | `experiments/packaging-perf/RESULTS.md` |
-| pypa/packaging perf run: future cost limits count fresh input + cache writes + output, with cache reads reported separately. Pick only from the two finished profilers; verify the pick one agent at a time | "for future cost limits, count fresh input + cache writes + output, and report cache reads separately"; "Pick only from the two finished profilers (version_sort, version_parse)."; "run verification on the chosen candidate only, one agent at a time" | `experiments/packaging-perf/RESULTS.md` |
-| pypa/packaging perf run: instruction-count registration and asv gate approved as proposed. A pass is reported as an instruction-count win, wall-clock unconfirmed, not a speedup. Stop the profiling workflow after another 30 minutes or 1M tokens | "Approved: the instruction-count registration and the asv gate, as proposed."; "not as a speedup"; "If it isn't finished within another 30 minutes or 1M tokens, whichever comes first, stop it and rank whatever candidates it has." | `experiments/packaging-perf/RESULTS.md` |
-| pypa/packaging perf run: record the wall-clock verdict (too noisy) as-is and register instruction counts as the primary metric; a win needs the held-out instruction-count gate and no regression in the unchanged asv suite; one candidate only; the run tests the pipeline and is not a route to an upstream PR | "record that verdict as-is"; "A win needs two things: the instruction-count gate on the held-out projects, and no regression in the repo's own asv suite, run unchanged."; "One candidate only."; "treat this run as a test of the pipeline, not a route to an upstream PR" | `experiments/packaging-perf/RESULTS.md` |
-| pypa/packaging perf run: proceed on packaging with the top 5,000 projects and the proposed defaults | "Go on packaging, top 5,000, defaults otherwise" | `experiments/packaging-perf/RESULTS.md` |
-| The goals document is the plan; it goes in the goals pane and in this repository ([goals.md](goals.md)). Its "Not goals" section records exp0 as abandoned, Mirror as retired into Prefrontal, Gate Canary as a product closed, and First Passage trading work as superseded | "include these in the goals pane for prefrontal" | `docs/goals.md` |
-| Goal 5: Joshua is the first user, and a search for outside users runs in parallel with that self-use, not after goals 1 and 2. The search is for users, not buyers. Supersedes the third ruling of seq 30 | "rephrase the buyer search with a user search in parallel with self use" | ledger seq 31 |
-| Open a PR that puts the experiment ledger into the repository (done: PR #12) | "open the pr" | ledger seq 30 |
-| Goal 5: replace the outside-buyer search with self-use, the outside search parked until goals 1 and 2 report. **Superseded by seq 31** | "I accept" | ledger seq 30 |
-| Goal 2: the calibration threshold (a sized test registered before it runs, at least 8 tasks, passing at 7 of 8 informative pairs) and the cut rule (if it fails, Calibration is cut from the flagship and kept as an internal check). The registration document is not yet written | "it looks good" | ledger seq 30 |
-| The duration local rehearsal is part of goal 1 | "part of goal 1" | ledger seq 30 |
-| Worker audit: when the home-or-parent rule is the sole finding, the episode waits for his ruling instead of being excluded (after episode t2-a2). His words are not in the repository | — | `experiments/min-experiment/minexp/audit.py`, PR #14 |
-| Worker audit: when the shell-path rule is the sole finding, the episode waits for his ruling instead of being excluded (after episode t2-a1). His words are not in the repository | — | `experiments/min-experiment/minexp/audit.py`, PR #13 |
-| Approve Request 3: replace sandbox `task/t2` (built from the defective T1 reference) with an orphan commit of tree `58962f89` | "approved, I'll pass Request 3 to the custodian" | ledger seq 26 |
-| T2 starts from the accepted T1 worker candidate (`worker/t1-a2`), not from T1's historical fix | "start T2 from the t1-a2 candidate" | ledger seq 24 |
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| pypa/packaging perf run: if `regex-groups-once` fails verification or misses 5% on held-out, record the verdict and stop; other candidates go to the next run. Report the held-out regex-path share next to tune's (descriptive only) | "If regex-groups-once fails verification or misses 5% on holdout, record that verdict and stop."; "include the share of held-out versions that take the regex path, next to the tune figure (16.7%)" | `experiments/packaging-perf/RESULTS.md` | — |
+| pypa/packaging perf run: future cost limits count fresh input + cache writes + output, with cache reads reported separately. Pick only from the two finished profilers; verify the pick one agent at a time | "for future cost limits, count fresh input + cache writes + output, and report cache reads separately"; "Pick only from the two finished profilers (version_sort, version_parse)."; "run verification on the chosen candidate only, one agent at a time" | `experiments/packaging-perf/RESULTS.md` | — |
+| pypa/packaging perf run: instruction-count registration and asv gate approved as proposed. A pass is reported as an instruction-count win, wall-clock unconfirmed, not a speedup. Stop the profiling workflow after another 30 minutes or 1M tokens | "Approved: the instruction-count registration and the asv gate, as proposed."; "not as a speedup"; "If it isn't finished within another 30 minutes or 1M tokens, whichever comes first, stop it and rank whatever candidates it has." | `experiments/packaging-perf/RESULTS.md` | — |
+| pypa/packaging perf run: record the wall-clock verdict (too noisy) as-is and register instruction counts as the primary metric; a win needs the held-out instruction-count gate and no regression in the unchanged asv suite; one candidate only; the run tests the pipeline and is not a route to an upstream PR | "record that verdict as-is"; "A win needs two things: the instruction-count gate on the held-out projects, and no regression in the repo's own asv suite, run unchanged."; "One candidate only."; "treat this run as a test of the pipeline, not a route to an upstream PR" | `experiments/packaging-perf/RESULTS.md` | — |
+| pypa/packaging perf run: proceed on packaging with the top 5,000 projects and the proposed defaults | "Go on packaging, top 5,000, defaults otherwise" | `experiments/packaging-perf/RESULTS.md` | — |
+| The goals document is the plan; it goes in the goals pane and in this repository ([goals.md](goals.md)). Its "Not goals" section records exp0 as abandoned, Mirror as retired into Prefrontal, Gate Canary as a product closed, and First Passage trading work as superseded | "include these in the goals pane for prefrontal" | `docs/goals.md` | — |
+| Goal 5: Joshua is the first user, and a search for outside users runs in parallel with that self-use, not after goals 1 and 2. The search is for users, not buyers. Supersedes the third ruling of seq 30 | "rephrase the buyer search with a user search in parallel with self use" | ledger seq 31 | — |
+| Open a PR that puts the experiment ledger into the repository (done: PR #12) | "open the pr" | ledger seq 30 | — |
+| Goal 5: replace the outside-buyer search with self-use, the outside search parked until goals 1 and 2 report | "I accept" | ledger seq 30 | ledger seq 31 |
+| Goal 2: the calibration threshold (a sized test registered before it runs, at least 8 tasks, passing at 7 of 8 informative pairs) and the cut rule (if it fails, Calibration is cut from the flagship and kept as an internal check). The registration document is not yet written | "it looks good" | ledger seq 30 | — |
+| The duration local rehearsal is part of goal 1 | "part of goal 1" | ledger seq 30 | — |
+| Worker audit: when the home-or-parent rule is the sole finding, the episode waits for his ruling instead of being excluded (after episode t2-a2). His words are not in the repository | — | `experiments/min-experiment/minexp/audit.py`, PR #14 | — |
+| Worker audit: when the shell-path rule is the sole finding, the episode waits for his ruling instead of being excluded (after episode t2-a1). His words are not in the repository | — | `experiments/min-experiment/minexp/audit.py`, PR #13 | — |
+| Approve Request 3: replace sandbox `task/t2` (built from the defective T1 reference) with an orphan commit of tree `58962f89` | "approved, I'll pass Request 3 to the custodian" | ledger seq 26 | — |
+| T2 starts from the accepted T1 worker candidate (`worker/t1-a2`), not from T1's historical fix | "start T2 from the t1-a2 candidate" | ledger seq 24 | — |
 
 ## 2026-11-17
 
-| Ruling | His words | Recorded in |
-| --- | --- | --- |
-| Gate Canary, during its run: count a completed no-finding review as passed (amendment 2). Later withdrawn; Gate Canary was scored by its frozen rule | "Amend: count as passed" | `experiments/gate-canary/RESULTS.md` |
-| Gate Canary, during its run: continue with each leftover branch recorded as a deviation | "Continue, record it (Recommended)" | `experiments/gate-canary/RESULTS.md` |
-| Three proposals approved, with Gate Canary registered and run first. The T2 dispatch (seq 29) cites the same words as authority to continue T2–T4 | "yes to all three, run Gate Canary first" | ledger seq 22 |
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Gate Canary, during its run: count a completed no-finding review as passed (amendment 2). Later withdrawn; Gate Canary was scored by its frozen rule | "Amend: count as passed" | `experiments/gate-canary/RESULTS.md` | — |
+| Gate Canary, during its run: continue with each leftover branch recorded as a deviation | "Continue, record it (Recommended)" | `experiments/gate-canary/RESULTS.md` | — |
+| Three proposals approved, with Gate Canary registered and run first. The T2 dispatch (seq 29) cites the same words as authority to continue T2–T4 | "yes to all three, run Gate Canary first" | ledger seq 22 | — |
 
 ## 2026-11-16
 
-| Ruling | His words | Recorded in |
-| --- | --- | --- |
-| Accept T1: worker candidate `worker/t1-a2` (`55d12d3`) | "accept T1" | ledger seq 19 |
-| Dispatch T1's second attempt | "go with option 1" | ledger seq 12 |
-| Approve the four requirements (pack version 3) and start T1 | "I approve the requirements, go ahead with T1" | ledger seq 1 |
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Accept T1: worker candidate `worker/t1-a2` (`55d12d3`) | "accept T1" | ledger seq 19 | — |
+| Dispatch T1's second attempt | "go with option 1" | ledger seq 12 | — |
+| Approve the four requirements (pack version 3) and start T1 | "I approve the requirements, go ahead with T1" | ledger seq 1 | — |
