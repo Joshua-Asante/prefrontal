@@ -1,15 +1,20 @@
+diff --git a/scripts/check_order.py b/scripts/check_order.py
+index d4118c0b3..d3b3b9222 100644
 --- a/scripts/check_order.py
 +++ b/scripts/check_order.py
-@@ -341,62 +341,7 @@
- 
- 
+@@ -439,79 +439,7 @@
+
+
  def run_gate() -> int:
 -    on = today()
 -    base_rev, head_prefix, tip = resolve_context()
 -    try:
 -        head = _state_at(head_prefix)
 -        base = _state_at(f"{base_rev}:") if base_rev else dict(EMPTY_STATE)
--    except StateError as exc:
+-    except json.JSONDecodeError as exc:
+-        print(f"order-gates: {STATE_PATH} is not valid JSON: {exc}", file=sys.stderr)
+-        return 1
+-    except StateFileError as exc:
 -        print(f"order-gates: {exc}", file=sys.stderr)
 -        return 1
 -    errors = validate_schema(head)
@@ -26,34 +31,48 @@
 -            # branched: the merged state must also respect the target as it is now.
 -            try:
 -                target_state = _state_at(f"{target}:")
--            except StateError as exc:  # fail closed: the target's obligations are unknown
--                errors.append(f"target {target[:8]}: {exc}")
--                target_state = {"version": 0}
+-            except json.JSONDecodeError:
+-                target_state = dict(EMPTY_STATE)
+-            except StateFileError as exc:
+-                errors.append(str(exc))
+-                target_state = dict(EMPTY_STATE)
 -            if not validate_schema(target_state):
 -                errors += check_transition(target_state, head, on)
 -                if base_rev and tip and quarantine_active(target_state, on):
 -                    out = _git("log", "--format=%s", f"{base_rev}..{tip}") or ""
 -                    errors += check_commit_subjects([x for x in out.splitlines() if x.strip()], target_state, on)
--        if tip and tip != "HEAD":
--            # The PR head's own freezes bind the merge too: main may have rewritten a
--            # registration the PR started.
+-        for side in _merged_sides(head_prefix, tip):
+-            # A registration the PR (or the branch being merged) started must survive the
+-            # merge with the target unchanged, however the target moved meanwhile.
 -            try:
--                tip_state = _state_at(f"{tip}:")
--                if not validate_schema(tip_state):
--                    errors += check_transition(tip_state, head, on)
--                    if quarantine_active(tip_state, on):  # what the merge brings into the PR's quarantine
--                        merged = [x for x in (_git("diff", "--no-renames", "--name-only", tip, "HEAD") or "").splitlines() if x]
--                        errors += check_quarantine_paths(merged, tip_state, on)
--            except StateError:
--                pass  # check_range reports an unreadable PR head
+-                side_state = _state_at(f"{side}:")
+-            except json.JSONDecodeError:
+-                continue  # reported by check_range
+-            except StateFileError as exc:
+-                errors.append(str(exc))
+-                continue
+-            if not validate_schema(side_state):
+-                errors += check_freeze(side_state, head)
+-                if head_prefix != ":" and quarantine_active(side_state, on):
+-                    # The historical PR merge check; local MERGE_HEAD handling stays unchanged.
+-                    merged = [x for x in (_git("diff", "--no-renames", "--name-only", side, "HEAD") or "").splitlines() if x]
+-                    errors += check_quarantine_paths(merged, side_state, on)
+-        if target and head_prefix != ":":
+-            # The target may have entered quarantine after the PR branched: what the merge
+-            # actually changes on the target (deletions, edits carried across target-side
+-            # renames, conflict resolutions) must stay inside the target's closure paths.
+-            try:
+-                tstate = target_state if target != base_rev else _state_at(f"{target}:")
+-            except (json.JSONDecodeError, StateFileError):
+-                tstate = None
+-            if tstate is not None and not validate_schema(tstate) and quarantine_active(tstate, on):
+-                errors += check_quarantine_paths(_merge_changes(target, tip), tstate, on)
 -        if base_rev and tip:
 -            errors += check_range(base_rev, tip, on)
 -            changed = [x for x in (_git("diff", "--no-renames", "--name-only", base_rev, tip) or "").splitlines() if x]
 -            errors += check_quarantine_paths(changed, base, on)
 -            if target and target != base_rev and not validate_schema(target_state):
--                # What the merge changes relative to main as it is now (renames included).
--                into_target = [x for x in (_git("diff", "--no-renames", "--name-only", target, "HEAD") or "").splitlines() if x]
--                errors += check_quarantine_paths(into_target, target_state, on)
+-                errors += check_quarantine_paths(changed, target_state, on)
 -            if quarantine_active(base, on):
 -                out = _git("log", "--format=%s", f"{base_rev}..{tip}") or ""
 -                errors += check_commit_subjects([x for x in out.splitlines() if x.strip()], base, on)
@@ -61,6 +80,6 @@
 -        print(f"order-gates: {e}", file=sys.stderr)
 -    return 1 if errors else 0
 +    return 1
- 
- 
+
+
  def _working_state() -> dict:

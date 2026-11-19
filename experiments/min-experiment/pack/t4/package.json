@@ -10,8 +10,9 @@
   "attempt_budget": 3,
   "registered_new_test_changes": [],
   "registered_new_test": "registered_new_test.py",
-  "parent": "1bb71dc",
-  "historical_fix": "ecaebfd",
-  "expected_task_tree": "de2e939ab037cd2982202ac11f2aa0057181ef81",
-  "registered_test_provenance": "Historical test body and required helpers copied unchanged; imports/constants extracted to make the file self-contained."
+  "parent": "First Passage 1bb71dc9984e134b8ee6623520e76a46024fe01e with scripts/check_order.py from sandbox worker/t3-a1 7c652e281addf430b14dfef43a63c41a9385ee4b (blob d4118c0b3702c93f69630b12dc83e6d8c08cc958)",
+  "historical_fix": "ecaebfd497505b34fe7f7c516a8f3146761913fb",
+  "expected_task_tree": "6ca75932c3d231d0b07b278a2b88860a16662ddf",
+  "registered_test_provenance": "Historical test body and required helpers copied unchanged; imports/constants extracted to make the file self-contained.",
+  "historical_fix_note": "The rebased reference reads each commit's changed paths as NUL-delimited output for the new target-quarantine check. Existing path readers use their historical parsing."
 }

@@ -1,39 +1,43 @@
 diff --git a/scripts/check_order.py b/scripts/check_order.py
-index 3791b68dc..0fb58e387 100644
+index d4118c0b3..e05ee8031 100644
 --- a/scripts/check_order.py
 +++ b/scripts/check_order.py
-@@ -307,7 +307,7 @@ def _pr_head_sha() -> str | None:
-     return sha if isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{40}", sha) else None
- 
- 
+@@ -365,10 +365,11 @@
+     return sides
+
+
 -def check_range(base: str, tip: str, on: dt.date) -> list[str]:
-+def check_range(base: str, tip: str, on: dt.date, also_quarantined: tuple = ()) -> list[str]:
++def check_range(base: str, tip: str, on: dt.date, target_quarantine: dict | None = None) -> list[str]:
      """Every commit in base..tip, against each of its parents: a registration frozen in
      one commit of a PR cannot be rewritten by a later one, and every commit (merges
-     included) during an active quarantine carries the closure prefix."""
-@@ -332,9 +332,13 @@ def check_range(base: str, tip: str, on: dt.date) -> list[str]:
-                 errors += [f"{short}: {e}" for e in check_transition(parent_state, head, on)]
-                 subject = (_git("log", "-1", "--format=%s", commit) or "").strip()
-                 errors += [f"{short}: {e}" for e in check_commit_subjects([subject], parent_state, on)]
--                if quarantine_active(parent_state, on):
-+                # Each commit's paths against its parent's quarantine and against any other
-+                # quarantine binding the merge (main's, when it started after the fork).
-+                binding = [st for st in (parent_state, *also_quarantined) if quarantine_active(st, on)]
-+                if binding:
+-    included) during an active quarantine carries the closure prefix."""
++    included) during an active quarantine carries the closure prefix. A target quarantine
++    that began after the fork also binds each commit's changed paths."""
+     errors: list[str] = []
+     out = _git("rev-list", "--reverse", "--topo-order", "--parents", f"{base}..{tip}") or ""
+     for line in out.splitlines():
+@@ -393,6 +394,11 @@
+                 if quarantine_active(parent_state, on):
                      paths = [x for x in (_git("diff", "--no-renames", "--name-only", parent, commit) or "").splitlines() if x]
--                    errors += [f"{short}: {e}" for e in check_quarantine_paths(paths, parent_state, on)]
-+                    for st in binding:
-+                        errors += [f"{short}: {e}" for e in check_quarantine_paths(paths, st, on)]
-         except StateError as exc:
-             errors.append(f"{short}: {exc}")
-     return sorted(set(errors), key=errors.index)
-@@ -384,7 +388,8 @@ def run_gate() -> int:
-             except StateError:
-                 pass  # check_range reports an unreadable PR head
+                     errors += [f"{short}: {e}" for e in check_quarantine_paths(paths, parent_state, on)]
++                if target_quarantine is not None:
++                    # Avoid Git's filename quoting for the target policy.
++                    target_diff = _git("diff", "--no-renames", "--name-only", "-z", parent, commit) or ""
++                    target_paths = [path for path in target_diff.split("\0") if path]
++                    errors += [f"{short}: {e}" for e in check_quarantine_paths(target_paths, target_quarantine, on)]
+         except json.JSONDecodeError as exc:
+             errors.append(f"{short}: {STATE_PATH} is not valid JSON: {exc}")
+         except StateFileError as exc:
+@@ -501,7 +507,11 @@
+             if tstate is not None and not validate_schema(tstate) and quarantine_active(tstate, on):
+                 errors += check_quarantine_paths(_merge_changes(target, tip), tstate, on)
          if base_rev and tip:
 -            errors += check_range(base_rev, tip, on)
-+            extra = (target_state,) if target and target != base_rev and not validate_schema(target_state) else ()
-+            errors += check_range(base_rev, tip, on, extra)
++            target_quarantine = None
++            if target and target != base_rev and not validate_schema(target_state):
++                if quarantine_active(target_state, on):
++                    target_quarantine = target_state
++            errors += check_range(base_rev, tip, on, target_quarantine)
              changed = [x for x in (_git("diff", "--no-renames", "--name-only", base_rev, tip) or "").splitlines() if x]
              errors += check_quarantine_paths(changed, base, on)
              if target and target != base_rev and not validate_schema(target_state):
