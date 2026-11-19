@@ -275,8 +275,9 @@ here was checked for behavior or prior work.
   | C | `_dev is None and _pre is None` instead of `is_prerelease` | 2,163,454,797 | -3.26% |
 
   Caveats:
-  - The maintainers changed `_ranges.py` repeatedly this week (#1542, #1551),
-    so collision risk is high.
+  - The maintainers changed the range code repeatedly this week (#1542 in
+    `_ranges.py`, #1551 in `ranges.py`), so collision risk is high.
+    (Corrected 2026-11-19: the earlier text said both changed `_ranges.py`.)
   - B changes which object's comparison method runs, which matters for
     Version subclasses.
   - None of these was run through the test suite or a differential check.
@@ -728,8 +729,9 @@ spend went into the accepted result's cost without contributing to it.
      -12.6%;
    - A+B: -22.7%.
 
-   This is the largest estimate seen. The maintainers changed `_ranges.py`
-   twice this week (#1542, #1551), so collision risk is high. B changes
+   This is the largest estimate seen. The maintainers changed the range code
+   twice this week (#1542 in `_ranges.py`, #1551 in `ranges.py`), so collision
+   risk is high. B changes
    which comparison method runs for `Version` subclasses. These numbers were
    measured on tune pairs that include held-out projects' versions (the
    isolation defect), so the next run must rebuild the split before using
