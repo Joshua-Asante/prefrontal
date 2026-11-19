@@ -4,6 +4,33 @@
 
 Build a `workflow_dispatch` workflow on main that admits a submission under its frozen identity, checks out the exact snapshot tree, runs the registered checks at their registered hashes, compares scope, and publishes the receipt as CI's own record. It trusts nothing the worker says, and nothing outside the protected workflow file decides whether it runs.
 
+## Amendment 2026-11-19: the controller App in its own repository
+
+Joshua ruled that the controller lives in its own repository and posts receipts as a dedicated
+GitHub App ([rulings.md](../rulings.md); setup and his words in
+[docs/setup/controller-app.md](../setup/controller-app.md)). This section overrides the rest of
+the plan where they differ. The rest has not yet been rewritten around it; that happens in the
+controller handoff, after open questions 7 to 11 are decided.
+
+- **Where it runs.** `prefrontal-controller.yml` lives on the main branch of the controller
+  repository, which no agent can write to. The `admit` guard (`github.ref == 'refs/heads/main'`)
+  now refers to that repository's main, and `github.sha` (the verifier version) is a commit in
+  it.
+- **Who posts.** `admit` and `publish` mint a short-lived installation token for the work
+  repository from the App's key, with a pinned token action (for example
+  `actions/create-github-app-token`, pinned by SHA). They post statuses with that token, not
+  with `GITHUB_TOKEN`. The key is a secret of the controller repository only.
+- **What `verify` holds.** Still no write permission anywhere. It needs to read the carrier
+  commit's tree from the work repository. Whether it gets a read-only App token for that, or
+  `admit` fetches the objects and hands them over as an artifact, is part of open question 9.
+- **What it posts.** The same contexts as below, plus a check run per receipt, under open
+  question 10.
+- **What it closes.** A status from any other identity is not a receipt, so a worker that can
+  push can no longer forge one by creating a status. Editing the controller needs write access
+  to the controller repository, which no agent has.
+- **What it does not close.** The residual risk below is unchanged. An agent acting as Joshua
+  can still do anything he can.
+
 ## Spec sections
 
 - Evidence and the receipt: the trust model, the receipt, and the three records
@@ -118,3 +145,26 @@ When a submission is admitted, `admit` outputs `timeout_minutes`, the smaller of
 4. **Dependency installation.** Should the controller install the target's locked dependencies, or use a pinned container image? This affects how "the environment" is named.
 5. **Scope and the receipt state.** Should an out-of-scope change turn the receipt into `failure`, or stay a separate status (the current plan)?
 6. **The registration gate.** If plan 1's open question 1 is answered (b), registration becomes a fourth job mode of this workflow, using the same guard and job split.
+7. **Dispatch across repositories** (from the 2026-11-19 amendment). The relay on the work
+   repository's main can't start a workflow in the controller repository with its own
+   `GITHUB_TOKEN`. Options, none tested:
+   - (a) A second, dispatch-only App (Actions write on the controller repository only), whose
+     key is a secret of the work repository, used only by the relay on main.
+   - (b) The controller polls the work repository on a schedule for new submissions. Scheduled
+     runs can be delayed or dropped, so this adds latency and needs its own D10 handling.
+   - (c) The operator dispatches by hand. This suits the demonstration cases, not chains.
+   Under (a), anything that can edit a workflow on the work repository's main can use that
+   key; the main ruleset (pull request required) is what guards it.
+8. **Where registrations are read from.** Presumably still the work repository's main, at a
+   commit that `admit` records in the receipt next to the verifier version.
+9. **How `verify` gets the tree.** A read-only App installation token inside `verify`, or
+   objects fetched by `admit` and passed as an artifact. Candidate code runs in `verify`, and
+   the first option puts a read token for the work repository within its reach.
+10. **Status, check run, or both.** A check run is bound to the App that created it. A status
+    only names its creator's login. Posting both is proposed, with readers requiring the check
+    run where they can.
+11. **Where `receipt.json` lives, and who reads it.** Runs and artifacts are now in the
+    controller repository. The worker can't read them, which breaks plan 3's three-part check
+    for worker-side readers (`prefrontal submit --wait`, `status`). Options: copy the signed or
+    hashed receipt into the status or check-run output on the work repository, or give the
+    worker read access to the controller repository's runs.
