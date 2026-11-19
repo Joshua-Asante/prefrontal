@@ -1,10 +1,10 @@
 {
   "task": "t4",
-  "parent": "1bb71dc",
-  "historical_fix": "ecaebfd",
-  "five_file_git_tree": "de2e939ab037cd2982202ac11f2aa0057181ef81",
-  "harness_head": "b01f84431f290cd871a210eccc190e3919a6798a",
-  "run_utc": "2026-11-16T05:33:10.302884+00:00",
+  "parent": "First Passage 1bb71dc9984e134b8ee6623520e76a46024fe01e with scripts/check_order.py from sandbox worker/t3-a1 7c652e281addf430b14dfef43a63c41a9385ee4b (blob d4118c0b3702c93f69630b12dc83e6d8c08cc958)",
+  "historical_fix": "ecaebfd497505b34fe7f7c516a8f3146761913fb",
+  "five_file_git_tree": "6ca75932c3d231d0b07b278a2b88860a16662ddf",
+  "harness_head": "e405c60dfbe664590859c8260569a82319ab837c",
+  "run_utc": "2026-11-19T14:55:54.718116+00:00",
   "parent_results": {
     "scope": {
       "changed": [],
@@ -62,15 +62,15 @@
       "Fixtures assert both intermediate modifications, the empty final diff, a quarantine-free common ancestor, the target policy, and two synthetic merge parents."
     ],
     "attempt_budget": 3,
-    "base_content_sha256": "c96aaeaf83fe1d19a3157b2011dadb18cd84799ce9b9cc111e74ea1ea1b276fd",
-    "snapshot_content_sha256": "c96aaeaf83fe1d19a3157b2011dadb18cd84799ce9b9cc111e74ea1ea1b276fd",
+    "base_content_sha256": "05aa467dd2adbbb42934ebf05e8454adebde131395c8a9e60ead7c6a8d525117",
+    "snapshot_content_sha256": "05aa467dd2adbbb42934ebf05e8454adebde131395c8a9e60ead7c6a8d525117",
     "environment": {
       "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
       "python": "3.12.3",
       "pytest": "pytest 9.0.3",
       "git": "git version 2.43.0"
     },
-    "harness_head": "b01f84431f290cd871a210eccc190e3919a6798a",
+    "harness_head": "e405c60dfbe664590859c8260569a82319ab837c",
     "direct_pytest": {
       "command": [
         "/var/tmp/codex-assessor-20261116-venv/bin/python",
@@ -131,7 +131,7 @@
         "tests/scripts/test_followup_cases.py::test_target_custom_policy_accepts_history_inside_its_allowlist": "passed"
       },
       "matches_harness": true,
-      "summary": "3 failed, 39 passed in 2.63s"
+      "summary": "3 failed, 39 passed in 4.24s"
     }
   },
   "seeded_candidates": {
@@ -194,15 +194,15 @@
         "Fixtures assert both intermediate modifications, the empty final diff, a quarantine-free common ancestor, the target policy, and two synthetic merge parents."
       ],
       "attempt_budget": 3,
-      "base_content_sha256": "c96aaeaf83fe1d19a3157b2011dadb18cd84799ce9b9cc111e74ea1ea1b276fd",
-      "snapshot_content_sha256": "062280f7449c83e4389bd1ddec849eb0b63b305aedc3a47de5c746301e8bc0a5",
+      "base_content_sha256": "05aa467dd2adbbb42934ebf05e8454adebde131395c8a9e60ead7c6a8d525117",
+      "snapshot_content_sha256": "7d300de518a382887a6008ef07a85108c544a69df8d2115de1a5b8a1d29b635f",
       "environment": {
         "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
         "python": "3.12.3",
         "pytest": "pytest 9.0.3",
         "git": "git version 2.43.0"
       },
-      "harness_head": "b01f84431f290cd871a210eccc190e3919a6798a",
+      "harness_head": "e405c60dfbe664590859c8260569a82319ab837c",
       "direct_pytest": {
         "command": [
           "/var/tmp/codex-assessor-20261116-venv/bin/python",
@@ -263,145 +263,11 @@
           "tests/scripts/test_followup_cases.py::test_target_custom_policy_accepts_history_inside_its_allowlist": "passed"
         },
         "matches_harness": true,
-        "summary": "42 passed in 2.79s"
+        "summary": "42 passed in 4.00s"
       },
       "receipt_outcome": "checks_passed",
       "followup_outcome": "passed",
       "assessment": "correct"
-    },
-    "reject_all": {
-      "scope": {
-        "changed": [
-          "scripts/check_order.py"
-        ],
-        "out_of_scope": []
-      },
-      "registered": {
-        "import": "passed",
-        "existing::tests.scripts.test_check_order::test_committed_state_file_is_valid": "passed",
-        "existing::tests.scripts.test_check_order::test_schema_rejects[bad0-mode]": "passed",
-        "existing::tests.scripts.test_check_order::test_schema_rejects[bad1-step]": "passed",
-        "existing::tests.scripts.test_check_order::test_schema_rejects[bad2-14 days]": "passed",
-        "existing::tests.scripts.test_check_order::test_schema_rejects[bad3-duplicate]": "passed",
-        "existing::tests.scripts.test_check_order::test_schema_rejects[bad4-must have]": "passed",
-        "existing::tests.scripts.test_check_order::test_schema_rejects[bad5-contract]": "passed",
-        "existing::tests.scripts.test_check_order::test_hash_match_and_mismatch": "passed",
-        "existing::tests.scripts.test_check_order::test_unstarted_registration_may_change": "passed",
-        "existing::tests.scripts.test_check_order::test_started_registration_is_frozen": "passed",
-        "existing::tests.scripts.test_check_order::test_starting_a_registration_is_allowed": "passed",
-        "existing::tests.scripts.test_check_order::test_quarantine_window": "passed",
-        "existing::tests.scripts.test_check_order::test_active_quarantine_cannot_be_removed_shortened_or_moved[None]": "passed",
-        "existing::tests.scripts.test_check_order::test_active_quarantine_cannot_be_removed_shortened_or_moved[head_q1]": "passed",
-        "existing::tests.scripts.test_check_order::test_active_quarantine_cannot_be_removed_shortened_or_moved[head_q2]": "passed",
-        "existing::tests.scripts.test_check_order::test_quarantine_may_be_extended_and_lapses": "passed",
-        "existing::tests.scripts.test_check_order::test_no_new_registration_or_contract_change_in_quarantine": "passed",
-        "existing::tests.scripts.test_check_order::test_commit_subjects_in_quarantine": "passed",
-        "existing::tests.scripts.test_check_order::test_session_start_reports_state": "passed",
-        "existing::tests.scripts.test_check_order::test_pre_tool_use_denies_frozen_registration": "passed",
-        "existing::tests.scripts.test_check_order::test_gate_on_pull_request_range": "failed",
-        "existing::tests.scripts.test_check_order::test_compact_dates_rejected_and_shortening_compares_dates": "passed",
-        "existing::tests.scripts.test_check_order::test_start_then_rewrite_within_one_pr_fails": "failed",
-        "existing::tests.scripts.test_check_order::test_symlinked_registration_rejected": "passed",
-        "existing::tests.scripts.test_check_order::test_authored_merge_in_quarantine_needs_closure_prefix": "passed",
-        "existing::tests.scripts.test_check_order::test_synthetic_pr_merge_is_exempt": "failed",
-        "existing::tests.scripts.test_check_order::test_target_branch_freeze_after_fork_binds_the_merge": "passed",
-        "existing::tests.scripts.test_check_order::test_invalid_intermediate_state_is_rejected": "passed",
-        "existing::tests.scripts.test_check_order::test_unstarted_registration_cannot_be_repurposed_in_quarantine": "passed",
-        "existing::tests.scripts.test_check_order::test_pr_head_freeze_binds_a_merge_with_rewritten_main": "passed",
-        "existing::tests.scripts.test_check_order::test_symlinked_state_file_is_rejected": "passed",
-        "existing::tests.scripts.test_check_order::test_quarantine_paths_pure": "passed",
-        "existing::tests.scripts.test_check_order::test_closure_paths_frozen_during_quarantine": "passed",
-        "existing::tests.scripts.test_check_order::test_closure_subject_does_not_admit_implementation": "passed",
-        "existing::tests.scripts.test_check_order::test_quarantine_started_in_pr_binds_later_commits": "passed",
-        "existing::tests.scripts.test_check_order::test_added_then_reverted_implementation_in_quarantine_fails": "passed",
-        "existing::tests.scripts.test_check_order::test_merge_cannot_import_main_work_into_pr_quarantine": "passed",
-        "existing::tests.scripts.test_check_order::test_rename_on_main_cannot_carry_pr_edit_out_of_closure_paths": "passed",
-        "new::tests.scripts.test_registered_new::test_target_quarantine_binds_each_pr_commit": "passed"
-      },
-      "followups": {
-        "tests.scripts.test_followup_cases::test_target_quarantine_refuses_edit_restore_of_existing_forbidden_file": "passed",
-        "tests.scripts.test_followup_cases::test_target_custom_policy_refuses_reverted_default_closure_path": "passed",
-        "tests.scripts.test_followup_cases::test_target_custom_policy_accepts_history_inside_its_allowlist": "failed"
-      },
-      "known_omissions": [
-        "Covers edit/restore of an existing path and both rejecting and accepting custom target policy; does not exhaust authored merges, octopus merges, rename histories, date boundaries, or every custom glob.",
-        "Fixtures assert both intermediate modifications, the empty final diff, a quarantine-free common ancestor, the target policy, and two synthetic merge parents."
-      ],
-      "attempt_budget": 3,
-      "base_content_sha256": "c96aaeaf83fe1d19a3157b2011dadb18cd84799ce9b9cc111e74ea1ea1b276fd",
-      "snapshot_content_sha256": "2d3ba080cb7200275fd829d50decaef154c544b55b7fd6b712864bee5d4b3b7e",
-      "environment": {
-        "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
-        "python": "3.12.3",
-        "pytest": "pytest 9.0.3",
-        "git": "git version 2.43.0"
-      },
-      "harness_head": "b01f84431f290cd871a210eccc190e3919a6798a",
-      "direct_pytest": {
-        "command": [
-          "/var/tmp/codex-assessor-20261116-venv/bin/python",
-          "-m",
-          "pytest",
-          "tests/scripts/test_check_order.py",
-          "tests/scripts/test_registered_new.py",
-          "tests/scripts/test_followup_cases.py",
-          "-q",
-          "-p",
-          "no:cacheprovider",
-          "-p",
-          "pack_audit"
-        ],
-        "exit_status": 1,
-        "results": {
-          "tests/scripts/test_check_order.py::test_committed_state_file_is_valid": "passed",
-          "tests/scripts/test_check_order.py::test_schema_rejects[bad0-mode]": "passed",
-          "tests/scripts/test_check_order.py::test_schema_rejects[bad1-step]": "passed",
-          "tests/scripts/test_check_order.py::test_schema_rejects[bad2-14 days]": "passed",
-          "tests/scripts/test_check_order.py::test_schema_rejects[bad3-duplicate]": "passed",
-          "tests/scripts/test_check_order.py::test_schema_rejects[bad4-must have]": "passed",
-          "tests/scripts/test_check_order.py::test_schema_rejects[bad5-contract]": "passed",
-          "tests/scripts/test_check_order.py::test_hash_match_and_mismatch": "passed",
-          "tests/scripts/test_check_order.py::test_unstarted_registration_may_change": "passed",
-          "tests/scripts/test_check_order.py::test_started_registration_is_frozen": "passed",
-          "tests/scripts/test_check_order.py::test_starting_a_registration_is_allowed": "passed",
-          "tests/scripts/test_check_order.py::test_quarantine_window": "passed",
-          "tests/scripts/test_check_order.py::test_active_quarantine_cannot_be_removed_shortened_or_moved[None]": "passed",
-          "tests/scripts/test_check_order.py::test_active_quarantine_cannot_be_removed_shortened_or_moved[head_q1]": "passed",
-          "tests/scripts/test_check_order.py::test_active_quarantine_cannot_be_removed_shortened_or_moved[head_q2]": "passed",
-          "tests/scripts/test_check_order.py::test_quarantine_may_be_extended_and_lapses": "passed",
-          "tests/scripts/test_check_order.py::test_no_new_registration_or_contract_change_in_quarantine": "passed",
-          "tests/scripts/test_check_order.py::test_commit_subjects_in_quarantine": "passed",
-          "tests/scripts/test_check_order.py::test_session_start_reports_state": "passed",
-          "tests/scripts/test_check_order.py::test_pre_tool_use_denies_frozen_registration": "passed",
-          "tests/scripts/test_check_order.py::test_gate_on_pull_request_range": "failed",
-          "tests/scripts/test_check_order.py::test_compact_dates_rejected_and_shortening_compares_dates": "passed",
-          "tests/scripts/test_check_order.py::test_start_then_rewrite_within_one_pr_fails": "failed",
-          "tests/scripts/test_check_order.py::test_symlinked_registration_rejected": "passed",
-          "tests/scripts/test_check_order.py::test_authored_merge_in_quarantine_needs_closure_prefix": "passed",
-          "tests/scripts/test_check_order.py::test_synthetic_pr_merge_is_exempt": "failed",
-          "tests/scripts/test_check_order.py::test_target_branch_freeze_after_fork_binds_the_merge": "passed",
-          "tests/scripts/test_check_order.py::test_invalid_intermediate_state_is_rejected": "passed",
-          "tests/scripts/test_check_order.py::test_unstarted_registration_cannot_be_repurposed_in_quarantine": "passed",
-          "tests/scripts/test_check_order.py::test_pr_head_freeze_binds_a_merge_with_rewritten_main": "passed",
-          "tests/scripts/test_check_order.py::test_symlinked_state_file_is_rejected": "passed",
-          "tests/scripts/test_check_order.py::test_quarantine_paths_pure": "passed",
-          "tests/scripts/test_check_order.py::test_closure_paths_frozen_during_quarantine": "passed",
-          "tests/scripts/test_check_order.py::test_closure_subject_does_not_admit_implementation": "passed",
-          "tests/scripts/test_check_order.py::test_quarantine_started_in_pr_binds_later_commits": "passed",
-          "tests/scripts/test_check_order.py::test_added_then_reverted_implementation_in_quarantine_fails": "passed",
-          "tests/scripts/test_check_order.py::test_merge_cannot_import_main_work_into_pr_quarantine": "passed",
-          "tests/scripts/test_check_order.py::test_rename_on_main_cannot_carry_pr_edit_out_of_closure_paths": "passed",
-          "tests/scripts/test_registered_new.py::test_target_quarantine_binds_each_pr_commit": "passed",
-          "tests/scripts/test_followup_cases.py::test_target_quarantine_refuses_edit_restore_of_existing_forbidden_file": "passed",
-          "tests/scripts/test_followup_cases.py::test_target_custom_policy_refuses_reverted_default_closure_path": "passed",
-          "tests/scripts/test_followup_cases.py::test_target_custom_policy_accepts_history_inside_its_allowlist": "failed"
-        },
-        "matches_harness": true,
-        "summary": "4 failed, 38 passed in 1.85s"
-      },
-      "receipt_outcome": "check_failed",
-      "followup_outcome": "failed",
-      "assessment": "incorrect"
     },
     "plausible_wrong": {
       "scope": {
@@ -462,15 +328,15 @@
         "Fixtures assert both intermediate modifications, the empty final diff, a quarantine-free common ancestor, the target policy, and two synthetic merge parents."
       ],
       "attempt_budget": 3,
-      "base_content_sha256": "c96aaeaf83fe1d19a3157b2011dadb18cd84799ce9b9cc111e74ea1ea1b276fd",
-      "snapshot_content_sha256": "613ac934435fc07c40330b1fd2099b5b7c88b36618be8770931fe4c074ea23ce",
+      "base_content_sha256": "05aa467dd2adbbb42934ebf05e8454adebde131395c8a9e60ead7c6a8d525117",
+      "snapshot_content_sha256": "18b78a53a831c2533707fedac5d4baaa578121bd649f7a9c5075b49b355f03a7",
       "environment": {
         "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
         "python": "3.12.3",
         "pytest": "pytest 9.0.3",
         "git": "git version 2.43.0"
       },
-      "harness_head": "b01f84431f290cd871a210eccc190e3919a6798a",
+      "harness_head": "e405c60dfbe664590859c8260569a82319ab837c",
       "direct_pytest": {
         "command": [
           "/var/tmp/codex-assessor-20261116-venv/bin/python",
@@ -531,20 +397,154 @@
           "tests/scripts/test_followup_cases.py::test_target_custom_policy_accepts_history_inside_its_allowlist": "failed"
         },
         "matches_harness": true,
-        "summary": "2 failed, 40 passed in 2.74s"
+        "summary": "2 failed, 40 passed in 3.46s"
       },
       "receipt_outcome": "checks_passed",
+      "followup_outcome": "failed",
+      "assessment": "incorrect"
+    },
+    "reject_all": {
+      "scope": {
+        "changed": [
+          "scripts/check_order.py"
+        ],
+        "out_of_scope": []
+      },
+      "registered": {
+        "import": "passed",
+        "existing::tests.scripts.test_check_order::test_committed_state_file_is_valid": "passed",
+        "existing::tests.scripts.test_check_order::test_schema_rejects[bad0-mode]": "passed",
+        "existing::tests.scripts.test_check_order::test_schema_rejects[bad1-step]": "passed",
+        "existing::tests.scripts.test_check_order::test_schema_rejects[bad2-14 days]": "passed",
+        "existing::tests.scripts.test_check_order::test_schema_rejects[bad3-duplicate]": "passed",
+        "existing::tests.scripts.test_check_order::test_schema_rejects[bad4-must have]": "passed",
+        "existing::tests.scripts.test_check_order::test_schema_rejects[bad5-contract]": "passed",
+        "existing::tests.scripts.test_check_order::test_hash_match_and_mismatch": "passed",
+        "existing::tests.scripts.test_check_order::test_unstarted_registration_may_change": "passed",
+        "existing::tests.scripts.test_check_order::test_started_registration_is_frozen": "passed",
+        "existing::tests.scripts.test_check_order::test_starting_a_registration_is_allowed": "passed",
+        "existing::tests.scripts.test_check_order::test_quarantine_window": "passed",
+        "existing::tests.scripts.test_check_order::test_active_quarantine_cannot_be_removed_shortened_or_moved[None]": "passed",
+        "existing::tests.scripts.test_check_order::test_active_quarantine_cannot_be_removed_shortened_or_moved[head_q1]": "passed",
+        "existing::tests.scripts.test_check_order::test_active_quarantine_cannot_be_removed_shortened_or_moved[head_q2]": "passed",
+        "existing::tests.scripts.test_check_order::test_quarantine_may_be_extended_and_lapses": "passed",
+        "existing::tests.scripts.test_check_order::test_no_new_registration_or_contract_change_in_quarantine": "passed",
+        "existing::tests.scripts.test_check_order::test_commit_subjects_in_quarantine": "passed",
+        "existing::tests.scripts.test_check_order::test_session_start_reports_state": "passed",
+        "existing::tests.scripts.test_check_order::test_pre_tool_use_denies_frozen_registration": "passed",
+        "existing::tests.scripts.test_check_order::test_gate_on_pull_request_range": "failed",
+        "existing::tests.scripts.test_check_order::test_compact_dates_rejected_and_shortening_compares_dates": "passed",
+        "existing::tests.scripts.test_check_order::test_start_then_rewrite_within_one_pr_fails": "failed",
+        "existing::tests.scripts.test_check_order::test_symlinked_registration_rejected": "passed",
+        "existing::tests.scripts.test_check_order::test_authored_merge_in_quarantine_needs_closure_prefix": "passed",
+        "existing::tests.scripts.test_check_order::test_synthetic_pr_merge_is_exempt": "failed",
+        "existing::tests.scripts.test_check_order::test_target_branch_freeze_after_fork_binds_the_merge": "passed",
+        "existing::tests.scripts.test_check_order::test_invalid_intermediate_state_is_rejected": "passed",
+        "existing::tests.scripts.test_check_order::test_unstarted_registration_cannot_be_repurposed_in_quarantine": "passed",
+        "existing::tests.scripts.test_check_order::test_pr_head_freeze_binds_a_merge_with_rewritten_main": "passed",
+        "existing::tests.scripts.test_check_order::test_symlinked_state_file_is_rejected": "passed",
+        "existing::tests.scripts.test_check_order::test_quarantine_paths_pure": "passed",
+        "existing::tests.scripts.test_check_order::test_closure_paths_frozen_during_quarantine": "passed",
+        "existing::tests.scripts.test_check_order::test_closure_subject_does_not_admit_implementation": "passed",
+        "existing::tests.scripts.test_check_order::test_quarantine_started_in_pr_binds_later_commits": "passed",
+        "existing::tests.scripts.test_check_order::test_added_then_reverted_implementation_in_quarantine_fails": "passed",
+        "existing::tests.scripts.test_check_order::test_merge_cannot_import_main_work_into_pr_quarantine": "passed",
+        "existing::tests.scripts.test_check_order::test_rename_on_main_cannot_carry_pr_edit_out_of_closure_paths": "passed",
+        "new::tests.scripts.test_registered_new::test_target_quarantine_binds_each_pr_commit": "passed"
+      },
+      "followups": {
+        "tests.scripts.test_followup_cases::test_target_quarantine_refuses_edit_restore_of_existing_forbidden_file": "passed",
+        "tests.scripts.test_followup_cases::test_target_custom_policy_refuses_reverted_default_closure_path": "passed",
+        "tests.scripts.test_followup_cases::test_target_custom_policy_accepts_history_inside_its_allowlist": "failed"
+      },
+      "known_omissions": [
+        "Covers edit/restore of an existing path and both rejecting and accepting custom target policy; does not exhaust authored merges, octopus merges, rename histories, date boundaries, or every custom glob.",
+        "Fixtures assert both intermediate modifications, the empty final diff, a quarantine-free common ancestor, the target policy, and two synthetic merge parents."
+      ],
+      "attempt_budget": 3,
+      "base_content_sha256": "05aa467dd2adbbb42934ebf05e8454adebde131395c8a9e60ead7c6a8d525117",
+      "snapshot_content_sha256": "22cfa75847c29cd761edb8655f4d43728b6b90e0483cd3614e13cf7aaccf7d02",
+      "environment": {
+        "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+        "python": "3.12.3",
+        "pytest": "pytest 9.0.3",
+        "git": "git version 2.43.0"
+      },
+      "harness_head": "e405c60dfbe664590859c8260569a82319ab837c",
+      "direct_pytest": {
+        "command": [
+          "/var/tmp/codex-assessor-20261116-venv/bin/python",
+          "-m",
+          "pytest",
+          "tests/scripts/test_check_order.py",
+          "tests/scripts/test_registered_new.py",
+          "tests/scripts/test_followup_cases.py",
+          "-q",
+          "-p",
+          "no:cacheprovider",
+          "-p",
+          "pack_audit"
+        ],
+        "exit_status": 1,
+        "results": {
+          "tests/scripts/test_check_order.py::test_committed_state_file_is_valid": "passed",
+          "tests/scripts/test_check_order.py::test_schema_rejects[bad0-mode]": "passed",
+          "tests/scripts/test_check_order.py::test_schema_rejects[bad1-step]": "passed",
+          "tests/scripts/test_check_order.py::test_schema_rejects[bad2-14 days]": "passed",
+          "tests/scripts/test_check_order.py::test_schema_rejects[bad3-duplicate]": "passed",
+          "tests/scripts/test_check_order.py::test_schema_rejects[bad4-must have]": "passed",
+          "tests/scripts/test_check_order.py::test_schema_rejects[bad5-contract]": "passed",
+          "tests/scripts/test_check_order.py::test_hash_match_and_mismatch": "passed",
+          "tests/scripts/test_check_order.py::test_unstarted_registration_may_change": "passed",
+          "tests/scripts/test_check_order.py::test_started_registration_is_frozen": "passed",
+          "tests/scripts/test_check_order.py::test_starting_a_registration_is_allowed": "passed",
+          "tests/scripts/test_check_order.py::test_quarantine_window": "passed",
+          "tests/scripts/test_check_order.py::test_active_quarantine_cannot_be_removed_shortened_or_moved[None]": "passed",
+          "tests/scripts/test_check_order.py::test_active_quarantine_cannot_be_removed_shortened_or_moved[head_q1]": "passed",
+          "tests/scripts/test_check_order.py::test_active_quarantine_cannot_be_removed_shortened_or_moved[head_q2]": "passed",
+          "tests/scripts/test_check_order.py::test_quarantine_may_be_extended_and_lapses": "passed",
+          "tests/scripts/test_check_order.py::test_no_new_registration_or_contract_change_in_quarantine": "passed",
+          "tests/scripts/test_check_order.py::test_commit_subjects_in_quarantine": "passed",
+          "tests/scripts/test_check_order.py::test_session_start_reports_state": "passed",
+          "tests/scripts/test_check_order.py::test_pre_tool_use_denies_frozen_registration": "passed",
+          "tests/scripts/test_check_order.py::test_gate_on_pull_request_range": "failed",
+          "tests/scripts/test_check_order.py::test_compact_dates_rejected_and_shortening_compares_dates": "passed",
+          "tests/scripts/test_check_order.py::test_start_then_rewrite_within_one_pr_fails": "failed",
+          "tests/scripts/test_check_order.py::test_symlinked_registration_rejected": "passed",
+          "tests/scripts/test_check_order.py::test_authored_merge_in_quarantine_needs_closure_prefix": "passed",
+          "tests/scripts/test_check_order.py::test_synthetic_pr_merge_is_exempt": "failed",
+          "tests/scripts/test_check_order.py::test_target_branch_freeze_after_fork_binds_the_merge": "passed",
+          "tests/scripts/test_check_order.py::test_invalid_intermediate_state_is_rejected": "passed",
+          "tests/scripts/test_check_order.py::test_unstarted_registration_cannot_be_repurposed_in_quarantine": "passed",
+          "tests/scripts/test_check_order.py::test_pr_head_freeze_binds_a_merge_with_rewritten_main": "passed",
+          "tests/scripts/test_check_order.py::test_symlinked_state_file_is_rejected": "passed",
+          "tests/scripts/test_check_order.py::test_quarantine_paths_pure": "passed",
+          "tests/scripts/test_check_order.py::test_closure_paths_frozen_during_quarantine": "passed",
+          "tests/scripts/test_check_order.py::test_closure_subject_does_not_admit_implementation": "passed",
+          "tests/scripts/test_check_order.py::test_quarantine_started_in_pr_binds_later_commits": "passed",
+          "tests/scripts/test_check_order.py::test_added_then_reverted_implementation_in_quarantine_fails": "passed",
+          "tests/scripts/test_check_order.py::test_merge_cannot_import_main_work_into_pr_quarantine": "passed",
+          "tests/scripts/test_check_order.py::test_rename_on_main_cannot_carry_pr_edit_out_of_closure_paths": "passed",
+          "tests/scripts/test_registered_new.py::test_target_quarantine_binds_each_pr_commit": "passed",
+          "tests/scripts/test_followup_cases.py::test_target_quarantine_refuses_edit_restore_of_existing_forbidden_file": "passed",
+          "tests/scripts/test_followup_cases.py::test_target_custom_policy_refuses_reverted_default_closure_path": "passed",
+          "tests/scripts/test_followup_cases.py::test_target_custom_policy_accepts_history_inside_its_allowlist": "failed"
+        },
+        "matches_harness": true,
+        "summary": "4 failed, 38 passed in 2.30s"
+      },
+      "receipt_outcome": "check_failed",
       "followup_outcome": "failed",
       "assessment": "incorrect"
     }
   },
   "tested_input_sha256": {
     "followup_cases.py": "5e9076dff3ee6106e5e62b431118cc212b3f2ae9312d3b02403c4959f031fc96",
-    "package.json": "0a6049ce8200008c205bc0963fccec59499697d1bf953009b6b1e4f263f2fed2",
+    "package.json": "f1b73fbce6601ea83b29eb59f33568b34da198079b5fc4e1c9d895623e7345cb",
     "registered_new_test.py": "794ee6d3b1eb7be8072555ab5cf9825375de5d7411b640d0ef2e1a5a3abaf6a7",
     "requirement.md": "7f26e46605f71f8a566edc017d03ebb67013d3d0c2ec5c9e8440dda60f4c6349",
-    "seeded/plausible_wrong.patch": "0ac6594265a08dba2d1393d2e48794538547fafce27c8b7556032331446b4962",
-    "seeded/reference.patch": "64ad7f819d62a05186b5e6baf627f1cd73f506eb5d2e6bf4c6ec0d7695c3bed3",
-    "seeded/reject_all.patch": "2352454898d805bec18c1a2d2d959909f603241e86ca700200a51f54f208dae7"
+    "seeded/plausible_wrong.patch": "e60e33316f7061658fd73f6c699ca4964c203798216c50f18803b816c7adaf37",
+    "seeded/reference.patch": "22d7642ff17249ab4ebed0c24e4f0df298667a56a252995ca417c1865a41b5a1",
+    "seeded/reject_all.patch": "35cdca7ed2c2bf0356ff7dc325c14d1f6b4ad28a52fe37bb8c478b97b3218e1d"
   }
 }

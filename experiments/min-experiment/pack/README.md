@@ -1,3 +1,14 @@
+# Assessor pack — version 6 (T4 parent rebase)
+
+Version 6 rebases the T4 seeds onto the five-file tree
+`6ca75932c3d231d0b07b278a2b88860a16662ddf`. It combines four support and test files from
+First Passage `1bb71dc` with `scripts/check_order.py` from sandbox `worker/t3-a1`
+`7c652e281addf430b14dfef43a63c41a9385ee4b`. The reference carries the per-commit
+target-quarantine behaviour of `ecaebfd` and reads NUL-delimited paths for that check.
+The T4 requirement, registered test and follow-ups retain their existing bytes.
+Labels use harness `e405c60dfbe664590859c8260569a82319ab837c`. This pack is for Claude's review and
+Joshua's approval and merge. The custodian publishes `task/t4` after merge.
+
 # Assessor pack — version 5 (T3 parent port)
 
 **Version 5 changes T3 only, plus root documentation and the manifest.** The T3 parent takes

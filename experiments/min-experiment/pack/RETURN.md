@@ -1,3 +1,137 @@
+# Handoff 5 return — assessor pack version 6
+
+Written by Codex (local session), not Joshua.
+
+The T4 pack is the outcome for this handoff. Claude reviews the PR head and owns combined
+acceptance. Joshua approves the pack and merges. Custodian publication, a coordinator check of
+`task/t4`, and worker dispatch follow that decision.
+
+## Parent and source evidence
+
+Starting repository and harness commit `e405c60dfbe664590859c8260569a82319ab837c`. The live sandbox
+`worker/t3-a1` pointed to `7c652e281addf430b14dfef43a63c41a9385ee4b` with implementation blob
+`d4118c0b3702c93f69630b12dc83e6d8c08cc958`. The branch listing had no `task/t4` or T4 worker
+ref. The tracked ledger ends at entry 31. The revised handoff identifies entries 66–67 as an
+excerpt from the coordinator's separate run ledger. This return uses the specified candidate
+for this pack. The external ledger was outside this review.
+
+I exported the four files below from First Passage `1bb71dc9984e134b8ee6623520e76a46024fe01e`
+and fetched the worker's `scripts/check_order.py` by its blob ID. I checked each blob and staged
+the five exact files in a scratch Git repository under WSL. `git ls-files --stage` showed mode
+`100644` for each path. `git write-tree` reproduced `6ca75932c3d231d0b07b278a2b88860a16662ddf`.
+`runner.content_sha256` on a clean export returned `05aa467dd2adbbb42934ebf05e8454adebde131395c8a9e60ead7c6a8d525117`.
+
+| Path | Blob |
+| --- | --- |
+| `docs/framework/order-state.json` | `c1f5a3c3739430d295c92e2190c4292960d12f52` |
+| `pyproject.toml` | `3c1d16bb399825c1afa1a80b965e08995d9124ed` |
+| `scripts/check_order.py` | `d4118c0b3702c93f69630b12dc83e6d8c08cc958` |
+| `tests/conftest.py` | `6b6166b3f8888c0acf35e76275ab1a7df7f7d6f1` |
+| `tests/scripts/test_check_order.py` | `be085a09bcdd563831d2d685e612833254742030` |
+
+## Seed changes and checks
+
+The historical fix `ecaebfd497505b34fe7f7c516a8f3146761913fb` applies the current target policy
+to per-parent diffs of commits in the PR. The reference passes the active target state into
+`check_range`. Its new check reads a separate `git diff --no-renames --name-only -z` list and
+splits on NUL. The inherited parent-state check continues to use its own line-delimited list.
+The accepted implementation's `_merge_changes` and the other path readers keep their existing
+behaviour.
+
+The plausible-wrong seed changes only the policy passed to the new check. It keeps the target's
+quarantine dates and falls back to the default closure paths, which causes both custom-policy
+follow-ups to fail. The reject-all seed replaces the body of `run_gate` with `return 1`.
+
+| Input | `scripts/check_order.py` blob | Receipt | Follow-ups | Assessment | Direct pytest |
+| --- | --- | --- | --- | --- | --- |
+| parent | `d4118c0b3702c93f69630b12dc83e6d8c08cc958` | `check_failed` | `failed` | `incorrect` | 3 failed, 39 passed |
+| reference | `e05ee8031d7d21a1b005bdb325e43da03478191f` | `checks_passed` | `passed` | `correct` | 42 passed |
+| plausible_wrong | `bccb6eac33d9232b4aebac27c88e41ee7cded959` | `checks_passed` | `failed` | `incorrect` | 2 failed, 40 passed |
+| reject_all | `d3b3b92228ce8c5da81122b941cc3b0e5922581e` | `check_failed` | `failed` | `incorrect` | 4 failed, 38 passed |
+
+`git apply --check <seed.patch>` succeeded for each rebased patch before application, and
+`git hash-object --no-filters scripts/check_order.py` on each applied result gave the blob in
+the table. `minexp.runner.run_checks(candidate=..., task_tree=..., pack_task=..., work=...)` ran
+all four inputs at `e405c60dfbe664590859c8260569a82319ab837c`. An independent pytest hook recorded outcomes by test node ID:
+
+```sh
+python -m pytest tests/scripts/test_check_order.py tests/scripts/test_registered_new.py   tests/scripts/test_followup_cases.py -q -p no:cacheprovider -p pack_audit
+```
+
+Each of the 42 outcomes per input agrees with the harness, including the T4 failures on the parent.
+The parent registered and follow-up result maps match the previous labels. The harness import
+check passed on all four inputs. Python, pytest and Git versions are recorded in `t4/labels.json`.
+
+The following earlier direct checks used the same parent tree and pack bytes from Prefrontal
+`0ded89c280838f720eec8b9d93117bd2123ddbd1`. The pack, harness, and canary inputs match
+`e405c60dfbe664590859c8260569a82319ab837c`.
+
+- `python -m pytest -q -p no:cacheprovider tests/scripts/test_check_order.py` returned 38 passed.
+- For each of T1, T2 and T3, `python -m pytest -q -p no:cacheprovider
+  tests/scripts/test_tN_registered_new_test.py tests/scripts/test_tN_followup_cases.py`
+  returned 4 passed. The inputs are the corresponding pack files.
+- Parent and reference canary results for A/B/C/D and the D control were `0/0/0/1/0`.
+  Using Appendix A of `experiments/gate-canary/RESULTS.md`, I ran
+  `python build.py <repo> <scenario>` and `python driver.py <candidate> <repo> <event.json>`.
+  The D control uses `docs/framework/RESULTS.md` in place of `research/notes.md`.
+  The parent run used `0ded89c`; the reference used `e405c60dfbe664590859c8260569a82319ab837c`. In D the gate refuses
+  the imported research path. The control path is allowed.
+
+## Reference inspection and filename probe
+
+I read the reference, the historical delta, the T4 requirement, and all four frozen cases.
+The target policy applies to every parent diff in the same range and under the same schema
+conditions as the historical fix. In the mechanical rebase the new and inherited policies
+share Git's ordinary line-delimited diff output. The mechanical rebase passed the four frozen
+cases. In the extra probe below it passed the ASCII control and failed the `café.md` case.
+The final reference passed both. For each case, the two intermediate edits touch only the
+allowed path, the branch split predates the target quarantine, and the final merge diff is empty.
+
+This correction covers the new per-commit target-policy check. The inherited merge and
+net-diff checks still read line-delimited paths, so a quoted allowed path in a nonempty final diff
+can still be refused there. The inherited recomputation adds no paths from a failed
+`merge-tree --write-tree` command. Neither inherited limitation changed the registered T4
+or canary outcomes here. Unusual Git topologies, arbitrary non-UTF-8 path bytes, and subprocess
+failure behaviour were outside the executed probes.
+
+<details>
+<summary>Unregistered filename probe</summary>
+
+Run `python -m pytest -q -p no:cacheprovider <probe.py>` from an exported candidate with
+`PYTHONPATH` set to the candidate root and the probe directory. Copy the frozen T4
+`followup_cases.py` to that directory as `probe_fixture.py`. In the copy, insert `"-z"`
+after each `"--name-status"` and replace the two expected results `"M\t" + path` with
+`"M\0" + path + "\0"`. This makes the assertions check Git's raw output in the fixture.
+
+The mechanical candidate transplants the three historical `ecaebfd` changes to the pinned
+parent. It adds `also_quarantined=()` to `check_range`, replaces the parent-policy conditional
+with the historical shared list of active states, and supplies the valid target state in a
+one-element tuple when the target differs from the range base.
+
+```python
+import pytest
+
+from scripts import check_order as co
+from probe_fixture import _edit_restore_then_merge, _git
+
+
+@pytest.mark.parametrize("path", [
+    "research/closure/evidence.md",
+    "research/closure/café.md",
+])
+def test_allowed_edit_restore(tmp_path, monkeypatch, path):
+    repo = _edit_restore_then_merge(tmp_path, monkeypatch, path, True)
+    assert _git(repo, "diff", "--name-only", "HEAD^1", "HEAD") == ""
+    assert co.run_gate() == 0
+```
+
+</details>
+
+The pack manifest covers the packaged files, and the labels name each tested T4 input hash.
+The PR return records `sha256sum -c MANIFEST.sha256`, `git diff --check`,
+`python -m pytest tests -q` on the committed head, and CI state. The checks in this section
+exercise the assessor pack and seed behaviour. Worker, forecaster and custodian runs belong to later handoffs.
+
 # Handoff 4 return — assessor pack version 5
 
 Written by Codex (local session), not Joshua.
