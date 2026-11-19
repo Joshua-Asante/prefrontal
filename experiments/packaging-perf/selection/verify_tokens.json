@@ -1,0 +1,39 @@
+{
+ "agents": {
+  "agent-a078e3e95a0e0bc04.jsonl": {
+   "input": 61,
+   "cache_create": 169139,
+   "cache_read": 2811101,
+   "output": 21637,
+   "first": "2026-11-18T19:02:20.064Z",
+   "last": "2026-11-18T19:17:46.420Z",
+   "label": "verify:gain"
+  },
+  "agent-a254072686b666928.jsonl": {
+   "input": 36,
+   "cache_create": 61089,
+   "cache_read": 1625575,
+   "output": 11085,
+   "first": "2026-11-18T18:59:27.775Z",
+   "last": "2026-11-18T19:02:19.909Z",
+   "label": "verify:prior_work"
+  },
+  "agent-abd76431ac56a5c77.jsonl": {
+   "input": 69,
+   "cache_create": 246313,
+   "cache_read": 3700893,
+   "output": 30890,
+   "first": "2026-11-18T18:31:05.783Z",
+   "last": "2026-11-18T18:59:27.572Z",
+   "label": "verify:behavior"
+  }
+ },
+ "total": {
+  "input": 166,
+  "cache_create": 476541,
+  "cache_read": 8137569,
+  "output": 63612,
+  "all": 8677888,
+  "excl_cache_read": 540319
+ }
+}

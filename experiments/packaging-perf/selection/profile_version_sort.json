@@ -1,0 +1,67 @@
+{
+ "benchmark": "version_sort",
+ "profile_summary": "Baseline 6a69a83, tune workload only. cProfile over all 3485 tune lists (266,202 versions, 938,728 comparisons): Version.__lt__ 0.320s tottime (46% of 0.703s), sorted() C internals 0.171s (24%), _cmpkey 0.105s tottime (15%; 266,202 calls, one per version, because the keys start cold), isinstance 0.082s (12%, mostly profiler overhead), len 0.025s. Instruction counts: cachegrind with PYTHONHASHSEED=0 under `setarch -R`, which makes I refs identical across repeat runs. The script ends with os._exit(0) so teardown is not counted. Slice is the first 600 lists (38,280 versions, 128,148 comparisons). Baseline benchmark work is 316.15M Ir (full 1657.16M minus setup 1341.01M). To split that, I precomputed keys during setup: the comparisons alone cost 204.6M Ir (about 1597 Ir per comparison) and building the cold keys about 111-123M Ir (about 37%, roughly 3200 Ir per version including GC and allocation). A callgrind diff of comparisons only (per comparison): _PyEval_EvalFrameDefault 781 Ir (49%, the roughly 20 bytecodes of __lt__); tuplerichcompare 299 + long_richcompare 100 + PyObject_RichCompare 91 (31%; the nested release tuple is compared twice, once with EQ and once with LT); _PyFunction_Vectorcall 135; slot_tp_richcompare 75; unsafe_object_compare 38; list_sort_impl 27; isinstance 20. Building the keys adds _cmpkey interpreter time (about 2090 Ir per version) plus young-generation GC (tupletraverse, gc_collect_main, visit_* together about 8% of the work), driven by the new key tuples. Most of the cost is CPython's fixed price for one Python-level __lt__ call per comparison plus C tuple compares. Bytecode-level tweaks can only reach a few percent.",
+ "candidates": [
+  {
+   "id": "no-super-in-version-cmp",
+   "location": "src/packaging/version.py: Version.__lt__/__le__/__eq__/__ge__/__gt__/__ne__ (the non-Version fallback lines)",
+   "mechanism": "Each comparison method calls `super()`, so the compiler gives it a `__class__` closure cell, and every call (including the hot Version-to-Version path that never reaches super) pays COPY_FREE_VARS and closure handling when the frame is set up. Calling `_BaseVersion.__lt__(self, other)` explicitly removes the cell. On 3.13 that saves about 39 Ir per comparison.",
+   "diff_sketch": "--- a/src/packaging/version.py\n+++ b/src/packaging/version.py\n@@ -652,7 +652,7 @@\n         if not isinstance(other, _BaseVersion):\n             return NotImplemented\n \n-        return super().__lt__(other)\n+        return _BaseVersion.__lt__(self, other)\n (same one-line change for __le__, __eq__, __ge__, __gt__, __ne__: super().__xx__(other) -> _BaseVersion.__xx__(self, other))",
+   "benchmarks_affected": [
+    "version_sort",
+    "specifier_filter (any Version comparison)"
+   ],
+   "instr_reduction_pct": 1.58,
+   "measurement_detail": "Script /tmp/claude-0/-home-user-prefrontal/f1378df8-e4d0-59aa-a934-16f14ea6b141/scratchpad/scratch/profile-version_sort/vs.py: build fresh Version lists (setup), then sorted() each list (full). Runner vg.sh: PYTHONHASHSEED=0 setarch -R valgrind --tool=cachegrind --cache-sim=no; .pyc files precompiled. py3.13, lists[0:600]: base work 316,154,395 Ir, v4 311,163,629 (-1.58%). py3.13, lists[2000:2600]: base 451,495,949, v4 444,278,607 (-1.60%). py3.12, lists[0:600]: base 427,237,285, v4 422,517,814 (-1.10%). Not measured on 3.10, 3.14, free-threaded builds or PyPy.",
+   "behavior_argument": "super() in Version resolves to _BaseVersion through the MRO for every single-inheritance subclass, so the results are the same. NotImplemented for non-_BaseVersion operands is unchanged (checked: Version('1.0').__lt__(object()) is NotImplemented; Version == str is False). Subclass mixing checked: V('1.0') < Version('1.1') is True. test_version.py, test_specifiers.py and test_ranges.py: 55,243 passed against the prototype, and a probe test confirmed packaging was imported from the prototype src. Pickle round-trip, hashes and sorted output are identical: the SHA-256 of repr(sorted(list)) over all tune lists matches baseline. No shared mutable state is added, so it is free-threading neutral.",
+   "prior_work": "The super() calls were added in #1083 (fast path skipping the _key property) and have not changed since (git log -S'super().__lt__' shows only 659955c). Searches for `super is:pr`, `__lt__ is:pr` and `_cmpkey is:pr` found no PR removing them. Open PRs #1549, #1540 and #1552 do not touch version.py.",
+   "risks": "Gain is small (1.1-1.6%), below the 2% bar alone, and under the noise floor of wall-clock pyperf on this VM. Exotic behavior difference: a subclass with a diamond MRO (class X(Version, M) where M subclasses _BaseVersion and overrides __lt__) compared with a non-Version _BaseVersion would now skip M.__lt__. Maintainers may see it as churn."
+  },
+  {
+   "id": "cmpkey-skip-trailing-zero-loop",
+   "location": "src/packaging/version.py: _cmpkey (trailing-zero strip)",
+   "mechanism": "About 66% of tune versions do not end in 0. For those, test `release and release[-1]` first and take `trimmed = release` directly. That skips len(), two stores, one loop-condition evaluation (subscript, subtract, compare) and the `i == len_release` compare: about 10 bytecodes instead of about 23 for each cold key build. Trailing-zero releases go through the same loop as before.",
+   "diff_sketch": "--- a/src/packaging/version.py\n+++ b/src/packaging/version.py\n@@ -1234,11 +1234,13 @@\n     # Strip trailing zeros: 1.0.0 compares equal to 1.\n-    len_release = len(release)\n-    i = len_release\n-    while i and release[i - 1] == 0:\n-        i -= 1\n-    trimmed = release if i == len_release else release[:i]\n+    if release and release[-1]:\n+        trimmed = release\n+    else:\n+        i = len(release)\n+        while i and release[i - 1] == 0:\n+            i -= 1\n+        trimmed = release[:i]",
+   "benchmarks_affected": [
+    "version_sort",
+    "specifier_filter (cold key builds)",
+    "anything that hashes or compares fresh Versions"
+   ],
+   "instr_reduction_pct": 0.96,
+   "measurement_detail": "Same harness as above. py3.13, lists[0:600]: base 316,154,395 Ir, v2 313,108,041 (-0.96%). py3.13, lists[2000:2600]: base 451,495,949, v2 444,983,612 (-1.44%). py3.12, lists[0:600]: base 427,237,285, v2 424,143,200 (-0.72%). On 3.13, release[-1] de-optimizes BINARY_SUBSCR_TUPLE_INT to the generic path and still wins.",
+   "behavior_argument": "The result is identical for every input. When the last element is nonzero, both versions return the same tuple object. When it is zero, the loop and slice are the same. An empty release cannot come from parsing or from_parts (_validate_release rejects it). If it reaches _cmpkey another way, `release and ...` falls through to the loop, and ()[:0] == () as before. Doctests in version.py: 24 passed. Test files: 55,243 passed. Sorted output hash matches baseline.",
+   "prior_work": "This area was tuned in #1058 ('10% faster stripping zeros', 716beb1, which introduced the len/loop/avoid-slice form) and touched again by #1523 (_trim_release). The task brief lists the trailing-zero stripping loop as already done in the 26.0 pass. This change refines that code; it is not a new idea, so maintainers may see it as overlapping.",
+   "risks": "Below 2% (0.7-1.4%). It overlaps an area maintainers already optimized, so it is a weak upstream pitch on its own. Releases ending in 0 do 2-3 extra bytecodes."
+  },
+  {
+   "id": "combined-no-super-plus-cmpkey-shortcut",
+   "location": "src/packaging/version.py: Version comparison fallbacks + _cmpkey",
+   "mechanism": "Both changes above applied together; their savings add, since one is per comparison and the other per key build.",
+   "diff_sketch": "Union of the two diffs above (6 one-line super() replacements + the 5-to-7-line _cmpkey change).",
+   "benchmarks_affected": [
+    "version_sort",
+    "specifier_filter"
+   ],
+   "instr_reduction_pct": 2.54,
+   "measurement_detail": "py3.13, lists[0:600]: base 316,154,395 Ir, v5 308,106,624 (-2.54%). py3.13, lists[2000:2600]: base 451,495,949, v5 437,770,673 (-3.04%). py3.12, lists[0:600]: base 427,237,285, v5 419,421,741 (-1.83%). Tests: test_version + test_specifiers + test_ranges 55,243 passed; version.py doctests 24 passed; sorted-output SHA-256 matches baseline over all tune lists.",
+   "behavior_argument": "Same as the two candidates above.",
+   "prior_work": "See the two candidates above.",
+   "risks": "It bundles two unrelated micro-optimizations, against the small-diff, no-unrelated-cleanup rule. Each part is under 2% alone, and the total is about 2-3% of instructions, which wall-clock benchmarks on this VM cannot resolve."
+  }
+ ],
+ "rejected_ideas": [
+  "Walrus locals in the comparison methods (`if (key := self._key_cache) is None: ...; return key < other_key`): measured +1.18% Ir on 3.13, lists[0:600] (319.89M vs 316.15M). COPY+STORE_FAST costs more than re-reading the slot with LOAD_ATTR_SLOT.",
+  "`return (self._key_cache or self._key) < (other._key_cache or other._key)`: +5.7% Ir (334.10M vs 316.15M). TO_BOOL on a tuple is not specialized, and the property costs more on misses. Combined with the two candidates it was still +3.1% (326.05M).",
+  "try/except or attribute-sniffing in place of isinstance(other, Version): changes behavior for non-Version objects that have a _key_cache attribute, and isinstance with an exact type already costs only about 20 Ir per comparison.",
+  "type(other) is Version or other.__class__ is Version fast path: same bytecode count as isinstance, and LOAD_ATTR __class__ specializes poorly. No gain expected; not pursued.",
+  "Flattening the key (epoch, *release, suffix) or reordering it to avoid comparing the nested release tuple twice (EQ then LT, about 31% of each comparison): changes the _cmpkey layout that specifiers._fast_match and ranges rely on (key[1] is the trimmed release). Too invasive, and it would collide with recently merged range/specifier work (#1536, #1542).",
+  "Computing _key_cache eagerly in __init__: only moves cost out of the timed region into version_parse. Gaming the benchmark; rejected.",
+  "Shorter 2-tuple keys for stable versions: wrong ordering (1.0 would sort before 1.0a1).",
+  "Any memo or cache of parsed versions or keys across objects: forbidden (benchmark-keyed caching)."
+ ],
+ "other_hot_paths": [
+  "The cost per comparison is mostly CPython's own: slot_tp_richcompare plus _PyFunction_Vectorcall plus frame setup (about 250 Ir) and nested tuple richcompare (about 490 Ir). Only removing the Python-level __lt__ call (C key objects or key= sorting) would move this much, which is outside the constraints.",
+  "Young-generation GC triggered by key-tuple allocation in _cmpkey (tupletraverse, gc_collect_main, visit_reachable, visit_decref) is about 8% of version_sort work; inherent to lazy key creation.",
+  "_cmpkey as a whole (cold key build including the 6-argument call from __lt__) is about 37% of version_sort work on this workload; 34% of tune versions have a trailing zero and so pay an extra slice allocation."
+ ]
+}

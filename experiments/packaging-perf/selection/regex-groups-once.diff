@@ -1,0 +1,44 @@
+--- /tmp/claude-0/-home-user-prefrontal/f1378df8-e4d0-59aa-a934-16f14ea6b141/scratchpad/baseline/src/packaging/version.py	2026-11-18 16:13:03.915161427 +0000
++++ candC2/src/packaging/version.py	2026-11-18 16:52:45.718855020 +0000
+@@ -464,16 +464,34 @@
+             raise InvalidVersion(f"Invalid version: {version!r}") from None
+         if not match:
+             raise InvalidVersion(f"Invalid version: {version!r}")
+-        self._epoch = int(match.group("epoch")) if match.group("epoch") else 0
+-        self._release = tuple(map(int, match.group("release").split(".")))
++        # One groups() call is cheaper than a group() call per name.
++        (
++            epoch,
++            release,
++            _,
++            pre_l,
++            pre_n,
++            _,
++            post_n1,
++            post_l,
++            post_n2,
++            _,
++            dev_l,
++            dev_n,
++            local,
++        ) = match.groups()
++        self._epoch = int(epoch) if epoch else 0
++        self._release = tuple(map(int, release.split(".")))
+         # We can type ignore the assignments below because the regex guarantees
+         # the correct strings
+-        self._pre = _parse_letter_version(match.group("pre_l"), match.group("pre_n"))  # type: ignore[assignment]
+-        self._post = _parse_letter_version(  # type: ignore[assignment]
+-            match.group("post_l"), match.group("post_n1") or match.group("post_n2")
++        self._pre = _parse_letter_version(pre_l, pre_n) if pre_l else None  # type: ignore[assignment]
++        self._post = (
++            _parse_letter_version(post_l, post_n1 or post_n2)  # type: ignore[assignment]
++            if post_l or post_n1
++            else None
+         )
+-        self._dev = _parse_letter_version(match.group("dev_l"), match.group("dev_n"))  # type: ignore[assignment]
+-        self._local = _parse_local_version(match.group("local"))
++        self._dev = _parse_letter_version(dev_l, dev_n) if dev_l else None  # type: ignore[assignment]
++        self._local = _parse_local_version(local) if local else None
+ 
+         # Key which will be used for sorting
+         self._key_cache = None
