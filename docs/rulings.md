@@ -20,6 +20,7 @@ words" column appears in the record the row cites: a run ledger entry
 | Ruling | His words | Recorded in |
 | --- | --- | --- |
 | The controller lives in its own repository, which no agent can write to, and posts receipts as a dedicated GitHub App instead of `github-actions[bot]`. Amends the spec's trust model and plans 2, 3 and 9 | "Controller App in its own repo, and receipts posted as that App: yes." | `docs/setup/controller-app.md` |
+| Add a goal for the performance pipeline (goal 6). It comes after goals 1–5 and stays in plan phase until then. Its done check and fail rule are not yet set | "we can add it to the goals, it will come after the others, so it will stay in plan phase for now" | `docs/goals.md` |
 
 ## 2026-11-18
 

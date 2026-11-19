@@ -1,0 +1,562 @@
+[
+ {
+  "topic": "idna (kjd/idna) as the next agentic-performance target",
+  "summary": "Recommendation: no. An outside agentic perf PR to idna has no realistic chance. The project is effectively one person: Kim Davies (kjd) wrote 109 of the 127 non-merge commits in the last 12 months. The master HEAD is still d357725 (2026-10-31) after a fresh fetch. There is no CONTRIBUTING file, no PR template and no written AI policy. The policy in practice is in kjd's PR comments, and in the last 12 months he closed all three outside perf PRs (#257, #279, #286) without merging them. On #279 and #286 (both closed 2026-10-29 at 14:20 UTC) he wrote that each was \"highly complicated for what is a trivial ... optimization\" and \"looks like it was AI generated\". He then opened #287 at 13:54 and merged it himself at 14:19 with no review. #287 is a 3-line LDH-regex fast path in check_label, described as \"Addresses the underlying optimization sought in #279 and #286\". The cheap ASCII wins are now taken: 3.19 already short-circuits uts46_remap for ASCII input, and #287 short-circuits check_label. In my short profile of the remaining IDN paths, about 66% of decode time is in CPython's pure-Python stdlib punycode codec, not in idna's code. There is no benchmark suite or perf-evidence norm. The only timing code is two DoS regression tests with a 1-second bound. The test suite is fast and passes locally (6427 passed, 1 skipped, 56 subtests, 3.33 s). One test file (tests/test_idna_properties.py) did not run because hypothesis is not installed here. Collision risk is high: two AI-assisted PRs went after the same fast path within one month, and the maintainer reimplements ideas himself.",
+  "facts": [
+   {
+    "claim": "idna master HEAD is d357725 (merge of #278, 2026-10-31 08:25 -0700); a fresh 'git fetch origin' brought no newer commits",
+    "source": "git -C .../scratchpad/survey/idna fetch origin; git log origin/master -3 (run 2026-11-19)",
+    "verified": true
+   },
+   {
+    "claim": "Last 12 months (since 2025-11-19): 127 non-merge commits, Kim Davies 109; next Pitchfork-and-Torch 4, dependabot 3; 194 commits including merges (176 by Kim Davies)",
+    "source": "git log --no-merges --since=2025-11-19 --format=%an origin/master | sort | uniq -c",
+    "verified": true
+   },
+   {
+    "claim": "No CONTRIBUTING file, no PR template, and no AI or contribution policy text in the repo. .github holds only dependabot.yml, requirements/ and workflows/. README.md has no contributing section. SECURITY.md says only: 'be mindful that this project is maintained by a team of volunteers who work on a best effort basis.'",
+    "source": "git ls-tree -r --name-only origin/master; grep -i contribut|AI|LLM README.md SECURITY.md at d357725",
+    "verified": true
+   },
+   {
+    "claim": "#279 'Optimize ordinary ASCII A-label encoding' by Johnny-Kao (author_association NONE): created 2026-10-01T11:32:27Z, closed 2026-10-29T14:20:12Z, not merged, 4 comments",
+    "source": "gh api -X GET search/issues -f q='repo:kjd/idna is:pr 279 in:number'",
+    "verified": true
+   },
+   {
+    "claim": "#286 'Fast path for plain lowercase ASCII labels in check_label/ulabel (~2.3x on ordinary hostnames), no behavior change' by John-Cusack (NONE): created 2026-10-29T13:21:16Z, closed 2026-10-29T14:20:03Z, not merged, 1 comment",
+    "source": "gh api search/issues (same query form, 286)",
+    "verified": true
+   },
+   {
+    "claim": "#287 by kjd (OWNER): created 2026-10-29T13:54:00Z, merged 2026-10-29T14:19:45Z, 0 comments. WebFetch reports no reviews, one participant, and the body 'Addresses the underlying optimization sought in #279 and #286, i.e. short-circuiting assessment if the label is LDH.' Its commit 4367172 adds 3 lines to idna/core.py: _ldh_label_re = re.compile(r\"(?!..--)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\Z\"), and 'if _ldh_label_re.match(label): return' in check_label",
+    "source": "gh api search/issues (timestamps); WebFetch https://github.com/kjd/idna/pull/287 (body, reviews); git show 4367172",
+    "verified": true
+   },
+   {
+    "claim": "kjd's closing comment on #279 (2026-10-29), as WebFetch returned it in two fetches: 'I am not accepting this PR as is because it is highly complicated for what is a trivial optimization.' / 'It looks like it was AI generated and I can't imagine it has had any human review.' / 'I have implemented the underlying concept in #287'. Johnny-Kao replied: 'I did use AI assistance, but I also spent considerable time reviewing, debugging, and testing the code.'",
+    "source": "WebFetch https://github.com/kjd/idna/pull/279 (two fetches, different prompts). Raw HTML and the comments API were blocked (session proxy refuses github.com for this repo; api.github.com comments returned 403), so every quote passed through WebFetch's summarizer model",
+    "verified": false
+   },
+   {
+    "claim": "kjd's only comment on #286, as WebFetch returned it: 'I am not accepting this PR as is because it is highly complicated for what is a trivial small optimization, further it moves the import function that causes a significant regression by forcing a significant dependency that most users of the library will not use. It looks like it was AI generated and I can't imagine it has had any legitimate human review. I have implemented the underlying concept in #287.' The first sentence came back identical in two fetches. The rest was given split into segments in one fetch and paraphrased in the other",
+    "source": "WebFetch https://github.com/kjd/idna/pull/286 (two fetches); same limits as above",
+    "verified": false
+   },
+   {
+    "claim": "#279 claimed encode('example.com') went from 4014 ns to 822 ns on Python 3.14.7. #286 claimed 2.35x on a mixed corpus of 8000. Neither PR description mentions AI",
+    "source": "WebFetch of the PR pages (summarized)",
+    "verified": false
+   },
+   {
+    "claim": "A third outside perf PR, #257 'perf: optimize early input length check and UTS 46 mapping performance' (salvatorecorvaglia, NONE), was closed unmerged by kjd on 2026-07-27. WebFetch gives his comments as: 'These are only optimizing for pathological unexpected inputs, and only offer modest improvements at the cost of introducing code complexity.' and 'This patch also introduces a new bug, as well as adding complexity. ... Closing.' #282 (zydo, CLI memory) was closed with 'Complicates the code for little benefit. Closing.'",
+    "source": "gh api search/issues list of 70 PRs created since 2025-11-19; WebFetch /pull/257 and /pull/282",
+    "verified": false
+   },
+   {
+    "claim": "Outside PRs do get merged when they are small fixes or docs: #278 (error messages for non-text types), #283 and #284 (docs), #229 (flit_core pin), #230 (early length validation), #234 and #235. No outside performance PR was merged in the 12-month window",
+    "source": "gh api -X GET search/issues -f q='repo:kjd/idna is:pr created:>=2025-11-19' (70 results, all listed)",
+    "verified": true
+   },
+   {
+    "claim": "The maintainer does perf work himself: #213 'Optimize uts46data.py for better performance' (2026-04-21), #251 'Structure optimizations' (2026-05-28), the 3.19 changelog entry 'Performance improvements to UTS #46 mapping, particularly for ASCII-only domains', and #287",
+    "source": "PR list above; HISTORY.md at d357725",
+    "verified": true
+   },
+   {
+    "claim": "There is no benchmark suite, asv or perf CI. The only timing code is two DoS regression tests in tests/test_idna.py that assert inputs are rejected in under 1.0 s (GHSA-65pc-fj4g-8rjx). Ruff has the 'PERF' (perflint) rule set enabled",
+    "source": "grep -rn bench|timeit|perf at d357725; pyproject.toml:78",
+    "verified": true
+   },
+   {
+    "claim": "CI (python-package.yml) runs lint plus mypy --strict and ty, and checks that the regenerated Unicode tables match the committed ones. Tests run on CPython 3.10-3.15, pypy-3.11, and free-threaded 3.14t/3.15t with PYTHON_GIL=0, under coverage on CPython. There is also a tests/test_idna_concurrency.py, so any cache or global state in a perf patch must be thread-safe",
+    "source": ".github/workflows/python-package.yml at d357725",
+    "verified": true
+   },
+   {
+    "claim": "Local test run at d357725 on Python 3.13.18: 6427 passed, 1 skipped, 56 subtests passed in 3.33 s. tests/test_idna_properties.py was excluded because hypothesis is not installed here, so the property tests did not run",
+    "source": "python3 -m pytest -q -p no:cacheprovider --ignore=tests/test_idna_properties.py",
+    "verified": true
+   },
+   {
+    "claim": "Short timeit (best of 3, one run, noisy 4-vCPU VM, Python 3.13.18, d357725, Tranco sample): encode on ASCII domains 1866 ns/call; encode(uts46=True) on ASCII 1996 ns; decode on xn-- domains 35798 ns; encode on Unicode IDNs 26411 ns; encode(uts46=True) 32582 ns; the idna2008 codec 26372 ns",
+    "source": "python3 -I scratchpad/scoping/idna-scout/prof.py (output above)",
+    "verified": true
+   },
+   {
+    "claim": "In decode on the 1441 Tranco xn-- domains, stdlib punycode decode plus re-encode alone took 34.5 ms of 52.5 ms total (66%). cProfile's top tottime entries are in /usr/local/lib/python3.13/encodings/punycode.py (insertion_sort, selective_len, insertion_unsort). The re-encode is the RFC 5891 \u00a75.3 canonical-A-label check, a deliberate security fix, so it cannot be removed",
+    "source": "python3 -I scratchpad/scoping/idna-scout/share.py; prof.py cProfile output; core.py ulabel",
+    "verified": true
+   },
+   {
+    "claim": "The Tranco top-1M list downloaded 2026-11-19 has 1,441 domains with an xn-- label (0.144%). The Public Suffix List has 459 non-ASCII rules of 10,463",
+    "source": "scratchpad/scoping/idna-scout/data/top1m.zip, psl.dat; counting scripts above",
+    "verified": true
+   },
+   {
+    "claim": "Tranco licensing is mixed. The homepage says: 'Cisco Umbrella (available free of charge), and Majestic (available under a CC BY 3.0 license ), Farsight (only for the default list), the Chrome User Experience Report (CrUX) ( available under a CC BY-SA 4.0 license), and Cloudflare Radar ( available under a CC BY-NC 4.0 license).' It states no licence for the combined list or for Farsight. The PSL file header says MPL 2.0",
+    "source": "curl https://tranco-list.eu/ (text extracted); head of publicsuffix.org/list/public_suffix_list.dat",
+    "verified": true
+   }
+  ],
+  "candidate_hot_paths": [
+   {
+    "location": "idna/core.py alabel -> ulabel(bytes) -> check_label(bytes) on the ASCII path (lines 526-611)",
+    "why_hot": "Real traffic is 99.86% ASCII (Tranco). Each ASCII label goes through 3 nested calls, an encode to bytes, bytes(), lower(), a decode back to str and a regex. That costs about 1.9 us per domain, mostly call overhead (cProfile: ulabel, encode, check_label, alabel lead tottime)",
+    "benchmark_idea": "pyperf or cachegrind loop of idna.encode over a fixed 20k Tranco ASCII sample, measured as instructions like the packaging run",
+    "corpus_source": "Tranco top-1M (mixed licences, keep local only) or the PSL (MPL 2.0)",
+    "collision_risk": "Very high. This is exactly the path #279, #286 and #287 fought over two weeks ago, and kjd called the idea 'a trivial optimization' and already merged his own version"
+   },
+   {
+    "location": "Lib/encodings/punycode.py in CPython (called by idna.core._punycode and by ulabel's label_bytes.decode('punycode'))",
+    "why_hot": "66% of decode time on real IDNs, also dominant in Unicode encode",
+    "benchmark_idea": "Time punycode encode and decode over the 2,043 xn-- labels from Tranco",
+    "corpus_source": "Tranco xn-- subset; PSL IDN rules",
+    "collision_risk": "Outside idna's control. A fix belongs in CPython (a different project and process, not scoped here). A private punycode implementation inside idna would be the kind of complexity kjd rejects"
+   },
+   {
+    "location": "idna/core.py check_label per-codepoint loop (intranges_contain over PVALID, CONTEXTJ, CONTEXTO), check_bidi, check_nfc",
+    "why_hot": "Second-largest idna-side cost on IDN labels (check_label 0.083-0.087 s cumulative and intranges_contain 0.032 s cumulative per 2x corpus pass)",
+    "benchmark_idea": "encode or decode over the Tranco IDN subset, plus Unicode IdnaTestV2 for correctness",
+    "corpus_source": "Tranco IDN subset (1,441); Unicode IdnaTestV2.txt (Unicode licence) for conformance",
+    "collision_risk": "Medium. Only 0.14% of real inputs reach it, and kjd regenerates these tables himself (#213, #251). The benefit is small for the complexity a change would add"
+   },
+   {
+    "location": "idna/core.py uts46_remap non-ASCII branch (bisect over uts46_starts)",
+    "why_hot": "Runs only when uts46=True with non-ASCII input. 0.030 s cumulative per 2x corpus pass, small",
+    "benchmark_idea": "encode(uts46=True) on Tranco IDNs in U-label form",
+    "corpus_source": "Tranco IDN subset decoded to U-labels",
+    "collision_risk": "High. kjd optimized it in 3.19 and closed #257, which targeted it, as 'modest improvements at the cost of introducing code complexity'"
+   }
+  ],
+  "risks": [
+   "Maintainer stance: three of three outside perf PRs in 12 months were closed (#257, #279, #286). Two were explicitly called 'AI generated' with no 'legitimate human review'. An agent-authored PR from us would look the same and could cost reputation",
+   "The idea gets taken: kjd reimplemented the idea from #279 and #286 in about 25 minutes, and merged it with no review and no credit beyond the PR reference. A good idea from us would probably land as his commit",
+   "The low-hanging fruit is gone: the ASCII fast paths in uts46_remap (3.19) and check_label (#287) are merged. What is left on the ASCII path is call-layering overhead (about 1.9 us/domain), and he calls that kind of change 'complexity for little benefit'",
+   "The main remaining IDN cost is CPython's stdlib punycode (66% of decode), which idna does not own",
+   "Not verified verbatim: all kjd quotes came through WebFetch's summarizer. Raw github.com HTML and api.github.com comment endpoints were blocked or returned 403 in this session",
+   "Corpus licensing: Tranco mixes CC BY-NC 4.0 (Cloudflare Radar), CC BY-SA 4.0 and CC BY 3.0 data, and states no licence for the combined list. It is fine for local measurement but should not be committed upstream. The Tranco list ID and date of the downloaded file were not recorded",
+   "Timings are one short, unregistered run on a noisy VM (Python 3.13.18 only). They give orders of magnitude and shares, not effect sizes",
+   "Any perf patch must also pass mypy --strict, ty, ruff (including PERF), PyPy, and free-threaded 3.14t/3.15t with PYTHON_GIL=0 and the concurrency tests. The property tests (hypothesis) did not run locally"
+  ],
+  "recommendation": "No. Do not target idna with an outside agentic perf PR. The project has one maintainer, who wrote the policy in his closing comments on #279 and #286: 'highly complicated for what is a trivial optimization' and 'looks like it was AI generated'. He then reimplemented the idea himself the same hour (#287, self-merged with no review). No outside perf PR has been merged in 12 months, and the cheap ASCII wins are taken. Most of the remaining IDN cost is in CPython's punycode codec, which idna does not own. If the operator wants anything from idna, the only realistic form is a short issue, not a PR, reporting a measured finding with a human-written explanation. Even that would likely end as a kjd commit. That is a contribution outcome the operator would need to accept, not a measured win credited to the pipeline. Keep urllib3 as the lead candidate, as the operator already noted.",
+  "open_questions_for_operator": [
+   "Does a finding the maintainer reimplements himself (as with #287) count as a success for the pipeline, or only a merged PR from us?",
+   "Should CPython's Lib/encodings/punycode.py (66% of idna decode time on real IDNs) be scoped as a separate target? It is a different project with a different process and was not surveyed here",
+   "Is the Tranco list (mixed CC BY-NC 4.0 / CC BY-SA 4.0 / CC BY 3.0 sources, no combined licence) acceptable as a local-only benchmark corpus, given that it must not be committed upstream?",
+   "Do you want verbatim kjd quotes checked through a route that reaches raw GitHub (an attached repo or a browser)? This session could only get them through WebFetch's summarizer"
+  ]
+ },
+ {
+  "topic": "urllib3 as the next perf target: in-depth scoping (read-only), HEAD d9f9b0ad",
+  "summary": "urllib3/urllib3 main is still at d9f9b0ad (2026-11-14). I fetched it on 2026-11-19 and checked with ls-remote; nothing has landed since. Contributing rules are in docs/contributing.rst: a duplicate-PR rule added in #5252 on 2026-09-12, a test with every change, black/lint via nox, and a towncrier changelog fragment that CI enforces unless a maintainer applies \"Skip Changelog\". The repo has no written AI policy, but there is a de facto one. In #5221 maintainer illia-v asked the author to \"remove any LLM co-author trailers from the commits and take full ownership of every line in the patch\". That clashes with this project's commit attribution rule. urllib3 has no benchmark suite and no perf CI. Five outside perf PRs merged between Sep and Oct 2026, and illia-v reviewed and merged all of them within 1-6 days. He never asked for benchmarks. He accepted authors' own interleaved microbenchmarks plus differential-output tests, including #5314, whose loopback gain was \"within noise (~1%)\". His feedback was about code, and he rejected an addition that costs every user at import time. The obvious target, parse_url/_encode_invalid_chars, is crowded: #5221 and #5314 already merged, #5369 is open on the remaining fast-path check, and illia-v's own #5143 is open on host validation. A third PR there risks the duplicate rule. My quick profiles show urllib3's own per-request Python time is spread thinly: parse_url is about 4.5 us, the PoolManager pool-key normalizer about 3.3 us, response-header normalization plus HTTPHeaderDict about 6 us. The largest pure-Python cost on the response path is the stdlib http.client.parse_headers, about 21 us for 12 headers, which belongs to CPython, not urllib3. The least-contested per-request candidate I found is poolmanager._default_key_normalizer: no PR in the 2026 searches touches it.",
+  "facts": [
+   {
+    "claim": "urllib3 main HEAD is d9f9b0ad5b99247e06aa9a50b7a5747aa5c2e35d (2026-11-14, 'Reject decoding mode switches before consuming response data (#5344)'); 0 commits since d9f9b0ad.",
+    "source": "git -C scratchpad/survey/urllib3 fetch origin; git ls-remote origin refs/heads/main -> d9f9b0ad...; git rev-list --count d9f9b0ad..origin/main -> 0 (run 2026-11-19)",
+    "verified": true
+   },
+   {
+    "claim": "Exact text of the duplicate-PR rule: \"Check for open pull requests addressing the same issue before starting work. We encourage you to share feedback and suggestions in the existing pull request and issue. Duplicate pull requests for the same issue, including alternative solutions, will be rejected without review unless a maintainer has approved opening an alternative pull request in advance.\"",
+    "source": "docs/contributing.rst@d9f9b0ad; added by commit 53fa0731 'Add policy on duplicate pull requests (#5252)', Illia Volochii, 2026-09-12 (git log -p -- docs/contributing.rst)",
+    "verified": true
+   },
+   {
+    "claim": "The #5252 PR page has no description ('No description provided'); its only comment is illia-v thanking sigmavirus24, who approved. It states no motivation for the rule.",
+    "source": "WebFetch https://github.com/urllib3/urllib3/pull/5252 (summarised by a fetch model, not byte-checked)",
+    "verified": false
+   },
+   {
+    "claim": "Contributing steps (docs/contributing.rst): check for open issues or open one; check for duplicate PRs; \"Write a test which shows that the bug was fixed or that the feature works as expected.\"; \"Format your changes with black using command ``nox -rs format`` and lint your changes using command ``nox -rs lint``.\"; \"Add a changelog entry\"; \"Note that code coverage less than 100% is regarded as a failing run.\"",
+    "source": "docs/contributing.rst@d9f9b0ad",
+    "verified": true
+   },
+   {
+    "claim": "No written AI/LLM contribution policy exists in the repo: git grep for AI-generated/assisted/tool, LLM, large language, chatgpt, copilot, claude, machine-generated found nothing outside uv.lock. The urllib3 org has no .github repo (https://github.com/urllib3/.github returned 404), so there is no org-level CONTRIBUTING either.",
+    "source": "git grep -niE ... origin/main@d9f9b0ad (no output); WebFetch github.com/urllib3/.github -> HTTP 404",
+    "verified": true
+   },
+   {
+    "claim": "De facto AI stance: illia-v's 2026-09-07 review on #5221 said \"Thanks for the attention to performance!\" and \"Please remove any LLM co-author trailers from the commits and take full ownership of every line in the patch.\" The PR description read \"AI assistance: Claude and Codex were used during implementation and review.\" He approved it the next day ('LGTM, thanks!').",
+    "source": "WebFetch https://github.com/urllib3/urllib3/pull/5221, fetched twice with the same wording. It went through a fetch model, and curl of github.com returned 403, so the text is not byte-checked.",
+    "verified": false
+   },
+   {
+    "claim": "The PR template is only an HTML comment pointing to the Contributing Guide. It has no checklist.",
+    "source": ".github/PULL_REQUEST_TEMPLATE.md@d9f9b0ad",
+    "verified": true
+   },
+   {
+    "claim": "A changelog fragment is enforced by CI: .github/workflows/changelog.yml runs 'towncrier check --compare-with origin/$GITHUB_BASE_REF' unless the PR has the 'Skip Changelog' label. Fragments are named <ISSUE-or-PR>.<type>.rst. Merged perf PRs used .misc.rst, e.g. 5314.misc.rst: \"Improved performance of ``parse_url()`` for URLs with an ASCII host and no dot segments in the path.\"",
+    "source": ".github/workflows/changelog.yml, changelog/README.rst, changelog/5287.misc.rst, 5304.misc.rst, 5314.misc.rst @d9f9b0ad",
+    "verified": true
+   },
+   {
+    "claim": "No benchmark suite or perf CI: git grep -il bench outside uv.lock hits only docs/advanced-usage.rst (a user tuning note and a zstd link). There is no asv, pyperf, pytest-benchmark or codspeed in pyproject.toml, noxfile.py or workflows. pytest-memray limit_memory markers exist in test/test_response.py, a memory guard rather than a speed benchmark.",
+    "source": "git grep -nil bench origin/main; grep bench|codspeed|asv|pyperf pyproject.toml noxfile.py .github/workflows/*.yml (no hits); git grep limit_memory test",
+    "verified": true
+   },
+   {
+    "claim": "Outside perf PRs merged in 2026, all reviewed and merged by illia-v: #5221 (ASCII fast path in _encode_invalid_chars, merged 2026-09-08), #5287 (putheader single-value, 2026-09-30), #5304 (gzip single-output copy, 2026-10-08), #5314 (parse_url ~28%, 2026-10-22), #5347 (keep cached PoolKey, gc.freeze motivation, 2026-10-29). Maintainer-authored perf PR: #5209 'Avoid repeated response decoder initialization' (2026-09-04).",
+    "source": "gh api -X GET search/issues q='repo:urllib3/urllib3 is:pr created:>=2026-01-01 ...' (merged_at fields); git log origin/main",
+    "verified": true
+   },
+   {
+    "claim": "In none of #5221, #5287, #5304, #5314 or #5347 did a maintainer ask for benchmarks or more evidence. The feedback was about code: #5221 'I'd prefer to remove the lookup table' because it 'likely benefits relatively few urllib3 users while adding initialization overhead for everyone'; #5287 'I noticed we could improve performance substantially further by also avoiding `*values` unpacking'; #5304 suggested BytesIO over bytearray; #5347 'This is an interesting issue. LGTM, thanks!'.",
+    "source": "WebFetch of each PR page (a fetch model summarised and quoted them; not byte-checked)",
+    "verified": false
+   },
+   {
+    "claim": "Evidence that authors supplied and that was accepted: interleaved or alternating fresh-process microbenchmarks with medians, differential output checks (#5314 ~130k cases identical sha256; #5221 ~245k comparisons; #5369 claims 1M), and explicit scope caveats. #5314 stated 'On a full loopback request the difference is within noise (~1%)' and was still merged. #5287 and #5304 included 'AI assistance was used during investigation, benchmarking, and review. I reviewed the final change and take responsibility...' and were merged.",
+    "source": "WebFetch PR pages #5221, #5287, #5304, #5314 (not byte-checked)",
+    "verified": false
+   },
+   {
+    "claim": "#5369 'Speed up the allowed-character check in _encode_invalid_chars()' (g4lb) has been open since 2026-11-09 with no reviews and no comments. It replaces the all(map(...)) check with set.issuperset() and claims -44.7% on the helper and 7-14% on parse_url cases. #5345 (notatallshaw, raw-read decoder init) has been open since 2026-10-26 with no reviews.",
+    "source": "WebFetch PR pages #5369, #5345; gh search state=open",
+    "verified": false
+   },
+   {
+    "claim": "Collision map: #5143 (illia-v, open) 'Reject invalid ASCII characters in URL hosts' touches parse_url host handling. At least 7 open PRs touch HTTPHeaderDict bytes support (#5383, #5243, #5241, #5163, #3792, plus typing PRs #5154, #5011, #5012, #5058, #5008, #5051), and #5308 touches its item views. Open multipart encoder PRs: #5385, #5226, #5162, #5237; #5355 is boundary quoting. Open response.py PRs: #5301, #5306, #5326, #5341, #5345, #5370, #5377. No PR mentions key_normalizer. PoolKey appears only in #5347 (merged), #5267 (merged test) and #3781 (open, address resolution).",
+    "source": "gh api -X GET search/issues with is:pr and the function/area names (outputs above in session)",
+    "verified": true
+   },
+   {
+    "claim": "Repo throughput: 140 open PRs. Since 2026-08-19, 173 PRs created, 68 merged, 16 closed unmerged. illia-v authored 8 of the last 40 main commits and merged every perf PR checked.",
+    "source": "gh search counts: is:pr is:open; is:pr created:>=2026-08-19; is:merged merged:>=2026-08-19; is:unmerged closed:>=2026-08-19; git log -40 origin/main authors",
+    "verified": true
+   },
+   {
+    "claim": "Contributors can be paid: docs/contributing.rst describes 'a pool of money hosted on Open Collective ... which the team uses to pay contributors' for issues labelled '\ud83d\udcb0 Bounty $X00'. (My inference, not stated by maintainers: this plausibly drives the many near-duplicate PRs, e.g. the HTTPHeaderDict bytes PRs.)",
+    "source": "docs/contributing.rst@d9f9b0ad",
+    "verified": true
+   },
+   {
+    "claim": "Tests: pytest via nox (uv venvs). Sessions test-3.10..3.15, 3.14t and pypy3.11, plus test_integration, test_min_pyopenssl, test_brotlipy, emscripten and downstream_botocore/requests. Runs use -n auto (xdist), --disable-socket --allow-unix-socket --allow-hosts=localhost,127.0.0.1,::1,..., and pytest-memray on CPython final. Local servers come from dummyserver/ (hypercorn/quart/trio deps), with no external network. CI enforces coverage --fail-under=100 (ci.yml:215). Size: 42 files under test/ and 928 'def test_' functions by static count; parametrisation expands this. I did not run the suite.",
+    "source": "noxfile.py, pyproject.toml [dependency-groups], .github/workflows/ci.yml @d9f9b0ad; git ls-files test | wc -l; git grep -c 'def test_'",
+    "verified": true
+   },
+   {
+    "claim": "requires-python = \">=3.10\" (minimum 3.10). CI matrix covers 3.10-3.15, 3.14t and pypy-3.11. Open #5361 (hugovk) would drop 3.10.",
+    "source": "pyproject.toml:41, .github/workflows/ci.yml:47 @d9f9b0ad; gh search",
+    "verified": true
+   },
+   {
+    "claim": "parse_url quick timing at d9f9b0ad on CPython 3.13.18, one run on a noisy VM, scoping only: 5.37 us/call mean over 3000 synthetic URLs. Plain ASCII 4.48 us, auth/port 4.38 us, needs-encoding 7.27 us, already percent-encoded 6.64 us. In cProfile, _encode_invalid_chars has the largest tottime (0.066 of 0.277 s). The slow byte loop (bytearray.append about 141k calls, chr about 140k) serves the needs-encoding and percent-encoded inputs. builtins.all, the target of #5369, takes 0.015 s.",
+    "source": "python3 -I scratchpad/scoping/urllib3-depth/prof_parse_url.py <exported src @d9f9b0ad>",
+    "verified": true
+   },
+   {
+    "claim": "Loopback profile, 1000 PoolManager GETs to a local http.server, CPython 3.13: urllib3-own tottime 0.158 s of 0.772 s profiled. The profile includes the server thread (do_GET appears), so this is not client-only. The cost is spread with no dominant urllib3 function. The stdlib email.feedparser/http.client header parsing is the largest pure-Python block.",
+    "source": "python3 -I scratchpad/scoping/urllib3-depth/prof_request.py <src>",
+    "verified": true
+   },
+   {
+    "claim": "Per-call microtimings (best of 3 x 20000 calls, CPython 3.13.18, noisy VM, scoping only): http.client.parse_headers with 12 headers 21.0 us (stdlib); _normalize_header_values 2.76 us; HTTPHeaderDict(12 tuples) 3.17 us; HTTPHeaderDict(2-key dict) 1.32 us; _default_key_normalizer 3.29 us; Retry.from_int(None) 0.08 us; retry.new 1.72 us; timeout.clone 0.43 us; _encode_target 1.11 us; encode_multipart_formdata (3 fields) 9.01 us.",
+    "source": "python3 -I scratchpad/scoping/urllib3-depth/micro.py <src>",
+    "verified": true
+   },
+   {
+    "claim": "The existing packaging-perf PyPI corpus (experiments/packaging-perf/corpus/raw_corpus.json.gz, 4999 projects) stores only requires_dist, requires_python and versions per project, with no URLs. A URL corpus would need a new fetch from the pypi.org JSON API (info.project_urls, info.home_page, urls[].url). The same top-pypi-packages list and split seed could be reused.",
+    "source": "python3 -I -c load raw_corpus.json.gz -> keys ['requires_dist','requires_python','versions']; RESULTS.md Step 2",
+    "verified": true
+   },
+   {
+    "claim": "Response-header normalization on every response is recent: _normalize_header_values was added by #5020 (2026-08-02) and widened by #5177 (2026-10-27, now also strips CR/LF/NUL and trims every value).",
+    "source": "git log -- src/urllib3/connection.py; git show 96449eb1",
+    "verified": true
+   }
+  ],
+  "candidate_hot_paths": [
+   {
+    "location": "src/urllib3/poolmanager.py:_default_key_normalizer (line 103), via PoolManager.connection_from_context, @d9f9b0ad",
+    "why_hot": "PoolManager.urlopen runs it on every request: it copies the request context, lowercases scheme and host, freezes headers to a frozenset and renames every key to key_* before building the PoolKey namedtuple. It measured about 3.3 us per call, close to parse_url's cost. My loopback profile showed 1000 calls for 1000 requests.",
+    "benchmark_idea": "Deterministic offline: build a PoolManager and pre-warm pools for a corpus of (scheme, host, port) tuples. Time connection_from_url(url) (key build plus LRU hit) and _default_key_normalizer(PoolKey, ctx) directly over the corpus, with and without pool_kwargs and headers. Equivalence check: identical PoolKey tuples for every corpus entry, and an unchanged key_fn_by_scheme partial contract.",
+    "corpus_source": "Hosts, schemes and ports parsed from a fresh pypi.org JSON fetch for the top-5000 list already used in packaging-perf (info.project_urls, info.home_page, urls[].url): public, no private data. Host diversity matters little, because the context dict shape is mostly constant.",
+    "collision_risk": "Low to medium. No PR mentions key_normalizer. #3781 (open since 2026-02, address-resolution override) may add PoolKey fields. #5347 (merged) touched the neighbouring RecentlyUsedContainer. key_fn_by_scheme and PoolKey are public extension points, so behaviour must be identical. The absolute gain is small (a few us per request)."
+   },
+   {
+    "location": "src/urllib3/connection.py:_normalize_header_values (line 100) + _normalize_header_value (line 85), then src/urllib3/_collections.py:HTTPHeaderDict.__init__/extend/add (lines 241, 342, 307), called from HTTPConnection.getresponse (line 676-677)",
+    "why_hot": "Runs on every response. It measured about 2.8 us plus 3.2 us for 12 headers. #5177 (merged 2026-10-27) widened the normalization: every value now goes through strip() and up to three containment scans. extend() walks the generic Iterable branch, with an ABC isinstance(typing.Mapping) check first.",
+    "benchmark_idea": "Offline: build a corpus of raw header blocks, parse each once with http.client.parse_headers into HTTPMessage objects, then time _normalize_header_values(msg) and HTTPHeaderDict(items) over the corpus. Equivalence check: identical items lists and identical message mutation, including folded, CR/LF/NUL and whitespace cases from test/test_connection.py.",
+    "corpus_source": "Response headers from our own HEAD requests to public endpoints (for example the files.pythonhosted.org and project-homepage URLs from the PyPI JSON fetch). These are our own traffic, but cookies or IDs in responses should be scrubbed. A public HAR corpus (HTTP Archive) is an option only after its licence is checked; I have not verified it.",
+    "collision_risk": "High for HTTPHeaderDict: at least 7 open bytes-support PRs edit __setitem__/add/extend, and #5308 edits views. Medium for _normalize_header_values: the code is new and security-relevant (RFC 9110 handling), and #5320 and #5273 are open in the header area. A perf change here would face correctness scrutiny."
+   },
+   {
+    "location": "src/urllib3/util/url.py:_encode_invalid_chars slow path (lines 300-320, the per-byte bytearray loop) and parse_url (line 483)",
+    "why_hot": "PoolManager.urlopen calls parse_url once per request, and HTTPConnectionPool.urlopen calls _encode_target once per request. In my profile the per-byte loop dominates URLs that need encoding or are already percent-encoded (7.3 us and 6.6 us against 4.5 us for plain ASCII).",
+    "benchmark_idea": "Offline: time parse_url and _encode_invalid_chars over a URL corpus split by class (plain ASCII, needs-encoding, percent-encoded, auth/port, IDNA). Differential-check Url tuples against HEAD over the whole corpus and over random inputs, as #5314 and #5221 did.",
+    "corpus_source": "pypi.org JSON (project_urls, home_page, release file URLs), the same top-5000 list and split seed as packaging-perf, fetched fresh.",
+    "collision_risk": "Very high. #5221 and #5314 are already merged on this exact path. #5369 is open on the same function's fast-path check, and an alternative to it would fall under 'including alternative solutions' in the duplicate rule. illia-v's own #5143 (open) changes host validation in parse_url. Wait until #5369 is resolved, and ask on that PR or an issue before opening anything."
+   },
+   {
+    "location": "src/urllib3/filepost.py:encode_multipart_formdata and src/urllib3/fields.py (RequestField.render_headers / format_multipart_header_param)",
+    "why_hot": "Corpus-driven and pure Python: about 9 us for 3 small fields. But it runs only on multipart uploads, not on every request.",
+    "benchmark_idea": "Offline: encode a corpus of field dicts (names, filenames with non-ASCII, content types) with a fixed boundary and compare bytes output exactly.",
+    "corpus_source": "Synthetic field sets modelled on PyPI upload metadata fields (twine-style form names), or filenames taken from PyPI release file names.",
+    "collision_risk": "High. Open streaming-multipart PRs (#5385, #5226, #5162, #5237), boundary quoting (#5355) and typing (#5367, #5371) all touch this area."
+   },
+   {
+    "location": "src/urllib3/util/retry.py:Retry.new / increment and src/urllib3/util/timeout.py:Timeout.clone",
+    "why_hot": "Constructed on every request (Timeout clone about 0.43 us) or on every retry or redirect (Retry.new about 1.7 us). Low absolute cost.",
+    "benchmark_idea": "Offline: time Retry.from_int, Retry.new and Timeout.clone with typical parameters, and check field equality.",
+    "corpus_source": "Not corpus-driven (parameter shapes only).",
+    "collision_risk": "High and low-value. More than 15 open Retry and Timeout PRs exist (#5302, #5354, #5336, #5270, #5332, #5244, ...)."
+   }
+  ],
+  "risks": [
+   "Attribution conflict: urllib3's maintainer asked a contributor to 'remove any LLM co-author trailers from the commits and take full ownership of every line in the patch' (#5221). This session's commit rules require a 'Co-Authored-By: Claude' trailer. An upstream PR needs an operator decision on authorship and disclosure. The accepted pattern (#5287, #5304) is a disclosure sentence in the PR body plus a statement that the human takes responsibility.",
+   "Duplicate-PR rule: any perf change to _encode_invalid_chars or parse_url while #5369 is open could be 'rejected without review' as an alternative solution. HTTPHeaderDict and multipart are crowded with bounty-driven duplicate PRs.",
+   "Single-reviewer bottleneck: illia-v reviewed and merged every perf PR I checked. Two perf PRs (#5369, #5345) have sat unreviewed for 10 and 24 days, against 140 open PRs.",
+   "Small absolute gains: every urllib3-own candidate costs single-digit microseconds per request, against a loopback request costing hundreds of microseconds. End-to-end wall-clock gains will be under 1% and unmeasurable on this noisy 4-vCPU VM. Maintainers have accepted microbenchmark evidence with an honest end-to-end caveat (#5314), but nobody has submitted instruction counts, so it is unknown whether they would accept our cachegrind metric as primary evidence.",
+   "100% coverage is required in CI, so any fast path needs its branches covered by tests. #5314 merged with no new tests because existing tests covered its lines.",
+   "The largest pure-Python cost on the response path is stdlib http.client.parse_headers (email.feedparser), which is out of urllib3's scope.",
+   "Evidence limits: PR-page quotes came through WebFetch's summarising model because curl to github.com returns 403 here, so they are not byte-checked. My timings are single quick runs on CPython 3.13.18 only. The loopback cProfile includes the server thread. I did not run the urllib3 test suite.",
+   "Header corpora carry privacy and licence risk: our own HEAD responses can contain cookies or tracking IDs, and HTTP Archive's licence was not checked."
+  ],
+  "recommendation": "urllib3 is workable for a small, well-evidenced perf PR. The maintainer merges outside perf work quickly, asks for no particular benchmark format and judges the code itself. But do not pick parse_url/_encode_invalid_chars now: two perf PRs on it merged in the last 10 weeks, #5369 is open on the same function, and the duplicate rule would likely sink an alternative. My suggested next target is poolmanager._default_key_normalizer. It runs once per PoolManager request, costs about 3.3 us (the same order as parse_url), no 2026 PR touches it, and the URL corpus can come from the pypi.org JSON API for the same top-5000 list and split seed already used. Second choice is the response-header path (_normalize_header_values plus HTTPHeaderDict construction), but only after #5177's semantics are pinned in a differential test and the open HTTPHeaderDict PRs have been checked. Before any harness work, the operator should rule on (a) commit authorship and AI disclosure given illia-v's 'remove any LLM co-author trailers' request, and (b) whether a microbenchmark-plus-instruction-count result is enough to propose upstream, given that gains are a few us per request. A low-cost first step that needs no PR: register the measurement plan and fetch the URL corpus. Opening an issue that asks whether maintainers want pool-key construction optimized would be an outward act for the operator to approve.",
+  "open_questions_for_operator": [
+   "Upstream authorship: urllib3's maintainer asks for no LLM co-author trailers and full human ownership of every line. Who would author and sign an upstream PR, and how should AI use be disclosed (the #5287 and #5304 style: a disclosure sentence plus 'I reviewed the final change and take responsibility')?",
+   "Do you accept _default_key_normalizer as the next target, or do you prefer to wait for #5369 to resolve and revisit the URL path?",
+   "Is an instruction-count win plus an interleaved microbenchmark, with an explicit 'end-to-end within noise' caveat as #5314 used, enough evidence for you to propose upstream?",
+   "May we fetch a fresh pypi.org JSON corpus (project_urls, home_page, file URLs) for the top-5000 list, and for the header candidate make our own HEAD requests to public endpoints to collect response headers (scrubbed)?",
+   "Should a first upstream contact be an issue asking whether pool-key or header-path optimization is wanted, so the duplicate-PR rule and reviewer bandwidth are cleared before work starts?"
+  ]
+ },
+ {
+  "topic": "Lessons from the packaging-perf run, turned into concrete changes for the next run's plan (target likely urllib3)",
+  "summary": "The packaging run reached a defensible verdict, but nine things cost time or weakened it. Most came from three gaps. First, decisions were made mid-run when they could have been registered up front: the metric swap, the token measure and the cost stop. Second, several harness checks lived only in prose or in prompts: held-out isolation, path length, formulas and exit codes. Third, the workflow script had no concurrency or budget controls: 5 profilers launched under `parallel()`, with nested parallel verification. Each lesson below maps to one concrete change, says where it goes (registration, harness, workflow script, or a proposal to the operator) and how to check it.\n\nSome practices worked and should be kept unchanged: the hashed pre-registration, the refute-framed three-lens verification run one agent at a time, A/A at equal path length, the byte-identical whole-corpus output dump, the one-candidate stop-on-miss rule, upstream overlap re-checks, and Codex re-deriving the results. Codex's review alone found 3 real defects.\n\nTwo findings matter specifically for urllib3. At d9f9b0ad it has no in-repo benchmark suite, so the packaging second gate (\"no regression in the repo's own asv suite\") has no analogue and needs an operator ruling. Its contributing guide also treats coverage below 100% as a failing run.\n\nNo performance run appears among the five goals in docs/goals.md, so the next run's link to a goal (or its status as outside the goals) is itself an open operator question.",
+  "facts": [
+   {
+    "claim": "No performance run appears among the five goals. The goals are 1 Experiment (close T1-T4), 2 Calibration, 3 Record, 4 Pilot (acceptance layer; task set must include a codebase that is not First Passage), 5 Use (self-use plus a search for outside users). A grep of docs/ and README.md for 'packaging-perf|perf run|performance' found only a 'Performance monitoring' analogy in docs/spec/Prefrontal.md, plus the rulings rows. goals.md says changing goals 'needs an operator ruling, recorded in rulings.md in the same pull request'.",
+    "source": "docs/goals.md@998a5f3 (origin/main); git grep -n -iE 'packaging-perf|perf run|performance' origin/main -- docs README.md",
+    "verified": true
+   },
+   {
+    "claim": "The profiling workflow script launched all 5 profilers with `await parallel(BENCHES.map(...))` (line 65). Verification was also nested-parallel, `parallel(cands.map(c => () => parallel(LENSES.map(...))))` (lines 132-133). There is no budget, timeout, valgrind concurrency limit or token check anywhere in the script. Held-out isolation was enforced only by prompt text ('FORBIDDEN: ${S}/data/split/holdout.json and ${S}/data/raw_corpus.json'). The script is not in the repo; it exists only in the session's workflow store.",
+    "source": "/root/.claude/projects/-home-user-prefrontal/f1378df8-e4d0-59aa-a934-16f14ea6b141/workflows/scripts/packaging-perf-target-selection-wf_0d3aefff-5d3.js (lines 22, 65, 132-133); git ls-files shows no workflow script under experiments/packaging-perf",
+    "verified": true
+   },
+   {
+    "claim": "The VM has 4 vCPUs. RESULTS says the runtime ran at most 2 agents at once, both running valgrind, and that one cachegrind command took 81 minutes. The 81-minute figure was not re-derived here.",
+    "source": "nproc -> 4; experiments/packaging-perf/RESULTS.md@998a5f3 lines 213-215",
+    "verified": false
+   },
+   {
+    "claim": "The split leak comes from build_split.py building `dep_versions` from all projects (`for n in names`, both splits) before the per-split loop. The defect is documented in the module docstring and was not fixed in the data.",
+    "source": "experiments/packaging-perf/harness/build_split.py@998a5f3 lines 52-59",
+    "verified": true
+   },
+   {
+    "claim": "icount_summary.py computes repeatability spread as max over (setup, full) of (max-min)/median of the raw I refs. The registration text reads 'Spread = (max - min) / median of the 3 icount values'. This is a second formula/registration mismatch, after the fixed summarize.py one; the registration sentence is itself ambiguous because it also says 'each of the four ... measurements (setup and full...)'. It had no effect here because all repeats were bit-identical. Measurements run once also get rep_spread 0.0 (all 1-run entries in icount_summary.json show 0.0), and nothing checks that the gate measurements had n=3. They did: BASE, CAND and AA held-out version_parse each have 3 setup and 3 full values.",
+    "source": "harness/icount_summary.py@998a5f3 line 13; INSTRUCTION_COUNT_REGISTRATION.md@998a5f3 'Determinism checks' 1; python3 read of holdout/icount_summary.json (n per key and rep_spread)",
+    "verified": true
+   },
+   {
+    "claim": "icount_summary.py fails loudly on bad inputs. A FAIL line raises ValueError, and a missing A/A measurement raises KeyError. But it applies no gate rule: the 5% / 3x-spread / determinism verdict was applied by hand.",
+    "source": "probe in /tmp/claude-0/-home-user-prefrontal/f1378df8-e4d0-59aa-a934-16f14ea6b141/scratchpad/scoping/lessons/ : `ValueError: invalid literal for int() with base 10: 'FAIL'`; `KeyError: 'AA 313 holdout version_parse'`",
+    "verified": true
+   },
+   {
+    "claim": "All gate trees ran at 96-character paths. AA and CAND used the same path (scratchpad/cand0000/src) at different commits, run in sequence: AA 19:28-19:29, BASE 19:29-19:31, CAND 19:32-19:34. The raw lines do not record which commit the path held at that moment; that rests on RESULTS prose.",
+    "source": "holdout/jobs_main.txt, jobs_aa.txt, icount_raw.txt @998a5f3 (awk length of tree path; timestamps)",
+    "verified": true
+   },
+   {
+    "claim": "The gain verifier found that path length moves the 3.13 count by 0.183%, above the 0.1% A/A limit; on 3.12 path length had no effect (80 instructions). Identical trees showed layout effects of up to 0.12%.",
+    "source": "experiments/packaging-perf/selection/verification.json@998a5f3 (gain lens text)",
+    "verified": true
+   },
+   {
+    "claim": "PREREGISTRATION.md still matches its frozen sha256 (0ec4764c...). INSTRUCTION_COUNT_REGISTRATION.md has no .sha256 file, and no test in tests/ checks either registration hash.",
+    "source": "sha256sum vs PREREGISTRATION.sha256 (match); ls experiments/packaging-perf; grep -rn 'sha256|PREREGISTRATION' tests/",
+    "verified": true
+   },
+   {
+    "claim": "wf_tokens.py silently skips unparseable transcript lines (`except Exception: continue`). It deduplicates on message id, so if any message lacks an id, every such message after the first is dropped. Main-session tokens are not counted at all (RESULTS: 'not exposed to the session').",
+    "source": "harness/wf_tokens.py@998a5f3 lines 9-17; RESULTS.md cost table",
+    "verified": true
+   },
+   {
+    "claim": "The rulings log did not exist when the run started. docs/rulings.md was created in 2455e5e (2026-11-19 02:19 UTC), after the run ended (about 19:45 UTC on 11-18). The run's rulings were added in 96922b2 (2026-11-19 05:45 UTC), the last commit of PR #10. The AGENTS.md 'Read first' rule was itself added in 2455e5e.",
+    "source": "git log --date=iso-strict origin/main -- experiments/packaging-perf docs/rulings.md; git show 2455e5e --stat",
+    "verified": true
+   },
+   {
+    "claim": "The packaging-perf harness tests (4) and test_rulings_log pass at 96922b2 (identical to origin/main for these paths).",
+    "source": "python -m pytest -q -p no:cacheprovider tests/packaging_perf tests/test_rulings_log.py -> '6 passed in 0.04s'; git diff --stat HEAD origin/main -- experiments/packaging-perf docs AGENTS.md -> empty",
+    "verified": true
+   },
+   {
+    "claim": "urllib3 at d9f9b0ad has no benchmark, asv or codspeed files. `git ls-files | grep -iE 'bench|perf|asv|codspeed'` returns nothing. The CI workflows are changelog, ci, codeql, downstream, lint, publish and scorecards. noxfile has downstream_requests and downstream_botocore sessions.",
+    "source": "git -C scratchpad/survey/urllib3 ls-files (HEAD d9f9b0ad, 2026-11-14)",
+    "verified": true
+   },
+   {
+    "claim": "urllib3 duplicate-PR rule, exact text: 'Duplicate pull requests for the same issue, including alternative solutions, will be rejected without review unless a maintainer has approved opening an alternative pull request in advance.' Coverage rule: 'Note that code coverage less than 100% is regarded as a failing run.'",
+    "source": "docs/contributing.rst@d9f9b0ad lines 14-17 and 66",
+    "verified": true
+   },
+   {
+    "claim": "The profiler's absolute tune baseline was 2.5% above every later measurement, for an unfound reason. The profilers used their own drivers, not the registered icount.py.",
+    "source": "RESULTS.md@998a5f3 'Two figures disagree'; workflow script prompt line 25 (agents told to write their own setup-subtracted scripts)",
+    "verified": false
+   }
+  ],
+  "candidate_hot_paths": [],
+  "risks": [
+   "The isolation, path and concurrency guards proposed below are accident guards only. All agents run as one user (AGENTS.md 'Isolation'), so held-out protection still rests on transcript evidence and on not materializing the held-out workload until the candidate is frozen.",
+   "icount.py duplicates bench.py's timed regions 'line for line' by hand. In a new harness for urllib3 the two copies can drift, so the instruction metric would measure a different region than the wall-clock bench. A test should compare the two (for example, call counts from both drivers on a 10-item slice).",
+   "Instruction counts miss I/O, syscalls and waiting. Many urllib3 paths are socket- or ssl-bound, so the next run should restrict candidates to CPU-bound pure-Python paths (URL parsing, header handling, retry logic, decoding glue), or the proxy gap is larger than it was for packaging.",
+   "The packaging second gate (the unchanged repo asv suite, which Joshua called the way 'upstream judges') does not exist for urllib3. Without a ruled substitute, a pass would rest on instruction counts alone.",
+   "urllib3's 100% coverage rule means a candidate that adds a branch (such as packaging's fast-path split) can fail upstream CI even if every behavior check passes. Coverage should be a registered check.",
+   "The duplicate-PR rule makes overlap checks matter more. A candidate touching code with an open PR (for example #5369, per the earlier survey, unverified here) would be rejected without review if ever proposed.",
+   "Several RESULTS figures (the 81-minute cachegrind, the 2-agent runtime cap, the idna maintainer quotes) were not re-derived in this scoping. They are carried as reported.",
+   "Main-session tokens remain unmeasured, so any registered budget undercounts the true cost unless the operator accepts that limit or a way to read them is found."
+  ],
+  "recommendation": "Lessons, each with its change, where it goes, and how to check it:\n\n1. **Wall-clock metric unusable; swapped mid-run.**\n   - Change: add a Phase 0 noise calibration before any registration. Run a short A/A pyperf (10 runs per benchmark on tune) and a 3x cachegrind repeat on one benchmark. Then write ONE registration that makes instruction counts primary from the start, keeps wall-clock as reported-only, and pre-writes the verdict wording ('instruction-count win, wall-clock unconfirmed').\n   - Where: registration.\n   - Check: in git log, the registration commit precedes the first candidate measurement, and it cites the hash of the calibration data file.\n\n2. **Profiling workflow ran 2h10m and was stopped by the cost rule.**\n   - Change in the workflow script:\n     - run profilers sequentially, or wrap every valgrind call in `flock <scratch>/valgrind.lock timeout 15m valgrind ...` so at most 1 runs at a time;\n     - use cProfile on full tune to rank, and cachegrind only on a registered fixed slice (for example the first 20,000 items);\n     - run verification as a serial loop (candidates x lenses), as Joshua ruled ('one agent at a time');\n     - declare per-phase budgets (tokens in Joshua's measure, plus wall time), and have the main session poll `wf_tokens.py` and stop the workflow at the budget.\n   - Also commit the workflow script under experiments/<run>/workflows/; it currently exists only in the session store.\n   - Check: the wrapper logs start and end times, and a script asserts that no two valgrind intervals overlap. A 1-item dry run measures seconds per valgrind call before launch. RESULTS reports per-agent wall time against the budget.\n\n3. **Split leaked held-out dependency versions.**\n   - Change in the harness:\n     - every record in a split file carries its source project id;\n     - every derived table is built only from that split's projects;\n     - the held-out workload file is built only after the candidate diff is frozen and hashed, so it is not on disk during selection.\n   - Check: a test asserts that the provenance set of every key is a subset of that split's project list. To show it can catch the defect, run it against the old `build_split.py` logic on a toy corpus; it must fail. Then run it on the real split before selection.\n\n4. **The icount runner reported failed jobs as success (fixed).**\n   - Fix it as a class, per AGENTS.md 'A recurring finding is fixed as a class, with a test'. Every harness entry point exits non-zero on any failed sub-step. The summaries refuse incomplete input: a gate measurement with fewer than the registered 3 repeats raises an error, instead of reporting rep_spread 0.0 as it does now for 1-run entries.\n   - Where: harness.\n   - Check: one failing-input test per script, as in tests/packaging_perf/test_harness.py.\n\n5. **Spread formula mismatched its registration.** This happened twice: summarize.py was fixed, and icount_summary.py's repeatability spread does not match the registration's literal text.\n   - Change: write every registered formula as a pure function in harness/rules.py. The registration quotes the function source and its hash. A `verdict.py` applies the whole gate (5%, 3x spread, determinism, A/A) from the raw files instead of by hand.\n   - Where: registration plus harness.\n   - Check: a unit test per formula with hand-computed fixtures. Codex re-derives the verdict from the raw files by a separate route.\n\n6. **Token counting was ambiguous.** Joshua has since ruled: fresh input + cache writes + output, with cache reads separate.\n   - Change: the registration states each budget in that measure. In `wf_tokens.py`, replace `except Exception: continue` with a count of malformed lines that is reported, and do not dedupe messages that lack an id.\n   - Where: harness and registration.\n   - Check: a test with duplicate-id, missing-id and malformed lines. Main-session tokens stay a declared limitation unless the operator rules otherwise.\n\n7. **Instruction counts are path-length sensitive** (0.183% on 3.13).\n   - Change: the runner refuses a job file whose tree paths differ in length, or better, runs every tree from one fixed path in sequence. Each raw line records the tree's `git rev-parse HEAD` and a source-tree hash; the gate's AA and CAND lines shared one path, with no per-line commit record. A/A at that exact path is required before the gate is read.\n   - Where: harness.\n   - Check: a runner test where unequal path lengths fail, and raw lines whose recorded commit matches the frozen diff.\n\n8. **Operator rulings had to be backfilled into docs/rulings.md** (the file did not exist when the run started).\n   - Change: open the run's PR as a draft at the start. Each operator message that sets a rule is committed right away, verbatim in RESULTS and as a rulings.md row in the same commit.\n   - Proposal for the operator (AGENTS.md-level, his call): a test that every '(Joshua, YYYY-MM-DD' attribution in experiments/*/RESULTS.md has a rulings.md row citing that file.\n   - Check: tests/test_rulings_log.py passes on every commit of the run.\n\n9. **Smaller items:**\n   - Add a .sha256 for every registration, plus a test that checks it. INSTRUCTION_COUNT_REGISTRATION has none, and no test checks PREREGISTRATION's.\n   - Make the baseline tree read-only, precompiled, and hashed before and after each workflow. The gain verifier's `compileall` wrote .pyc files into it.\n   - Probe the imported module inside the pytest session with a plugin that asserts `module.__file__` is under the candidate path at session start. Last run the probe ran in a separate process.\n   - Run the corpus output dump on both interpreters; it takes about 20 s.\n   - Publish a corpus feature-coverage table for each split before selection. Tune had zero local versions.\n   - Collect all run decisions in one up-front registration so Joshua approves once: metric, thresholds, budgets, concurrency, one candidate, stop-on-miss, verdict wording, and the no-upstream-posting rule. The last run took 14 h, mostly waiting for replies.\n\n10. **For urllib3 specifically:**\n    - Have the operator rule on a substitute for the asv gate. urllib3 has no benchmark suite in the repo.\n    - Register coverage stays at 100% (`nox -s test` with coverage) as a check.\n    - Keep the requests and botocore downstream nox sessions as optional extra checks.\n    - Run the overlap check against open PRs AND issues, given the quoted duplicate-PR rule.\n\n**Keep unchanged:**\n- registration written and hashed before timing, and registered steps run even when moot (the held-out wall-clock run);\n- refute-framed three-lens verification, one agent at a time, with the gain lens writing its own driver;\n- 3x repeatability and A/A at equal path length;\n- byte-identical whole-corpus output dump compared with `cmp`;\n- one candidate, a frozen diff with its sha before held-out, and stop-on-miss;\n- upstream overlap re-checks at pick time and before write-up;\n- Codex review re-derived before merge (it caught the leak, the false-success runner and the formula bug);\n- the verbatim operator-rulings section;\n- the cost table per unit, with cost per accepted result.",
+  "open_questions_for_operator": [
+   "No performance run appears among the five goals in docs/goals.md. Which goal, if any, should the next run serve? For example, goal 4's 'codebase that is not First Passage', or goal 5's self-use count. Or should it be recorded as outside the goals? Either answer needs a ruling recorded in docs/rulings.md.",
+   "urllib3 has no in-repo benchmark or asv suite. What replaces the second gate ('no regression in the repo's own asv suite')? Options include icount no-regression on all other benchmarks with a threshold, pyperf on a quieter machine, or none.",
+   "What per-phase budgets should be registered (tokens in your measure, plus wall time) for profiling, verification and measurement?",
+   "Do the one-candidate and stop-on-miss rules carry forward to the next run by default?",
+   "Main-session tokens are not visible to the session. Accept that as a declared limit, or require a way to measure them?",
+   "Should the next run's CPU-heavy steps assume the whole 4-vCPU VM, or leave headroom for other jobs? Valgrind concurrency would then be 1.",
+   "Do you want the proposed test that every '(Joshua, date)' attribution in an experiment's RESULTS.md has a matching rulings.md row added to AGENTS.md as a rule?",
+   "Keep a wall-clock pre-registration on this VM at all, given 17-63% spreads, or register it as reported-only from the start?"
+  ]
+ },
+ {
+  "topic": "pypa/packaging follow-up: _ranges.py prototypes A/B/C (filter_by_ranges) after the 6a69a83 run",
+  "summary": "Upstream has barely moved since the last run. Only two commits landed after 6a69a83: #1553 (docs) and #1554 (markers/requirements). _ranges.py, specifiers.py and version.py are byte-identical between 6a69a83 and origin/main f91ea79, so all three prototype diffs still apply cleanly, and the earlier instruction-count estimates still describe the current code (but they were measured on the leaky tune split). Nothing in the prototypes is done upstream yet. However, henryiii's #1536 (merged 2026-11-16) applied the same tricks as A and C to SpecifierSet.contains: an isinstance-Version fast path instead of coerce_version, and reading _pre/_dev instead of is_prerelease. It explicitly accepted the subclass behaviour change (\"If a Version subclass overrides `pre`, `dev` or `is_prerelease`, those don't affect `contains` anymore\"). #1542 (notatallshaw) already moved the AFTER_LOCALS predicates to the same cached-key closure pattern that B uses. So filter_by_ranges is the obvious next step on a path both maintainers are actively walking, and the chance of colliding with them is high. No open PR touches _ranges.py (I diffed all 52 open PR heads). On origin/main code, prototype A and prototype C each pass the ranges, specifiers and version tests (55,243 passed). B fails: its local closures break pickling of VersionRange subclasses (tests/test_ranges.py::test_copy_and_pickle_subclass_state, AttributeError \"Can't get local object '_make_at_or_above.<locals>.above'\"; 21 failures in the A+B tree). While checking that, I found an existing upstream bug on main: pickling a VersionRange subclass whose bounds include a >V or !=V boundary already fails the same way. My search found no report of it. My recommendation: a packaging follow-up is only marginally worth scoping. It is worth doing only as a cheap second pipeline exercise on a different workload (A alone, possibly A+C), with the split rebuilt and an overlap check the same day. It is not a credible route upstream, and urllib3 should stay the primary next target.",
+  "facts": [
+   {
+    "claim": "Since baseline 6a69a83, pypa/packaging main gained exactly two commits: dec6213 'docs: point README to discuss.python.org...' (#1553) and f91ea79 'fix: defer formatting parse exception messages' (#1554). Together they touch README.rst, markers.py, requirements.py and their tests only.",
+    "source": "git -C scratchpad/packaging fetch origin; git log 6a69a83..origin/main; git diff --stat 6a69a83 origin/main (fetched 2026-11-19 ~06:06 UTC)",
+    "verified": true
+   },
+   {
+    "claim": "src/packaging/_ranges.py, specifiers.py and version.py are byte-identical between 6a69a83 and origin/main f91ea79 (the diff is 0 lines).",
+    "source": "git diff 6a69a83 origin/main -- src/packaging/_ranges.py src/packaging/specifiers.py src/packaging/version.py | wc -l -> 0",
+    "verified": true
+   },
+   {
+    "claim": "The most recent commits touching _ranges.py are 882c95d (#1542, Damian Shaw, 2026-11-16, 'reuse cached version keys when filtering') and 154b7c8 (#1536, Henry Schreiner, 2026-11-16, 'compare keys directly in the contains fast path'). 6a69a83 (#1551) touched src/packaging/ranges.py, not _ranges.py, so RESULTS.md's statement that #1551 changed _ranges.py is slightly wrong.",
+    "source": "git log origin/main -- src/packaging/_ranges.py; git show --stat 6a69a83 (ranges.py | 43 +++---)",
+    "verified": true
+   },
+   {
+    "claim": "20 perf PRs created since 2026-10-01 have been merged, about 13 of them on Nov 12-17. The ranges/specifiers perf work is done almost entirely by the two maintainers: notatallshaw on #1458, #1460, #1471, #1506 and #1542, and henryiii on #1529, #1536, #1544 and #1551. The outside perf PRs merged were #1494 and #1495 (DicksonWu654), #1520 (g4lb) and #1429 (Johnny Kao, 2026-10-06; it appears only in the git log check, because the PR search used created:>=2026-10-01). A search for closed-unmerged perf PRs created since Oct 1 returned 0. No perf PR has merged since #1551 on 2026-11-17.",
+    "source": "gh api -X GET search/issues q='repo:pypa/packaging is:pr is:merged perf created:>=2026-10-01' (20) and 'is:closed is:unmerged perf created:>=2026-10-01' (0); git log --since=2026-10-01 | grep perf",
+    "verified": true
+   },
+   {
+    "claim": "All three prototype diffs (A, B, C) and A followed by B apply cleanly, with no fuzz, to origin/main's _ranges.py.",
+    "source": "patch -s r_X.py < experiments/packaging-perf/selection/specifier_filter_partial/X.diff on copies under scratchpad/scoping/packaging-followup/",
+    "verified": true
+   },
+   {
+    "claim": "On origin/main code with CPython 3.13.18, tests/test_ranges.py, test_specifiers.py and test_version.py pass 55,243/55,243 for the unmodified tree, for A and for C. A+B gives 21 failed / 55,222 passed. B alone fails test_copy_and_pickle_subclass_state with AttributeError: Can't get local object '_make_at_or_above.<locals>.above'. Only these three test files were run, not the full suite, property tests or 3.12.",
+    "source": "git archive origin/main into scratchpad/scoping/packaging-followup/tree_{main,A,B,AB,C}; venv313 python pytest -q -p no:cacheprovider on the three files",
+    "verified": true
+   },
+   {
+    "claim": "Pre-existing upstream bug on f91ea79: pickle.dumps of a VersionRange subclass whose bounds include an AFTER_POSTS (>V) or AFTER_LOCALS (!=V) boundary raises AttributeError (Can't get local object '_make_above_after_posts.<locals>.above'). Reproduced with DR.from_bounds('1','2') & SpecifierSet('>1.0').to_range() and with & SpecifierSet('!=1.5').to_range(). deepcopy works, and base VersionRange pickles via _intervals_state. The cause: VersionRange.__reduce_ex__ uses the default reduction for subclasses, which pickles the bound objects and their closures. Pickling came from #1504 (outside contributor, merged 2026-11-16). Searches for 'pickle' and 'local object' found no report of this subclass case.",
+    "source": "python -I probe in tree_main; src/packaging/ranges.py:1206 __reduce_ex__; gh search/issues is:issue/is:pr 'pickle' since 2026-06-01",
+    "verified": true
+   },
+   {
+    "claim": "Upstream already uses prototype A's pattern ('version = item if isinstance(item, Version) else coerce_version(item)') and C's pattern ('version._pre is not None or version._dev is not None') in SpecifierSet.contains. Both lines came from henryiii's 154b7c8 (#1536, 2026-11-16). filter_by_ranges still calls coerce_version and parsed.is_prerelease (lines dating from 664f049 and c411a96).",
+    "source": "git blame origin/main -- src/packaging/specifiers.py lines 1379, 1393; src/packaging/_ranges.py lines 588, 595",
+    "verified": true
+   },
+   {
+    "claim": "#1536's description accepted a subclass-semantics change. Quotes from WebFetch's summarizer, not checked against raw HTML: \"If a Version subclass overrides `pre`, `dev` or `is_prerelease`, those don't affect `contains` anymore.\" and \"Rich-comparison dispatch, the `trim_release` calls, and the property calls are removed.\"",
+    "source": "WebFetch https://github.com/pypa/packaging/pull/1536 (curl of github.com returned 403)",
+    "verified": false
+   },
+   {
+    "claim": "#1542 (notatallshaw) replaced the AFTER_LOCALS predicates with closures comparing 'parsed._key_cache or parsed._key' against cached key slices, the same pattern prototype B extends to plain bounds. henryiii approved it with \"Deleted 50 lines of code and made it faster, I'll take that. :)\" (quote via summarizer).",
+    "source": "git show 882c95d; WebFetch https://github.com/pypa/packaging/pull/1542",
+    "verified": false
+   },
+   {
+    "claim": "#1239 is an issue, not a PR: henryiii's 'Claude Fable review of packaging', opened 2026-06-10. Its slow-stream request was addressed to contributor r266-tech about fixes for that issue's items: \"I've been trying to keep a slow stream so they can be reviewed by other maintainers\" and \"I'd recommend not piling them on too fast\" (2026-06-12). On 2026-06-16 henryiii relaxed it: \"I think we are down to 4-5 open PRs for this\" and \"it's okay to start opening more again if there's anything you are interested in\". RESULTS.md cites it as a general standing request; it was narrower and was partly lifted. The quotes come via the summarizer, not raw HTML.",
+    "source": "WebFetch https://github.com/pypa/packaging/issues/1239 (two fetches)",
+    "verified": false
+   },
+   {
+    "claim": "Newest maintainer statement on benchmark judging, from henryiii's open #1552 (2026-11-17), quoted via the summarizer: \"The rule is 3 Python versions must get faster by 5% to count as significant.\" and \"More agreeing Python versions reduce this down to 2.5% for all 6 Python versions.\" notatallshaw's review of #1552 opens \"Clanker reviews below:\". Both maintainers openly use Claude (Assisted-by trailers on #1551 and #1552).",
+    "source": "WebFetch https://github.com/pypa/packaging/pull/1552; git show 6a69a83 (Assisted-by: ClaudeCode:claude-opus-5-5)",
+    "verified": false
+   },
+   {
+    "claim": "A 26.4 release looks imminent: henryiii's #1535 'docs(changelog): notes for 26.4' was marked ready on 2026-11-17 and is open. The latest tag is 26.3 (2026-08-03), with 116 commits after it. The #1535 page gives no release date.",
+    "source": "git tag; git rev-list --count 26.3..origin/main; WebFetch https://github.com/pypa/packaging/pull/1535",
+    "verified": true
+   },
+   {
+    "claim": "No open PR touches _ranges.py or ranges.py. Of the 52 open PRs, those touching specifiers.py or version.py are #1091, #1132, #1419, #1464 and #795. None of them touches filter_by_ranges or the bound predicates; #1132's Version.cached is stale (merge base 2026-03-23).",
+    "source": "git fetch origin refs/pull/N/head for all 52 open PRs (gh search is:pr is:open); git diff --name-only $(merge-base) head per PR",
+    "verified": true
+   },
+   {
+    "claim": "Upstream's asv filter benchmarks (benchmarks/specifiers.py time_filter_*_warm/cold, benchmarks/ranges.py time_filter_*) filter lists of prebuilt, key-warmed Version objects, the same input shape as the prototype driver. So A and B would show in upstream's own CI if they help.",
+    "source": "git show origin/main:benchmarks/specifiers.py lines 20-56; benchmarks/ranges.py lines 93-107",
+    "verified": true
+   },
+   {
+    "claim": "The prototype instruction figures (A -10.06%, B -12.58%, A+B -22.65%, C -3.26%) come from drv.py: the first 5,000 tune filter_pairs, Version candidates with warm keys, SpecifierSet constructed inside the timed loop, one cachegrind run each. Those tune pairs include held-out dependency versions (the isolation defect), so the figures are not clean tune estimates and must not be reused.",
+    "source": "experiments/packaging-perf/selection/specifier_filter_partial/drv.py, ir.sh, res_*; RESULTS.md 'Isolation defect'",
+    "verified": true
+   }
+  ],
+  "candidate_hot_paths": [
+   {
+    "location": "src/packaging/_ranges.py filter_by_ranges, four loops (lines ~588, 607, 637, 649 on f91ea79): coerce_version(item if key is None else key(item))",
+    "why_hot": "One extra Python call per candidate on every SpecifierSet.filter and VersionRange.filter. Prototype A, which inlines the isinstance(Version) fast path, estimated -10.06% instructions on the leaky tune workload. Upstream already applied this exact pattern to SpecifierSet.contains in #1536.",
+    "benchmark_idea": "Rebuilt specifier_filter workload; cachegrind I-refs of N passes minus 0 passes, at equal path lengths, with an A/A check. Cross-check with upstream asv time_filter_simple_warm, time_filter_complex_warm and ranges time_filter_*.",
+    "corpus_source": "Last run's PyPI snapshot (corpus/raw_corpus.json.gz, top 5,000). Rebuild dep_versions per half so that tune pairs reference only tune-project dependencies and held-out pairs only held-out ones (split by dependency project, not just by requiring project).",
+    "collision_risk": "High. It is the obvious sequel to #1536, which henryiii merged 3 days ago with the same code. notatallshaw owns _ranges.py perf (5 PRs since Oct). No open PR touches it as of 2026-11-19 06:00 UTC."
+   },
+   {
+    "location": "src/packaging/_ranges.py LowerBound/UpperBound.__init__ plain-bound predicates: self._above = version.__le__/__lt__, self._below = version.__ge__/__gt__ (lines ~213-215, 320-324)",
+    "why_hot": "Each candidate is checked through a bound Version rich-comparison method with an isinstance check and two _key_cache reads. Prototype B, cached-key closures, estimated -12.58% on the leaky workload.",
+    "benchmark_idea": "Same as above. B first needs a picklable design, for example a module-level callable class with __reduce__, or a fix to VersionRange.__reduce_ex__'s subclass path, before it can be measured as a valid candidate.",
+    "corpus_source": "Same rebuilt split.",
+    "collision_risk": "High. #1542 moved the AFTER_LOCALS predicates to this pattern on 2026-11-16. B as written fails test_copy_and_pickle_subclass_state, and it bypasses overridden comparison methods on Version subclasses (upstream accepted a similar trade-off in #1536)."
+   },
+   {
+    "location": "src/packaging/_ranges.py filter_by_ranges: parsed.is_prerelease (4 sites)",
+    "why_hot": "A property call per candidate. Prototype C (_dev/_pre reads) estimated -3.26%, below the 5% bar alone. Upstream used the same substitution in #1536's contains path.",
+    "benchmark_idea": "Only as an add-on to A (A+C), measured on the rebuilt split.",
+    "corpus_source": "Same rebuilt split.",
+    "collision_risk": "High, for the same reasons as A. Too small to stand alone under the registered 5% bar or upstream's #1552 agreement rule."
+   },
+   {
+    "location": "src/packaging/ranges.py VersionRange.__reduce_ex__ subclass path (line ~1206)",
+    "why_hot": "Not a perf path. It is a correctness bug found while testing B: subclass ranges with >V or !=V boundaries cannot be pickled on main f91ea79.",
+    "benchmark_idea": "N/A. The reproducer is DR.from_bounds('1','2') & SpecifierSet('>1.0').to_range(), then pickle.dumps(...), which raises AttributeError.",
+    "corpus_source": "N/A",
+    "collision_risk": "Unknown. No issue or PR found by search. Reporting it would be an outward act that needs Joshua's say-so."
+   }
+  ],
+  "risks": [
+   "Collision: A and C are the direct continuation of henryiii's #1536 (merged 2026-11-16) and notatallshaw's #1542. Both maintainers use Claude and land several perf PRs a week, so they could land the same change before a run finishes.",
+   "Prototype B is not a valid candidate as written: it breaks VersionRange subclass pickling (an upstream test fails). Fixing that adds design work and touches the new #1504 pickling code.",
+   "The old A/B/C instruction figures were measured on tune pairs that include held-out dependency versions. Any follow-up must rebuild the split per half, by dependency project, before measuring anything, and must not reuse those numbers.",
+   "The wall-clock limit is unchanged: this 4-vCPU VM could not confirm a 7% effect. Upstream's newest asv rule (#1552) needs 3 Python versions to agree on >=5%, or all 6 on >=2.5%.",
+   "Release timing: 26.4 changelog PR #1535 is ready. Perf merges may pause around the release, or the filter path may be retouched before it.",
+   "The #1239 slow-stream framing in RESULTS.md overstates it. The request was addressed to one contributor about that issue's fixes and was relaxed on 2026-06-16. The quotes came through WebFetch's summarizer, because raw github.com HTML returns 403 here.",
+   "Only 3 test files were run, on 3.13, against the prototypes. The full suite, property tests, 3.12 and a differential check were not run."
+  ],
+  "recommendation": "Don't make packaging the next primary target; keep urllib3 as the main candidate. A small packaging follow-up is worth scoping only as a low-cost replication of the pipeline on a second workload, and only under these conditions:\n- (1) Candidate: A alone, with A+C as a registered variant. Drop B unless a picklable redesign is done first.\n- (2) Split: rebuild specifier_filter so that dependency-version maps come only from the same half, and re-register the split before any measurement.\n- (3) Gate: reuse the approved instruction-count registration and the asv gate.\n- (4) Overlap: re-check upstream main and open PRs the same day, and abort if anything touches filter_by_ranges.\n- (5) Upstream: keep the run's framing as a pipeline test, not a route upstream. Upstream's next obvious move is this exact change.\n\nSeparately, the VersionRange-subclass pickling bug on f91ea79 is a concrete correctness finding that is unreported as far as search shows. Whether to report it is Joshua's call; nothing was posted.",
+  "open_questions_for_operator": [
+   "Should the packaging follow-up run at all, given its value is pipeline replication rather than an upstream PR? Or should all effort go to urllib3?",
+   "If it runs: approve A (and A+C) only, with B dropped unless redesigned for pickling?",
+   "Should the rebuilt specifier_filter split be by dependency project (the candidate lists come from the dependency), and is it acceptable that this changes the workload definition from the last run?",
+   "Do you want the VersionRange-subclass pickling bug (>V or !=V bounds, main f91ea79) written up for a possible upstream issue, given it is a correctness bug rather than perf? Nothing has been posted.",
+   "Should RESULTS.md be corrected on two points: #1551 touched ranges.py, not _ranges.py; and #1239's slow-stream request was contributor-specific and relaxed on 2026-06-16?"
+  ]
+ }
+]
