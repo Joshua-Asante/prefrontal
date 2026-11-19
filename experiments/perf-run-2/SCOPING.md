@@ -9,7 +9,8 @@ How it was made: four read-only research agents ran on 2026-11-19, 06:01–06:16
 idna, a packaging follow-up, lessons from run 1). The main session then re-checked the claims
 this plan rests on (marked **checked**). Claims taken from PR pages came through a
 summarizing fetch, because raw github.com returns 403 here. Those are marked **unverified
-quote**.
+quote**. The agents' full structured returns, which back every claim marked "agent-checked"
+or attributed to an agent's profile, are in `scoping/agent_findings.json`.
 
 ## Recommendation
 
@@ -150,3 +151,17 @@ call.
 | Unit | Agents | Counted tokens (fresh input + cache writes + output) | Cache reads | Wall time |
 |---|---|---|---|---|
 | Scoping workflow | 4 | 502,213 | 15,409,252 | 06:01–06:16 UTC |
+
+Evidence: `scoping/scoping_tokens.json`, produced by this command (the transcript directory
+lives in the session store, not in this repository):
+
+    python3 experiments/packaging-perf/harness/wf_tokens.py \
+        <session>/subagents/workflows/wf_add4a3da-106 > experiments/perf-run-2/scoping/scoping_tokens.json
+
+It holds one entry per agent: `scope:idna`, `scope:urllib3`, `scope:packaging-followup` and
+`scope:pipeline-lessons`, each with its input, cache-write, cache-read and output counts and
+first and last timestamps. Each API response is counted once. Its `total` gives
+`excl_cache_read` 502,213 (input 269 + cache writes 401,328 + output 100,616) and
+`cache_read` 15,409,252.
+
+The main session's own tokens are not visible to the session and are not included.

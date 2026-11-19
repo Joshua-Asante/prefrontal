@@ -1,0 +1,48 @@
+{
+ "agents": {
+  "agent-a048b4c760a269e2a.jsonl": {
+   "input": 46,
+   "cache_create": 71996,
+   "cache_read": 2226189,
+   "output": 18187,
+   "first": "2026-11-19T06:01:52.637Z",
+   "last": "2026-11-19T06:06:05.036Z",
+   "label": "scope:idna"
+  },
+  "agent-a28aeb416e078227c.jsonl": {
+   "input": 89,
+   "cache_create": 161055,
+   "cache_read": 5550881,
+   "output": 34314,
+   "first": "2026-11-19T06:01:49.592Z",
+   "last": "2026-11-19T06:10:29.887Z",
+   "label": "scope:urllib3"
+  },
+  "agent-a59e48cd24ceb39a2.jsonl": {
+   "input": 84,
+   "cache_create": 82223,
+   "cache_read": 4676286,
+   "output": 25651,
+   "first": "2026-11-19T06:06:05.163Z",
+   "last": "2026-11-19T06:15:54.488Z",
+   "label": "scope:packaging-followup"
+  },
+  "agent-ae270c26c84d0572e.jsonl": {
+   "input": 50,
+   "cache_create": 86054,
+   "cache_read": 2955896,
+   "output": 22464,
+   "first": "2026-11-19T06:10:30.052Z",
+   "last": "2026-11-19T06:14:21.366Z",
+   "label": "scope:pipeline-lessons"
+  }
+ },
+ "total": {
+  "input": 269,
+  "cache_create": 401328,
+  "cache_read": 15409252,
+  "output": 100616,
+  "all": 15911465,
+  "excl_cache_read": 502213
+ }
+}
