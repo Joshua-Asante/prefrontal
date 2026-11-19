@@ -58,6 +58,17 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__github__(create_pull_request|update_pull_request)|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/scripts/remind_babysit_on_pr.py\""
+          }
+        ]
+      }
     ]
   }
 }
