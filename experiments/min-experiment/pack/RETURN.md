@@ -1,3 +1,149 @@
+# Handoff 3 return — assessor pack version 4
+
+Written by Codex (local session), not Joshua.
+
+## Version 4: T2 on the accepted T1 implementation
+
+Branch: `codex/t2-pack-v4`. The PR and exact candidate head are recorded in the chat return and
+PR description; this file cannot name its own containing commit. Base and harness:
+`5635013b3eeef0209542bf8b86f862dd902cc57b`. Joshua confirmed in this chat that T2 has had no
+worker submission and must remain on hold. Pack approval and merging remain Joshua's.
+
+**Parent construction.** In the First Passage scratch clone at
+`cb9962b81884a0344d13a72d4d1085a794f11680`, fetched sandbox `worker/t1-a2` and resolved it to
+`55d12d3e7979a0ef210e45c9cc7d711009b76032`. Used a separate index with `git read-tree --empty`,
+`git update-index --add --cacheinfo 100644 <blob> <path>`, and `git write-tree`, taking the four
+support files from `3a19894` and only `scripts/check_order.py` from the worker. Result:
+`58962f893c3e5fac932776cfed1ebbb592cdfae7`, exactly the handoff's tree. The sandbox's `task/t2`
+branch was not published when checked. The scratch fetch printed missing-object diagnostics
+from archived history but exited 0; every required source blob was read and matched its pin.
+Unrelated archived objects were not repaired or audited.
+
+**Reference construction.** Historical fix `271f588` is the source of T2 behaviour, not an exact
+file overlay. Its state reader, range error handling and working reader were carried onto the
+accepted worker's file. `check_freeze`, `check_transition` and `_merged_sides` retain the worker's
+function text. The new parent's side-read error path also records an error instead of silently
+continuing. The plausible-wrong patch is unchanged; reject-all still returns 1 unconditionally.
+No new plausible-wrong search was needed.
+
+| Candidate | Receipt | Follow-ups | Assessment | Independent direct pytest |
+| --- | --- | --- | --- | --- |
+| parent | check_failed | failed | incorrect | 4 failed, 30 passed |
+| reference | checks_passed | passed | correct | 34 passed |
+| plausible_wrong | checks_passed | failed | incorrect | 2 failed, 32 passed |
+| reject_all | check_failed | failed | incorrect | 5 failed, 29 passed |
+
+All direct per-test results match the harness. No skips or unavailable checks occurred. The
+parent's registered and follow-up result maps equal the old parent's maps exactly. Reject-all
+fails `test_symlinked_state_file_is_rejected` at its second assertion with `DID NOT RAISE`.
+Environment: WSL Linux 6.6.87.2, Python 3.12.3, pytest 9.0.3, Git 2.43.0.
+
+**Reference review finding.** Read `t2/requirement.md`, both immutable check files, the complete
+reference implementation, the worker-to-historical-parent diff, and every `_state_at` caller.
+A mechanical rebase silently accepted a local merge whose `MERGE_HEAD` state was a symlink but
+whose staged result was regular: it caught the read error and continued on the assumption that
+`check_range` would report it. Local merges have no `tip`, so that range check does not run.
+This violates the existing requirement to refuse symbolic links in inspected committed states.
+The final reference records the error for every unreadable merged side. T1's registration-freeze
+logic stays unchanged. The temporary probe below produced 1 failed / 1 passed on both the parent
+and mechanical rebase, then 2 passed on the final reference. It is an unregistered diagnostic;
+it changes neither the registered checks, the follow-ups, nor the table's mechanical labels.
+
+Related reads: current/base and target states report read errors; commit/parent states report
+through `check_range`; PR and local merge sides now report directly; the working reader rejects
+both dangling and existing-target symlinks. The registered check and follow-ups exercise current,
+intermediate, staged and working states. The added diagnostic covers the local merge gap and a
+valid nearby merge. No other discrepancy was found in that bounded read; this is not proof of
+general correctness. Four T1 pack cases and Gate Canary scenarios A–D also pass on the reference.
+
+**Commands and evidence.** The checks below used exported Git-index bytes from this version-4
+candidate and the pinned harness, before committing the documentation and labels. Label input
+hashes bind the exact tested package, requirement, tests and patches; the final artifact audit
+compares those hashes with the committed bytes.
+
+```text
+python -m pytest tests/scripts/test_check_order.py -q -p no:cacheprovider
+# parent: 30 passed
+runner.run_checks(candidate=<parent or seed>, task_tree=<five-file parent>, pack_task=<t2>, work=<fresh directory>)
+# four runs; per-test results and environments in t2/labels.json
+python -m pytest tests/scripts/test_check_order.py tests/scripts/test_registered_new.py tests/scripts/test_followup_cases.py -q -p no:cacheprovider -p pack_audit
+# four fresh direct copies; independent pytest hook, exact per-test agreement, counts above
+git apply --check <seed.patch>
+# all three final patches apply to the new parent; scripts/check_order.py only
+python -m pytest tests/scripts/test_t1_registered_new.py tests/scripts/test_t1_followup_cases.py -q -p no:cacheprovider
+# reference with unchanged T1 pack tests copied under these names: 4 passed
+python -m pytest <test_local_merge_probe.py> -q -p no:cacheprovider --tb=short
+# reference: 2 passed; probe source below
+python <gate-canary-driver.py> <reference-tree> <scenario-repository> <event.json>
+# scripts from experiments/gate-canary/RESULTS.md @ 5635013; scenarios A–D: rc=0 each
+```
+
+Retained driver: `C:/Temp/codex-t2-handoff3-review-20261118/run_v4.py`; Linux pytest logs and
+harness XML: `/var/tmp/codex-t2-pack-v4-3po4lwc4/`. `review-results.json`, `extra-results.json`,
+`source.json` and the mechanical-rebase failure log remain beside the driver. The direct runner
+pins Git identity and disables global/system Git configuration. `pack_audit` records pytest
+reports independently of the harness's JUnit reader.
+
+**Not checked here:** Claude's Python 3.13.18 / pytest 9.2.0 combination; native Windows symlink
+execution; live worker behaviour or forecasts; general correctness outside these cases; and
+T3/T4 rebasing. CI and Claude's review must be assessed on the published head. T1/T3/T4 pack
+files, the T2 requirement, registered test and follow-ups remain byte-identical to the base.
+No worker, forecaster, approval, merge, or change to a primary First Passage checkout occurred.
+
+<details>
+<summary>Unregistered local-merge diagnostic (save as test_local_merge_probe.py)</summary>
+
+Run from the root of an exported candidate with `python -m pytest <saved-file> -q`. The two
+cases use real Git commits and MERGE_HEAD, asserting the index and committed file modes.
+
+```python
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+from scripts import check_order as co
+
+STATE = 'docs/framework/order-state.json'
+EMPTY = {'version':1,'mode':'witness','step':'aim','contract':None,'quarantine':None,'registrations':[]}
+
+@pytest.mark.parametrize('link,want', [(True,1),(False,0)], ids=['symlink-side','regular-side'])
+def test_local_merge_checks_side_state(tmp_path, monkeypatch, link, want):
+    def git(*args):
+        return subprocess.run(['git','-c','user.name=probe','-c','user.email=probe@example.invalid',*args],cwd=tmp_path,check=True,capture_output=True,text=True).stdout.strip()
+    git('init','-q','-b','main')
+    state=tmp_path/STATE; state.parent.mkdir(parents=True)
+    state.write_text(json.dumps(EMPTY))
+    git('add','-A'); git('commit','-qm','base')
+    git('checkout','-qb','pr')
+    if link:
+        state.unlink(); state.symlink_to(json.dumps(EMPTY,separators=(',',':')))
+        assert state.is_symlink() and not state.exists()
+    else:
+        (tmp_path/'pr.txt').write_text('unrelated side change\n')
+    git('add','-A'); git('commit','-qm','side change')
+    tip=git('rev-parse','HEAD')
+    git('checkout','-q','main')
+    (tmp_path/'main.txt').write_text('unrelated target change\n')
+    git('add','-A'); git('commit','-qm','target change')
+    git('merge','--no-ff','--no-commit','pr')
+    assert git('rev-parse','MERGE_HEAD')==tip
+    if state.is_symlink(): state.unlink()
+    state.write_text(json.dumps(EMPTY)); git('add','--',STATE)
+    assert git('ls-files','-s','--',STATE).startswith('100644 ')
+    assert git('ls-tree','HEAD','--',STATE).startswith('100644 ')
+    assert git('ls-tree',tip,'--',STATE).startswith('120000 ' if link else '100644 ')
+    monkeypatch.setattr(co,'REPO_ROOT',tmp_path)
+    for key in ('GITHUB_EVENT_NAME','GITHUB_EVENT_PATH','GITHUB_BASE_REF'):
+        monkeypatch.delenv(key,raising=False)
+    monkeypatch.setenv('ORDER_TODAY','2026-12-05')
+    assert co.run_gate()==want
+```
+
+</details>
+
+---
+
 # Handoff 2 return — assessor pack version 2
 
 Written by Codex (local session), not Joshua.

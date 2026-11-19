@@ -7,6 +7,12 @@
 results. Never call a result "verified": say which checks ran on which commit and what
 they did not cover. A new rule here names who asked for it and what fails without it.
 
+**Read first:** [docs/goals.md](docs/goals.md) and [docs/rulings.md](docs/rulings.md),
+from `origin/main`, before any work. A session that records a new operator ruling adds it to
+`docs/rulings.md` in the same PR, with his words. (Joshua, goal 3, 2026-11-18. Without it a
+session works from stale context: `task/t2` was built from a superseded table because the
+ruling lived only in another session, run ledger seq 25.)
+
 ## Roles
 
 Joshua is the operator. He alone sets scope, approves acceptance packages, rules, holds

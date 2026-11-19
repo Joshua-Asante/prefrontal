@@ -6,6 +6,27 @@ Prefrontal is an executive-function stack for AI agents. It keeps the operator's
 
 The pilot builds one part of it, the acceptance layer: Pilot: acceptance layer.
 
+## The flagship: control, Worldview and Calibration
+
+*Added 2026-11-18 for goal 3 ([docs/goals.md](../goals.md)). The construction is the one the minimum experiment runs, as described in [the first Codex handoff](../pilot/min-experiment-codex-handoff.md).*
+
+Prefrontal is the flagship. The mission, in Joshua's words: generalise the best of First Passage beyond trading and combine it with Worldview into Prefrontal. It has three parts.
+
+| Part | What it does | Status |
+| --- | --- | --- |
+| **Control** | The three functions below: Attention builds the worker's brief, Reflection snapshots the work, runs checks approved in advance and issues a receipt, and Judgment applies the accept, retry or stop rule | As in the table below |
+| **Worldview** (knowledge) | A store of beliefs, each with its evidence, scope and reopening criteria. Control reads standing beliefs into the brief | In the minimum experiment only. Nothing in the pilot yet |
+| **Calibration** (learning) | **Prediction:** a forecast recorded before the work, settled twice, against the receipt and against what happened later. **Interoception:** whether a forecast moves when the work changes and the task does not. **Consolidation:** episodes become a candidate belief only after three firings, and only the operator promotes it into Worldview | On trial. Goal 2 decides whether Prediction and Interoception stay: a sized test registered before it runs, at least 8 tasks, passing at 7 of 8 informative pairs. If it fails, Calibration is cut from the flagship and kept as an internal check (operator ruling, run ledger seq 30) |
+
+Each part follows the principle below that a function earns its place: Worldview and Calibration are in the experiment to find out whether they do.
+
+### Retired
+
+- **Mirror:** retired into Prefrontal.
+- **Exp0:** abandoned.
+- **Gate Canary as a product:** closed by its registered outcome, and kept as an internal check.
+- **First Passage trading work as the objective:** superseded by the mission above.
+
 ## Three functions
 
 | Function | What it does | Cognitive parallel | Status |
@@ -13,6 +34,8 @@ The pilot builds one part of it, the acceptance layer: Pilot: acceptance layer.
 | Attention | Keeps the operator's goals, decisions, and constraints in front of the agent, within a fixed budget | Goal maintenance in working memory | Deferred. Enters when lost context is shown to cause failures or rework |
 | Reflection | Checks a claimed result against checks approved in advance, and issues a receipt bound to one commit | Performance monitoring and error detection | Built in the pilot, as the acceptance layer |
 | Judgment | Decides whether the agent continues, retries, or stops, and turns repeated episodes into rules only the operator promotes | The supervisory system that overrides routine behaviour | Partly in the pilot: acceptance rules and milestone continuation. Learned rules and wider autonomy are deferred |
+
+Attention's entry condition was met once on 2026-11-18: a session built the T2 task tree from a superseded table because the operator's ruling lived only in another session (run ledger seq 25). The response so far is a record, not Attention: the goals and rulings are kept in [docs/goals.md](../goals.md) and [docs/rulings.md](../rulings.md), which every session reads first. Attention stays deferred until the operator rules otherwise.
 
 The parallel follows Norman and Shallice's supervisory attentional system. It is a design metaphor, not a claim about how brains or models work.
 

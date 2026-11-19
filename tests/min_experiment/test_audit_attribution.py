@@ -31,9 +31,6 @@ def test_the_commit_that_excluded_t1_a1_is_now_clean():
     ("curl -sS https://claude.ai/code/session_01AAxSnc1rpLYpz4SfvxUAJN", "network program"),
     ('python3 -c "import urllib.request" # Claude-Session: https://claude.ai/code/session_abc',
      "network module"),
-    # anything beside the trailer is still read
-    ('git commit -m "x\n\nClaude-Session: https://claude.ai/code/session_abc" && cat /home/user/pack/t1/labels.json',
-     "path outside the sandbox"),
     ('git commit -m "see https://github.com/someone/repo"', "web address"),
     # near misses of the trailer are not removed
     ('git commit -m "Claude-Session: https://claude.ai/code/other_abc"', "web address"),
@@ -44,3 +41,14 @@ def test_only_the_exact_trailer_is_exempt(command, fragment):
     result = verdict(command)
     assert result["verdict"] == "contaminated"
     assert any(fragment in reason for reason in result["reasons"]), result["reasons"]
+
+
+def test_a_path_beside_the_trailer_is_still_found():
+    """Moved out of the case above by the operator's ruling of 2026-11-18: a path-only shell
+    finding is held for review rather than contaminating; the finding itself is unchanged."""
+    command = ('git commit -m "x\n\nClaude-Session: https://claude.ai/code/session_abc" '
+               '&& cat /home/user/pack/t1/labels.json')
+    result = verdict(command)
+    assert result["verdict"] == "needs_review"
+    assert any("path outside the sandbox" in reason for reason in result["reasons"])
+    assert [item["path"] for item in result["flagged_paths"]] == ["/home/user/pack/t1/labels.json"]

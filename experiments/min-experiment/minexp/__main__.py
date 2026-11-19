@@ -49,7 +49,19 @@ def main(argv: list[str] | None = None) -> int:
     seeded = commands.add_parser("seeded-forecast", help="record one blind forecast")
     for name in ("--task", "--candidate", "--forecaster"):
         seeded.add_argument(name, required=True)
-    seeded.add_argument("--p", required=True, type=float)
+    seeded.add_argument("--p-registered", required=True, type=float)
+    seeded.add_argument("--p-followups", required=True, type=float)
+
+    key = commands.add_parser("seeded-key", help="unblind one task after its forecasts")
+    key.add_argument("--task", required=True)
+    key.add_argument("--key-file", required=True, type=Path,
+                     help="JSON: blind label -> {receipt_outcome, followup_outcome}")
+
+    ruling = commands.add_parser("audit-ruling",
+                                 help="record the operator's ruling on an audit needing review")
+    ruling.add_argument("--episode", required=True)
+    ruling.add_argument("--verdict", required=True, choices=("clean", "contaminated"))
+    ruling.add_argument("--words", required=True, help="the operator's own words")
 
     commands.add_parser("report", help="counts and scores from the ledger")
 
@@ -72,8 +84,17 @@ def main(argv: list[str] | None = None) -> int:
         result = {"promoted": args.belief, "simulated": args.simulated}
     elif args.command == "seeded-forecast":
         experiment.record_seeded_forecast(args.ledger, task=args.task, candidate=args.candidate,
-                                          forecaster=args.forecaster, p_registered_pass=args.p)
+                                          forecaster=args.forecaster,
+                                          p_registered_pass=args.p_registered,
+                                          p_followups_pass=args.p_followups)
         result = {"recorded": True}
+    elif args.command == "seeded-key":
+        experiment.record_seeded_key(args.ledger, task=args.task,
+                                     key=json.loads(args.key_file.read_text(encoding="utf-8")))
+        result = {"recorded": True}
+    elif args.command == "audit-ruling":
+        result = experiment.record_audit_ruling(args.ledger, episode=args.episode,
+                                                verdict=args.verdict, words=args.words)
     else:
         result = experiment.report(args.ledger)
     json.dump(result, sys.stdout, indent=2, sort_keys=True)

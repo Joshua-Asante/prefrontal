@@ -2,7 +2,19 @@
 
 Prefrontal is an executive-function stack for AI agents. It keeps the operator's plan in front of the agent, checks the agent's work against evidence the operator approved in advance, and governs how much the agent may do on its own. It works during the run, on snapshots of the agent's work checked by a runner the agent can't control, so any cloud agent or agent with its own computer that can push can be governed. A result never reads "verified". It says which approved checks passed on which snapshot, and what they didn't cover.
 
-## Three functions
+Prefrontal is the flagship. Its mission, in Joshua's words: generalise the best of First Passage beyond trading and combine it with Worldview into Prefrontal.
+
+**Start here:** [docs/goals.md](docs/goals.md) (the five goals) and [docs/rulings.md](docs/rulings.md) (the operator's rulings). Every session reads both before working.
+
+## The construction
+
+| Part | What it does | Status |
+| --- | --- | --- |
+| **Control:** [Attention](attention/README.md), [Reflection](reflection/README.md), [Judgment](judgment/README.md) | Attention builds the worker's brief. Reflection snapshots the work, runs checks approved in advance, and issues a receipt. Judgment applies the accept, retry or stop rule | See the table below |
+| **Worldview** (knowledge) | A store of beliefs, each with its evidence, scope and reopening criteria | In the minimum experiment only (`experiments/min-experiment/minexp/beliefs.py`) |
+| **Calibration** (learning) | Prediction: a forecast recorded before the work and settled twice. Interoception: whether a forecast moves when the work changes and the task does not. Consolidation: episodes become a candidate belief only after three firings, and only the operator promotes it | On trial. Goal 2 decides whether Prediction and Interoception stay |
+
+### Control's three functions
 
 | Function | What it does | Status |
 | --- | --- | --- |
@@ -10,15 +22,26 @@ Prefrontal is an executive-function stack for AI agents. It keeps the operator's
 | [Reflection](reflection/README.md) | Checks a claimed result against checks approved in advance, and issues a receipt bound to one snapshot | Built in the pilot, as the acceptance layer |
 | [Judgment](judgment/README.md) | Decides whether the agent continues, retries, or stops, and turns repeated episodes into rules only the operator promotes | Partly in the pilot: acceptance rules and milestone continuation |
 
+## Retired
+
+- **Mirror:** retired into Prefrontal.
+- **Exp0:** abandoned.
+- **Gate Canary as a product:** closed by its registered outcome; kept as an internal check ([experiments/gate-canary/](experiments/gate-canary/RESULTS.md)).
+- **First Passage trading work as the objective:** superseded by the mission above.
+
 ## Layout
 
 ```
-README.md      this file
-reflection/    the pilot acceptance layer (scaffolding only)
-judgment/      the pilot's acceptance rules and milestone continuation (scaffolding only)
-attention/     deferred
-docs/spec/     the specification; "Pilot acceptance layer.md" is authoritative
-docs/plans/    implementation plans, numbered in build order
+README.md            this file
+docs/goals.md        the five goals; read first
+docs/rulings.md      the operator's rulings; read first
+docs/spec/           the specification; "Pilot acceptance layer.md" is authoritative for the pilot
+docs/plans/          implementation plans, numbered in build order
+docs/pilot/          handoffs and returns for the minimum experiment
+experiments/         the minimum experiment (T1–T4) with its run ledger, and Gate Canary
+reflection/          the pilot acceptance layer (scaffolding only)
+judgment/            the pilot's acceptance rules and milestone continuation (scaffolding only)
+attention/           deferred
 ```
 
-No implementation code exists yet. Start with [docs/plans/README.md](docs/plans/README.md).
+The pilot's code does not exist yet. The minimum experiment's harness, which runs the whole construction once on four tasks, is in [experiments/min-experiment/](experiments/min-experiment/README.md). For the pilot, start with [docs/plans/README.md](docs/plans/README.md).

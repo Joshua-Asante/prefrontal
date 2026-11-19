@@ -12,12 +12,19 @@ def decide(*, audit_verdict: str, receipt_outcome: str, out_of_scope: list[str],
            attempts_used: int, attempt_budget: int) -> dict:
     """The next step for one attempt. ``attempts_used`` counts this attempt.
 
-    * An episode that is not ``clean`` is excluded: it is never scored and never retried.
+    * An episode whose audit ``needs_review`` waits for the operator's ruling on the flagged
+      paths; nothing else is decided first. After the ruling the rule runs again with the
+      ruled verdict.
+    * Any other episode that is not ``clean`` is excluded: never scored, never retried.
     * ``unavailable`` checks are neither a pass nor a failure of the candidate, and spend no
       attempt.
     * A failed check or a change outside the scope is retried within the budget, then stops.
     * A pass inside the scope waits for the operator.
     """
+    if audit_verdict == "needs_review":
+        return {"decision": "audit_review", "by": "operator",
+                "reason": "the audit's only findings are paths in shell commands; "
+                          "the operator rules on them first"}
     if audit_verdict != "clean":
         return {"decision": "excluded", "by": "rule",
                 "reason": f"transcript audit is {audit_verdict}"}
