@@ -1,0 +1,170 @@
+# Security-review gate: the mechanical rules. The meaning, Joshua's rulings and the merge
+# conditions are in docs/security-review.md. Changing this file fires rule A6.
+#
+# Glob syntax, relative to the repository root:
+#   *   matches within one path segment
+#   ?   matches one character within a segment
+#   **  matches any number of whole segments (also zero)
+#   leading **/ means "in any directory"
+#
+# Path rules (section A) fire when a PR adds, changes, deletes or renames a matching file
+# (old or new path). Content rules (section B) fire when a regex matches a line of the
+# diff for a file under the rule's `paths`. `on` selects the lines: "added", "removed",
+# or "deleted_file" (the file is deleted). Patterns are Python `re` syntax. A section B
+# hit is logged as rule id, file, line number and matched text.
+#
+# Section C (a flag by any agent or reviewer, cleared only by Joshua) and section D (fail
+# closed) are behaviors of the checker, not patterns, and are described in the document.
+
+version = 1
+
+[[path_rule]]
+id = "A1"
+title = "Guards and hooks"
+globs = [
+  "scripts/**",
+  ".claude/settings.json",
+  ".claude/settings.local.json",
+  ".claude/hooks/**",
+  ".githooks/**",
+  ".husky/**",
+  ".pre-commit-config.yaml",
+]
+
+[[path_rule]]
+id = "A2"
+title = "Guard tests"
+globs = [
+  "tests/scripts/**",
+  "tests/test_agent_guards_acceptance.py",
+]
+
+[[path_rule]]
+id = "A3"
+title = "CI and test configuration"
+globs = [
+  ".github/**",
+  "pytest.ini",
+  "**/conftest.py",
+  "**/pyproject.toml",
+  "**/setup.cfg",
+  "**/tox.ini",
+  "**/noxfile.py",
+]
+
+[[path_rule]]
+id = "A4"
+title = "Rules for agents"
+globs = [
+  "**/AGENTS.md",
+  "**/CLAUDE.md",
+  ".claude/skills/**",
+  ".agents/skills/**",
+  ".claude/agents/**",
+  ".claude/commands/**",
+]
+
+[[path_rule]]
+id = "A5"
+title = "Trust and identity setup"
+globs = [
+  "docs/setup/**",
+  ".prefrontal/**",
+]
+
+[[path_rule]]
+id = "A6"
+title = "The gate itself"
+globs = [
+  "docs/security-review.md",
+  ".github/security-review.toml",
+  "tests/test_security_review_config.py",
+]
+
+[[content_rule]]
+id = "B7"
+title = "Secrets and secret handling"
+on = "added"
+paths = ["**"]
+patterns = [
+  'gh[pousr]_[A-Za-z0-9]{20,}',
+  'github_pat_[A-Za-z0-9_]{20,}',
+  'sk-[A-Za-z0-9_-]{16,}',
+  'xox[abposr]-[A-Za-z0-9-]{10,}',
+  'AKIA[0-9A-Z]{16}',
+  '-----BEGIN [A-Z ]*PRIVATE KEY-----',
+  '(^|[^A-Za-z0-9_])\.env([^A-Za-z0-9_]|$)',
+  '(?i)credentials?\.json|auth\.json|\.netrc|\.pypirc|id_rsa|id_ed25519',
+  'secrets\.',
+  'GITHUB_TOKEN',
+  '(?i)authorization\s*:',
+  '(?i)\bbearer\s+[A-Za-z0-9._-]{8,}',
+  '(?i)\b(api[_-]?key|access[_-]?token|client[_-]?secret|password|passwd)\b',
+]
+
+[[content_rule]]
+id = "B8"
+title = "Execution, network or dependencies"
+on = "added"
+paths = [
+  "**/*.py",
+  "**/*.sh",
+  "**/*.bash",
+  "**/*.ps1",
+  ".github/**",
+  "**/requirements*.txt",
+  "**/pyproject.toml",
+]
+patterns = [
+  '\bsubprocess\b',
+  '\bos\.(system|popen|exec[lv]p?e?|spawn[lv]p?e?)\b',
+  '(^|[^A-Za-z0-9_.])(eval|exec)\s*\(',
+  '\b(urllib|http\.client|requests|httpx|aiohttp|socket|ftplib|smtplib|paramiko)\b',
+  '\b(curl|wget|Invoke-WebRequest|Invoke-RestMethod)\b',
+  '\b(pip|pip3|uv|pipx|npm|pnpm|yarn)\s+(install|add|tool\s+install)\b',
+  '\bpython\s+-m\s+pip\s+install\b',
+]
+
+[[content_rule]]
+id = "B9"
+title = "Permission changes"
+on = "added"
+paths = ["**"]
+patterns = [
+  '^\s*permissions\s*:',
+  'persist-credentials',
+  ':\s*write\b',
+  '^\s*secrets\s*:',
+]
+
+[[content_rule]]
+id = "B10"
+title = "Weaker tests (added markers)"
+on = "added"
+paths = ["tests/**", "**/conftest.py", "pytest.ini", "**/pyproject.toml"]
+patterns = [
+  'pytest\.mark\.(skip|skipif|xfail)',
+  '\bpytest\.(skip|xfail)\s*\(',
+  '--deselect',
+  '--ignore(-glob)?\b',
+  '(^|\s)-k(\s|=)',
+  '^\s*addopts\s*=',
+  '\bcollect_ignore(_glob)?\b',
+]
+
+[[content_rule]]
+id = "B10-removed"
+title = "Weaker tests (removed tests)"
+on = "removed"
+paths = ["tests/**", "**/conftest.py"]
+patterns = [
+  '^\s*(async\s+)?def\s+test_',
+  '^\s*class\s+Test',
+]
+
+[[content_rule]]
+id = "B10-deleted"
+title = "Weaker tests (deleted test files)"
+on = "deleted_file"
+paths = ["tests/**", "**/conftest.py", "pytest.ini"]
+patterns = ['.*']

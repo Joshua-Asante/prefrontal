@@ -64,9 +64,21 @@ server-side stops a push to `main` yet.
   posts "success" even when it skips review) do not count, and pending, failed or
   cancelled runs do not count. Explain intentional path-based skips. (Joshua,
   2026-11-14.)
-- **PRs that touch credentials, hooks, guards or CI workflows** also get
-  `@codex security review`. Joshua posts it, as a comment holding only that text; the
-  author asks him to. Any other text in the comment gets a code review instead.
+- **Security review.** A PR also gets `@codex security review`. Joshua posts it, as a
+  comment holding only that text; any other text in the comment gets a code review
+  instead. It is needed when any rule in [docs/security-review.md](docs/security-review.md)
+  fires. The mechanical rules are in `.github/security-review.toml`: paths, content
+  patterns, flags, and failing closed when the check can't run. The author posts one
+  concise comment listing the rules that fired, then stops and waits for Joshua. (Joshua,
+  2026-11-19. Without a written list, a PR that changes a skill, a test configuration or a
+  setup step could merge without a security review.)
+- **Agent merges: ruled, not in force.** Joshua ruled that an agent may merge a PR that
+  meets every merge requirement and needs no security review, on the conditions in
+  [docs/security-review.md](docs/security-review.md). This takes effect only after its
+  prerequisites hold: a required server-side check, branch protection or rulesets, and
+  separate agent identities. Until then, merges stay Joshua's. (Joshua, 2026-11-19.
+  Without server-side enforcement, a cloud session's merge guard does not stop a merge
+  call.)
 - **A recurring finding** is fixed as a class, with a test.
 - **One writer per branch.** Each PR branch has one owning session and one writer at a
   time. Another session does not push to it without a handoff the owner accepts. Before
