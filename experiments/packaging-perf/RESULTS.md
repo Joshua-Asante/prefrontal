@@ -1,7 +1,7 @@
 # Is there a speedup left in pypa/packaging?
 
-**Status: COMPLETE**, except the operator-attention figure, which is asked
-at the end. Last measurement: 2026-11-18 19:42 UTC.
+**Status: COMPLETE.** Last measurement: 2026-11-18 19:42 UTC. Operator
+attention: about 10 minutes (Joshua's estimate; see the end of this file).
 
 ## Verdict
 
@@ -688,10 +688,14 @@ spend went into the accepted result's cost without contributing to it.
   29 missing `.pyc` files and no sources. Every tree was precompiled again
   before the registered measurements.
 
-## Operator attention (_pending_)
+## Operator attention
 
-Joshua is asked at the end of the run how many minutes of attention it
-took; the answer is recorded here.
+**About 10 minutes**, as Joshua estimated from memory when asked at the end
+of the run ("I don't recall, not a lot, maybe 10 minutes", 2026-11-19).
+This is a rough estimate, not a timed figure. It covers his replies across
+the run (scope, steers, approval of the metric registration, the cost
+rule, and the stop-on-miss rule), not the time the run spent waiting for
+him.
 
 ## Next-target survey (idna, urllib3), read-only
 
