@@ -6,6 +6,7 @@ neither.
 """
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -242,3 +243,64 @@ def test_a_commit_maps_to_the_seq_its_ledger_ended_at(tmp_path):
     ledger.append(rewritten, model.PROPOSED, belief("other-2", "still different"))
     with pytest.raises(model.WorldviewError, match="not a prefix"):
         model.seq_at_commit(ledger.read(rewritten), repo, at_v1, "run/ledger.jsonl")
+
+
+def test_provenance_names_the_latest_run_before_the_proposal(path):
+    # Codex review of 75b7ffb: a retried episode has several entries, and consolidation
+    # reads the latest run (minexp.experiment._episodes), not the first.
+    ledger.append(path, "episode", {"episode": "t1-a2", "run": "errored"})
+    ledger.append(path, "episode", {"episode": "t1-a2", "run": "rerun"})
+    write(path, model.PROPOSED, belief("a", "A."))
+    ledger.append(path, "episode", {"episode": "t1-a2", "run": "after the proposal"})
+    assert model.provenance(ledger.read(path), "a") == {"t1-a2": 2}
+
+
+def _commit_ledger(repo: Path, lines: list[str], anchor: str | None) -> str:
+    run = repo / "run"
+    run.mkdir(exist_ok=True)
+    (run / "ledger.jsonl").write_text("".join(f"{line}\n" for line in lines),
+                                      encoding="utf-8")
+    head = run / "ledger.jsonl.head"
+    if anchor is None:
+        head.unlink(missing_ok=True)
+    else:
+        head.write_text(anchor, encoding="utf-8")
+    _git(repo, "add", "-A", "run")
+    _git(repo, "commit", "-qm", "ledger state", "--allow-empty")
+    return _git(repo, "rev-parse", "HEAD")
+
+
+def test_a_committed_ledger_must_be_a_checked_prefix_with_its_anchor(tmp_path):
+    # Codex review of 75b7ffb: comparing only the last committed hash accepted an edited
+    # interior entry and a truncation behind a stale anchor.
+    current = tmp_path / "current" / "ledger.jsonl"
+    write(current, model.PROPOSED, belief("table-v1", "v1."))
+    write(current, model.PROMOTED, operator(id="table-v1"))
+    write(current, model.PROPOSED, belief("table-v2", "v2."))
+    entries = ledger.read(current)
+    lines = current.read_text(encoding="utf-8").splitlines()
+    anchor_2 = json.dumps({"seq": 2, "entry_sha256": entries[1]["entry_sha256"]})
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q")
+    good = _commit_ledger(repo, lines[:2], anchor_2)
+    assert model.seq_at_commit(entries, repo, good, "run/ledger.jsonl") == 2
+
+    edited = json.loads(lines[0])
+    edited["body"]["claim"] = "a different claim, hashes kept"
+    interior = _commit_ledger(repo, [json.dumps(edited), lines[1]], anchor_2)
+    with pytest.raises(model.WorldviewError, match="not a prefix"):
+        model.seq_at_commit(entries, repo, interior, "run/ledger.jsonl")
+
+    truncated = _commit_ledger(repo, lines[:1], anchor_2)
+    with pytest.raises(model.WorldviewError, match="does not name the last"):
+        model.seq_at_commit(entries, repo, truncated, "run/ledger.jsonl")
+
+    no_anchor = _commit_ledger(repo, lines[:2], None)
+    with pytest.raises(model.WorldviewError, match="does not name the last"):
+        model.seq_at_commit(entries, repo, no_anchor, "run/ledger.jsonl")
+
+    orphan_anchor = _commit_ledger(repo, [], anchor_2)
+    with pytest.raises(model.WorldviewError, match="has no entries"):
+        model.seq_at_commit(entries, repo, orphan_anchor, "run/ledger.jsonl")

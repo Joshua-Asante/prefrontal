@@ -255,15 +255,20 @@ def history(entries: list[dict], belief_id: str) -> list[dict]:
 def provenance(entries: list[dict], belief_id: str) -> dict[str, int | None]:
     """The ledger seq of the ``episode`` entry behind each evidence id of ``belief_id``.
 
-    ``None`` means the ledger holds no episode entry with that id; it is reported, not dropped.
+    Each id resolves to the latest entry for that episode recorded before the belief was
+    proposed: a retried episode has several entries, and consolidation reads the latest run
+    (``minexp.experiment._episodes``), not the first. ``None`` means the ledger holds no such
+    entry before the proposal; it is reported, not dropped.
     """
     belief = replay(entries).get(belief_id)
     if belief is None:
         raise WorldviewError(f"no belief {belief_id!r}")
     seqs: dict[str, int] = {}
     for entry in entries:
+        if entry["seq"] >= belief.recorded_seq:
+            break
         if entry["kind"] == "episode" and isinstance(entry["body"], dict):
-            seqs.setdefault(entry["body"].get("episode"), entry["seq"])
+            seqs[entry["body"].get("episode")] = entry["seq"]
     return {episode: seqs.get(episode) for episode in belief.evidence}
 
 
@@ -277,42 +282,51 @@ def check_next(entries: list[dict], kind: str, body: dict) -> None:
     _replay(entries + [{"seq": len(entries) + 1, "kind": kind, "body": body}], None)
 
 
-def ledger_head_at(repo: Path, commit: str, ledger_path: str) -> tuple[int, str | None]:
-    """The last ``seq`` and ``entry_sha256`` of the ledger as committed at ``commit``.
-
-    ``ledger_path`` is relative to the repository root. A ledger absent at that commit gives
-    ``(0, None)``; a commit git cannot resolve raises.
-    """
-    resolved = subprocess.run(["git", "-C", str(repo), "rev-parse", "--verify",
-                               f"{commit}^{{commit}}"], capture_output=True, text=True)
-    if resolved.returncode != 0:
-        raise WorldviewError(f"git cannot resolve commit {commit!r}: {resolved.stderr.strip()}")
-    listed = subprocess.run(["git", "-C", str(repo), "ls-tree", "--name-only",
-                             resolved.stdout.strip(), "--", ledger_path],
-                            capture_output=True, text=True, check=True)
+def _committed(repo: Path, commit: str, path: str) -> str | None:
+    """The text of ``path`` as committed at ``commit``, or ``None`` if it is not there."""
+    listed = subprocess.run(["git", "-C", str(repo), "ls-tree", "--name-only", commit, "--",
+                             path], capture_output=True, text=True, check=True)
     if not listed.stdout.strip():
-        return 0, None
-    shown = subprocess.run(["git", "-C", str(repo), "show",
-                            f"{resolved.stdout.strip()}:{ledger_path}"],
-                           capture_output=True, text=True, check=True)
-    lines = shown.stdout.splitlines()
-    if not lines:
-        return 0, None
-    last = json.loads(lines[-1])
-    return last["seq"], last["entry_sha256"]
+        return None
+    return subprocess.run(["git", "-C", str(repo), "show", f"{commit}:{path}"],
+                          capture_output=True, text=True, check=True).stdout
 
 
 def seq_at_commit(entries: list[dict], repo: Path, commit: str, ledger_path: str) -> int:
     """The seq to pass as ``as_of_seq`` to ask what the store held at ``commit``.
 
-    The ledger is append-only, so the ledger at ``commit`` should be a prefix of ``entries``.
-    Raises if the entry at that seq in ``entries`` has a different hash: the ledger was
-    rewritten, and an answer from it would be about a history that no longer exists.
+    ``entries`` must be the current ledger as ``minexp.ledger.read`` returns it, chain and
+    anchor checked. The ledger is append-only, so the ledger committed at ``commit`` must be
+    a prefix of it, entry for entry, and its committed ``.head`` anchor must name its last
+    entry, as ``ledger.read`` requires. Comparing every committed entry with the checked one
+    at the same seq proves the committed chain too, so an edited interior entry, a reordering
+    or a truncation behind a stale anchor raises. An answer from such a ledger would be about
+    a history that no longer exists. ``ledger_path`` is relative to the repository root.
     """
-    seq, digest = ledger_head_at(repo, commit, ledger_path)
-    if seq == 0:
+    resolved = subprocess.run(["git", "-C", str(repo), "rev-parse", "--verify",
+                               f"{commit}^{{commit}}"], capture_output=True, text=True)
+    if resolved.returncode != 0:
+        raise WorldviewError(f"git cannot resolve commit {commit!r}: {resolved.stderr.strip()}")
+    sha = resolved.stdout.strip()
+    text = _committed(repo, sha, ledger_path)
+    anchor_text = _committed(repo, sha, ledger_path + ".head")
+    lines = text.splitlines() if text is not None else []
+    if not lines:
+        if anchor_text is not None:
+            raise WorldviewError(f"at {commit}, {ledger_path}.head exists but the ledger "
+                                 f"has no entries")
         return 0
-    if seq > len(entries) or entries[seq - 1]["entry_sha256"] != digest:
-        raise WorldviewError(f"the ledger at {commit} ends at seq {seq} with a hash the "
-                             f"current ledger does not have there; it is not a prefix")
-    return seq
+    try:
+        committed = [json.loads(line) for line in lines]
+        anchor = json.loads(anchor_text) if anchor_text is not None else None
+    except ValueError as exc:
+        raise WorldviewError(f"at {commit}, the ledger or its anchor is not JSON: "
+                             f"{exc}") from exc
+    if len(committed) > len(entries) or committed != entries[:len(committed)]:
+        raise WorldviewError(f"the ledger at {commit} is not a prefix of the current "
+                             f"ledger, entry for entry")
+    last = committed[-1]
+    if anchor != {"seq": last["seq"], "entry_sha256": last["entry_sha256"]}:
+        raise WorldviewError(f"at {commit}, {ledger_path}.head does not name the last "
+                             f"committed entry (seq {last['seq']})")
+    return last["seq"]

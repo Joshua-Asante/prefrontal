@@ -86,10 +86,10 @@ consolidated beliefs, so there are no named belief types yet (ruling 4).
 | --- | --- |
 | `replay(entries, as_of_seq=n)` | every belief as the store held it after entry `n` |
 | `standing(entries, scope, as_of_seq=n)` | what was standing in `scope` after entry `n`, in the order they became standing. With no `n` it matches `beliefs.retrieve` |
-| `seq_at_commit(entries, repo, commit, ledger_path)` | the `n` for a commit: the last seq of the ledger as committed there. It checks by hash that this is a prefix of the current ledger, and raises if not |
+| `seq_at_commit(entries, repo, commit, ledger_path)` | the `n` for a commit: the last seq of the ledger as committed there. Every committed entry must equal the current checked entry at the same seq, and the committed `.head` anchor must name the last one; otherwise it raises |
 | `proposals(entries, as_of_seq=n)` | supersession proposals and their rulings |
 | `history(entries, id)` | every entry naming the belief, word for word |
-| `provenance(entries, id)` | evidence episode id → seq of its `episode` entry (`None` if absent) |
+| `provenance(entries, id)` | evidence episode id → seq of its latest `episode` entry before the proposal, the run consolidation read (`None` if absent) |
 | `check_next(entries, kind, body)` | raises unless appending this entry would replay cleanly. Call it before `ledger.append` |
 
 The case this is aimed at: `task/t2` was built from a superseded table (seq 25). With the
