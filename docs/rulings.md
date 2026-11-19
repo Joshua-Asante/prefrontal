@@ -15,6 +15,12 @@ earlier one says so, and the earlier row stays, marked superseded.
 words" column appears in the record the row cites: a run ledger entry
 (`experiments/min-experiment/run/ledger.jsonl`, by `seq`) or a file in this repository.
 
+## 2026-11-19
+
+| Ruling | His words | Recorded in |
+| --- | --- | --- |
+| Add a goal for the performance pipeline (goal 6). It comes after goals 1–5 and stays in plan phase until then. Its done check and fail rule are not yet set | "we can add it to the goals, it will come after the others, so it will stay in plan phase for now" | `docs/goals.md` |
+
 ## 2026-11-18
 
 | Ruling | His words | Recorded in |
