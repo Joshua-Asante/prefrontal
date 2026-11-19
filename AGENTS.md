@@ -52,6 +52,11 @@ only server-side control in place is the repository setting that disallows auto-
 Branch protection on `main` is not available on this private repo's plan, so nothing
 server-side stops a push to `main` yet.
 
+`scripts/remind_babysit_on_pr.py` is a PostToolUse hook, not a guard. After a PR is
+opened or marked ready for review, it tells Claude to invoke `babysit`. (Joshua,
+2026-11-19. Without it, babysitting depends on the model noticing the skill's
+description.) It blocks nothing, and merging stays Joshua's.
+
 ## Review and merge
 
 - Land changes by PR. Never push to `main`, and never enable auto-merge.

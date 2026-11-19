@@ -1,9 +1,15 @@
 # The experiment's run ledger
 
 `ledger.jsonl` is the ledger of the minimum experiment (T1–T4), with its head anchor
-`ledger.jsonl.head`. It is a snapshot, copied from the coordinator's working copy at entry 31
-on 2026-11-18. Joshua asked for it to be put here ("open the pr") because the working copy
-lived only in a cloud session's scratch space, which can be cleared.
+`ledger.jsonl.head`. It is a snapshot of the coordinator's working copy, which lives only in a
+cloud session's scratch space and can be cleared.
+
+| Snapshot | Entries | Date | Joshua's words | Why |
+| --- | --- | --- | --- | --- |
+| first | 1–31 | 2026-11-18 | "open the pr" (seq 30) | the working copy could be lost |
+| second | 32–68 | 2026-11-19 | "yes, open the snapshot PR" (seq 68) | Codex could not check entries 66–67, cited by handoff 5, from the repository |
+
+The second snapshot covers T2 (closed at seq 55) and T3 (closed at seq 67).
 
 ## What it holds
 
@@ -31,8 +37,8 @@ because that breaks the chain.
 
 ## Limits
 
-- Entries 1 to 31 were written before the ledger was in the repository. Git history shows
-  when this snapshot was committed, not when each entry was written.
+- Each snapshot's entries were written before it was committed. Git history shows when a
+  snapshot was committed, not when each entry was written.
 - The anchor sits beside the ledger. Before this snapshot, replacing both with an older pair
   would not have been detected; from here on, git history shows it.
 - Not included: worker transcripts, candidate trees and check working directories. They are
