@@ -21,8 +21,8 @@ and merging stays Joshua's.
 Shell commands are read with ``scripts/_shell_tokens.py`` in its lenient mode. PowerShell
 text is first normalised the way ``guard_operator_acts.py`` does it: backslashes become path
 separators and backtick escapes are decoded. ``gh pr create`` flags are read as gh's flag
-parser reads them, so grouped short flags (``-df``), ``--draft=false`` and flag values
-(``--title -d``) are handled.
+parser reads them, so grouped short flags (``-df``), explicit values (``--draft=false``, ``-d=false``)
+and flag values (``--title -d``) are handled.
 
 Limits: a PR opened through a script, an alias or a computed command is not seen. A Bash command that
 exits non-zero may still reach PostToolUse, so the reminder says to check the PR exists.
@@ -71,12 +71,21 @@ def _creates_draft(rest: list[str]) -> bool:
             elif name in LONG_WITH_VALUE and not eq:
                 skip = True
         elif word.startswith("-") and len(word) > 1:
-            for index, letter in enumerate(word[1:], start=1):
+            # A short-flag cluster, read as pflag reads one: letters in turn, and `=` after
+            # a letter makes the rest of the word that letter's value (`-d=false`,
+            # `-fd=false`, `-t=x`).
+            letters = word[1:]
+            for index, letter in enumerate(letters):
+                explicit = letters[index + 1:index + 2] == "="
                 if letter == "d":
-                    draft = True
+                    draft = not (explicit and letters[index + 2:].casefold() in FALSE_WORDS)
+                    if explicit:
+                        break
                 elif letter in SHORT_WITH_VALUE:
-                    skip = index == len(word) - 1  # `-t x`; `-tx` carries its value
+                    skip = index == len(letters) - 1  # `-t x`; `-tx` carries its value
                     break
+                elif explicit:
+                    break  # `-f=true`: the rest is that flag's value
     return draft
 
 

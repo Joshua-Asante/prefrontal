@@ -121,6 +121,17 @@ def test_a_backslash_path_is_not_powershell_under_bash():
     ("-td --fill", False),          # -t carries its value "d"
     ("-ft x", False),
     ("--fill -- -d", False),        # after --, not a flag
+    # Codex review of d79ba4e: `=` after a short flag gives it a value, as for long ones.
+    ("-d=false --fill", False),
+    ("-d=0 --fill", False),
+    ("-d=F --fill", False),
+    ("-fd=false", False),
+    ("-d=true --fill", True),
+    ("-fd=true", True),
+    ("-d=false -d", True),          # the last occurrence wins
+    ("-f=true -d", True),           # `=true` is -f's value, then -d
+    ("-t=x --fill", False),         # -t's value is "x"
+    ("-t=d --fill", False),         # and "d" here is a title
 ])
 def test_draft_flags_are_read_as_gh_parses_them(args, draft):
     command = f"gh pr create {args}"
