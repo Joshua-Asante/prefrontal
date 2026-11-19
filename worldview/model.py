@@ -5,8 +5,8 @@ Design and open questions: ``worldview/README.md``. In short:
 * A belief is replayed from ledger entries, never stored as mutable state. Each transition
   is one entry, so the ledger ``seq`` is the store's transaction clock: ``recorded_seq`` (Graphiti
   ``created_at``), ``standing_seq`` and ``expired_seq`` (Graphiti ``expired_at``).
-* Valid time, when the claim held in the world, is ``valid_from`` and ``valid_until`` (Graphiti
-  ``valid_at`` and ``invalid_at``). Only a person states them; nothing here infers them.
+* Graphiti's valid time (``valid_at``, ``invalid_at``) is not kept: dates a person states are
+  checked by nothing, and the seq is hash-chained (Joshua, 2026-11-19, question 2).
 * Supersession and retirement end a belief; they never delete it. ``replay(entries,
   as_of_seq=n)`` answers what the store held after entry ``n``; ``seq_at_commit`` maps a commit
   to that ``n``.
@@ -24,7 +24,6 @@ in the ledger, which is fine at the experiment's size.
 """
 from __future__ import annotations
 
-import datetime
 import json
 import subprocess
 from dataclasses import dataclass, field, replace
@@ -47,11 +46,11 @@ CANDIDATE, STANDING, ENDED_SUPERSEDED, ENDED_RETIRED = (
 # or a wrong type is refused, so a malformed entry stops replay instead of being skipped.
 _SCHEMAS: dict[str, tuple[dict[str, type], dict[str, type]]] = {
     PROPOSED: ({"id": str, "scope": str, "claim": str, "evidence": list, "reopening": str},
-               {"by": str, "valid_from": str}),
-    PROMOTED: ({"id": str, "by": str, "simulated": bool}, {"valid_from": str}),
+               {"by": str}),
+    PROMOTED: ({"id": str, "by": str, "simulated": bool}, {}),
     SUPERSEDED: ({"id": str, "successor": str, "by": str, "simulated": bool},
-                 {"valid_until": str, "proposal_seq": int}),
-    RETIRED: ({"id": str, "by": str, "simulated": bool}, {"valid_until": str, "reason": str}),
+                 {"proposal_seq": int}),
+    RETIRED: ({"id": str, "by": str, "simulated": bool}, {"reason": str}),
     SUPERSESSION_PROPOSED: ({"id": str, "successor": str, "by": str, "reason": str}, {}),
     SUPERSESSION_REJECTED: ({"proposal_seq": int, "by": str, "simulated": bool},
                             {"reason": str}),
@@ -76,8 +75,6 @@ class Belief:
     recorded_seq: int
     standing_seq: int | None = None
     expired_seq: int | None = None
-    valid_from: str | None = None
-    valid_until: str | None = None
     superseded_by: str | None = None
     supersedes: tuple[str, ...] = ()
     simulated: bool | None = None
@@ -121,12 +118,6 @@ def _check_body(kind: str, body: object, seq: int) -> dict:
             raise WorldviewError(f"seq {seq} {kind}: {name!r} must be {kind_type.__name__}")
     if kind == PROPOSED and not all(isinstance(item, str) for item in body["evidence"]):
         raise WorldviewError(f"seq {seq} {kind}: evidence must be a list of episode ids")
-    for name in ("valid_from", "valid_until"):
-        if name in body:
-            try:
-                datetime.date.fromisoformat(body[name])
-            except ValueError as exc:
-                raise WorldviewError(f"seq {seq} {kind}: {name} is not YYYY-MM-DD") from exc
     if kind in _OPERATOR_ONLY and body["by"] != OPERATOR:
         raise WorldviewError(f"seq {seq} {kind}: only the operator may do this, not "
                              f"{body['by']!r}")
@@ -161,12 +152,11 @@ def _apply(state: _State, seq: int, kind: str, body: dict) -> None:
         beliefs[body["id"]] = Belief(
             id=body["id"], scope=body["scope"], claim=body["claim"],
             evidence=tuple(body["evidence"]), reopening=body["reopening"], status=CANDIDATE,
-            recorded_seq=seq, valid_from=body.get("valid_from"), proposed_by=body.get("by"))
+            recorded_seq=seq, proposed_by=body.get("by"))
     elif kind == PROMOTED:
         belief = _require(state, body["id"], (CANDIDATE,), seq, kind)
-        beliefs[belief.id] = replace(
-            belief, status=STANDING, standing_seq=seq, simulated=body["simulated"],
-            valid_from=body.get("valid_from", belief.valid_from))
+        beliefs[belief.id] = replace(belief, status=STANDING, standing_seq=seq,
+                                     simulated=body["simulated"])
     elif kind == SUPERSEDED:
         old = _require(state, body["id"], (STANDING,), seq, kind)
         successor = _require(state, body["successor"], (CANDIDATE, STANDING), seq, kind)
@@ -183,8 +173,7 @@ def _apply(state: _State, seq: int, kind: str, body: dict) -> None:
                 raise WorldviewError(f"seq {seq} {kind}: seq {proposal_seq} is not a pending "
                                      f"proposal that {successor.id!r} replace {old.id!r}")
         beliefs[old.id] = replace(old, status=ENDED_SUPERSEDED, expired_seq=seq,
-                                  superseded_by=successor.id,
-                                  valid_until=body.get("valid_until", old.valid_until))
+                                  superseded_by=successor.id)
         # One entry ends the old belief and makes the successor standing, so there is no seq
         # at which both stand or neither does.
         beliefs[successor.id] = replace(
@@ -195,8 +184,7 @@ def _apply(state: _State, seq: int, kind: str, body: dict) -> None:
         _settle_proposals(state, old.id, seq, proposal_seq)
     elif kind == RETIRED:
         belief = _require(state, body["id"], (CANDIDATE, STANDING), seq, kind)
-        beliefs[belief.id] = replace(belief, status=ENDED_RETIRED, expired_seq=seq,
-                                     valid_until=body.get("valid_until", belief.valid_until))
+        beliefs[belief.id] = replace(belief, status=ENDED_RETIRED, expired_seq=seq)
         _settle_proposals(state, belief.id, seq, None)
     elif kind == SUPERSESSION_PROPOSED:
         old = _require(state, body["id"], (STANDING,), seq, kind)
@@ -239,29 +227,6 @@ def standing(entries: list[dict], scope: str, *, as_of_seq: int | None = None) -
     """Beliefs standing in exactly ``scope`` after entry ``as_of_seq``, in the order they stood."""
     found = [belief for belief in replay(entries, as_of_seq=as_of_seq).values()
              if belief.status == STANDING and belief.scope == scope]
-    return sorted(found, key=lambda belief: belief.standing_seq)
-
-
-def true_on(entries: list[dict], scope: str, day: str, *,
-            as_of_seq: int | None = None) -> list[Belief]:
-    """Beliefs the store, as of ``as_of_seq``, holds were true in ``scope`` on ``day``.
-
-    Valid time, not transaction time: a belief superseded since still counts for a day inside
-    its stated interval. A belief counts only if it was promoted at some point and someone
-    stated its ``valid_from``; with no stated start the store cannot say, so it is left out.
-    ``valid_until`` is exclusive.
-    """
-    when = datetime.date.fromisoformat(day)
-    found = []
-    for belief in replay(entries, as_of_seq=as_of_seq).values():
-        if belief.scope != scope or belief.standing_seq is None or belief.valid_from is None:
-            continue
-        if datetime.date.fromisoformat(belief.valid_from) > when:
-            continue
-        if belief.valid_until is not None and datetime.date.fromisoformat(
-                belief.valid_until) <= when:
-            continue
-        found.append(belief)
     return sorted(found, key=lambda belief: belief.standing_seq)
 
 

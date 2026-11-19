@@ -1,11 +1,11 @@
 # Worldview: a Graphiti-style data model for the belief store
 
-**Status: design and prototype, not in use.** Joshua asked for this on 2026-11-19: "We can copy
-elements Graphiti's data model into Worldview and tune it in a separate session". The minimum
-experiment is still running (T2 dispatched at run ledger seq 29 and not closed; the T3 pack is in
-PR #15). Its belief code, `experiments/min-experiment/minexp/beliefs.py`, is unchanged. This
-package neither imports the harness nor is imported by it. Wiring it in waits for Joshua's ruling
-(question 1 below).
+**Status: design and prototype, not in use, and not wired in until the pilot.** Joshua asked for
+this on 2026-11-19: "We can copy elements Graphiti's data model into Worldview and tune it in a
+separate session". On the same day he ruled on its open questions ([below](#joshuas-rulings-2026-11-19)).
+Wiring waits for the pilot (goal 4), which decides which experiment parts graduate after goal 1's
+report. So `experiments/min-experiment/minexp/beliefs.py` is unchanged. This package does not
+import the harness, and the harness does not import it.
 
 Code: [`model.py`](model.py). Tests: [`tests/worldview/test_model.py`](../tests/worldview/test_model.py).
 
@@ -18,41 +18,43 @@ model was copied. Nothing from Graphiti is run or installed.
 | Graphiti (`EntityEdge`) | What it means there | Here (`Belief`) |
 | --- | --- | --- |
 | `fact` | the fact's text | `claim`, returned word for word |
-| `name` | relation type | none yet: the belief `id` carries its pattern (question 4) |
+| `name` | relation type | none: named types wait until a belief needs its own field |
 | `group_id` | partition of the graph | `scope`, exact match as today |
 | `episodes` | ids of the episodes that produced the edge | `evidence` (episode ids), resolved to ledger seqs by `provenance()` |
 | `created_at` | when the graph recorded it | `recorded_seq`: seq of `belief_proposed` |
 | `expired_at` | when the graph marked it invalidated | `expired_seq`: seq of `belief_superseded` or `belief_retired` |
-| `valid_at` | when the fact became true | `valid_from`, stated by a person, never inferred |
-| `invalid_at` | when it stopped being true | `valid_until`, stated by the operator when ending it |
+| `valid_at`, `invalid_at` | when the fact held in the world | **dropped** (ruling 2) |
 | `reference_time` | the source episode's timestamp | not copied: an episode is already a ledger seq |
-| `attributes` + Pydantic edge types | typed fields per edge type | strict per-entry-kind schemas (question 3) |
+| `attributes` + Pydantic edge types | typed fields per edge type | strict per-entry-kind schemas, stdlib only (ruling 3) |
 
-The 2026-11-19 research note listed three time fields. The source has four: valid time
-(`valid_at`, `invalid_at`) and transaction time (`created_at`, `expired_at`). Both axes are
-kept. Transaction time uses the ledger `seq`, not a wall clock: the ledger is hash-chained and
-append-only, so its seq is a clock nobody can backdate. A belief also gets `standing_seq`, the
-seq at which it became standing, because promotion is a separate act here.
+The source has four time fields: valid time (`valid_at`, `invalid_at`) and transaction time
+(`created_at`, `expired_at`). The research note listed only three. Only transaction time is kept,
+and it uses the ledger `seq` rather than a wall clock. The ledger is hash-chained and append-only,
+so its seq is a clock nobody can backdate; a date a person states is checked by nothing. A belief
+also gets `standing_seq`, because promotion is a separate act here.
 
 Graphiti invalidates automatically: `resolve_edge_contradictions` sets the old edge's
-`invalid_at` to the new edge's `valid_at` and its `expired_at` to now, after an LLM has judged
-the two edges to contradict each other. Here that judgment may only write
-`supersession_proposed`, which changes no status.
+`invalid_at` to the new edge's `valid_at` and its `expired_at` to now, once an LLM has judged
+that the two contradict. Here such a judgment could only write `supersession_proposed`, which
+changes no status. No contradiction check is built (ruling 7).
 
 ## Ledger entry kinds
 
-Every transition is one entry in the run ledger, so replaying the ledger is the only way to get
-state. Bodies are strict: a missing required field, an unknown field or a wrong type stops
+Every transition is one entry in the run ledger, and state comes only from replaying the
+ledger. Bodies are strict: a missing required field, an unknown field or a wrong type stops
 replay with `WorldviewError`. Nothing is skipped.
 
 | Kind | Body (optional fields in brackets) | Who | Exists today? |
 | --- | --- | --- | --- |
-| `belief_proposed` | `id, scope, claim, evidence, reopening [by, valid_from]` | anyone (consolidation today) | yes, same body |
-| `belief_promoted` | `id, by, simulated [valid_from]` | operator | yes, same body |
-| `belief_superseded` | `id, successor, by, simulated [valid_until, proposal_seq]` | operator | new |
-| `belief_retired` | `id, by, simulated [valid_until, reason]` | operator | read by `beliefs.state`, written by nothing |
-| `supersession_proposed` | `id, successor, by, reason` | anyone, e.g. a contradiction check | new |
+| `belief_proposed` | `id, scope, claim, evidence, reopening [by]` | anyone (consolidation today) | yes, same body |
+| `belief_promoted` | `id, by, simulated` | operator | yes, same body |
+| `belief_superseded` | `id, successor, by, simulated [proposal_seq]` | operator | new |
+| `belief_retired` | `id, by, simulated [reason]` | operator | read by `beliefs.state`, written by nothing |
+| `supersession_proposed` | `id, successor, by, reason` | anyone | new |
 | `supersession_rejected` | `proposal_seq, by, simulated [reason]` | operator | new |
+
+`by` on `belief_proposed` (`proposed_by`) already separates the operator's rulings from
+consolidated beliefs, so there are no named belief types yet (ruling 4).
 
 ## States and transitions
 
@@ -68,21 +70,23 @@ replay with `WorldviewError`. Nothing is skipped.
   `superseded` is new, and it is terminal like `retired`. A belief that should come back gets a
   new id, so the old one's history stays as it was.
 - `belief_superseded` ends the old belief and makes the successor standing **in one entry**,
-  so no seq has both standing or neither standing. The successor must be in the same scope.
-- A supersession proposal is `pending` until the operator rules on it. It becomes `accepted`
-  when a `belief_superseded` cites its seq, `rejected` on `supersession_rejected`, or `moot` if
-  either belief ends some other way.
-- Repeat proposals keep their present behaviour: a second `belief_proposed` with the same id
-  is refused, as `beliefs.propose` refuses it.
+  so no seq has both standing or neither standing.
+- The successor must be in the same scope (ruling 6). Retrieval matches scope exactly, so a
+  cross-scope replacement would leave the old scope with nothing standing. A ruling that does
+  span scopes retires the old belief, with a `reason` naming the new one, and promotes the new
+  one in its own scope.
+- A supersession proposal stays `pending` until the operator rules. It becomes `accepted` when a
+  `belief_superseded` cites its seq, `rejected` on `supersession_rejected`, or `moot` if either
+  belief ends some other way.
+- A second `belief_proposed` with the same id is refused, as `beliefs.propose` refuses it.
 
 ## Retrieval API (all pure; this module writes nothing)
 
 | Call | Answers |
 | --- | --- |
 | `replay(entries, as_of_seq=n)` | every belief as the store held it after entry `n` |
-| `standing(entries, scope, as_of_seq=n)` | what was standing in `scope` after entry `n`, in order of standing. With no `n` it matches `beliefs.retrieve` |
-| `seq_at_commit(entries, repo, commit, ledger_path)` | the `n` for a commit: the last seq of the ledger as committed there. It checks that this ledger is a prefix of the current one, by hash, and raises if not |
-| `true_on(entries, scope, day, as_of_seq=n)` | valid time: what the store (as of `n`) holds was true on `day`. Beliefs with no stated `valid_from` are left out |
+| `standing(entries, scope, as_of_seq=n)` | what was standing in `scope` after entry `n`, in the order they became standing. With no `n` it matches `beliefs.retrieve` |
+| `seq_at_commit(entries, repo, commit, ledger_path)` | the `n` for a commit: the last seq of the ledger as committed there. It checks by hash that this is a prefix of the current ledger, and raises if not |
 | `proposals(entries, as_of_seq=n)` | supersession proposals and their rulings |
 | `history(entries, id)` | every entry naming the belief, word for word |
 | `provenance(entries, id)` | evidence episode id → seq of its `episode` entry (`None` if absent) |
@@ -90,34 +94,51 @@ replay with `WorldviewError`. Nothing is skipped.
 
 The case this is aimed at: `task/t2` was built from a superseded table (seq 25). With the
 table and its replacement held as beliefs, `standing(entries, scope)` returns only the
-replacement, and `standing(entries, scope, as_of_seq=seq_at_commit(..., <commit the session
-started from>, ...))` shows what that session could have known. It cannot show what the session
-actually read: that needs the brief's `beliefs_shown`, which the harness already records.
+replacement. `standing(entries, scope, as_of_seq=seq_at_commit(..., <commit the session started
+from>, ...))` shows what that session could have known. What it actually read needs the brief's
+`beliefs_shown`, which the harness already records.
 
-## Proposed, not done: matching fields in `docs/rulings.md`
+## The rulings log
 
-Rulings are operator-stated beliefs: each is promoted when recorded, and "Superseded by seq 31"
-is a supersession. To make the log answer "what was in force as of seq N", the table could gain
-three columns: **Recorded** (seq or commit), **Valid from** (date) and **Superseded by** (row or
-seq; empty while it is in force). The "superseded" marking already in the row text would then
-live in a column instead. This changes a file that `tests/test_rulings_log.py` checks: the test
-reads exactly three cells per row. It is left for Joshua to decide (question 5).
+`docs/rulings.md` has a fourth column, **Superseded by**. It holds the successor row's
+"Recorded in" cell exactly, or `—`. `tests/test_rulings_log.py` checks three things: the
+reference names exactly one other row; that row is newer (above it, since the log is newest
+first); and no ruling marks a supersession in free text instead (ruling 5). "Recorded in" already
+existed, and "Valid from" fell away with ruling 2.
 
-## Open questions for Joshua
+Limit: a successor recorded in a file that several rows cite (such as `docs/goals.md`) cannot
+be named uniquely by that cell. The test then fails rather than guess. No such supersession
+exists yet.
 
-1. **Wiring.** Should this replace `minexp/beliefs.py`'s `state`/`retrieve` once the experiment
-   closes, or should it wait for the pilot (goal 4)? Until he rules, nothing calls it.
-2. **Valid time.** Keep `valid_from`/`valid_until` (dates, stated by a person), or keep only
-   transaction time (seq/commit)? The seq-25 failure is a transaction-time question. Valid time
-   is there because Graphiti has it.
-3. **Pydantic.** Graphiti's typed schemas are Pydantic models. CI installs only pytest, so this
-   uses stdlib dataclasses and hand-written strict schemas. Is adding Pydantic as a dependency
-   wanted?
-4. **Belief types.** Should beliefs have Graphiti-style named types (e.g. `operator-ruling`,
-   `passes-checks-fails-followups`) with typed attributes per type? Today the type is only a
-   prefix of the id.
-5. **Rulings log fields.** Add the three columns above to `docs/rulings.md` and its test?
-6. **Cross-scope supersession.** It is refused here (the successor must share the old belief's
-   scope). Should a ruling be able to replace one in another scope?
-7. **Who may propose a supersession.** Anyone may, with a stated `reason`. Should an LLM
-   contradiction check be allowed to write these, or only a person or consolidation?
+## Joshua's rulings, 2026-11-19
+
+His answer to this design's seven open questions, verbatim:
+
+1. Wiring: wait for the pilot.
+   * Goal 4 already decides which experiment parts graduate, after goal 1’s report.
+   * The real ledger has no belief entries, so Worldview has no evidence of its own yet.
+   * Swapping code inside a closed experiment’s harness gains nothing and muddies its record.
+   * If the goal 2 calibration test reuses the harness, the swap could happen before that registration is written.
+2. Valid time: drop it and keep only seq and commit.
+   * The dates are stated by a person with nothing checking them, while the seq is hash-chained.
+   * It is cheap to add back: the fields are optional, so old entries would still replay.
+   * The one real use I can see is auditing work done between a ruling being said and being recorded, which is the gap behind the seq-25 failure. If that audit is ever wanted, restore the fields then.
+3. Pydantic: no.
+   * The hand-written schema check is about 25 lines and already refuses unknown fields and wrong types.
+   * A new dependency also widens the environment the trusted controller must pin (plan 2, question 4).
+   * Revisit only if plan 1 picks a schema library for acceptance packages; then use the same one here.
+4. Named belief types: not yet.
+   * Only two consolidation patterns exist, and `proposed_by` already separates the operator’s rulings from consolidated beliefs.
+   * Add types when a belief first needs a field the others don’t have.
+5. Rulings columns: yes, but only “Superseded by”.
+   * The table already has “Recorded in”, and “Valid from” falls away with question 2.
+   * One new column lets the test check that every superseded row names a successor that exists. Today that marking is free text in the row.
+6. Cross-scope supersession: keep refusing.
+   * Retrieval matches scope exactly, so a cross-scope replacement would leave the old scope with nothing standing.
+   * The one real supersession so far (seq 31 replacing part of seq 30) is same-scope.
+   * A ruling that does span scopes can retire the old belief, with a reason naming the new one, and promote the new one in its own scope.
+7. AI contradiction check: don’t build it yet.
+   * The design is safe, because a proposal changes no status.
+
+No question is left open. Valid time comes back only if the audit in ruling 2 is wanted. A
+schema library comes in only if plan 1 picks one (ruling 3).

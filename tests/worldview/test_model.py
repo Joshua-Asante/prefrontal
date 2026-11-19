@@ -72,10 +72,9 @@ def test_the_real_run_ledger_replays():
 
 def test_supersession_ends_without_deleting_and_answers_as_of(path):
     write(path, model.PROPOSED, belief("table-v1", "T2 uses table v1."))
-    write(path, model.PROMOTED, operator(id="table-v1", valid_from="2026-11-16"))
+    write(path, model.PROMOTED, operator(id="table-v1"))
     write(path, model.PROPOSED, belief("table-v2", "T2 uses table v2."))
-    write(path, model.SUPERSEDED, operator(id="table-v1", successor="table-v2",
-                                           valid_until="2026-11-18"))
+    write(path, model.SUPERSEDED, operator(id="table-v1", successor="table-v2"))
     entries = ledger.read(path)
 
     assert [b.id for b in model.standing(entries, SCOPE, as_of_seq=2)] == ["table-v1"]
@@ -99,24 +98,6 @@ def test_no_seq_has_two_standing_or_none_across_a_supersession(path):
     entries = ledger.read(path)
     for seq in range(2, len(entries) + 1):
         assert len(model.standing(entries, SCOPE, as_of_seq=seq)) == 1
-
-
-def test_valid_time_is_separate_from_transaction_time(path):
-    write(path, model.PROPOSED, belief("table-v1", "v1."))
-    write(path, model.PROMOTED, operator(id="table-v1", valid_from="2026-11-16"))
-    write(path, model.PROPOSED, belief("table-v2", "v2.", valid_from="2026-11-18"))
-    write(path, model.SUPERSEDED, operator(id="table-v1", successor="table-v2",
-                                           valid_until="2026-11-18"))
-    write(path, model.PROPOSED, belief("undated", "no stated start."))
-    write(path, model.PROMOTED, operator(id="undated"))
-    entries = ledger.read(path)
-
-    assert [b.id for b in model.true_on(entries, SCOPE, "2026-11-17")] == ["table-v1"]
-    assert [b.id for b in model.true_on(entries, SCOPE, "2026-11-18")] == ["table-v2"]
-    assert model.true_on(entries, SCOPE, "2026-11-15") == []
-    # As of seq 2 the store had not yet heard of v1's end.
-    assert [b.id for b in model.true_on(entries, SCOPE, "2026-11-19", as_of_seq=2)] == [
-        "table-v1"]
 
 
 @pytest.mark.parametrize("kind,body", [
@@ -194,8 +175,9 @@ def test_retiring_a_belief_makes_its_pending_proposals_moot(path):
      {"id": "a", "by": "operator"}, "missing 'simulated'"),
     ([(model.PROPOSED, belief("a", "A."))], model.PROMOTED,
      operator(id="a", note="extra"), "unknown fields"),
+    # Valid time was dropped (Joshua, 2026-11-19); its fields are now unknown, not ignored.
     ([(model.PROPOSED, belief("a", "A."))], model.PROMOTED,
-     operator(id="a", valid_from="18 Nov"), "not YYYY-MM-DD"),
+     operator(id="a", valid_from="2026-11-18"), "unknown fields"),
     ([], model.PROPOSED, {**belief("a", "A."), "evidence": [25]}, "list of episode ids"),
     ([], model.SUPERSESSION_REJECTED, operator(proposal_seq=True), "must be int"),
 ])
