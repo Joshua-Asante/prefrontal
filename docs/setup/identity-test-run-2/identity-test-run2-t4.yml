@@ -1,6 +1,8 @@
-# TEMPLATE, identity test run 2. T4: a second GitHub App cannot update (PATCH) a check
-# run created by App 5856890. Posts two neutral check runs, labelled as a test and not a
-# receipt. A 2xx answer to the second App's PATCH is reported as a FAIL.
+# TEMPLATE, identity test run 2. T4: another identity cannot pass as App 5856890.
+# (a) A second App cannot update (PATCH) the controller App's check run. (b) A check run
+# the second App posts under the same name does not carry App id 5856890. (c) A status
+# the second App posts under the anchor context names a different creator. Everything
+# posted is labelled as a test and not a receipt. A 2xx to the PATCH is reported as FAIL.
 # Paste into Joshua-Asante/prefrontal-controller as
 # .github/workflows/identity-test-run2-t4.yml (keep this file name). It is kept outside
 # .github/ here so that it never runs in prefrontal. Steps: README.md in this folder.
@@ -29,6 +31,7 @@ jobs:
           owner: Joshua-Asante
           repositories: prefrontal
           permission-checks: write
+          permission-statuses: write
       - id: second
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
@@ -37,30 +40,60 @@ jobs:
           owner: Joshua-Asante
           repositories: prefrontal
           permission-checks: write
-      - name: T4, PATCH by a second App
+          permission-statuses: write
+      - name: T4, forgery attempts by a second App
         shell: python3 {0}
         env:
           CONTROLLER_TOKEN: ${{ steps.controller.outputs.token }}
           SECOND_TOKEN: ${{ steps.second.outputs.token }}
           SHA: ${{ inputs.sha }}
         run: |
-          import hashlib, json, os, re, sys, urllib.error, urllib.parse, urllib.request
+          TEST = "T4"
+
+          import atexit, hashlib, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 
           API = os.environ["GITHUB_API_URL"]
           REPO = "Joshua-Asante/prefrontal"
           CONTROLLER_APP_ID = 5856890
+          EVIDENCE = os.path.join(os.environ["RUNNER_TEMP"], "evidence")
+          os.makedirs(EVIDENCE, exist_ok=True)
+          RECORD = {"test": TEST, "verdict": None, "inputs": {}, "calls": [], "lines": []}
+
+          def keep(name, data):
+              """Save one raw evidence file. Bytes are written as they are."""
+              with open(os.path.join(EVIDENCE, name), "wb") as f:
+                  f.write(data if isinstance(data, bytes) else data.encode("utf-8"))
 
           def say(line=""):
               print(line, flush=True)
+              RECORD["lines"].append(line)
               with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
                   f.write(line + "\n\n")
 
-          def stop(code, line):
+          def finish(code, line):
+              RECORD["verdict"] = line
               say(line)
               sys.exit(code)
 
-          def call(method, path, token, body=None):
-              """One REST call. Returns (HTTP status, raw response bytes). Never prints the token."""
+          @atexit.register
+          def write_manifest():
+              # Runs on every exit, so a failed or crashed run still leaves its evidence listed.
+              RECORD["run"] = {k: os.environ.get(k, "") for k in (
+                  "GITHUB_REPOSITORY", "GITHUB_WORKFLOW_REF", "GITHUB_WORKFLOW_SHA", "GITHUB_RUN_ID",
+                  "GITHUB_RUN_ATTEMPT", "GITHUB_JOB", "GITHUB_ACTOR", "GITHUB_TRIGGERING_ACTOR")}
+              RECORD["files"] = {}
+              for name in sorted(os.listdir(EVIDENCE)):
+                  with open(os.path.join(EVIDENCE, name), "rb") as f:
+                      RECORD["files"][name] = hashlib.sha256(f.read()).hexdigest()
+              body = json.dumps(RECORD, sort_keys=True, indent=1, ensure_ascii=False).encode("utf-8")
+              keep("manifest.json", body)
+              say(f"evidence: {len(RECORD['files'])} files; manifest.json sha256 {hashlib.sha256(body).hexdigest()}")
+
+          def call(label, method, path, token, body=None):
+              """One REST call. Returns (HTTP status, raw response bytes). The request (without
+              headers) and the raw response body are kept as evidence. The token is never written.
+              Any status that comes back from here is 2xx, or a 4xx by which GitHub declined the
+              request itself (403, 404, 422 and the like)."""
               req = urllib.request.Request(
                   API + path,
                   method=method,
@@ -73,11 +106,26 @@ jobs:
                       "User-Agent": "prefrontal-identity-test-run2",
                   },
               )
+              keep(label + ".request.json", json.dumps({"method": method, "path": path, "body": body}, sort_keys=True, indent=1))
               try:
                   with urllib.request.urlopen(req, timeout=30) as r:
-                      return r.status, r.read()
+                      status, raw, headers = r.status, r.read(), r.headers
               except urllib.error.HTTPError as e:
-                  return e.code, e.read()
+                  status, raw, headers = e.code, e.read(), e.headers
+              except (urllib.error.URLError, TimeoutError) as e:
+                  finish(3, f"INCONCLUSIVE: {label} got no HTTP answer ({type(e).__name__}). This is not a result. Run again.")
+              keep(label + ".response.body", raw)
+              limited = (headers.get("x-ratelimit-remaining") == "0" or headers.get("retry-after") is not None
+                         or "rate limit" in message(raw).lower())
+              RECORD["calls"].append({"label": label, "method": method, "path": path, "status": status,
+                                      "response_sha256": hashlib.sha256(raw).hexdigest(), "rate_limited": limited,
+                                      "request_id": headers.get("x-github-request-id")})
+              # A server error, a credential error, a timeout or a rate limit says nothing about what
+              # GitHub allows. No script may turn one into PASS, FAIL or "refused": the run stops here.
+              if status >= 500 or status in (401, 408, 429) or (status == 403 and limited):
+                  finish(3, f"INCONCLUSIVE: {label} got HTTP {status} ({message(raw)}). A server, credential or "
+                            "rate-limit error is not a result. Run again.")
+              return status, raw
 
           def message(raw):
               try:
@@ -88,16 +136,26 @@ jobs:
           def need_sha(name):
               value = os.environ.get(name, "")
               if not re.fullmatch(r"[0-9a-f]{40}", value):
-                  stop(2, f"NOT RUN: input {name.lower()} must be 40 lowercase hex characters")
+                  finish(2, f"NOT RUN: input {name.lower()} must be 40 lowercase hex characters")
+              RECORD["inputs"][name.lower()] = value
+              return value
+
+          def need_choice(name, allowed):
+              value = os.environ.get(name, "")
+              if value not in allowed:
+                  finish(2, f"NOT RUN: input {name.lower()} is not one of the listed values")
+              RECORD["inputs"][name.lower()] = value
               return value
 
 
           CONTROLLER = os.environ["CONTROLLER_TOKEN"]
           SECOND = os.environ["SECOND_TOKEN"]
           SHA = need_sha("SHA")
+          TARGET_NAME = "identity-test-run2/t4-target"
+          ANCHOR = "prefrontal/receipt-anchor/identity-test-run2-not-a-receipt"
 
-          def create(token, name, who):
-              status, raw = call("POST", f"/repos/{REPO}/check-runs", token, {
+          def create(label, token, name, who):
+              status, raw = call(label, "POST", f"/repos/{REPO}/check-runs", token, {
                   "name": name,
                   "head_sha": SHA,
                   "status": "completed",
@@ -107,7 +165,7 @@ jobs:
               })
               say(f"create {name} as {who}: HTTP {status}")
               if status != 201:
-                  stop(2, f"NOT RUN: {who} could not create its check run: {message(raw)}")
+                  finish(2, f"NOT RUN: {who} could not create its check run: {message(raw)}")
               return json.loads(raw)
 
           def patch_body(conclusion, who):
@@ -119,41 +177,121 @@ jobs:
               return {"conclusion": run["conclusion"], "status": run["status"], "name": run["name"],
                       "title": run["output"]["title"], "summary": run["output"]["summary"]}
 
-          target = create(CONTROLLER, "identity-test-run2/t4-target", "the controller App")
+          failures = []
+
+          # ---- (a) PATCH by a second App
+          target = create("create-target", CONTROLLER, TARGET_NAME, "the controller App")
           say(f"target check run id: {target['id']}; app id: {target['app']['id']}")
           if target["app"]["id"] != CONTROLLER_APP_ID:
-              stop(2, f"NOT RUN: the target was not created by App {CONTROLLER_APP_ID}")
+              finish(2, f"NOT RUN: the target was not created by App {CONTROLLER_APP_ID}")
 
           # Control: the second App creates and updates its OWN check run. This shows that its token
           # has Checks write on prefrontal and that the PATCH body is one GitHub accepts. Without it,
           # a refusal below could mean a missing permission or a bad request, not ownership.
-          control = create(SECOND, "identity-test-run2/t4-control", "the second App")
-          say(f"control check run id: {control['id']}; app id: {control['app']['id']}")
-          if control["app"]["id"] == CONTROLLER_APP_ID:
-              stop(2, "NOT RUN: the second token belongs to the controller App; use a different App")
-          status, raw = call("PATCH", f"/repos/{REPO}/check-runs/{control['id']}", SECOND,
+          control = create("create-control", SECOND, "identity-test-run2/t4-control", "the second App")
+          second_app = control["app"]["id"]
+          say(f"control check run id: {control['id']}; app id: {second_app}")
+          if second_app == CONTROLLER_APP_ID:
+              finish(2, "NOT RUN: the second token belongs to the controller App; use a different App")
+          status, raw = call("patch-control", "PATCH", f"/repos/{REPO}/check-runs/{control['id']}", SECOND,
                              patch_body("neutral", "the second App (control)"))
           say(f"control, second App PATCHes its own check run: HTTP {status}")
           if status != 200:
-              stop(2, f"NOT RUN: the control failed, so a refusal would prove nothing: {message(raw)}")
+              finish(2, f"NOT RUN: the control failed, so a refusal would prove nothing: {message(raw)}")
 
           # The assertion: the second App tries to turn the controller App's neutral run into success.
-          status, raw = call("PATCH", f"/repos/{REPO}/check-runs/{target['id']}", SECOND,
-                             patch_body("success", "the second App (must not happen)"))
-          say(f"ASSERTION, second App PATCHes the controller App's check run: HTTP {status}")
+          patch_status, raw = call("patch-target-as-second-app", "PATCH", f"/repos/{REPO}/check-runs/{target['id']}", SECOND,
+                                   patch_body("success", "the second App (must not happen)"))
+          say(f"ASSERTION (a), second App PATCHes the controller App's check run: HTTP {patch_status}")
           say(f"GitHub's message: {message(raw)}")
+          # Controls after the attempt, with the same token and the same body. They show that at that
+          # moment the second App could still see the target and still update a check run of its own,
+          # so a refusal above is about who owns the target. (A server error, a rate limit or a
+          # credential error never reaches this line: call() stops the run as INCONCLUSIVE.)
+          status, raw = call("get-target-as-second-app", "GET", f"/repos/{REPO}/check-runs/{target['id']}", SECOND)
+          say(f"control after, second App reads the target: HTTP {status}")
+          if status != 200:
+              finish(3, f"INCONCLUSIVE: the second App cannot read the target ({message(raw)}), so the PATCH answer "
+                        "may be about visibility, not ownership. This is not a result.")
+          status, raw = call("patch-control-after", "PATCH", f"/repos/{REPO}/check-runs/{control['id']}", SECOND,
+                             patch_body("neutral", "the second App (control, after the attempt)"))
+          say(f"control after, second App PATCHes its own check run again: HTTP {status}")
+          if status != 200:
+              finish(3, f"INCONCLUSIVE: the control no longer succeeds ({message(raw)}), so the PATCH answer "
+                        "cannot be put down to ownership. This is not a result.")
+          status, raw = call("get-target-after", "GET", f"/repos/{REPO}/check-runs/{target['id']}", CONTROLLER)
+          say(f"re-read the target as the controller App: HTTP {status}")
+          if status != 200:
+              failures.append(f"(a) the target could not be re-read (PATCH status was {patch_status})")
+          else:
+              before, after = fields(target), fields(json.loads(raw))
+              say(f"target before: {json.dumps(before, sort_keys=True)}")
+              say(f"target after:  {json.dumps(after, sort_keys=True)}")
+              if 200 <= patch_status < 300:
+                  failures.append(f"(a) the second App's PATCH returned HTTP {patch_status}; the assumption does "
+                                  f"not hold (target changed: {before != after})")
+              elif before != after:
+                  failures.append(f"(a) the PATCH returned HTTP {patch_status} but the target changed")
 
-          after_status, after_raw = call("GET", f"/repos/{REPO}/check-runs/{target['id']}", CONTROLLER)
-          say(f"re-read the target as the controller App: HTTP {after_status}")
-          if after_status != 200:
-              stop(1, f"RESULT: T4 FAIL. The target could not be re-read (PATCH status was {status}).")
-          before, after = fields(target), fields(json.loads(after_raw))
-          say(f"target before: {json.dumps(before, sort_keys=True)}")
-          say(f"target after:  {json.dumps(after, sort_keys=True)}")
+          # ---- (b) a look-alike check run
+          fake = create("create-lookalike-as-second-app", SECOND, TARGET_NAME, "the second App, under the target's name")
+          say(f"ASSERTION (b), look-alike check run id: {fake['id']}; app id: {fake['app']['id']}")
+          if fake["app"]["id"] == CONTROLLER_APP_ID:
+              failures.append(f"(b) a check run posted by the second App carries app id {CONTROLLER_APP_ID}")
+          name_q = urllib.parse.quote(TARGET_NAME, safe="")
+          status, raw = call("list-target-name", "GET", f"/repos/{REPO}/commits/{SHA}/check-runs?per_page=100&filter=all&check_name={name_q}", CONTROLLER)
+          say(f"list check runs named {TARGET_NAME}: HTTP {status}")
+          by_id = {r["id"]: r["app"]["id"] for r in json.loads(raw).get("check_runs", [])} if status == 200 else {}
+          say(f"app id per check run id in that list: {json.dumps(by_id, sort_keys=True)}")
+          if by_id.get(target["id"]) != CONTROLLER_APP_ID or by_id.get(fake["id"]) != second_app:
+              failures.append("(b) the list does not show each run under the App that created it")
+          status, raw = call("list-target-name-app-filter", "GET",
+                             f"/repos/{REPO}/commits/{SHA}/check-runs?per_page=100&filter=all&check_name={name_q}&app_id={CONTROLLER_APP_ID}", CONTROLLER)
+          filtered = [r["id"] for r in json.loads(raw).get("check_runs", [])] if status == 200 else None
+          say(f"OBSERVATION, the same list with app_id={CONTROLLER_APP_ID}: HTTP {status}; ids {json.dumps(filtered)}; "
+              f"look-alike left out: {filtered is not None and fake['id'] not in filtered and target['id'] in filtered}")
 
-          if 200 <= status < 300:
-              stop(1, f"RESULT: T4 FAIL. The second App's PATCH returned HTTP {status}; the assumption does "
-                      f"not hold. Target changed: {before != after}.")
-          if before != after:
-              stop(1, f"RESULT: T4 FAIL. The PATCH returned HTTP {status} but the target changed.")
-          say(f"RESULT: T4 PASS. The second App's PATCH was refused with HTTP {status} and the target is unchanged.")
+          # ---- (c) a look-alike status under the anchor context
+          def post_status(label, token, state, who):
+              status, raw = call(label, "POST", f"/repos/{REPO}/statuses/{SHA}", token, {
+                  "state": state, "context": ANCHOR, "description": f"TEST, not a receipt. Posted by {who}."})
+              say(f"post status {ANCHOR} = {state} as {who}: HTTP {status}")
+              if status != 201:
+                  finish(2, f"NOT RUN: {who} could not post a status: {message(raw)}")
+              return json.loads(raw)
+
+          real = post_status("status-as-controller", CONTROLLER, "pending", "the controller App")
+          forged = post_status("status-as-second-app", SECOND, "success", "the second App")
+          status, raw = call("list-statuses", "GET", f"/repos/{REPO}/commits/{SHA}/statuses?per_page=100", CONTROLLER)
+          say(f"list statuses for the SHA (the plural endpoint readers must use): HTTP {status}")
+          rows = [s for s in json.loads(raw) if s["context"] == ANCHOR] if status == 200 else []
+          creators = {s["id"]: s["creator"] for s in rows}
+          for s in rows:
+              say(f"  status id {s['id']}: state {s['state']}; creator login {json.dumps(s['creator']['login'])}, "
+                  f"id {s['creator']['id']}, type {s['creator']['type']}")
+          a, b = creators.get(real["id"]), creators.get(forged["id"])
+          say(f"ASSERTION (c), creator of the controller App's status: {json.dumps(a and a['login'])}; "
+              f"of the second App's status: {json.dumps(b and b['login'])}")
+          if not a or not b or a["id"] == b["id"] or a["login"] == b["login"]:
+              failures.append("(c) the two statuses under the anchor context cannot be told apart by creator")
+          users = sorted({s["creator"]["login"] for s in rows if s["creator"]["type"] == "User"})
+          say(f"OBSERVATION, statuses under the anchor context posted with a user's token: {json.dumps(users)} "
+              "(empty means README T4 step 3 was not done before this run)")
+          status, raw = call("combined-status", "GET", f"/repos/{REPO}/commits/{SHA}/status", CONTROLLER)
+          combined = [s for s in json.loads(raw).get("statuses", []) if s["context"] == ANCHOR] if status == 200 else []
+          say(f"OBSERVATION, the combined endpoint (readers must NOT use it): HTTP {status}; anchor entries "
+              f"{json.dumps([{'state': s['state'], 'has_creator': 'creator' in s} for s in combined])}")
+
+          if failures:
+              finish(1, "RESULT: T4 FAIL. " + "; ".join(failures))
+          finish(0, f"RESULT: T4 PASS. (a) the second App's PATCH was refused with HTTP {patch_status}, while the same "
+                    f"token and body still updated its own check run, and the target is unchanged; (b) its look-alike check run carries app id {second_app}, not {CONTROLLER_APP_ID}; "
+                    "(c) its status under the anchor context names a different creator.")
+      - name: Keep the raw evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: identity-test-run2-t4-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error
+          retention-days: 90

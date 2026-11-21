@@ -1,6 +1,7 @@
 # TEMPLATE, identity test run 2. T2: canonical receipt JSON in output.text reads back
-# byte-for-byte. Posts three neutral check runs holding SAMPLE data, labelled as a test
-# and not a receipt. The sample is fixed, so its sha256 values are known in advance.
+# byte-for-byte. Negative case: text over GitHub's documented limit must be refused, not
+# silently changed. Posts neutral check runs holding SAMPLE data, labelled as a test and
+# not a receipt. The samples are fixed, so their sha256 values are known in advance.
 # Paste into Joshua-Asante/prefrontal-controller as
 # .github/workflows/identity-test-run2-t2.yml (keep this file name). It is kept outside
 # .github/ here so that it never runs in prefrontal. Steps: README.md in this folder.
@@ -35,23 +36,52 @@ jobs:
           GH_TOKEN: ${{ steps.controller.outputs.token }}
           SHA: ${{ inputs.sha }}
         run: |
-          import hashlib, json, os, re, sys, urllib.error, urllib.parse, urllib.request
+          TEST = "T2"
+
+          import atexit, hashlib, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 
           API = os.environ["GITHUB_API_URL"]
           REPO = "Joshua-Asante/prefrontal"
           CONTROLLER_APP_ID = 5856890
+          EVIDENCE = os.path.join(os.environ["RUNNER_TEMP"], "evidence")
+          os.makedirs(EVIDENCE, exist_ok=True)
+          RECORD = {"test": TEST, "verdict": None, "inputs": {}, "calls": [], "lines": []}
+
+          def keep(name, data):
+              """Save one raw evidence file. Bytes are written as they are."""
+              with open(os.path.join(EVIDENCE, name), "wb") as f:
+                  f.write(data if isinstance(data, bytes) else data.encode("utf-8"))
 
           def say(line=""):
               print(line, flush=True)
+              RECORD["lines"].append(line)
               with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
                   f.write(line + "\n\n")
 
-          def stop(code, line):
+          def finish(code, line):
+              RECORD["verdict"] = line
               say(line)
               sys.exit(code)
 
-          def call(method, path, token, body=None):
-              """One REST call. Returns (HTTP status, raw response bytes). Never prints the token."""
+          @atexit.register
+          def write_manifest():
+              # Runs on every exit, so a failed or crashed run still leaves its evidence listed.
+              RECORD["run"] = {k: os.environ.get(k, "") for k in (
+                  "GITHUB_REPOSITORY", "GITHUB_WORKFLOW_REF", "GITHUB_WORKFLOW_SHA", "GITHUB_RUN_ID",
+                  "GITHUB_RUN_ATTEMPT", "GITHUB_JOB", "GITHUB_ACTOR", "GITHUB_TRIGGERING_ACTOR")}
+              RECORD["files"] = {}
+              for name in sorted(os.listdir(EVIDENCE)):
+                  with open(os.path.join(EVIDENCE, name), "rb") as f:
+                      RECORD["files"][name] = hashlib.sha256(f.read()).hexdigest()
+              body = json.dumps(RECORD, sort_keys=True, indent=1, ensure_ascii=False).encode("utf-8")
+              keep("manifest.json", body)
+              say(f"evidence: {len(RECORD['files'])} files; manifest.json sha256 {hashlib.sha256(body).hexdigest()}")
+
+          def call(label, method, path, token, body=None):
+              """One REST call. Returns (HTTP status, raw response bytes). The request (without
+              headers) and the raw response body are kept as evidence. The token is never written.
+              Any status that comes back from here is 2xx, or a 4xx by which GitHub declined the
+              request itself (403, 404, 422 and the like)."""
               req = urllib.request.Request(
                   API + path,
                   method=method,
@@ -64,11 +94,26 @@ jobs:
                       "User-Agent": "prefrontal-identity-test-run2",
                   },
               )
+              keep(label + ".request.json", json.dumps({"method": method, "path": path, "body": body}, sort_keys=True, indent=1))
               try:
                   with urllib.request.urlopen(req, timeout=30) as r:
-                      return r.status, r.read()
+                      status, raw, headers = r.status, r.read(), r.headers
               except urllib.error.HTTPError as e:
-                  return e.code, e.read()
+                  status, raw, headers = e.code, e.read(), e.headers
+              except (urllib.error.URLError, TimeoutError) as e:
+                  finish(3, f"INCONCLUSIVE: {label} got no HTTP answer ({type(e).__name__}). This is not a result. Run again.")
+              keep(label + ".response.body", raw)
+              limited = (headers.get("x-ratelimit-remaining") == "0" or headers.get("retry-after") is not None
+                         or "rate limit" in message(raw).lower())
+              RECORD["calls"].append({"label": label, "method": method, "path": path, "status": status,
+                                      "response_sha256": hashlib.sha256(raw).hexdigest(), "rate_limited": limited,
+                                      "request_id": headers.get("x-github-request-id")})
+              # A server error, a credential error, a timeout or a rate limit says nothing about what
+              # GitHub allows. No script may turn one into PASS, FAIL or "refused": the run stops here.
+              if status >= 500 or status in (401, 408, 429) or (status == 403 and limited):
+                  finish(3, f"INCONCLUSIVE: {label} got HTTP {status} ({message(raw)}). A server, credential or "
+                            "rate-limit error is not a result. Run again.")
+              return status, raw
 
           def message(raw):
               try:
@@ -79,7 +124,15 @@ jobs:
           def need_sha(name):
               value = os.environ.get(name, "")
               if not re.fullmatch(r"[0-9a-f]{40}", value):
-                  stop(2, f"NOT RUN: input {name.lower()} must be 40 lowercase hex characters")
+                  finish(2, f"NOT RUN: input {name.lower()} must be 40 lowercase hex characters")
+              RECORD["inputs"][name.lower()] = value
+              return value
+
+          def need_choice(name, allowed):
+              value = os.environ.get(name, "")
+              if value not in allowed:
+                  finish(2, f"NOT RUN: input {name.lower()} is not one of the listed values")
+              RECORD["inputs"][name.lower()] = value
               return value
 
 
@@ -87,6 +140,7 @@ jobs:
           SHA = need_sha("SHA")
           CAP = 60000      # plan 2's cap on the receipt, in characters
           LARGE = 59990    # the large case is built to exactly this many characters
+          OVER = 65536     # one character over GitHub's documented 65535
 
           def h(label, n=64):
               return hashlib.sha256(label.encode()).hexdigest()[:n]
@@ -133,14 +187,14 @@ jobs:
                   "padding": padding,
               }
 
-          def large():
+          def sized(unicode_paths, size):
               n = 0
-              while len(canonical(sample(True, n + 1))) <= LARGE:
+              while len(canonical(sample(unicode_paths, n + 1))) <= size:
                   n += 1
-              text = canonical(sample(True, n))
-              return canonical(sample(True, n, "x" * (LARGE - len(text))))
+              text = canonical(sample(unicode_paths, n))
+              return canonical(sample(unicode_paths, n, "x" * (size - len(text))))
 
-          CASES = [("ascii", canonical(sample(False))), ("unicode", canonical(sample(True))), ("large", large())]
+          CASES = [("ascii", canonical(sample(False))), ("unicode", canonical(sample(True))), ("large", sized(True, LARGE))]
 
           def digest(text):
               return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -157,15 +211,9 @@ jobs:
                   say(f"  first difference at character {at}: posted {posted[at:at + 30]!r}, read {got[at:at + 30]!r}")
               return same
 
-          failed = []
-          for case, text in CASES:
-              name = f"identity-test-run2/t2-{case}"
-              size = len(text.encode("utf-8"))
-              say(f"case {case}: posting sha256 {digest(text)}, {len(text)} characters, {size} bytes")
-              if len(text) >= CAP or size >= 65535:
-                  stop(2, f"NOT RUN: the {case} sample is not under the caps; the template is wrong")
-              status, raw = call("POST", f"/repos/{REPO}/check-runs", TOKEN, {
-                  "name": name,
+          def post(case, text):
+              return call(f"create-{case}", "POST", f"/repos/{REPO}/check-runs", TOKEN, {
+                  "name": f"identity-test-run2/t2-{case}",
                   "head_sha": SHA,
                   "status": "completed",
                   "conclusion": "neutral",
@@ -175,6 +223,22 @@ jobs:
                       "text": text,
                   },
               })
+
+          def read_by_id(case, text, run_id):
+              status, raw = call(f"get-{case}", "GET", f"/repos/{REPO}/check-runs/{run_id}", TOKEN)
+              say(f"  get check run by id: HTTP {status}")
+              got = json.loads(raw)["output"].get("text") if status == 200 else None
+              keep(f"read-by-id-{case}.txt", got if isinstance(got, str) else "")
+              return compare("read by id", text, got)
+
+          failed = []
+          for case, text in CASES:
+              size = len(text.encode("utf-8"))
+              say(f"case {case}: posting sha256 {digest(text)}, {len(text)} characters, {size} bytes")
+              if len(text) >= CAP or size >= 65535:
+                  finish(2, f"NOT RUN: the {case} sample is not under the caps; the template is wrong")
+              keep(f"posted-{case}.txt", text)
+              status, raw = post(case, text)
               say(f"  create check run: HTTP {status}")
               if status != 201:
                   say(f"  not created: {message(raw)}")
@@ -182,18 +246,43 @@ jobs:
                   continue
               run_id = json.loads(raw)["id"]
               say(f"  check run id: {run_id}")
-              ok = True
-              status, raw = call("GET", f"/repos/{REPO}/check-runs/{run_id}", TOKEN)
-              say(f"  get check run by id: HTTP {status}")
-              ok &= status == 200 and compare("read by id", text, json.loads(raw)["output"].get("text"))
-              status, raw = call("GET", f"/repos/{REPO}/commits/{SHA}/check-runs?per_page=100&check_name="
-                                 + urllib.parse.quote(name, safe=""), TOKEN)
+              ok = read_by_id(case, text, run_id)
+              status, raw = call(f"list-{case}", "GET", f"/repos/{REPO}/commits/{SHA}/check-runs?per_page=100&check_name="
+                                 + urllib.parse.quote(f"identity-test-run2/t2-{case}", safe=""), TOKEN)
               say(f"  list check runs for the SHA: HTTP {status}")
               mine = [r for r in json.loads(raw).get("check_runs", []) if r["id"] == run_id] if status == 200 else []
-              ok &= bool(mine) and compare("read from the list", text, mine[0]["output"].get("text"))
+              got = mine[0]["output"].get("text") if mine else None
+              keep(f"read-from-list-{case}.txt", got if isinstance(got, str) else "")
+              ok = compare("read from the list", text, got) and ok
               if not ok:
                   failed.append(case)
 
+          # Negative case: one character over the documented limit. The safe answers are a refusal,
+          # or acceptance with the text intact. Acceptance with the text changed would mean GitHub
+          # can alter a receipt without an error, which no hash check on the posting side would see.
+          text = sized(False, OVER)
+          say(f"NEGATIVE CASE over-limit: posting sha256 {digest(text)}, {len(text)} characters")
+          keep("posted-over-limit.txt", text)
+          status, raw = post("over-limit", text)
+          say(f"  create check run: HTTP {status}")
+          if status == 201:
+              if read_by_id("over-limit", text, json.loads(raw)["id"]):
+                  say("  over-limit: ACCEPTED INTACT. GitHub did not enforce the documented limit.")
+              else:
+                  say("  over-limit: ACCEPTED AND CHANGED. GitHub altered the text without an error.")
+                  failed.append("over-limit")
+          else:
+              say(f"  over-limit: REFUSED. GitHub's message: {message(raw)}")
+
           if failed:
-              stop(1, f"RESULT: T2 FAIL. Cases that did not read back byte-for-byte: {json.dumps(failed)}")
-          say("RESULT: T2 PASS. All three cases read back byte-for-byte, by id and from the list.")
+              finish(1, f"RESULT: T2 FAIL. Cases that did not read back byte-for-byte: {json.dumps(failed)}")
+          finish(0, "RESULT: T2 PASS. Three cases read back byte-for-byte, by id and from the list; "
+                    "the over-limit text was not silently changed.")
+      - name: Keep the raw evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: identity-test-run2-t2-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error
+          retention-days: 90

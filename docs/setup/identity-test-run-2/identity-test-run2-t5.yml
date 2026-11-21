@@ -1,7 +1,8 @@
 # TEMPLATE, identity test run 2. T5: posts ONE completed check run named
-# prefrontal/receipt/identity-test-run2-not-a-receipt with the conclusion you choose, then
-# lists every check run of that name on the commit. Run it once per step of README, T5.
-# The check run is labelled as a test and not a receipt; only a throwaway commit gets one.
+# prefrontal/receipt/identity-test-run2-not-a-receipt with the conclusion you choose, as the
+# controller App or (the forgery case) as the second App, then lists every check run of
+# that name on the commit. Run it once per step of README, T5. The check run is labelled
+# as a test and not a receipt; only a throwaway commit gets one.
 # Paste into Joshua-Asante/prefrontal-controller as
 # .github/workflows/identity-test-run2-t5.yml (keep this file name). It is kept outside
 # .github/ here so that it never runs in prefrontal. Steps: README.md in this folder.
@@ -26,6 +27,14 @@ on:
           - cancelled
           - timed_out
           - action_required
+      poster:
+        description: Who posts it. second-app is the forgery case (README, T5 step O10)
+        required: true
+        type: choice
+        default: controller
+        options:
+          - controller
+          - second-app
 
 permissions: {}
 
@@ -35,6 +44,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - id: controller
+        if: inputs.poster == 'controller'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.CONTROLLER_APP_ID }}
@@ -42,30 +52,70 @@ jobs:
           owner: Joshua-Asante
           repositories: prefrontal
           permission-checks: write
+      - id: second
+        if: inputs.poster == 'second-app'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.T4_SECOND_APP_ID }}
+          private-key: ${{ secrets.T4_SECOND_APP_PRIVATE_KEY }}
+          owner: Joshua-Asante
+          repositories: prefrontal
+          permission-checks: write
       - name: T5, post one check run under the receipt name
         shell: python3 {0}
         env:
-          GH_TOKEN: ${{ steps.controller.outputs.token }}
+          CONTROLLER_TOKEN: ${{ steps.controller.outputs.token }}
+          SECOND_TOKEN: ${{ steps.second.outputs.token }}
           SHA: ${{ inputs.sha }}
           CONCLUSION: ${{ inputs.conclusion }}
+          POSTER: ${{ inputs.poster }}
         run: |
-          import hashlib, json, os, re, sys, urllib.error, urllib.parse, urllib.request
+          TEST = "T5"
+
+          import atexit, hashlib, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 
           API = os.environ["GITHUB_API_URL"]
           REPO = "Joshua-Asante/prefrontal"
           CONTROLLER_APP_ID = 5856890
+          EVIDENCE = os.path.join(os.environ["RUNNER_TEMP"], "evidence")
+          os.makedirs(EVIDENCE, exist_ok=True)
+          RECORD = {"test": TEST, "verdict": None, "inputs": {}, "calls": [], "lines": []}
+
+          def keep(name, data):
+              """Save one raw evidence file. Bytes are written as they are."""
+              with open(os.path.join(EVIDENCE, name), "wb") as f:
+                  f.write(data if isinstance(data, bytes) else data.encode("utf-8"))
 
           def say(line=""):
               print(line, flush=True)
+              RECORD["lines"].append(line)
               with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
                   f.write(line + "\n\n")
 
-          def stop(code, line):
+          def finish(code, line):
+              RECORD["verdict"] = line
               say(line)
               sys.exit(code)
 
-          def call(method, path, token, body=None):
-              """One REST call. Returns (HTTP status, raw response bytes). Never prints the token."""
+          @atexit.register
+          def write_manifest():
+              # Runs on every exit, so a failed or crashed run still leaves its evidence listed.
+              RECORD["run"] = {k: os.environ.get(k, "") for k in (
+                  "GITHUB_REPOSITORY", "GITHUB_WORKFLOW_REF", "GITHUB_WORKFLOW_SHA", "GITHUB_RUN_ID",
+                  "GITHUB_RUN_ATTEMPT", "GITHUB_JOB", "GITHUB_ACTOR", "GITHUB_TRIGGERING_ACTOR")}
+              RECORD["files"] = {}
+              for name in sorted(os.listdir(EVIDENCE)):
+                  with open(os.path.join(EVIDENCE, name), "rb") as f:
+                      RECORD["files"][name] = hashlib.sha256(f.read()).hexdigest()
+              body = json.dumps(RECORD, sort_keys=True, indent=1, ensure_ascii=False).encode("utf-8")
+              keep("manifest.json", body)
+              say(f"evidence: {len(RECORD['files'])} files; manifest.json sha256 {hashlib.sha256(body).hexdigest()}")
+
+          def call(label, method, path, token, body=None):
+              """One REST call. Returns (HTTP status, raw response bytes). The request (without
+              headers) and the raw response body are kept as evidence. The token is never written.
+              Any status that comes back from here is 2xx, or a 4xx by which GitHub declined the
+              request itself (403, 404, 422 and the like)."""
               req = urllib.request.Request(
                   API + path,
                   method=method,
@@ -78,11 +128,26 @@ jobs:
                       "User-Agent": "prefrontal-identity-test-run2",
                   },
               )
+              keep(label + ".request.json", json.dumps({"method": method, "path": path, "body": body}, sort_keys=True, indent=1))
               try:
                   with urllib.request.urlopen(req, timeout=30) as r:
-                      return r.status, r.read()
+                      status, raw, headers = r.status, r.read(), r.headers
               except urllib.error.HTTPError as e:
-                  return e.code, e.read()
+                  status, raw, headers = e.code, e.read(), e.headers
+              except (urllib.error.URLError, TimeoutError) as e:
+                  finish(3, f"INCONCLUSIVE: {label} got no HTTP answer ({type(e).__name__}). This is not a result. Run again.")
+              keep(label + ".response.body", raw)
+              limited = (headers.get("x-ratelimit-remaining") == "0" or headers.get("retry-after") is not None
+                         or "rate limit" in message(raw).lower())
+              RECORD["calls"].append({"label": label, "method": method, "path": path, "status": status,
+                                      "response_sha256": hashlib.sha256(raw).hexdigest(), "rate_limited": limited,
+                                      "request_id": headers.get("x-github-request-id")})
+              # A server error, a credential error, a timeout or a rate limit says nothing about what
+              # GitHub allows. No script may turn one into PASS, FAIL or "refused": the run stops here.
+              if status >= 500 or status in (401, 408, 429) or (status == 403 and limited):
+                  finish(3, f"INCONCLUSIVE: {label} got HTTP {status} ({message(raw)}). A server, credential or "
+                            "rate-limit error is not a result. Run again.")
+              return status, raw
 
           def message(raw):
               try:
@@ -93,43 +158,61 @@ jobs:
           def need_sha(name):
               value = os.environ.get(name, "")
               if not re.fullmatch(r"[0-9a-f]{40}", value):
-                  stop(2, f"NOT RUN: input {name.lower()} must be 40 lowercase hex characters")
+                  finish(2, f"NOT RUN: input {name.lower()} must be 40 lowercase hex characters")
+              RECORD["inputs"][name.lower()] = value
+              return value
+
+          def need_choice(name, allowed):
+              value = os.environ.get(name, "")
+              if value not in allowed:
+                  finish(2, f"NOT RUN: input {name.lower()} is not one of the listed values")
+              RECORD["inputs"][name.lower()] = value
               return value
 
 
-          TOKEN = os.environ["GH_TOKEN"]
           SHA = need_sha("SHA")
-          CONCLUSION = os.environ.get("CONCLUSION", "")
-          if CONCLUSION not in ("failure", "success", "neutral", "skipped", "cancelled", "timed_out", "action_required"):
-              stop(2, "NOT RUN: input conclusion is not one of the listed values")
+          CONCLUSION = need_choice("CONCLUSION", ("failure", "success", "neutral", "skipped", "cancelled", "timed_out", "action_required"))
+          POSTER = need_choice("POSTER", ("controller", "second-app"))
+          TOKEN = os.environ.get("CONTROLLER_TOKEN" if POSTER == "controller" else "SECOND_TOKEN", "")
+          if not TOKEN:
+              finish(2, f"NOT RUN: no token was minted for poster {POSTER}")
           NAME = "prefrontal/receipt/identity-test-run2-not-a-receipt"
 
-          status, raw = call("POST", f"/repos/{REPO}/check-runs", TOKEN, {
+          status, raw = call("create", "POST", f"/repos/{REPO}/check-runs", TOKEN, {
               "name": NAME,
               "head_sha": SHA,
               "status": "completed",
               "conclusion": CONCLUSION,
               "output": {
-                  "title": f"TEST, not a receipt: identity test run 2, T5 ({CONCLUSION})",
-                  "summary": f"Posted with conclusion {CONCLUSION} to see how a ruleset's required check "
-                             "reads it. Not a receipt; the task named here does not exist.",
+                  "title": f"TEST, not a receipt: identity test run 2, T5 ({CONCLUSION}, by {POSTER})",
+                  "summary": f"Posted with conclusion {CONCLUSION} by {POSTER} to see how a ruleset's required "
+                             "check reads it. Not a receipt; the task named here does not exist.",
               },
           })
-          say(f"create check run with conclusion {CONCLUSION}: HTTP {status}")
+          say(f"create check run with conclusion {CONCLUSION} as {POSTER}: HTTP {status}")
           if status != 201:
-              stop(1, f"T5 STEP NOT POSTED: {message(raw)}")
+              finish(1, f"T5 STEP NOT POSTED: {message(raw)}")
           created = json.loads(raw)
           say(f"check run id: {created['id']}; app id: {created['app']['id']}; conclusion: {created['conclusion']}")
-          if created["app"]["id"] != CONTROLLER_APP_ID or created["conclusion"] != CONCLUSION:
-              stop(1, "T5 STEP INVALID: the check run has a different app id or conclusion than asked")
+          if (created["app"]["id"] == CONTROLLER_APP_ID) != (POSTER == "controller") or created["conclusion"] != CONCLUSION:
+              finish(1, "T5 STEP INVALID: the check run has a different app id or conclusion than asked")
 
           for flt in ("all", "latest"):
-              status, raw = call("GET", f"/repos/{REPO}/commits/{SHA}/check-runs?per_page=100&filter={flt}&check_name="
+              status, raw = call(f"list-{flt}", "GET", f"/repos/{REPO}/commits/{SHA}/check-runs?per_page=100&filter={flt}&check_name="
                                  + urllib.parse.quote(NAME, safe=""), TOKEN)
               say(f"list check runs of this name on the SHA, filter={flt}: HTTP {status}")
               if status != 200:
-                  stop(1, f"T5 STEP INCOMPLETE: the list could not be read: {message(raw)}")
+                  finish(1, f"T5 STEP INCOMPLETE: the list could not be read: {message(raw)}")
               for run in json.loads(raw)["check_runs"]:
                   say(f"  id {run['id']}: conclusion {run['conclusion']}, completed_at {run['completed_at']}, "
                       f"app id {run['app']['id']}")
-          say("T5 STEP POSTED. Now record the pull request's state (README, T5). This run alone is not a result.")
+          finish(0, f"T5 STEP POSTED ({CONCLUSION}, by {POSTER}). Now record the pull request's state (README, T5). "
+                    "This run alone is not a result.")
+      - name: Keep the raw evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: identity-test-run2-t5-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error
+          retention-days: 90
