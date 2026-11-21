@@ -11,13 +11,12 @@ form gets past it (see *Not read* below). Server-side enforcement:
 
   * The repository setting that disallows auto-merge (in place): GitHub then refuses to
     enable auto-merge on any PR, whoever asks.
-  * GitHub branch protection on ``main`` is **not** in place: the repository is private
-    on a plan that does not offer it. Until it exists,
-    nothing server-side stops a direct or forced push to ``main``; this hook and keeping
-    write credentials off agent environments are the only limits. Even with branch
-    protection, a credential with write access can merge a PR whose required checks are
-    green: the merge checks below are best effort, and an agent without a merge-capable
-    credential is the real limit.
+  * A ruleset named ``main`` (in place since 2026-11-21, see AGENTS.md Guards): it
+    refuses direct and forced pushes to ``main`` and requires a pull request and the
+    ``pytest`` check. Its admin bypass, for pull requests only, is within an agent's
+    reach while agents act as Joshua's account. And a credential with write access can
+    merge a PR whose required check is green whatever its reviews say: nothing
+    server-side checks the review conditions, so for a merge this hook only informs.
 
 Operator acts are performed by the operator through an act they already perform. When
 the hook recognises one, it asks: the harness prompt is an operator interaction, which a
@@ -25,9 +24,14 @@ model's "the operator approved this" is not. A forbidden act it recognises is re
 (``deny``). One prompt names every operator act it found in the call, because one answer
 approves all of them.
 
-  * ``pr.merge``     — ask: merges are Joshua's (AGENTS.md Roles). An agent reports the
-                       reviewed head as ready and stops. The prompt is offered **only
-                       when pinned to a full 40-hex head SHA**: the GitHub MCP
+  * ``pr.merge``     — pass, with context: since Joshua's ruling of 2026-11-21 a Claude
+                       session may merge the PR it owns when every condition in
+                       docs/security-review.md holds for the exact head. The hook cannot
+                       check those conditions (it sees one tool call, not the PR), so it
+                       neither approves nor prompts: it adds the conditions to the
+                       agent's context and leaves the call to the session's normal
+                       permission handling. A pass is given **only when the merge is
+                       pinned to a full 40-hex head SHA**: the GitHub MCP
                        ``merge_pull_request`` tool with ``expectedHeadSha``; ``gh pr merge
                        --match-head-commit <sha>`` (the last one given, as gh reads it); a
                        ``gh api`` call on a ``pulls/<n>/merge`` path with a ``sha`` request
@@ -49,7 +53,7 @@ approves all of them.
                        ``gh pr merge --auto`` (unless its last value is one of pflag's
                        false spellings, which leaves a merge, judged as ``pr.merge``); an
                        ``enablePullRequestAutoMerge`` mutation.
-                       Auto-merge is never used (AGENTS.md); a merge is Joshua's, pinned.
+                       Auto-merge is never used (AGENTS.md); a merge is always pinned.
                        Server-side, the repository setting refuses it for every form.
   * ``main.direct_push`` — deny: ``git push`` with ``main`` as a destination (``main``,
                        ``HEAD:main``, ``+x:refs/heads/main``, ``--delete main``), a bulk push
@@ -58,8 +62,8 @@ approves all of them.
                        destination that covers ``main``. ``main`` takes PRs only. A push with
                        no refspec is not judged (the current branch is not visible to the
                        hook), nor is a dry run (``--dry-run`` / ``-n`` in effect after the
-                       last ``--no-dry-run``): it updates nothing. No server-side branch
-                       protection backs this up yet (see above).
+                       last ``--no-dry-run``): it updates nothing. The ``main`` ruleset
+                       also refuses such a push server-side (see above).
   * ``pr.merge_admin`` — ask: a pinned ``gh pr merge --admin`` (unless its last value is
                        one of pflag's false spellings). ``--admin`` asks GitHub to merge
                        past unmet requirements; it is askable so the operator can make
@@ -68,8 +72,8 @@ approves all of them.
 
 **Scope — what this hook is not.** It covers the Claude Code harness only (Codex sessions
 are not hooked). It adds a prompt where an agent session holds a credential that could
-otherwise act; it does not replace branch protection (once it exists), the repository
-setting or keeping credentials off agent environments.
+otherwise act; it does not replace the ``main`` ruleset, the repository setting or
+keeping credentials off agent environments.
 
 **Reading commands.** Bash and PowerShell tool commands are read with
 `scripts/_shell_tokens.py` in strict mode, judging words in command position (wrappers,
@@ -139,11 +143,12 @@ _SHA = re.compile(r"[0-9a-fA-F]{40}")
 
 # Every capability id the hook emits and its decision: the in-file capability table. A
 # deny is a forbidden act (or the unpinned form of `pr.merge`); an ask is an operator act.
-# A pinned merge asks: merges are Joshua's (AGENTS.md Roles), and the prompt is his. The
-# pin keeps the merge to the exact head that was reviewed. A pass (no capability uses it
-# today) would emit no permission decision and only add agent context.
+# A pinned merge passes: it emits no permission decision, so it never pre-approves the
+# call, and only adds the merge conditions to the agent's context (Joshua, 2026-11-21:
+# "if the code passes codex review and security review it can merge"). The pin keeps the
+# merge to the exact head that was reviewed. An admin merge still asks: it is Joshua's.
 DECISION = {
-    "pr.merge": ASK,
+    "pr.merge": PASS,
     "pr.merge_admin": ASK,
     "pr.merge_unpinned": DENY,
     "pr.auto_merge": DENY,
@@ -158,24 +163,35 @@ MESSAGES = {
                           "Re-issue the merge pinned to the full 40-hex head SHA that was "
                           "reviewed: MCP `expectedHeadSha`, `gh pr merge --match-head-commit "
                           "<sha>`, a REST `sha` field, or GraphQL `expectedHeadOid`."),
-    "pr.merge": ("Merge (pr.merge): merges are Joshua's (AGENTS.md Roles). Confirm only "
-                 "if you, the operator, are making this merge.",
-                 "Agents do not merge: merges are Joshua's (AGENTS.md Roles). Report the "
-                 "PR as ready, naming its head SHA, once AGENTS.md Review and merge holds: "
-                 "the required `pytest` check for the pinned head must have "
-                 "finished successfully; pending, failed or cancelled runs do not count, and an "
-                 "intentional path-based skip must be explained. Every PR, doc-only "
-                 "included, also needs an independent review clean at this head, from the "
-                 "other agent: Codex reviews Claude's work, Claude reviews Codex's. Then "
-                 "stop."),
+    "pr.merge": ("Pinned merge (pr.merge): allowed to a Claude session for its own PR on "
+                 "the conditions in docs/security-review.md.",
+                 "This guard has not checked the merge conditions and cannot. A Claude "
+                 "session may merge only the PR it owns, and only when every condition "
+                 "under \"Agent merge eligibility\" in docs/security-review.md holds for "
+                 "this exact head (AGENTS.md Review and merge). Check each against GitHub "
+                 "now, not from memory: the required `pytest` check for the pinned head "
+                 "must have finished successfully; pending, failed or cancelled runs do "
+                 "not count, and an intentional path-based skip must be explained. Every "
+                 "PR, doc-only included, also needs an independent review clean at this "
+                 "head, from the other agent: Codex reviews Claude's work, Claude reviews "
+                 "Codex's. Codex's security review must also be clean at this head when "
+                 "one is needed, every review thread from Codex or Joshua resolved, and "
+                 "nothing pushed after the reviewed head. Codex's PRs, any PR Joshua has "
+                 "said to hold, and any PR that changes guards and hooks (rule A1), guard "
+                 "tests (A2), CI and test configuration (A3), the rules for agents (A4) "
+                 "or the gate itself (A6) are his to merge. If any condition cannot be "
+                 "shown, do not merge: report the PR as ready with its head SHA and what "
+                 "is missing, and stop."),
     "pr.merge_admin": ("Admin merge (pr.merge_admin): --admin asks GitHub to merge past "
                        "unmet requirements. Confirm only if you, the operator, are making "
                        "this merge.",
-                       "Agents do not merge, and `--admin` is never theirs. Report the PR "
-                       "as ready, or what blocks it, and stop."),
+                       "`--admin` is never an agent's: it merges past unmet requirements "
+                       "(AGENTS.md Review and merge). Report the PR as ready, or what "
+                       "blocks it, and stop."),
     "pr.auto_merge": ("Auto-merge is forbidden to agents (pr.auto_merge).",
-                      "Auto-merge is never used, and agents do not merge (AGENTS.md Roles). "
-                      "Report the PR as ready instead."),
+                      "Auto-merge is never used (AGENTS.md Review and merge). Merge pinned "
+                      "to the reviewed head SHA when the conditions hold, or report the PR "
+                      "as ready instead."),
     "main.direct_push": ("Pushing to main is forbidden (main.direct_push): main takes PRs "
                          "only.",
                          "`main` takes changes by PR only (AGENTS.md Review and merge); "
@@ -916,7 +932,8 @@ def _message(hit: Hit) -> tuple[str, str]:
 
 def _reasons(hits: list[Hit], first: Hit) -> tuple[str, str]:
     """(operator prompt, agent context). A deny names the refused act; an ask names every
-    operator act in the call and every head SHA it pins, since one answer approves all."""
+    operator act in the call and every head SHA it pins, since one answer approves all. A
+    pass has no prompt, so its context names the pinned head instead."""
     if first.decision == DENY:
         return _message(first)
     users, agents, seen = [], [], set()
@@ -931,6 +948,8 @@ def _reasons(hits: list[Hit], first: Hit) -> tuple[str, str]:
     if shas:
         label = "Head SHA" if len(shas) == 1 else "Head SHAs"
         users.append(f"{label} being approved: {', '.join(shas)}.")
+        if first.decision == PASS:  # no prompt is shown, so the context names the pin
+            agents.append(f"{label} this call pins: {', '.join(shas)}.")
     return " ".join(users), " ".join(agents)
 
 

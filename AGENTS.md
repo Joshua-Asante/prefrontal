@@ -15,8 +15,9 @@ ruling lived only in another session, run ledger seq 25.)
 
 ## Roles
 
-Joshua is the operator. He alone sets scope, approves acceptance packages, rules, holds
-spend, and merges. Claude builds and drafts. Codex reviews every head and re-derives
+Joshua is the operator. He alone sets scope, approves acceptance packages, rules and holds
+spend. He merges Codex's PRs and any PR he holds; a Claude session may merge its own PR on
+the conditions in Review and merge. Claude builds and drafts. Codex reviews every head and re-derives
 Claude's claims by a separate route; Claude reviews Codex's work the same way. Neither
 agent reviews its own work, and a subagent's review doesn't count as the other agent's.
 
@@ -48,14 +49,33 @@ field name.
 `scripts/guard_shell_command.py` and `scripts/guard_operator_acts.py` are accident
 guards wired as hooks in `.claude/settings.json`. The shell guard reads only the Bash
 tool; the operator-acts guard reads Bash, PowerShell and the GitHub merge tools. The
-only server-side control in place is the repository setting that disallows auto-merge.
-Branch protection on `main` is not available on this private repo's plan, so nothing
-server-side stops a push to `main` yet.
+server-side controls are the repository setting that disallows auto-merge and, since
+2026-11-21, a ruleset named `main` on the default branch. Joshua upgraded the account to
+GitHub Pro and activated it ("i have activated the ruleset on main"). A local session then
+read its settings, without changing anything. It:
+- blocks force pushes and deletion of `main`;
+- requires a pull request, with no approvals required;
+- requires the `pytest` check from GitHub Actions, on a branch that is up to date with `main`.
+
+Its bypass list is the repository admin role, for pull requests only. So a direct push to
+`main` is refused, but an admin can still merge a pull request without its checks. Agents
+act on GitHub as Joshua's account (docs/security-review.md, prerequisite 2), so that bypass
+is within an agent's reach. Only the rules in this file and the local guards stand in the
+way. (Without this paragraph, a session reads the old "nothing server-side stops a push"
+and either distrusts a control that exists or trusts the ruleset to stop a merge it does
+not stop.)
 
 `scripts/remind_babysit_on_pr.py` is a PostToolUse hook, not a guard. After a PR is
 opened or marked ready for review, it tells Claude to invoke `babysit`. (Joshua,
 2026-11-19. Without it, babysitting depends on the model noticing the skill's
-description.) It blocks nothing, and merging stays Joshua's.
+description.) It blocks nothing and merges nothing.
+
+Since the 2026-11-21 ruling, `scripts/guard_operator_acts.py` lets a merge pinned to a
+head SHA through without a prompt and adds the merge conditions to the agent's context.
+It checks none of those conditions and cannot tell a Claude-owned PR from Codex's. It
+still refuses unpinned merges, auto-merge and pushes to `main`, and still asks on
+`--admin`. (Joshua, 2026-11-21: "update the guard so agent merges work". Without it a
+local session's merge stops at a prompt that says merges are his.)
 
 ## Review and merge
 
@@ -64,26 +84,41 @@ description.) It blocks nothing, and merging stays Joshua's.
   clean (Codex reviews Claude's work, Claude reviews Codex's), with CI green. The review
   evidence identifies that exact head.
 - **CI green:** the `pytest` check (job `pytest` in `.github/workflows/tests.yml`,
-  shown as "tests / pytest") finished successfully on the reviewed head. Without branch protection GitHub marks no check as
-  required, so that job is the required check; statuses from other apps (CodeRabbit
+  shown as "tests / pytest") finished successfully on the reviewed head. The `main` ruleset
+  requires that check; statuses from other apps (CodeRabbit
   posts "success" even when it skips review) do not count, and pending, failed or
   cancelled runs do not count. Explain intentional path-based skips. (Joshua,
   2026-11-14.)
-- **Security review.** A PR also gets `@codex security review`. Joshua posts it, as a
-  comment holding only that text; any other text in the comment gets a code review
-  instead. It is needed when any rule in [docs/security-review.md](docs/security-review.md)
-  fires. The mechanical rules are in `.github/security-review.toml`: paths, content
-  patterns, flags, and failing closed when the check can't run. The author posts one
-  concise comment listing the rules that fired, then stops and waits for Joshua. (Joshua,
-  2026-11-19. Without a written list, a PR that changes a skill, a test configuration or a
-  setup step could merge without a security review.)
-- **Agent merges: ruled, not in force.** Joshua ruled that an agent may merge a PR that
-  meets every merge requirement and needs no security review, on the conditions in
-  [docs/security-review.md](docs/security-review.md). This takes effect only after its
-  prerequisites hold: a required server-side check, branch protection or rulesets, and
-  separate agent identities. Until then, merges stay Joshua's. (Joshua, 2026-11-19.
-  Without server-side enforcement, a cloud session's merge guard does not stop a merge
-  call.)
+- **Codex reviews.** Every head gets Codex's code review, and its security review when
+  any rule in [docs/security-review.md](docs/security-review.md) fires. Codex starts both
+  by itself on every push (seen on PR #29, 2026-11-21), so the owning session waits for
+  them, as part of `babysit`. If one does not start, the session asks: `@codex review` in a
+  comment of its own, or `@codex security review` as a comment holding only that text; any
+  other text in the comment gets a code review instead. A Claude cloud session's GitHub
+  tool appends a footer, so it cannot post the security request; it tells Joshua which
+  head lacks one. A review of an older head counts for nothing. The mechanical rules are
+  in `.github/security-review.toml`: paths, content patterns, flags, and failing closed
+  when the check can't run. The author also posts one concise comment listing the rules
+  that fired. (Joshua, 2026-11-21, replacing his 2026-11-19 rule that only he posts the
+  security review. Without it, every PR from sessions running in parallel waits on him
+  to type a request.)
+- **Agent merges: in force for Claude's own PRs.** A Claude session may merge the PR it
+  owns when every condition in [docs/security-review.md](docs/security-review.md) holds
+  for the PR's exact head: CI green, Codex's code review clean, Codex's security review
+  clean when one is needed, every review thread from Codex or Joshua resolved, and the
+  merge pinned to that head SHA. Codex's PRs stay with Joshua, and he may hold any PR. A
+  PR that changes guards and hooks (rule A1), guard tests (A2), CI and test configuration (A3),
+  the rules for agents (A4) or the gate itself (A6) is Joshua's to merge, however clean its reviews. Never use auto-merge, `--admin` or a
+  ruleset bypass. (Joshua, 2026-11-21: "if the code passes codex review and
+  security review it can merge". Without it he merges every PR by hand. What is not
+  enforced by GitHub yet is listed in the document: agents act as his account, and no
+  `merge-eligibility` check exists, so these conditions rest on the session following
+  them.)
+- **Advisory review apps.** CodeRabbit, Greptile and Trustabl are advisory. Read what they
+  post and fix what is real, but their statuses, findings and open threads are not merge
+  requirements.
+  (Joshua, 2026-11-21: "these two apps are advisory, not required". Without this line a
+  session could treat a third app's silence as a pass or its noise as a block.)
 - **A recurring finding** is fixed as a class, with a test.
 - **One writer per branch.** Each PR branch has one owning session and one writer at a
   time. Another session does not push to it without a handoff the owner accepts. Before
