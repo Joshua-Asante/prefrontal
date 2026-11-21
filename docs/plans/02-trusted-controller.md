@@ -124,6 +124,12 @@ in the guard below only after T3 records them.
   worst-case receipt could exceed the cap.
 - The admission, run-record, scope (`prefrontal/scope/<task>`), rule-acceptance and stop
   statuses described below keep their contexts, and are posted by the App.
+- **Falsifier proofs (ruling 2026-11-21).** A further mode of the controller workflow, behind
+  the same `admit` guard, proves a chain's next milestone's frozen reproduction on the
+  predecessor's accepted tree, read from the ledger. It posts
+  `prefrontal/falsifier/<chain>/<milestone>` on the chain's anchor commit, also as the App,
+  and never posts on a carrier commit or touches a receipt. Its outcomes, identity and
+  no-repeat rule are in plan 5, controller integration step 4.
 
 ## Spec sections
 
@@ -237,7 +243,11 @@ When a submission is admitted, `admit` outputs `timeout_minutes`, the smaller of
 2. **Timeout classification.** The spec says timeouts are "classified in advance". Is a check killed at its deadline a failed check (spends an attempt) or unavailable (spends none)? And is a `verify` job killed by `timeout-minutes` treated the same way?
 3. **Receipt retention.** `receipt.json` and the job summary expire with artifact and log retention: 90 days by default, and longer is configurable for private repos. Is that long enough for the pilot, or does the receipt need a small dedicated record?
 4. **Dependency installation.** Should the controller install the target's locked dependencies, or use a pinned container image? This affects how "the environment" is named.
-5. **Scope and the receipt state.** Should an out-of-scope change turn the receipt into `failure`, or stay a separate status (the current plan)?
+5. **Scope and the receipt state.** Decided 2026-11-21 ([rulings.md](../rulings.md)): the
+   receipt's state reports the registered checks only. Scope is its own field and its own
+   status, `prefrontal/scope/<task>`, as above. Automatic advancement needs both to pass
+   (plan 5's `evaluate`), and no consumer infers acceptance from a receipt's conclusion
+   alone.
 6. **The registration gate.** If plan 1's open question 1 is answered (b), registration becomes a fourth job mode of this workflow, using the same guard and job split.
 7. **Dispatch across repositories.** Decided 2026-11-21: a dispatch-only App, with the relay
    and `admit` hardening in the amendment above. Joshua dispatches by hand until it exists.
