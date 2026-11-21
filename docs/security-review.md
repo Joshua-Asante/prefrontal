@@ -1,10 +1,13 @@
 # Security review and agent merges
 
-**Status, 2026-11-19:**
+**Status, 2026-11-21:**
 - The **security-review definition is in force**. AGENTS.md points here, and every PR is
   checked against it, by hand until the checker exists.
-- **Agent merging is ruled but not in force.** It needs the server-side check and the
-  prerequisites below. Until they exist, merges stay Joshua's.
+- **The PR's owning session posts the Codex review requests**, the security review
+  included. This replaces ruling 5 of 2026-11-19.
+- **Agent merging is in force for Claude's own PRs**, by Joshua's ruling of 2026-11-21,
+  on the conditions below. Codex's PRs stay with Joshua. The server-side check is not
+  built; "Not enforced by GitHub yet" below says what that leaves open.
 
 The mechanical rules live in [`.github/security-review.toml`](../.github/security-review.toml).
 `tests/test_security_review_config.py` checks that the file is well formed and that its globs
@@ -38,6 +41,37 @@ Design requirements to include:
 
 Go ahead and write this up in docs/rulings.md and open the PR, then flag me for the security review.
 ```
+
+2026-11-21, in a cloud session. Joshua had asked how to have sessions post the review
+requests themselves. Claude answered that ruling 5 above was what stood in the way, and
+that giving it up would leave his merge as the only step that needs him. His reply:
+
+```text
+If I'm running many agents in parallel, I don't have time to manually request security reviews on each one of them. I'll give that up, if the code passes codex review and security review it can merge. I believe I also have greptile and trustable wired into my First Passage repo, and I would like it in this repo as well
+```
+
+Claude then asked three questions: (1) does this put agent merges in force now, although
+two of the three prerequisites (separate agent identities, author-verified review markers)
+do not hold; (2) does it cover PRs where security-review rules fire, which until then were
+never merged by an agent; (3) what about Codex's own PRs, which Claude reviews and for
+which no Claude security review is defined. It also asked whether Greptile and Trustabl
+are advisory or required. His reply, in the same session:
+
+```text
+1. yes
+2. yes it does, all reviews just need to be clean
+3. codex's prs stay with me
+
+look up Trustabl
+I grant you access to Joshua-Asante/first-passage to find the greptile file
+these two apps are advisory, not required, I am testing how helpful they are
+```
+
+What this changes in the 2026-11-19 rulings: ruling 5 (only Joshua posts the security
+review) is replaced; ruling 3's "Claude may merge Codex's PRs" is withdrawn; the rule that
+a PR needing a security review is never merged by an agent is replaced by "all reviews
+just need to be clean"; and the prerequisites no longer block agent merges. Rulings 1, 2
+and 4 and the three design requirements stand.
 
 ## When a PR needs a security review
 
@@ -80,37 +114,64 @@ Every content rule declares `redact` explicitly, so a new secret-like rule can't
 matches by default. (Codex reviews of `4e7b2a6` and `5101a08`.)
 
 **C. Flags.** Any agent or reviewer may flag a PR "needs security review". One flag is
-enough. **Only Joshua can clear a flag** or a section-B false positive (see "Clearing"
-below).
+enough: the PR then needs a security review like any PR on which a rule fired. A flag or a
+section-B hit is not cleared by argument. It is answered by a clean security review of the
+exact head, or by Joshua (see "Clearing" below).
 
 **D. Fail closed.** If the checker cannot run, cannot read the diff, or errors, the PR
 needs a security review.
 
 ## When the gate fires
 
-The PR's author posts **one concise comment** listing the rules that fired, with the
-checker's log lines once the checker exists (redacted as section B requires), then **stops
-and waits for Joshua** (ruling 5). The comment names the security review in words and does
-not contain the `@`-mention itself. Codex treats any comment containing the mention as a
-trigger and, given the other text, runs a code review instead (seen on PR #21).
-Joshua alone posts `@codex security review`. Such a PR is never merged by an agent; Joshua
-merges it after the security review.
+The PR's owning session does two things, as part of `babysit` (ruling of 2026-11-21):
 
-## Agent merge eligibility (ruled; not in force until the prerequisites hold)
+1. It posts **one concise comment** listing the rules that fired, with the checker's log
+   lines once the checker exists (redacted as section B requires). This comment names the
+   security review in words and does not contain the `@`-mention itself. Codex treats any
+   comment containing the mention as a trigger and, given the other text, runs a code
+   review instead (seen on PR #21).
+2. It posts `@codex security review` as **a separate comment holding only that text**.
 
-An agent may merge a PR only when **all** of these hold for the PR's exact current head SHA,
-and the merge is pinned to that SHA:
+Timing matters, because a review counts only for the head it ran on. Post the requests
+when CI is green on the head and no further push is planned, and post them again after
+every push. On PR #29 three requests were spent on heads that were replaced minutes later.
+
+Codex's own PRs are different: Joshua posts their requests and merges them.
+
+## Agent merge eligibility (in force for Claude's own PRs since the 2026-11-21 ruling)
+
+A Claude session may merge the PR it owns only when **all** of these hold for the PR's
+exact current head SHA, and the merge is pinned to that SHA:
 
 1. `tests / pytest` finished successfully on that SHA.
-2. The other agent's review is clean on that SHA, with no open findings. Codex reviews
-   Claude's PRs and Claude reviews Codex's PRs (ruling 3).
-3. **No self-merge.** The merging agent pushed no commit to the branch after the reviewed
-   SHA. Any push, even a small fix, needs a fresh review of the new SHA (ruling 3).
-4. Every review thread is **resolved**, not just answered (ruling 4).
-5. No rule in sections A to D fires, or Joshua has cleared every hit.
-6. The PR is open, not a draft, and has no conflicts.
+2. **Codex's code review is clean on that SHA.** The `codex-review-state:v1` marker in the
+   summary comment written by the Codex app (`chatgpt-codex-connector[bot]`, not any other
+   author) shows `code_review` with that `commit_sha`, `status` "completed" and
+   `has_unresolved_findings` false.
+3. **Codex's security review is clean on that SHA, when one is needed.** One is needed
+   when any rule in sections A to D fires or the PR is flagged. The marker shows
+   `security_review` with that `commit_sha` and `status` "completed", and the Codex app's
+   receipt for that commit says no security issues were found. On PR #29 the marker's
+   `has_any_findings` stayed null for a completed security review, so the receipt is the
+   evidence of "clean"; a receipt with findings, or none, is not clean.
+4. **Nothing was pushed after the reviewed SHA.** Any push, even a small fix, makes a new
+   head, and both reviews are needed again on it.
+5. Every review thread is **resolved**, not just answered (ruling 4), whoever opened it.
+6. The PR is open, not a draft, has no conflicts and is up to date with `main`.
+7. Joshua has not said to hold it.
 
-## Enforcement design
+The merge uses the pinned form (`expectedHeadSha`, or `--match-head-commit`). Never
+auto-merge, never `--admin`, never a ruleset bypass. After merging, the session reports
+the PR, the merged SHA and the evidence for conditions 1 to 3.
+
+**Not covered by this rule:** Codex's PRs (Joshua merges them), and any PR whose owning
+session cannot show all seven conditions. A missing check is an unresolved limitation,
+never a pass: the session then reports the PR as ready with its head SHA and stops.
+
+**Advisory apps.** CodeRabbit, Greptile and Trustabl do not count toward conditions 1 to 3.
+Joshua is testing how helpful they are. Their review threads still fall under condition 5.
+
+## Enforcement design (the target; only partly built)
 
 A local hook is not enough. In a cloud session the merge guard's "ask" came back as advice,
 and a merge call reached GitHub on 2026-11-19 (PR #18, refused only for a conflict). So:
@@ -130,7 +191,12 @@ attribute to Joshua's GitHub username. Two options:
 - a label, where the workflow verifies that the actor on the labeling event is his login;
 - his approving review on the exact head SHA.
 
-## Prerequisites (blockers for putting agent merges in force)
+## Not enforced by GitHub yet
+
+Until 2026-11-21 these three items blocked agent merges. Joshua's ruling put agent merges
+in force without waiting for them ("1. yes"). They are kept here because each one names
+something the conditions above rest on that GitHub does not check, so a session's own
+discipline is the only control.
 
 1. **Branch protection or rulesets.** AGENTS.md records that branch protection on `main`
    is not available on this private repository's plan. Without it, a required status check
@@ -148,8 +214,10 @@ attribute to Joshua's GitHub username. Two options:
    also verify that the marker's author is the Codex app. Claude's reviews of Codex's PRs
    need an equivalent marker, posted under a Claude identity (prerequisite 2).
 
-Until all three hold, merges stay Joshua's, and agents report a PR as ready with its head
-SHA.
+What follows from 2 and 3 today: nothing on GitHub can tell which agent, or whether
+Joshua, pushed, commented or merged, and no status check evaluates the seven conditions. A
+session that merges outside them is stopped by nothing but the ruleset's `pytest`
+requirement.
 
 ## Next steps (each a separate PR, each needing a security review under A1, A3 or A6)
 
@@ -158,4 +226,7 @@ SHA.
 2. The workflow that runs it as a required status check.
 3. Joshua's operator steps: branch protection or a ruleset, and the agent identities from
    plan 9.
-4. The AGENTS.md change that puts agent merges in force, once 1 to 3 are done.
+4. Done out of order, 2026-11-21: AGENTS.md puts agent merges in force for Claude's own
+   PRs by Joshua's ruling, before 2 and 3.
+5. `scripts/guard_operator_acts.py`: its merge prompt still says merges are Joshua's.
+   Change it to allow a pinned merge of a Claude-owned PR, in its own PR.

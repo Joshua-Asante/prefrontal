@@ -173,15 +173,20 @@ def test_merge_context_matches_agents_md_review_and_merge():
     assert "Codex reviews Claude's work, Claude reviews Codex's" in context
 
 
-def test_agents_md_security_review_trigger_is_bare_and_joshuas():
-    # Fails if AGENTS.md drops the security-review trigger rule. Codex runs a security
-    # review only for a comment holding just "@codex security review"; any other text,
-    # including the footer the server adds to every agent comment, gets a code review
-    # instead. So Joshua posts it.
+def test_agents_md_review_requests_are_bare_and_per_head():
+    # Fails if AGENTS.md drops the review-request rules. Codex runs a security review only
+    # for a comment holding just "@codex security review"; any other text, including the
+    # footer the server adds to every agent comment, gets a code review instead. Until
+    # 2026-11-21 only Joshua posted it; his ruling of that day has the PR's owning session
+    # post both requests (docs/security-review.md), so the bare-comment rule now binds
+    # agents, and a review of an older head must not count.
     agents = (REPO / "AGENTS.md").read_text(encoding="utf-8")
     review = " ".join(agents.split("## Review and merge", 1)[1].split("\n## ", 1)[0].split())
-    for phrase in ("`@codex security review`. Joshua posts it",
-                   "holding only that text", "gets a code review instead"):
+    for phrase in ("`@codex review` on every head", "`@codex security review` when any rule",
+                   "holding only that text", "gets a code review instead",
+                   "again on every new head", "a review of an older head counts for nothing",
+                   "Codex's PRs stay with Joshua", "Never use auto-merge",
+                   "pinned to that head SHA"):
         assert phrase in review, phrase
 
 
