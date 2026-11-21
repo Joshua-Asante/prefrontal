@@ -22,6 +22,7 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| Security-review requests: the coordinator Claude session may post the security review request on the heads of PRs #28, #29 and #30 for him. Ruling 5 of 2026-11-19 (only he posts it) otherwise stands | "I would like you to be able to post the @codex security review on these heads for me" | `docs/security-review.md` | — |
 | Plan 2's questions 7 to 11 decided as Claude's updated recommendations, with binding conditions: a dispatch-only App, a relay with `contents: read` and event values passed only through `env:`, and an `admit` guard on both `github.actor` and `github.triggering_actor` (Q7); `registry_commit` resolved once, checks from `.prefrontal/`, verifier from the controller repo, no vendored-verifier overlay (Q8); the bundle unpacked only inside a capped, no-network, unprivileged container, with the host enforcing timeouts and exit codes (Q9); readers use the plural statuses endpoint and treat a dangling highest attempt as unavailable, with no fallback (Q10); canonical JSON in `output.text`, and identity test run 2 with five assertions (Q11) | "I accept your updated recommendations for Q7–Q11, subject to these binding conditions"; "do not silently fall back to an earlier passing attempt—treat the current state as `unavailable` until a complete newer attempt exists" | `docs/setup/controller-app.md` | — |
 
 ## 2026-11-19

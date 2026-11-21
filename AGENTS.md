@@ -47,16 +47,22 @@ field name.
 
 `scripts/guard_shell_command.py` and `scripts/guard_operator_acts.py` are accident
 guards wired as hooks in `.claude/settings.json`. The shell guard reads only the Bash
-tool; the operator-acts guard reads Bash, PowerShell and the GitHub merge tools. Two
-server-side controls are in place. The repository setting disallows auto-merge, and
-ruleset `main` (id 27782746, Active, targeting the default branch) protects `main`. Joshua
-created the ruleset; it was observed in the GitHub UI on 2026-11-20. It restricts
-deletions, blocks force pushes, requires a pull request before merging (0 approvals, stale
-approvals dismissed on new commits) and requires the `pytest` status check from GitHub
-Actions, with branches up to date before merging. Its bypass list is the repository admin
-role, for pull requests only. Agents act on GitHub as Joshua's admin account, so that
-bypass is open to them as well: the ruleset blocks direct pushes to `main`, but it is not a
-boundary between Joshua and an agent. There is no classic branch protection rule.
+tool; the operator-acts guard reads Bash, PowerShell and the GitHub merge tools. The
+server-side controls are the repository setting that disallows auto-merge and, since
+2026-11-21, a ruleset named `main` on the default branch. Joshua upgraded the account to
+GitHub Pro and activated it ("i have activated the ruleset on main"). A local session then
+read its settings, without changing anything. It:
+- blocks force pushes and deletion of `main`;
+- requires a pull request, with no approvals required;
+- requires the `pytest` check from GitHub Actions, on a branch that is up to date with `main`.
+
+Its bypass list is the repository admin role, for pull requests only. So a direct push to
+`main` is refused, but an admin can still merge a pull request without its checks. Agents
+act on GitHub as Joshua's account (docs/security-review.md, prerequisite 2), so that bypass
+is within an agent's reach. Only the rules in this file and the local guards stand in the
+way. (Without this paragraph, a session reads the old "nothing server-side stops a push"
+and either distrusts a control that exists or trusts the ruleset to stop a merge it does
+not stop.)
 
 `scripts/remind_babysit_on_pr.py` is a PostToolUse hook, not a guard. After a PR is
 opened or marked ready for review, it tells Claude to invoke `babysit`. (Joshua,
@@ -70,12 +76,13 @@ description.) It blocks nothing, and merging stays Joshua's.
   clean (Codex reviews Claude's work, Claude reviews Codex's), with CI green. The review
   evidence identifies that exact head.
 - **CI green:** the `pytest` check (job `pytest` in `.github/workflows/tests.yml`,
-  shown as "tests / pytest") finished successfully on the reviewed head. Ruleset `main`
-  requires this check, with source GitHub Actions. Statuses from other apps (CodeRabbit
+  shown as "tests / pytest") finished successfully on the reviewed head. The `main` ruleset
+  requires that check; statuses from other apps (CodeRabbit
   posts "success" even when it skips review) do not count, and pending, failed or
   cancelled runs do not count. Explain intentional path-based skips. (Joshua,
   2026-11-14.)
-- **Security review.** A PR also gets `@codex security review`. Joshua posts it, as a
+- **Security review.** A PR also gets `@codex security review`. Joshua posts it, or Claude
+  does on PRs he names (2026-11-21: #28, #29, #30; see docs/security-review.md), as a
   comment holding only that text; any other text in the comment gets a code review
   instead. It is needed when any rule in [docs/security-review.md](docs/security-review.md)
   fires. The mechanical rules are in `.github/security-review.toml`: paths, content
