@@ -46,14 +46,14 @@ The agent's branch, index, and working tree are untouched. The identity is the t
   - **Anchor statuses**, from `GET /repos/{owner}/{repo}/commits/{ref}/statuses`, paginated. This is the plural list endpoint, never the combined `/status` endpoint, which shows only the latest status per context. Only statuses whose context is `prefrontal/receipt-anchor/<task>` and whose creator is the controller App's bot login count.
   - **Check runs** named `prefrontal/receipt/<task>` whose `app.id` is `5856890`.
 
-  For each anchor, it parses `sha256:<hash> run <run_id>.<run_attempt>` from the description. A **complete attempt** is an anchor plus a check run on the same commit where:
+  Each admitted attempt has a pending anchor from `admit` (`admitted run <run_id>.<run_attempt>`), and, if `publish` got that far, a final anchor (`sha256:<hash> run <run_id>.<run_attempt>`). The reader groups anchors by run id and attempt. A **complete attempt** is a final anchor plus a check run on the same commit where:
   1. the sha256 of the check run's `output.text` equals the anchor's hash;
   2. the JSON in `output.text` names the same run id and attempt, task, registration hash, milestone and tree;
   3. the commit's tree is the receipt's tree.
 
-  The **current state** is decided by the highest run attempt, ordered by run id and then attempt, among the anchors:
+  The **current state** is decided by the highest run attempt, ordered by run id and then attempt, among **all** anchors, pending ones included:
   - If that attempt is complete, it is the receipt.
-  - If it is dangling (an anchor with no matching check run), or its check run's hash doesn't match, the current state is **unavailable**. It does **not** fall back to an earlier attempt's receipt, passing or failing, until a complete newer attempt exists.
+  - Otherwise the current state is **unavailable**. That covers an attempt with only its pending anchor (still running, or `publish` posted nothing), a dangling final anchor with no matching check run, and a check run whose hash doesn't match. It does **not** fall back to an earlier attempt's receipt, passing or failing, until a complete newer attempt exists.
   - A check run with no anchor is "not a receipt" and is ignored.
   - Earlier complete attempts are kept as history.
 
@@ -84,6 +84,7 @@ Readers run with the operator's token or the worker's credential. Since the 2026
 | D11 | `snapshot` without `submit` creates a ref and nothing else. A branch push is not a submission |
 | D12 | Excluded, each on its own: a check run from another App; an anchor status from another creator; a check run with no anchor; a check run whose `output.text` hash differs from its anchor's; a check run whose JSON names a different submission, attempt or outcome than its anchor |
 | (attempts) | The highest attempt is dangling while an earlier attempt passed: the state is unavailable, with no fallback. A complete newer attempt then becomes the receipt. The same with the earlier attempt failing. The reader never calls the combined status endpoint |
+| (attempts, no final anchor) | The highest attempt has only its pending anchor while an earlier attempt passed (`publish` posted nothing): the state is unavailable, with no fallback. An attempt whose pending-anchor post failed was never admitted: `verify` did not run, and the earlier receipt stays current |
 | D13 | `resume_context` returns only recorded facts |
 | S3 | The operator's review on a matching tree is recorded as the operator's decision. A review on a non-matching tree is ignored |
 | (unit) | A tracked file matching `.gitignore` is in the snapshot tree. The worker's `HEAD`, index, and `git status` are unchanged after a snapshot |

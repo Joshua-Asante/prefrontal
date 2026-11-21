@@ -96,13 +96,22 @@ in the guard below only after T3 records them.
 **Posting the receipt (questions 10 and 11).**
 - `publish` builds the receipt as canonical JSON: UTF-8, sorted keys, compact. It computes the
   sha256 of those exact bytes.
-- It posts two records on the carrier commit, in this order:
-  1. the anchor status `prefrontal/receipt-anchor/<task>`, with
+- **`admit` marks the attempt first.** On admission, before `verify` starts, `admit` posts a
+  pending anchor on the carrier commit: the status `prefrontal/receipt-anchor/<task>` in state
+  `pending`, with `admitted run <run_id>.<run_attempt>` in its description. If that post fails,
+  the submission is not admitted: `verify` does not run and no attempt is charged. A refused
+  submission posts no anchor. (Codex review of `6205bc1`: without this, a later attempt whose
+  `publish` posted nothing would leave an earlier pass standing as the latest receipt.)
+- `publish` then posts two more records on the carrier commit, in this order:
+  1. the final anchor: the same status context, in the state of the outcome, with
      `sha256:<64 hex> run <run_id>.<run_attempt>` in its description;
   2. the completed check run `prefrontal/receipt/<task>`, with the JSON as `output.text` and a
      human-readable verdict with the hash as `output.summary`.
-- If step 1 fails, nothing else is posted. If step 2 fails, the anchor is left dangling.
-  Readers treat both cases as unavailable (plan 3).
+- If step 1 fails, nothing else is posted, and the attempt is left with only its pending
+  anchor. If step 2 fails, the final anchor is left dangling. Readers treat both as
+  unavailable, with no fallback to an earlier attempt (plan 3).
+- Limit: from the work repository, an attempt that is still running and one that died both
+  show only a pending anchor. Telling them apart is left to the controller handoff.
 - **No check run is ever updated.** The controller code makes no update call, and a test
   checks that. A re-run (a new run attempt) posts a new anchor and a new check run, and earlier
   ones stay as history.
