@@ -14,7 +14,7 @@ session: "we can add it to the goals, it will come after the others, so it will 
 **How it is kept.** This file holds the goals, their done checks and their fail rules. Changing
 any of them needs an operator ruling, recorded in [rulings.md](rulings.md) in the same pull
 request. Live status (which step is moving, what blocks it) is kept in the shared goals tracker,
-not here. The status column below is as of 2026-11-18.
+not here. The status column below is as of 2026-11-21, read from `main` at `c93cd48`.
 
 **Mission (Joshua's):** generalise the best of First Passage beyond trading and combine it with
 Worldview into Prefrontal, the flagship.
@@ -24,14 +24,14 @@ fails. The action is fixed before the result is in.
 
 ## The goals
 
-| # | Goal | Status, 2026-11-18 |
+| # | Goal | Status, 2026-11-21 |
 | --- | --- | --- |
-| 1 | Experiment: close T1–T4 (and the duration rehearsal) and report what broke | T1 closed; T2 running |
-| 2 | Calibration: decide if forecasts earn a place: 8 tasks, pass at 7 of 8, else cut | Threshold and cut rule set; registration not written |
-| 3 | Record: put the design, goals and rulings in the repo | This file is part of it |
-| 4 | Pilot: build the acceptance layer, reusing what the experiment proved | Waits on goal 1 |
+| 1 | Experiment: close T1–T4 (and the duration rehearsal) and report what broke | T1, T2 and T3 closed (ledger seq 20, 55, 67). T4's pack is merged (PR #23); the ledger here ends at seq 68, so T4's run and the duration rehearsal are not recorded in the repository. The report is not written |
+| 2 | Calibration: decide if forecasts earn a place: 8 tasks, pass at 7 of 8, else cut | Registration drafted, with decisions 1 to 13 ruled (PR #26); not approved or frozen. Before the freeze: the forecaster's effort, the admission cutoff and run deadline, the scripts and prompt files in their own PR, then Joshua's approval |
+| 3 | Record: put the design, goals and rulings in the repo | Done check met (PR #16); kept current: each ruling goes into rulings.md in the PR that acts on it |
+| 4 | Pilot: build the acceptance layer, reusing what the experiment proved | Build waits on goal 1's report. Planning has moved: controller App created and identity test run 1 passed; plan 2's questions 7 to 11 ruled (PR #24); identity test run 2 workflows merged (PR #28), waiting on operator steps; stop-hook spec merged (PR #27); falsifier gate ruled and applied to plans 1, 2 and 5 and the spec (PRs #25, #37), change envelope parked |
 | 5 | Use: Joshua is the first user, and a search for outside users runs alongside | Not started |
-| 6 | Performance pipeline: plan a second open-source performance run | Added 2026-11-19; plan phase only, after goals 1–5 |
+| 6 | Performance pipeline: plan a second open-source performance run | Plan phase only, after goals 1–5. Run 2 scoping drafted (`experiments/perf-run-2/SCOPING.md`), not ruled |
 
 ## 1. Experiment: close T1–T4 and report what broke
 
@@ -63,8 +63,10 @@ fails. The action is fixed before the result is in.
   kept as internal checks, as Gate Canary was. Consolidation stays experimental whether goal 2
   passes or fails; Joshua decides its place on evidence from the candidate beliefs it produces
   (his ruling of 2026-11-21, decision 13 of the calibration registration draft).
-- **Still open:** the registration must be written and approved before any seeded forecast is
-  made. The threshold and cut rule are set (seq 30); the document is not.
+- **Still open:** the registration must be approved before any seeded forecast is made. The
+  threshold and cut rule are set (seq 30). The draft is in
+  [experiments/calibration-registration/](../experiments/calibration-registration/REGISTRATION-DRAFT.md),
+  with decisions 1 to 13 ruled on 2026-11-21; it is not approved or frozen.
 
 ## 3. Record: put the design, the goals and the rulings in the repository
 
