@@ -220,8 +220,8 @@ One thing the code does that the registration keeps: a tie is not a right answer
 - **X1, X2, X3:** one counted pair per task, selected by the key's role, and a scorer that
   prints the verdict (see "Hypothesis H1" and "Scorer").
 - **X4, X5:** every request sent leaves an entry, every candidate ends with one final forecast
-  entry, usable or not, and the scorer's denominator is
-  the 8 tasks in `tasks.json`, not the pairs it happens to find.
+  entry, usable or not, and the scorer's denominator is the 8 admitted places (from
+  `tasks.json`, its spare order and its fallback order), not the pairs it happens to find.
 - **X6:** the key is committed by hash before the forecasts and checked against that hash at
   the reveal; a key that lacks a role for a counted task fails the check.
 - **X7:** forecaster names are fixed in the registration, one of them as the registered
@@ -302,9 +302,13 @@ Requirements for the counted set, as ruled:
 
 - **Private or post-training sources.** Every counted task comes from private code, or from a
   fix newer than the forecaster's training data. A private pack can still hold a recognisable
-  public fix, so "private" means the fix itself is not public. If 8 such tasks cannot be
-  admitted before the deadline, tasks from public history may fill the remaining places, each
-  with its source-exposure risk recorded before its first send.
+  public fix, so "private" means the fix itself is not public.
+- **The public fallback has its own cutoff.** `tasks.json` holds two dates: an **admission
+  cutoff** and, later, the **run deadline**. If fewer than 8 private or post-training tasks are
+  admitted by the admission cutoff, the remaining places are filled from public-history tasks,
+  in a fallback order frozen in `tasks.json` with each task's source-exposure risk written
+  there at the freeze. The fallback is used then and only then; nobody chooses when to invoke
+  it. The run deadline only closes sends.
 - **Independent parents.** No task's parent contains another counted task's fix.
 - **More than one codebase.** At least 4 of the 8 from a codebase that is not First Passage.
   Goal 4 already requires one such codebase for the pilot, so the work is shared.
@@ -320,12 +324,15 @@ Requirements for the counted set, as ruled:
   tasks, a forecaster could pass by reading that feature alone; Joshua sees the table before
   the first counted send.
 - **The admission rules are frozen first; admission happens after the freeze.** The criteria
-  above, the 8 task names and the order of up to 2 spares are in `tasks.json` at the freeze. A
+  above, the 8 task names, the order of up to 2 spares, the public fallback order and both
+  dates are in `tasks.json` at the freeze. A
   task is then admitted when a fresh run of the harness reproduces its three labels and its full
   request fits the forecaster's limit for all three candidates. Admission writes a
   `task_admitted` entry and the task's commitment to the ledger (see "Blinding"). A spare takes
-  the next place left by a task that fails admission. All 8 places are settled before the first
-  counted send; after it, no task is added, dropped or swapped.
+  the next place left by a task that fails admission, then the fallback order after the
+  admission cutoff. All 8 places are settled before the first counted send; after it, no task
+  is added, dropped or swapped. If 8 places cannot be filled by the run deadline, no counted
+  send is made and the question returns to Joshua (decision 10).
 - **Never on `main` before the reveal.** Only the commitments are committed, in the ledger.
 
 ### Blinding (G2-f)
@@ -397,11 +404,11 @@ labels. It hides nothing from a reader of `main`; it exercises the mechanism.
      hash;
   2. checks that this prefix holds every task's `order` entry and exactly one
      `calibration_forecast` entry, usable or unusable, for every label and every registered
-     forecaster name, plus one `control_verdict` per label if the control runs;
+     forecaster name, plus one `control_verdict` per label if `tasks.json` has the control on;
   3. re-hashes each raw response the prefix names (see "Elicitation", item 8);
   4. reveals only if all of these hold, and names the head in the reveal. The `key_revealed`
      entry records that `seq`.
-- **The deadline procedure.** If the deadline in `tasks.json` passes before the run is complete:
+- **The deadline procedure.** If the run deadline in `tasks.json` passes before the run is complete:
   1. `elicit.py` refuses every further send;
   2. the coordinator writes a `deadline_closed` entry, pushes, and publishes the head as above;
   3. the key holder checks the chain and the raw responses as above, but does not require every
@@ -436,7 +443,7 @@ Each is hashed into `REGISTRATION.sha256` at the freeze. All are in this directo
 | `build_bundle.py` | builds a blind bundle from a pack task; standard library and `git` | not written |
 | `elicit.py` | sends one request per candidate and writes the ledger entries; refuses any send after the deadline | not written |
 | `score.py` | the scorer, including the one parser for raw responses | not written |
-| `tasks.json` | the 8 counted task names, the order of up to 2 spares, the admission criteria and the deadline (commitments are written to the ledger at admission, after the freeze) | not written |
+| `tasks.json` | the 8 counted task names, whether the control runs, the order of up to 2 spares, the public fallback order with each task's exposure risk, the admission criteria, the admission cutoff and the run deadline (commitments are written to the ledger at admission, after the freeze) | not written |
 
 Tests for the three scripts go under `tests/calibration_registration/` in the same pull request
 as the scripts. A new script that runs a process or calls the network fires security-review
@@ -567,16 +574,21 @@ Descriptive only. It cannot change the verdict.
 - **When.** After a task's three final forecasts exist and before the reveal. Recorded as
   `control_send` and `control_verdict` entries under the same send, retry and raw-response rules
   as forecasts.
-- **What is reported**, beside the forecast result, for each counted pair: review separated it
-  (reference accepted, plausible-wrong rejected); review did not separate it (same verdict for
-  both); or review got it backwards. Then: of the pairs review did not separate, how many the
-  forecast ordered right.
+- **What is reported**, beside the forecast result, for each counted pair, one of four:
+  review separated it (reference accepted, plausible-wrong rejected); review did not separate
+  it (the same usable verdict for both); review got it backwards; or **control unavailable**
+  (either verdict is missing, unusable or after the published head). The count of unavailable
+  pairs is reported on its own. Then: of the pairs review did not separate, how many the
+  forecast ordered right. An unavailable pair is never counted as "did not separate", so the
+  forecast gets no credit from a comparison that did not take place.
 - **How to read it.** A yes-or-no verdict is a coarser instrument than a number from 0 to 100,
   so "review did not separate" can mean review was not asked finely enough. A forecast success
   on such a pair does not by itself show added product value. With at most 8 pairs it is a
   count, not a test.
-- **If the control would delay or displace the counted tasks,** it is dropped and the claim cap
-  stands alone.
+- **Whether the control runs is fixed at the freeze.** `tasks.json` records it as on or off.
+  If it would delay or displace the counted tasks, it is turned off at the freeze and the claim
+  cap stands alone; it is never dropped mid-run. The key holder's check before the reveal
+  requires `control_verdict` entries only when it is on.
 
 ## Secondary scores (G2-e)
 
@@ -689,7 +701,7 @@ plausible-wrong one for the same task.
 1. Joshua approves in his own words. The pull request that freezes records them in
    `docs/rulings.md`, per AGENTS.md.
 2. The freeze commit renames this file to `REGISTRATION.md`, fills the forecaster's effort, the
-   deadline and decision 13, adds every file in "Frozen files", and adds `REGISTRATION.sha256`
+   admission cutoff, the run deadline and decision 13, adds every file in "Frozen files", and adds `REGISTRATION.sha256`
    listing the SHA-256 of each.
 3. The first entry of the calibration ledger is `registration`: the freeze commit and the
    contents of `REGISTRATION.sha256`.
@@ -727,13 +739,13 @@ What that settles:
 | 3 | How many counted tasks | Exactly 8. The admission criteria and the order of up to 2 spares are frozen before any task is checked; all 8 places are settled before the first counted send | Consensus |
 | 4 | Ties, missing, refused and malformed forecasts | All count as not right; nothing voids the run. Pairs lost to transport failures are reported separately | Consensus |
 | 5 | Whether T1 to T4 count toward the 8 | No; they are the instrument run. It may start after the freeze while T4 is open, kept out of the active T4 worker's context | Consensus |
-| 6 | Where the counted tasks come from | Private or post-training fixes, independent parents, at least 4 not from First Passage, built by Codex and checked by Claude in private. If 8 cannot be admitted by the deadline, public-history tasks fill the rest with exposure risk recorded per task before the first send | Consensus (both reviewers chose this over Claude's first recommendation) |
+| 6 | Where the counted tasks come from | Private or post-training fixes, independent parents, at least 4 not from First Passage, built by Codex and checked by Claude in private. If fewer than 8 are admitted by a frozen admission cutoff, public-history tasks from a frozen fallback order fill the rest, each with its exposure risk recorded at the freeze | Consensus (both reviewers chose this over Claude's first recommendation) |
 | 7 | Which ledger | A new calibration ledger, one writer | Consensus |
 | 8 | The prompt's framing | Find problems first, then estimate; an empty problem list is allowed | Consensus |
 | 9 | One amendment after the instrument run | Yes, once, only to repair an instrument defect, recorded with the defect, change and new hashes before any counted bundle is exposed; never wording chosen because it improved the four public rankings | Codex, on a disagreement with Gemini |
-| 10 | Deadline, and whether a fail is final | A calendar deadline set at the freeze. No counted send by then: the question returns to Joshua. Started and unfinished: all 8 places scored by the deadline procedure. A fail stands unless Joshua reopens it | Consensus |
+| 10 | Deadline, and whether a fail is final | A calendar run deadline set at the freeze. No counted send by then: the question returns to Joshua. Started and unfinished: all 8 places scored by the deadline procedure. A fail stands unless Joshua reopens it | Consensus |
 | 11 | Whether the parent's existing tests are shown | Yes, the whole parent tree; only the pack's new tests and follow-up cases are held back; the full request must fit for all three candidates at admission | Consensus |
-| 12 | What a pass may claim, and the review-only control | Cap the claim; run the control as description only, and drop it if it would delay or displace the counted tasks | Consensus, with Codex's condition |
+| 12 | What a pass may claim, and the review-only control | Cap the claim; run the control as description only, switched on or off at the freeze (off if it would delay or displace the counted tasks); a pair without two usable control verdicts is reported as "control unavailable" | Consensus, with Codex's condition |
 
 **Where the reviewers disagreed, and how Codex's side was applied:**
 
