@@ -132,10 +132,11 @@ attribute to Joshua's GitHub username. Two options:
 
 ## Prerequisites (blockers for putting agent merges in force)
 
-1. **Branch protection or rulesets.** AGENTS.md records that branch protection on `main`
-   is not available on this private repository's plan. Without it, a required status check
-   blocks nothing. Fixing this is an operator decision, for example a plan that offers
-   protection on private repositories.
+1. **Branch protection or rulesets.** **Holds since 2026-11-21.** Joshua activated a ruleset
+   named `main` on GitHub Pro. It requires a pull request and the `pytest` check, and blocks
+   force pushes and deletion; AGENTS.md's Guards section has the details. The eligibility
+   status from next step 2 must still be added to it as a required check. Its admin bypass,
+   for pull requests only, is reachable by agents while prerequisite 2 is open.
 2. **Separate agent identities.** Today agents act on GitHub as Joshua's account. Every
    comment and reply Claude posted on PRs #10 and #18 is authored by `Joshua-Asante`
    (association `OWNER`). Examples: issue comments 7001433685, 7001491667, 7001558755;
