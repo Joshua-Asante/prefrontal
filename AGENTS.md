@@ -47,10 +47,16 @@ field name.
 
 `scripts/guard_shell_command.py` and `scripts/guard_operator_acts.py` are accident
 guards wired as hooks in `.claude/settings.json`. The shell guard reads only the Bash
-tool; the operator-acts guard reads Bash, PowerShell and the GitHub merge tools. The
-only server-side control in place is the repository setting that disallows auto-merge.
-Branch protection on `main` is not available on this private repo's plan, so nothing
-server-side stops a push to `main` yet.
+tool; the operator-acts guard reads Bash, PowerShell and the GitHub merge tools. Two
+server-side controls are in place. The repository setting disallows auto-merge, and
+ruleset `main` (id 27782746, Active, targeting the default branch) protects `main`. Joshua
+created the ruleset; it was observed in the GitHub UI on 2026-11-20. It restricts
+deletions, blocks force pushes, requires a pull request before merging (0 approvals, stale
+approvals dismissed on new commits) and requires the `pytest` status check from GitHub
+Actions, with branches up to date before merging. Its bypass list is the repository admin
+role, for pull requests only. Agents act on GitHub as Joshua's admin account, so that
+bypass is open to them as well: the ruleset blocks direct pushes to `main`, but it is not a
+boundary between Joshua and an agent. There is no classic branch protection rule.
 
 `scripts/remind_babysit_on_pr.py` is a PostToolUse hook, not a guard. After a PR is
 opened or marked ready for review, it tells Claude to invoke `babysit`. (Joshua,
@@ -64,8 +70,8 @@ description.) It blocks nothing, and merging stays Joshua's.
   clean (Codex reviews Claude's work, Claude reviews Codex's), with CI green. The review
   evidence identifies that exact head.
 - **CI green:** the `pytest` check (job `pytest` in `.github/workflows/tests.yml`,
-  shown as "tests / pytest") finished successfully on the reviewed head. Without branch protection GitHub marks no check as
-  required, so that job is the required check; statuses from other apps (CodeRabbit
+  shown as "tests / pytest") finished successfully on the reviewed head. Ruleset `main`
+  requires this check, with source GitHub Actions. Statuses from other apps (CodeRabbit
   posts "success" even when it skips review) do not count, and pending, failed or
   cancelled runs do not count. Explain intentional path-based skips. (Joshua,
   2026-11-14.)
@@ -79,9 +85,11 @@ description.) It blocks nothing, and merging stays Joshua's.
   setup step could merge without a security review.)
 - **Agent merges: ruled, not in force.** Joshua ruled that an agent may merge a PR that
   meets every merge requirement and needs no security review, on the conditions in
-  [docs/security-review.md](docs/security-review.md). This takes effect only after its
-  prerequisites hold: a required server-side check, branch protection or rulesets, and
-  separate agent identities. Until then, merges stay Joshua's. (Joshua, 2026-11-19.
+  [docs/security-review.md](docs/security-review.md). This takes effect only after the
+  prerequisites listed there hold. Branch protection or rulesets now holds (ruleset `main`,
+  above). Still unmet: separate agent identities, machine-readable review verdicts, and the
+  required `merge-eligibility` check, which is not built (ruleset `main` requires only
+  `pytest`). So agent merges are not in force, and merges stay Joshua's. (Joshua, 2026-11-19.
   Without server-side enforcement, a cloud session's merge guard does not stop a merge
   call.)
 - **A recurring finding** is fixed as a class, with a test.

@@ -4,7 +4,8 @@
 - The **security-review definition is in force**. AGENTS.md points here, and every PR is
   checked against it, by hand until the checker exists.
 - **Agent merging is ruled but not in force.** It needs the server-side check and the
-  prerequisites below. Until they exist, merges stay Joshua's.
+  prerequisites below. Until they exist, merges stay Joshua's. (2026-11-20: prerequisite 1
+  now holds; prerequisites 2 and 3 and the `merge-eligibility` check do not.)
 
 The mechanical rules live in [`.github/security-review.toml`](../.github/security-review.toml).
 `tests/test_security_review_config.py` checks that the file is well formed and that its globs
@@ -132,10 +133,13 @@ attribute to Joshua's GitHub username. Two options:
 
 ## Prerequisites (blockers for putting agent merges in force)
 
-1. **Branch protection or rulesets.** AGENTS.md records that branch protection on `main`
-   is not available on this private repository's plan. Without it, a required status check
-   blocks nothing. Fixing this is an operator decision, for example a plan that offers
-   protection on private repositories.
+1. **Branch protection or rulesets. Holds since 2026-11-20.** Joshua created ruleset
+   `main` (id 27782746, Active, on the default branch), observed in the GitHub UI on
+   2026-11-20; AGENTS.md's Guards section records its rules. It requires `tests / pytest`
+   (the `pytest` check from GitHub Actions) and a pull request. It does not yet require a
+   `merge-eligibility` status, which is not built (next steps 1 and 2), and "Require
+   conversation resolution before merging" is off. Its bypass list is the repository admin
+   role, for pull requests only, and agents act as Joshua's admin account (prerequisite 2).
 2. **Separate agent identities.** Today agents act on GitHub as Joshua's account. Every
    comment and reply Claude posted on PRs #10 and #18 is authored by `Joshua-Asante`
    (association `OWNER`). Examples: issue comments 7001433685, 7001491667, 7001558755;
@@ -156,6 +160,7 @@ SHA.
 1. The checker script and its tests: rules from the config, with per-hit logging and a
    fail-closed exit.
 2. The workflow that runs it as a required status check.
-3. Joshua's operator steps: branch protection or a ruleset, and the agent identities from
-   plan 9.
+3. Joshua's operator steps: branch protection or a ruleset (ruleset `main` exists since
+   2026-11-20; it must also require step 2's status once that exists), and the agent
+   identities from plan 9.
 4. The AGENTS.md change that puts agent merges in force, once 1 to 3 are done.
