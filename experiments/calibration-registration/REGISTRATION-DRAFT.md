@@ -339,9 +339,22 @@ labels. It hides nothing from a reader of `main`; it exercises the mechanism.
 - **The chain does not give time,** and the anchor sits beside the ledger, so whoever holds both
   can rewrite both. Git commit dates do not help: the author sets them.
 - **So the head is published before the reveal.** After a task's last forecast, the coordinator
-  posts the ledger's head (`seq` and `entry_sha256`) as a comment on the registration's pull
-  request. GitHub sets a comment's creation time, not the author. The key holder reveals the
-  salt and labels only after seeing that comment, and the reveal names the head it follows.
+  pushes the ledger up to that entry and posts its head (`seq` and `entry_sha256`) as a comment
+  on the registration's pull request. GitHub sets a comment's creation time, not the author.
+- **The key holder checks the head before revealing.** A valid head for a shorter ledger would
+  otherwise do: the chain accepts later appends, so a coordinator could publish early, get the
+  key, and add forecasts made with it. So before any reveal the key holder:
+  1. fetches the ledger at the published head and verifies the chain ends at that `seq` and
+     hash;
+  2. checks that this prefix holds the task's `order` entry and exactly one
+     `calibration_forecast` entry, usable or unusable, for every label in it and for every
+     registered forecaster name;
+  3. reveals only if both hold, and names the head in the reveal. The `key_revealed` entry
+     records that `seq`.
+- **The scorer enforces the same line.** It reads each task's published head from the pull
+  request comment, not from the ledger. It stops with an error if the ledger's entry at that
+  `seq` has a different hash. It ignores any forecast for a task whose `seq` is greater than
+  that task's published head; an ignored forecast is a missing one, so the pair is not right.
 - **The commitment binds the other side.** The key cannot be changed after the forecasts,
   because its hash was in the chain before them.
 
