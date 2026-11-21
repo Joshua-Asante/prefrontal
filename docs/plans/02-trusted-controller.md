@@ -122,8 +122,8 @@ in the guard below only after T3 records them.
   output, full path lists, JUnit files) stays in the controller run's artifact, and the
   receipt holds its sha256. Plan 1's registration check should reject a package whose
   worst-case receipt could exceed the cap.
-- The admission, run-record, rule-acceptance and stop statuses described below keep their
-  contexts, and are posted by the App.
+- The admission, run-record, scope (`prefrontal/scope/<task>`), rule-acceptance and stop
+  statuses described below keep their contexts, and are posted by the App.
 
 ## Spec sections
 
