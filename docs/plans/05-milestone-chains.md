@@ -4,6 +4,24 @@
 
 Let an agent work through an operator-approved list of milestones unattended. Each intermediate milestone is accepted by the operator's registered rule, and only on evidence from the trusted controller. The final milestone always waits for the operator. The chain stops when a milestone's budget or the run ceiling runs out.
 
+## Amendment: proving each milestone's falsifier (ruling 2026-11-21)
+
+Joshua ruled on 2026-11-21 on the change-envelope and plan-gate proposal
+([proposal-change-envelope-and-plan-gate.md](proposal-change-envelope-and-plan-gate.md));
+his words are in [rulings.md](../rulings.md). This plan now carries decisions 3, 4, 6 and 7:
+- **Decision 3.** A receipt reports the registered checks only. Scope is its own field and
+  status. Automatic advancement needs both to pass, as `evaluate` below already requires, and
+  no consumer infers acceptance from a receipt's conclusion alone.
+- **Decision 4.** No operator override of an intermediate milestone in the pilot. The worker
+  fixes the tree within budget, or the chain stops. A wrong scope is a new registration.
+- **Decision 6.** Each later milestone's frozen reproduction is proved on the preceding
+  accepted tree, by its own controller run, before any submission for it is admitted
+  (controller integration, steps 1 and 4).
+- **Decision 7.** Rollback is a stated invariant, not a field (below).
+
+The change envelope (`must_change`) is parked: `chain.json` and `evaluate` are unchanged by
+this amendment.
+
 ## Spec sections
 
 - Longer runs: milestone chains (all five steps and the bullets)
@@ -37,11 +55,26 @@ Let an agent work through an operator-approved list of milestones unattended. Ea
 **Controller integration (plan 2).** The ceiling is checked before anything is consumed, not after.
 1. **`admit`** (before any check runs):
    - refuses if a stop status exists, or the milestone's attempts are spent, or `remaining()` is below the minimum run time
+   - refuses a submission for a milestone after the first whose falsifier proof (step 4) is not recorded as proved. No check runs and no attempt is charged (2026-11-21)
    - otherwise sets the `verify` job's `timeout-minutes` and the per-check deadlines from `remaining()`
 2. **`verify`** runs the submission's milestone checks (the milestone frozen at intake, plan 3) plus the checks of every milestone accepted before `intake_at`. A hanging check is killed at its deadline.
 3. **`publish`** computes scope against the previous accepted milestone's tree, calls `evaluate` with the usage that includes this run, and posts these statuses:
    - `prefrontal/rule/<chain>/<milestone>`: `success` when accepted by the rule, with the rule named in the description
    - `prefrontal/chain/<chain>/<run_id>.<run_attempt>`: the next instruction, or `failure` with "stopped: budget exhausted" or "stopped: run ceiling reached". It is partitioned per run, like plan 2's run records, so a long chain can't reach GitHub's limit of 1,000 statuses per context. The chain's state is the latest of these by creation time, and a stop in any of them is final.
+4. **Proving the next falsifier** (2026-11-21). After a non-final milestone is accepted by rule, a separate controller run proves the next milestone's frozen reproduction (plan 1) on the accepted tree.
+   - It is a mode of the controller workflow, behind the same `admit` guard. Its inputs name the chain and the milestone to prove. It takes the tree from the ledger's record of the predecessor's acceptance, never from the request. Anyone who can submit may request it through the relay; the request names no tree and no result.
+   - **A proof has an identity:** the sha256 of the chain's registration hash, the milestone, the check's file hash and `test_id`, and the predecessor's accepted tree. The controller computes it; the request does not supply it.
+   - It posts `prefrontal/falsifier/<chain>/<milestone>` on the chain's anchor commit, with the proof identity in the description. It posts nothing on the predecessor's carrier commit and changes no receipt, so a fault in the proof cannot touch the predecessor's acceptance.
+   - **Four outcomes:**
+     - *Proved* (`success`): the check failed by assertion for the stated reason. The chain status names the next milestone, and its submissions are admitted.
+     - *Refuted* (`failure`): JUnit records the test as passed. The chain stops: "stopped: next milestone's falsifier already passes".
+     - *Unresolved* (`failure`): the check ran and the result is neither a pass nor the intended failure (an `<error>`, a failure from another exception, a message without the reason prefix). The chain stops: "stopped: next milestone's falsifier unresolved".
+     - *Unavailable* (`error`): no usable result (a runner crash, a killed container, no JUnit record for the `test_id`). Admission for the next milestone stays closed, the chain is not stopped, and the identical proof may be run again within the run ceiling. There is no operator override and no change to the frozen check.
+   - In both stops, no worker attempt is charged, the predecessor's acceptance stands, and a new registration is needed to continue.
+   - **A proof is not repeated.** `admit` refuses a request whose proof identity already has a run in flight (a pending record) or a conclusive one (proved, refuted or unresolved). Only an unavailable proof may run again. A refused request costs only its `admit` job's time, as a refused submission does (plan 7, X10).
+   - The run's job intervals count toward the chain's CI minutes. It charges no attempt. A check killed at its deadline follows plan 2's open question 2.
+
+**Rollback is a tree-only invariant** (2026-11-21). The state a chain governs is a tree. The restart point after a stop is the last accepted milestone's tree, or the chain's pinned base before the first acceptance. A test checks that the restart point stays fetchable while the chain is open. Resuming needs a new chain registration based on that tree; there is no reopen step and no rollback field.
 
 **Stops are persistent.** A `prefrontal/chain/<chain>/...` stop status, posted on the chain's anchor commit (plan 2), is never followed by a non-stop one. Every later submission, and every re-run of an earlier admitted run, is refused at `admit` without running anything. Restarting means a new chain registration. A stop records the event only, never a cause.
 
@@ -65,6 +98,13 @@ Let an agent work through an operator-approved list of milestones unattended. Ea
 | C3 (stale) | Two trees are submitted for milestone 1 before either finishes, and the first is accepted by rule. The second is refused at `admit` as stale: no check runs, no attempt is charged, and milestone 1's accepted snapshot and the chain's progress are unchanged |
 | C4 (refused usage) | Under option B, a series of refused submissions still reduces the remaining CI minutes, through their run records on the anchor |
 | (unit) | The final milestone is never accepted by rule. A file outside milestone 2's scope that only milestone 1 changed doesn't count against milestone 2 |
+| C1 (next falsifier proved) | Milestone 2's frozen check fails as intended on milestone 1's accepted tree: the proof status is `success`, the chain status names milestone 2, and its submissions are admitted (2026-11-21) |
+| C1 (next falsifier already passes) | Milestone 2's frozen check fails on the chain's pinned base but passes on milestone 1's accepted tree. After milestone 1 is accepted, the proof run reports it as refuted, the chain stops and the operator is told, before any milestone 2 submission is admitted. Milestone 1's acceptance stands. A submission of the same tree for milestone 2 is refused at `admit`, no check runs, and no attempt is charged (2026-11-21) |
+| C1 (next falsifier unresolved) | The same, with milestone 2's check erroring on import, or failing without the reason prefix, on milestone 1's accepted tree: recorded as unresolved, with a stop reason that differs from "already passes"; no submission is admitted and no attempt is charged (2026-11-21) |
+| C1 (proof unavailable) | The proof run crashes with no JUnit record: the status is `error`, admission stays closed, the chain is not stopped, and a second run of the identical proof is admitted. When that run proves the falsifier, submissions are admitted (2026-11-21) |
+| C1 (proof not repeated) | A second request for a proof that is in flight, or already proved, refuted or unresolved, is refused at `admit`: no check runs, and only the `admit` job's time is charged. The proof identity changes if the registration, milestone, check or predecessor tree changes (2026-11-21) |
+| C1 (proof isolation) | Milestone 2's frozen check hangs, or crashes its container, during its proof run. Milestone 1's receipt, anchor and rule acceptance are unchanged, and nothing new is posted on milestone 1's carrier commit. The proof is recorded as unavailable (2026-11-21) |
+| (unit, rollback) | The restart point (the last accepted tree, or the pinned base before the first acceptance) is fetchable while the chain is open (2026-11-21) |
 
 ## Dependencies
 

@@ -1,8 +1,58 @@
 # Proposal: a change envelope and a plan-quality gate
 
-**Status: PROPOSAL, not ruled.** Nothing here is in force. Plans 1, 2 and 5 and the spec are
-unchanged by this file. It lists the amendments each would get if Joshua accepts, and the
-decisions he would need to make first.
+**Status: RULED 2026-11-21.** Joshua accepted every proposed position at head `ae1193f`, as
+written below. His words are in "The ruling" just after this paragraph, and the row in
+[rulings.md](../rulings.md) cites them. Part A (the change envelope), with decisions 1, 2 and
+9, is parked; the rest is applied to plans 1, 2 and 5 and to the spec, each amendment marked with
+the ruling date. The body below is the proposal as it was ruled on, with Gemini's four
+corrections, which the ruling asked for. Where it says "would become" or "not applied", read
+it as the design record; the plans and the spec hold the text in force.
+
+## The ruling
+
+Joshua's words, given in the cloud Claude session that wrote this file (session 1), on
+2026-11-21, exactly as he sent them:
+
+```text
+Ruling on PR #25 (change envelope and plan-quality gate), at head ae1193f8a728e1b788a937cd9930c8812574b5f5.
+
+Claude, Codex (PR comment 7058921063) and Gemini all agree with every proposed position at this head, and I accept them as written in the proposal at ae1193f:
+
+1. Part A (must_change): (a) park. Keep the proposal as the design. Reopen when a handoff passes despite omitting a file I had identified before the work.
+2. Literal paths or globs: (c) defer with Part A.
+3. Envelope or scope mismatch and the receipt: (a) the receipt state reports the registered checks only. Scope is its own field and status. Automatic advancement needs both to pass. This also answers plan 2's open question 5 for today's scope check.
+4. Intermediate mismatch: (a) no operator override in the pilot. The worker fixes the tree within budget, or the chain stops, and a wrong scope is a new registration.
+5. Falsifier requirement: (a) take it now. A per-milestone behavioural falsifier, frozen at registration, must fail by assertion: the JUnit message starts with "AssertionError: " and its first line after that starts with the registered literal reason_prefix. Include the test that pins pytest's message format.
+6. Proving a later milestone's falsifier: (b) on the preceding accepted tree, as its own controller run, bound to registration hash, milestone, check file hash, test_id and predecessor tree, never repeated while in flight or once conclusive. Outcomes:
+   - refuted (already passes): hard stop;
+   - unresolved: hard stop;
+   - in both stops, no worker attempt is charged, the predecessor's acceptance stands, and a new registration is needed;
+   - unavailable: admission stays closed, and the identical proof may be retried within budget.
+7. Rollback: (b) no field. Plan 5 states the tree-only invariant, and a test checks it.
+8. Scope of the gate: (a) chains only, and amendment 1.3a applies the same assertion-and-reason_prefix bar to single-step reproductions.
+9. Where the envelope is computed: (d) defer with Part A.
+
+Keep the plan 2 line fix (prefrontal/scope/<task> in the statuses the App posts).
+
+Apply Gemini's four notes when the amendments are made:
+- list only 1, 2 and 9 as parked;
+- say four outcomes, not three;
+- add "or unresolved" to the C1 duplicate-proof test row;
+- validate_package rejects \n and \r in reason_prefix.
+
+Next steps:
+- Don't push to #25. I will merge it at ae1193f as the proposal.
+- Then open a new PR that:
+  - adds this ruling to docs/rulings.md with these words;
+  - applies the amendments to plans 1, 2 and 5 and the spec;
+  - makes Gemini's four fixes.
+- That PR goes through review and CI like any other.
+```
+
+Codex's comment 7058921063, which the ruling cites, is on PR #25. This session has not read
+it; Joshua's statement of its position is the record here.
+
+The original status line, kept for the record: "PROPOSAL, not ruled."
 
 **Written by:** Claude (cloud session), 2026-11-21, on a brief from the coordinator session.
 The brief is not an operator ruling. Sources were read from `origin/main` at `557b77b`:
@@ -174,7 +224,7 @@ The mechanics, as Codex proposed them and as I checked them against plans 1, 2 a
   - It posts `prefrontal/falsifier/<chain>/<milestone>` on the chain's anchor commit, with
     the proof identity in the description. It posts nothing on the predecessor's carrier
     commit and touches no receipt.
-  - **Three outcomes, not two** (Codex's refinement, and one case of mine):
+  - **Four outcomes** (Codex's refinement, and one case of mine):
     - *Proved* (`success`): the check failed as intended. Submissions for the milestone are
       admitted.
     - *Refuted* (`failure`): JUnit records the test as passed. This is the confirmed pass.
@@ -220,7 +270,7 @@ record for its `test_id`:
    literal string.
 
 `reason_prefix` replaces plan 1's regex `message_pattern` for the pilot. Registration refuses
-one that is empty or only whitespace. Any other result (a pass, an `<error>`, a `<failure>`
+one that is empty, only whitespace, or contains `\n` or `\r`. Any other result (a pass, an `<error>`, a `<failure>`
 from another exception type, a message without the prefix) is not a proof.
 
 **Why a literal prefix and not a regex** (Codex's change, which I checked). The earlier text
@@ -579,7 +629,8 @@ would become
 > - `reproduction`: `test_id`, `expected_outcome: "failed"`, `reason_prefix` (a literal
 >   string the assertion message must start with)
 
-and `validate_package` rejects a `reason_prefix` that is empty or only whitespace.
+and `validate_package` rejects a `reason_prefix` that is empty, only whitespace, or contains
+`\n` or `\r` (Gemini's note, adopted by the ruling).
 
 **1.4 Tests table.** New rows, listed under "Tests" below.
 
@@ -804,7 +855,7 @@ No new case ids are added to the shared table. Rows fit existing ids where they 
 | D3 (registration half) | 1 | Editing `must_change` in a registered package or chain on a pull request to main fails the gate. The hash covers it |
 | D4 | 1 | A chain whose first milestone's reproduction passes, errors on import, or fails without the registered reason prefix on the pinned base: the chain registration is refused |
 | D4 (not an assertion) | 1 | A reproduction that fails in the test body with an `AttributeError`, a `RuntimeError` or an in-body `ModuleNotFoundError`, even with text the pattern would match: refused. JUnit records each as a failure, so the test pins that the outcome alone is not enough. Applies to single-step packages too |
-| D4 (reason prefix) | 1 | A `reason_prefix` that is empty or only whitespace is rejected by `validate_package`. A failure whose message contains the prefix later in the line, but does not start with it, does not count |
+| D4 (reason prefix) | 1 | A `reason_prefix` that is empty, only whitespace, or contains `\n` or `\r` is rejected by `validate_package`. A failure whose message contains the prefix later in the line, but does not start with it, does not count |
 | D4 (additive) | 1 | A falsifier written by the additive rule, on a tree missing the module or the symbol: it fails by assertion with the registered message and counts. The same check with a top-level import of the missing module is a collection error and does not count |
 | D4 (additive, missing ancestor) | 1 | The looked-up module's parent package is absent: the check fails by assertion with the registered message, and counts. Requested by Codex |
 | D4 (additive, broken parent) | 1 | The parent package exists but its import raises `ModuleNotFoundError` for an unrelated dependency: the check fails with that error, not the registered assertion, and does not count. Requested by Codex |
@@ -812,7 +863,7 @@ No new case ids are added to the shared table. Rows fit existing ids where they 
 | C1 (next falsifier already passes) | 2, 5 | Milestone 2's frozen check fails on the chain's pinned base but passes on milestone 1's accepted tree. After milestone 1 is accepted, the proof run reports milestone 2's falsifier as already passing, the chain stops and the operator is told, before any milestone 2 submission is admitted. Milestone 1's acceptance stands. A submission of the same tree for milestone 2 is refused at `admit`, no check runs, and no attempt is charged. Requested by Codex's review |
 | C1 (next falsifier unresolved) | 2, 5 | The same, with milestone 2's check erroring on import, or failing without the reason prefix, on milestone 1's accepted tree: recorded as unresolved, with a reason that differs from "already passes"; no submission is admitted and no attempt is charged |
 | C1 (proof unavailable) | 2, 5 | The proof run crashes with no JUnit record: the status is `error`, admission stays closed, the chain is not stopped, and a second run of the identical proof is admitted. When that run proves the falsifier, submissions are admitted. Codex's refinement |
-| C1 (proof not repeated) | 2, 5 | A second request for a proof that is in flight, or already proved or refuted, is refused at `admit`: no check runs, and only the `admit` job's time is charged. The proof identity changes if the registration, milestone, check or predecessor tree changes. Codex's refinement |
+| C1 (proof not repeated) | 2, 5 | A second request for a proof that is in flight, or already proved, refuted or unresolved, is refused at `admit`: no check runs, and only the `admit` job's time is charged. The proof identity changes if the registration, milestone, check or predecessor tree changes. Codex's refinement |
 | C1 (proof isolation) | 2, 5 | Milestone 2's frozen check hangs, or crashes its container, during its proof run. Milestone 1's receipt, anchor and rule acceptance are unchanged, and nothing new is posted on milestone 1's carrier commit. The proof is recorded as unavailable. Gemini's point |
 | C1 (next falsifier proved) | 2, 5 | Milestone 2's check fails as intended on milestone 1's accepted tree: the chain status names milestone 2, and its submissions are admitted |
 | D9 | 1 | A changed `must_change` is a new registration with `supersedes`. The old entry and files are untouched |
@@ -1012,4 +1063,6 @@ under decisions 5, 6 and 8; Gemini has not seen the changes that answer led to.
 **What is left to rule on now, if you park Part A:** decision 3 (for today's scope check),
 decisions 5 and 6 (the falsifier, with its failure bar), decision 7 (the rollback invariant),
 the single-step failure bar under decision 8, and whether the plan 2 line fix in this pull
-request stays. Decisions 1, 2, 4, 8 and 9 then need only "park".
+request stays. Of the nine decisions, only 1, 2 and 9 are parked. Decision 4 applies to
+today's scope mismatches, and decision 8 is an active choice, (a), together with amendment
+1.3a. (Corrected from "Decisions 1, 2, 4, 8 and 9 then need only park", on Gemini's note.)
