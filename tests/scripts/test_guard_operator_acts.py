@@ -190,8 +190,9 @@ def test_agents_md_security_review_request_is_bare_and_per_head():
                    "A review of an older head counts for nothing",
                    "Codex's PRs stay with Joshua", "Never use auto-merge",
                    "pinned to that head SHA",
-                   "guards and hooks (rule A1), the rules for agents (A4) or the gate "
-                   "itself (A6) is Joshua's to merge"):
+                   "guards and hooks (rule A1), guard tests (A2), CI and test "
+                   "configuration (A3), the rules for agents (A4) or the gate itself (A6) "
+                   "is Joshua's to merge"):
         assert phrase in review, phrase
 
 
@@ -859,9 +860,10 @@ def test_a_pinned_merge_passes_with_the_conditions_and_no_decision():
         context = block["additionalContext"]
         for phrase in ("has not checked the merge conditions", "only the PR it owns",
                        "docs/security-review.md", "security review must also be clean",
-                       "every review thread resolved", "Codex's PRs",
-                       "guards and hooks (rule A1)", "the rules for agents (A4)",
-                       "the gate itself (A6)", "do not merge", SHA):
+                       "every review thread from Codex or Joshua resolved", "Codex's PRs",
+                       "guards and hooks (rule A1), guard tests (A2), CI and test "
+                       "configuration (A3), the rules for agents (A4) or the gate itself "
+                       "(A6) are his to merge", "do not merge", SHA):
             assert phrase in context, phrase
 
 

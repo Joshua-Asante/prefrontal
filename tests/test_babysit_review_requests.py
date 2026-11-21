@@ -84,7 +84,8 @@ def test_the_codex_copy_of_the_skill_still_defers_to_the_canonical_one():
     assert "`.claude/skills/babysit/SKILL.md`" in text(".agents/skills/babysit/SKILL.md")
 
 
-CARVE_OUT = "guards and hooks (rule A1), the rules for agents (A4) or the gate itself (A6)"
+CARVE_OUT = ("guards and hooks (rule A1), guard tests (A2), CI and test configuration (A3), "
+             "the rules for agents (A4) or the gate itself (A6)")
 
 
 def test_a_pr_that_changes_the_controls_is_never_agent_merged():
@@ -95,6 +96,8 @@ def test_a_pr_that_changes_the_controls_is_never_agent_merged():
     assert "do not merge it, however clean its reviews" in SKILL
     assert "is Joshua's to merge, however clean its reviews" in AGENTS
     assert "the session does not merge it, however clean its reviews" in DOC
+    # The operator's own sentence is on record beside the condition it sets.
+    assert ("stays mine to merge, however clean its reviews" in DOC)
 
 
 def test_a_security_marker_that_reports_findings_is_never_clean():

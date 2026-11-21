@@ -175,12 +175,13 @@ MESSAGES = {
                  "PR, doc-only included, also needs an independent review clean at this "
                  "head, from the other agent: Codex reviews Claude's work, Claude reviews "
                  "Codex's. Codex's security review must also be clean at this head when "
-                 "one is needed, every review thread resolved, and nothing pushed after "
-                 "the reviewed head. Codex's PRs, any PR Joshua has said to hold, and any "
-                 "PR that changes guards and hooks (rule A1), the rules for agents (A4) or "
-                 "the gate itself (A6) are his to merge. If any condition cannot be shown, "
-                 "do not merge: report the PR as ready with its head SHA and what is "
-                 "missing, and stop."),
+                 "one is needed, every review thread from Codex or Joshua resolved, and "
+                 "nothing pushed after the reviewed head. Codex's PRs, any PR Joshua has "
+                 "said to hold, and any PR that changes guards and hooks (rule A1), guard "
+                 "tests (A2), CI and test configuration (A3), the rules for agents (A4) "
+                 "or the gate itself (A6) are his to merge. If any condition cannot be "
+                 "shown, do not merge: report the PR as ready with its head SHA and what "
+                 "is missing, and stop."),
     "pr.merge_admin": ("Admin merge (pr.merge_admin): --admin asks GitHub to merge past "
                        "unmet requirements. Confirm only if you, the operator, are making "
                        "this merge.",

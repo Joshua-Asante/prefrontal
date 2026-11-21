@@ -79,6 +79,24 @@ I grant you access to Joshua-Asante/first-passage to find the greptile file
 these two apps are advisory, not required, I am testing how helpful they are
 ```
 
+2026-11-21, later, in the same session. An advisory review by Gemini had proposed keeping
+PRs that change guards, agent rules or the gate (A1, A4, A6) with him, and Claude had asked
+whether guard tests (A2) and CI and test configuration (A3) belonged with them. His ruling:
+
+```text
+Widen Condition 8 to include A2 and A3. A PR that touches guards and hooks (A1), guard tests (A2), CI/test configuration and the security-review rules (A3), rules for agents (A4), or the gate itself (A6) stays mine to merge, however clean its reviews.
+```
+
+and, on the exception recorded above for PRs #28 to #30:
+
+```text
+Keep the `#28–#30` row marked superseded in `docs/rulings.md`—leaving it unsuperseded contradicts the later 2026-11-21 ruling.
+```
+
+This narrows his answer 2 ("all reviews just need to be clean"): clean reviews are enough
+for a session to merge its own PR, except where the PR changes the controls themselves.
+Condition 8 below carries it.
+
 What this changes in the 2026-11-19 rulings: ruling 5 (only Joshua posts the security
 review) is replaced, and with it the same day's exception for PRs #28 to #30; ruling 3's "Claude may merge Codex's PRs" is withdrawn; the rule that
 a PR needing a security review is never merged by an agent is replaced by "all reviews
@@ -194,11 +212,15 @@ exact current head SHA, and the merge is pinned to that SHA:
    is real in them is fixed, but an open advisory thread does not block the merge.
 6. The PR is open, not a draft, has no conflicts and is up to date with `main`.
 7. Joshua has not said to hold it.
-8. **The PR does not change the controls themselves.** If the PR touches guards and hooks (rule A1), the rules for agents (A4) or the gate itself (A6),
-   the session does not merge it, however clean its reviews: Joshua does. Use the
-   checker's path hits to decide. Otherwise a session could merge a change that loosens
-   the very rules it is merging under. PR #32, which put agent merges in force, was the
-   first such PR.
+8. **The PR does not change the controls themselves.** If the PR touches guards and hooks
+   (rule A1), guard tests (A2), CI and test configuration (A3), the rules for agents (A4) or the gate itself (A6),
+   the session does not merge it, however clean its reviews: Joshua does (his ruling of
+   2026-11-21, above). A3 includes the workflow that defines the required `pytest` check
+   and the security-review rules file. Use the checker's path hits to decide: any A1, A2,
+   A3, A4 or A6 hit keeps the PR with him. Otherwise a session could merge a change that
+   loosens the very rules it is merging under. A5 (trust and identity setup) is not in
+   this list; such a PR still needs a clean security review. PR #32, which put agent
+   merges in force, was the first PR this condition applied to.
 
 The merge uses the pinned form (`expectedHeadSha`, or `--match-head-commit`). Never
 auto-merge, never `--admin`, never a ruleset bypass. After merging, the session reports

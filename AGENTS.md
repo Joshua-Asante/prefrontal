@@ -107,8 +107,8 @@ local session's merge stops at a prompt that says merges are his.)
   for the PR's exact head: CI green, Codex's code review clean, Codex's security review
   clean when one is needed, every review thread from Codex or Joshua resolved, and the
   merge pinned to that head SHA. Codex's PRs stay with Joshua, and he may hold any PR. A
-  PR that changes guards and hooks (rule A1), the rules for agents (A4) or the gate itself (A6)
-  is Joshua's to merge, however clean its reviews. Never use auto-merge, `--admin` or a
+  PR that changes guards and hooks (rule A1), guard tests (A2), CI and test configuration (A3),
+  the rules for agents (A4) or the gate itself (A6) is Joshua's to merge, however clean its reviews. Never use auto-merge, `--admin` or a
   ruleset bypass. (Joshua, 2026-11-21: "if the code passes codex review and
   security review it can merge". Without it he merges every PR by hand. What is not
   enforced by GitHub yet is listed in the document: agents act as his account, and no
