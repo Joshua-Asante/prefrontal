@@ -1,6 +1,7 @@
 """Acceptance tests for scripts/guard_operator_acts.py.
 
-Operator acts (pr.merge, pr.merge_admin) ask, and only when pinned to a 40-hex head SHA;
+A merge pinned to a 40-hex head SHA passes with the merge conditions as context (pr.merge)
+or, with --admin, asks (pr.merge_admin);
 forbidden acts (pr.merge_unpinned, pr.auto_merge, main.direct_push) deny; data that merely
 mentions them, and risk-reducing exits, stay silent.
 Command words are built by concatenation so no test source line is itself a command
@@ -35,10 +36,10 @@ ADMIN = f"{MERGE} 501 --admin {PIN}"
     "gh api -X PUT repos/o/r/pulls/501/" + f"merge -f sha={SHA}",
     "gh api graphql -f query='mutation { merge" + f"PullRequest(input: {{expectedHeadOid: \"{SHA}\"}}) {{ x }} }}'",
 ])
-def test_pinned_merge_asks(command):
-    # Fails if a pinned merge goes through without Joshua's prompt: merges are his
-    # (AGENTS.md Roles).
-    assert g.classify_command(command) == ("ask", "pr.merge")
+def test_pinned_merge_passes(command):
+    # Fails if a form of merge pinned to a full head SHA is prompted, refused or read as
+    # something else: since 2026-11-21 it passes with the merge conditions as context.
+    assert g.classify_command(command) == ("pass", "pr.merge")
 
 
 @pytest.mark.parametrize("command", [
@@ -77,7 +78,7 @@ def test_mcp_tools():
     # Fails if the GitHub MCP merge path bypasses the operator, or auto-merge is askable.
     merge = "mcp__github__merge_pull_request"
     assert g.classify({"tool_name": merge, "tool_input": {"expectedHeadSha": SHA}}) == (
-        "ask", "pr.merge")
+        "pass", "pr.merge")
     assert g.classify({"tool_name": merge, "tool_input": {}}) == ("deny", "pr.merge_unpinned")
     assert g.classify({"tool_name": merge, "tool_input": {"expectedHeadSha": "abc"}}) == (
         "deny", "pr.merge_unpinned")
@@ -150,9 +151,10 @@ def test_hook_contract():
                                       "tool_input": {"expectedHeadSha": SHA}})))
     block = out["hookSpecificOutput"]
     assert block["hookEventName"] == "PreToolUse"
-    assert block["permissionDecision"] == "ask"  # merges are Joshua's
-    assert SHA in block["permissionDecisionReason"]
-    assert "independent review" in block["additionalContext"]  # when to report it ready
+    # A pinned merge is neither approved nor prompted: the hook adds context only.
+    assert "permissionDecision" not in block and "permissionDecisionReason" not in block
+    assert SHA in block["additionalContext"]  # the head the call pins
+    assert "independent review" in block["additionalContext"]  # what must hold first
     assert _run(json.dumps({"tool_name": "Bash", "tool_input": {"command": "ls"}})) == ""
     assert _run("not json") == ""
 
@@ -173,15 +175,24 @@ def test_merge_context_matches_agents_md_review_and_merge():
     assert "Codex reviews Claude's work, Claude reviews Codex's" in context
 
 
-def test_agents_md_security_review_trigger_is_bare_and_joshuas():
-    # Fails if AGENTS.md drops the security-review trigger rule. Codex runs a security
-    # review only for a comment holding just "@codex security review"; any other text,
-    # including the footer the server adds to every agent comment, gets a code review
-    # instead. So Joshua posts it.
+def test_agents_md_security_review_request_is_bare_and_per_head():
+    # Fails if AGENTS.md drops the rules about asking Codex for a review. Codex runs a
+    # security review only for a comment holding just "@codex security review"; any other
+    # text, including the footer the server adds to every agent comment, gets a code
+    # review instead. Until 2026-11-21 only Joshua posted it. His ruling of that day gave
+    # that up (docs/security-review.md): Codex now starts both reviews on every push, a
+    # session asks only when one is missing, and a review of an older head must not count.
     agents = (REPO / "AGENTS.md").read_text(encoding="utf-8")
     review = " ".join(agents.split("## Review and merge", 1)[1].split("\n## ", 1)[0].split())
-    for phrase in ("`@codex security review`. Joshua posts it",
-                   "holding only that text", "gets a code review instead"):
+    for phrase in ("`@codex review` in a comment of its own",
+                   "`@codex security review` as a comment holding only that text",
+                   "gets a code review instead", "appends a footer",
+                   "A review of an older head counts for nothing",
+                   "Codex's PRs stay with Joshua", "Never use auto-merge",
+                   "pinned to that head SHA",
+                   "guards and hooks (rule A1), guard tests (A2), CI and test "
+                   "configuration (A3), the rules for agents (A4) or the gate itself (A6) "
+                   "is Joshua's to merge"):
         assert phrase in review, phrase
 
 
@@ -263,7 +274,7 @@ def test_prompt_names_every_act_and_sha_in_one_call():
 
 @pytest.mark.parametrize("command,expected", [
     (f"{MERGE} 501 {PIN} --match-head-commit ''", ("deny", "pr.merge_unpinned")),
-    (f"{MERGE} 501 --match-head-commit abc {PIN}", ("ask", "pr.merge")),
+    (f"{MERGE} 501 --match-head-commit abc {PIN}", ("pass", "pr.merge")),
 ])
 def test_repeated_pin_uses_the_last_value(command, expected):
     # Fails if the guard reads a different `--match-head-commit` than gh does (pflag:
@@ -328,17 +339,18 @@ def test_graphql_pin_must_be_structurally_active(query, fields):
     (f'mutation($in: Merge{GQL_MERGE}Input!) {{ merge{GQL_MERGE}(input: $in) {{ x }} }}',
      f" -F 'in[pullRequestId]=x' -F 'in[expectedHeadOid]={SHA}'"),
 ])
-def test_graphql_pin_through_variables_asks(query, fields):
-    # Fails if a merge pinned through a GraphQL variable is refused as unpinned.
+def test_graphql_pin_through_variables_passes(query, fields):
+    # Fails if a merge pinned through a GraphQL variable is refused as unpinned, or
+    # prompted: it passes like any other pinned merge.
     command = f"gh api graphql -f query='{query}'{fields}"
-    assert g.classify_command(command) == ("ask", "pr.merge")
+    assert g.classify_command(command) == ("pass", "pr.merge")
 
 
 @pytest.mark.parametrize("command,expected", [
     ("gh api -X PUT repos/o/r/pulls/501/" + f"merge -H sha={SHA}", ("deny", "pr.merge_unpinned")),
-    ("gh api -X PUT repos/o/r/pulls/501/" + f"merge --raw-field=sha={SHA}", ("ask", "pr.merge")),
-    ("gh api -X PUT repos/o/r/pulls/501/" + f"merge -F sha={SHA}", ("ask", "pr.merge")),
-    ("gh api -X PUT repos/o/r/pulls/501/" + f"merge -f=sha={SHA}", ("ask", "pr.merge")),
+    ("gh api -X PUT repos/o/r/pulls/501/" + f"merge --raw-field=sha={SHA}", ("pass", "pr.merge")),
+    ("gh api -X PUT repos/o/r/pulls/501/" + f"merge -F sha={SHA}", ("pass", "pr.merge")),
+    ("gh api -X PUT repos/o/r/pulls/501/" + f"merge -f=sha={SHA}", ("pass", "pr.merge")),
 ])
 def test_rest_pin_must_be_a_request_field(command, expected):
     # Fails if a `sha=` that is not a request field (a header) is taken as the pin.
@@ -375,7 +387,7 @@ def test_powershell_tool_calls_are_judged():
     call = {"tool_name": "PowerShell", "tool_input": {"command": f"{MERGE} 501 --auto"}}
     assert g.classify(call) == ("deny", "pr.auto_merge")
     pinned = {"tool_name": "PowerShell", "tool_input": {"command": f"{MERGE} 501 {PIN}"}}
-    assert g.classify(pinned) == ("ask", "pr.merge")
+    assert g.classify(pinned) == ("pass", "pr.merge")
 
 
 @pytest.mark.parametrize("command,expected", [
@@ -463,8 +475,8 @@ def test_a_pin_inside_another_options_value_is_not_a_pin(spoof):
     (f"{MERGE} 501 -t --match-head-commit={SHA}", ("deny", "pr.merge_unpinned")),
     (f"{MERGE} 501 -b --auto", ("deny", "pr.merge_unpinned")),
     (f"{MERGE} 501 --no-such-flag {PIN}", ("deny", "pr.merge_unpinned")),
-    (f"{MERGE} 501 -sd {PIN}", ("ask", "pr.merge")),
-    (f"{MERGE} 501 -s -t 'Title' -b 'Body' {PIN}", ("ask", "pr.merge")),
+    (f"{MERGE} 501 -sd {PIN}", ("pass", "pr.merge")),
+    (f"{MERGE} 501 -s -t 'Title' -b 'Body' {PIN}", ("pass", "pr.merge")),
     (f"{MERGE} 501 --help", None),
 ])
 def test_merge_options_are_read_as_pflag_reads_them(command, expected):
@@ -478,7 +490,7 @@ def test_merge_options_are_read_as_pflag_reads_them(command, expected):
     ("gh -b x pr " + "merge 501", ("deny", "pr.merge_unpinned")),
     ("gh -A a@b pr " + "merge 501 --auto", ("deny", "pr.auto_merge")),
     ("gh --subject s pr " + "merge 501 --auto", ("deny", "pr.auto_merge")),
-    (f"gh --match-head-commit {SHA} pr " + "merge 501", ("ask", "pr.merge")),
+    (f"gh --match-head-commit {SHA} pr " + "merge 501", ("pass", "pr.merge")),
     ("gh --no-such-flag v pr " + "merge 501", ("deny", "pr.merge_unpinned")),
     ("gh -R o/r pr view 501", None),
     # While cobra looks for the subcommand only -h/--help/--version are booleans at the
@@ -584,7 +596,7 @@ def test_lines_before_a_syntax_error_are_found_past_tricky_quoting(command):
     ("g`h pr " + "merge 501 `-`-auto", ("deny", "pr.auto_merge")),
     ("gh pr m`u{65}rge 501", ("deny", "pr.merge_unpinned")),
     ('pwsh -c "echo x`ngh pr ' + 'merge 1"', ("deny", "pr.merge_unpinned")),
-    ("gh pr " + f"merge 501 `\n  {PIN}", ("ask", "pr.merge")),
+    ("gh pr " + f"merge 501 `\n  {PIN}", ("pass", "pr.merge")),
     ('git commit -m "say `"gh pr ' + 'merge`" later"', None),
     ("Write-Output a`tb", None),
 ])
@@ -597,7 +609,7 @@ def test_powershell_backtick_escapes_are_resolved(command, expected):
 
 @pytest.mark.parametrize("command,expected", [
     ("gh api -X PUT repos/o/r/pulls//1/" + "merge", ("deny", "pr.merge_unpinned")),
-    ("gh api -X PUT repos/o/r/pulls/1//" + f"merge -f sha={SHA}", ("ask", "pr.merge")),
+    ("gh api -X PUT repos/o/r/pulls/1//" + f"merge -f sha={SHA}", ("pass", "pr.merge")),
 ])
 def test_merge_path_with_repeated_slashes_is_a_merge(command, expected):
     # Fails if a doubled slash takes a REST merge path out of the guard's reading.
@@ -656,15 +668,15 @@ def test_push_that_is_not_a_dry_run_is_still_judged(command):
 
 
 @pytest.mark.parametrize("command,expected", [
-    (f"{MERGE} 501 --auto=false {PIN}", ("ask", "pr.merge")),
-    (f"{MERGE} 501 --auto=0 {PIN}", ("ask", "pr.merge")),
-    (f"{MERGE} 501 --auto=f {PIN}", ("ask", "pr.merge")),
-    (f"{MERGE} 501 --auto=F {PIN}", ("ask", "pr.merge")),
-    (f"{MERGE} 501 --auto=FALSE {PIN}", ("ask", "pr.merge")),
-    (f"{MERGE} 501 --auto=False {PIN}", ("ask", "pr.merge")),
-    (f"{MERGE} 501 --auto --auto=false {PIN}", ("ask", "pr.merge")),
+    (f"{MERGE} 501 --auto=false {PIN}", ("pass", "pr.merge")),
+    (f"{MERGE} 501 --auto=0 {PIN}", ("pass", "pr.merge")),
+    (f"{MERGE} 501 --auto=f {PIN}", ("pass", "pr.merge")),
+    (f"{MERGE} 501 --auto=F {PIN}", ("pass", "pr.merge")),
+    (f"{MERGE} 501 --auto=FALSE {PIN}", ("pass", "pr.merge")),
+    (f"{MERGE} 501 --auto=False {PIN}", ("pass", "pr.merge")),
+    (f"{MERGE} 501 --auto --auto=false {PIN}", ("pass", "pr.merge")),
     (f"{MERGE} 501 --auto=false --squash", ("deny", "pr.merge_unpinned")),
-    ("gh --auto=false pr " + f"merge 501 {PIN}", ("ask", "pr.merge")),
+    ("gh --auto=false pr " + f"merge 501 {PIN}", ("pass", "pr.merge")),
     (f"{MERGE} 501 --auto {PIN}", ("deny", "pr.auto_merge")),
     (f"{MERGE} 501 --auto=true {PIN}", ("deny", "pr.auto_merge")),
     (f"{MERGE} 501 --auto=1 {PIN}", ("deny", "pr.auto_merge")),
@@ -824,13 +836,45 @@ def test_allowed_merge_cannot_launder_an_operator_act(command):
     assert g.classify_command(command)[0] == "ask"
 
 
-def test_bundled_merge_still_asks():
-    # Fails if a pinned merge bundled with an unrecognised command goes through without
-    # Joshua's prompt, or emits an allow that would skip normal permission evaluation for
-    # the whole call.
+def test_bundled_merge_is_never_pre_approved():
+    # Fails if a pinned merge bundled with an unrecognised command emits an allow, which
+    # would skip normal permission evaluation for the whole call, or loses its context.
     block = _reason(f"{MERGE} 501 {PIN} && python scripts/anything.py")
-    assert block["permissionDecision"] == "ask"
+    assert "permissionDecision" not in block
     assert "independent review" in block["additionalContext"]
+
+
+def test_a_pinned_merge_passes_with_the_conditions_and_no_decision():
+    # Joshua, 2026-11-21: "if the code passes codex review and security review it can
+    # merge". Fails if the guard still prompts on a pinned merge (a session running
+    # unattended would stop there), if it approves one (it has checked nothing), or if
+    # the context stops telling the agent what must hold and whose PRs are not its own.
+    assert g.DECISION["pr.merge"] == g.PASS
+    assert g.DECISION["pr.merge_admin"] == g.ASK
+    assert g.DECISION["pr.merge_unpinned"] == g.DENY == g.DECISION["pr.auto_merge"]
+    for payload in ({"tool_name": "mcp__github__merge_pull_request",
+                     "tool_input": {"expectedHeadSha": SHA}},
+                    {"tool_name": "Bash", "tool_input": {"command": f"{MERGE} 501 {PIN}"}}):
+        block = json.loads(_run(json.dumps(payload)))["hookSpecificOutput"]
+        assert set(block) == {"hookEventName", "additionalContext"}
+        context = block["additionalContext"]
+        for phrase in ("has not checked the merge conditions", "only the PR it owns",
+                       "docs/security-review.md", "security review must also be clean",
+                       "every review thread from Codex or Joshua resolved", "Codex's PRs",
+                       "guards and hooks (rule A1), guard tests (A2), CI and test "
+                       "configuration (A3), the rules for agents (A4) or the gate itself "
+                       "(A6) are his to merge", "do not merge", SHA):
+            assert phrase in context, phrase
+
+
+def test_an_unpinned_or_auto_merge_is_still_refused():
+    # Fails if making pinned merges pass also loosened the forms that bind to no head.
+    assert g.classify_command(f"{MERGE} 501") == ("deny", "pr.merge_unpinned")
+    assert g.classify_command(f"{MERGE} 501 --auto {PIN}") == ("deny", "pr.auto_merge")
+    assert g.classify({"tool_name": "mcp__github__enable_pr_auto_merge",
+                       "tool_input": {}}) == ("deny", "pr.auto_merge")
+    block = _reason(f"{MERGE} 501")
+    assert block["permissionDecision"] == "deny"
 
 
 # --- pinned --admin merges ask ---
@@ -840,7 +884,7 @@ def test_bundled_merge_still_asks():
     (f"{MERGE} 501 --admin=true {PIN}", ("ask", "pr.merge_admin")),
     (f"{MERGE} 501 --admin=false --admin {PIN}", ("ask", "pr.merge_admin")),
     (f"bash -c '{MERGE} 501 --admin {PIN}'", ("ask", "pr.merge_admin")),
-    (f"{MERGE} 501 --admin --admin=false {PIN}", ("ask", "pr.merge")),
+    (f"{MERGE} 501 --admin --admin=false {PIN}", ("pass", "pr.merge")),
     (f"{MERGE} 501 --admin", ("deny", "pr.merge_unpinned")),
     (f"{MERGE} 501 --admin {PIN} && {MERGE} 502 --auto", ("deny", "pr.auto_merge")),
 ])
