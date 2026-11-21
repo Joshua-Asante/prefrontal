@@ -776,7 +776,7 @@ this pull request and list the exact diff for Joshua's sign-off. This is that di
 ```diff
 @@ Longer runs: milestone chains, step 1 (line 102)
 -1. **Plan.** The operator approves an ordered list of milestones once. Each has its own checks, written and proved the same way as a bug-fix package. The final milestone holds the objective's checks.
-+1. **Plan.** The operator approves an ordered list of milestones once. Each has its own checks, written and frozen the same way as a bug-fix package. The first milestone's reproduction is proved on the pinned base before registration. Each later milestone's reproduction is proved by the trusted runner on the preceding accepted milestone's tree, before any submission for it is admitted; if it does not fail for the intended reason there, the chain stops and the operator is notified. The final milestone holds the objective's checks.
++1. **Plan.** The operator approves an ordered list of milestones once. Each has its own checks, written and frozen the same way as a bug-fix package. The first milestone's reproduction is proved on the pinned base before registration. Each later milestone's reproduction is proved by the trusted runner on the preceding accepted milestone's tree, before any submission for it is admitted. If that run shows the check already passing, or failing in any way other than for the intended reason, the chain stops and the operator is notified. If the run gives no usable result, nothing is admitted for that milestone and the same proof is run again within the run's ceiling; that is not a stop. The final milestone holds the objective's checks.
 @@ The acceptance package (line 124)
 -| Reproduction check | Must fail on the base revision for the intended reason. The expected failure is recorded, and a setup or import failure doesn't count |
 +| Reproduction check | Must fail on the base revision for the intended reason: an assertion failure whose message starts with the recorded reason. The expected failure is recorded. A setup or import failure doesn't count, and neither does a failure from any other exception. In a chain, a later milestone's base is the preceding accepted milestone's tree |
@@ -786,6 +786,13 @@ this pull request and list the exact diff for Joshua's sign-off. This is that di
 ```
 
 The line numbers are from that commit. The wording is mine and is for Joshua to change.
+
+Codex's review of `d96db02` found that the first wording of the step 1 line stopped the chain
+whenever the check "does not fail for the intended reason", which would also have stopped it
+on a crashed proof run and removed the retry that Part B and amendment 5.4 allow. The line
+above now separates the two. It still stops the chain on an observed result that is neither a
+pass nor the intended failure. That is the case marked as mine under decision 6; if Joshua
+decides otherwise, this line changes with it.
 
 ## Tests
 
