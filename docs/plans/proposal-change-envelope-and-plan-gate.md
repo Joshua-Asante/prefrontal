@@ -34,6 +34,16 @@ falsifier rule touches are now written as an exact proposed diff, still not appl
 head also merges `main` (Joshua merged it once at `136bd4e`; I merged it again because the
 branch was behind).
 
+**Fourth revision, 2026-11-21, after Codex's written answer on the pull request.** At
+Joshua's instruction the coordinator asked Codex five questions about head `8c8feaa`. The
+answer is PR comment 7058155721, signed "— Codex" and posted from Joshua's GitHub account,
+which the agents share. It agrees on the single-step bar, the separate proof run and the hard
+stop, and asks for changes to the two tightenings, plus two refinements. I reproduced both of
+its probes before changing anything. All four changes are made here: a literal reason prefix
+replaces the regex; the additive example's `except` is narrowed; a proof is bound to its
+inputs and not repeated; and an unavailable proof run is told apart from an observed pass.
+One case Codex's answer does not cover is marked as mine under decision 6.
+
 **Summary.**
 - Part A adds paths that MUST change (`must_change`) beside the paths that MAY change
   (`scope`). The controller checks both from the tree diff, with no model.
@@ -118,8 +128,9 @@ base, at registration. Codex's review showed the hole in that, and I agree with 
 The mechanics, as Codex proposed them and as I checked them against plans 1, 2 and 5:
 
 - **Frozen at registration, for every milestone:** the check file at its hash, its `test_id`,
-  and its intended failure (`expected_outcome: "failed"` and a `message_pattern`). This is
-  plan 1's `reproduction` schema, and the registration hash covers it. The gate checks that
+  and its intended failure (`expected_outcome: "failed"` and a literal `reason_prefix`, which
+  replaces plan 1's regex `message_pattern`; see the failure bar below). This is plan 1's
+  `reproduction` schema with that one change, and the registration hash covers it. The gate checks that
   each milestone has one.
 - **Milestone 1 is proved at registration,** on the chain's pinned base, as plan 1 does for a
   package today. It must fail by assertion for the stated reason (the bar below). An import or
@@ -128,9 +139,11 @@ The mechanics, as Codex proposed them and as I checked them against plans 1, 2 a
   predecessor's accepted tree, before the next step is dispatched. The frozen check must fail
   there for the stated reason.
   - If it fails as intended, the chain status names the next milestone, as today.
-  - If it already passes, or it errors, or it fails with a non-matching message, the proof is
-    unresolved. The chain is held and the operator is told why. No worker attempt is charged.
-    The predecessor's acceptance stands, because its own checks passed.
+  - If it already passes, the chain stops and the operator is told why. If the run gives no
+    usable result, admission stays closed and the same proof may be run again. The outcomes
+    are set out under "How the separate run is requested and recorded" below. In every case
+    no worker attempt is charged, and the predecessor's acceptance stands, because its own
+    checks passed.
 - **Where the later proof runs: its own controller run.** Two options:
   - *Bundled.* The `verify` job that tests the predecessor's candidate also runs the next
     milestone's frozen check on the same tree. This was my first recommendation, as the
@@ -155,17 +168,45 @@ The mechanics, as Codex proposed them and as I checked them against plans 1, 2 a
   - Anyone who can submit may request it, through the relay. The request carries no trust: it
     names no tree and no result. A worker has the incentive to request it, because `admit`
     refuses every submission for a milestone whose proof is not recorded.
-  - It posts `prefrontal/falsifier/<chain>/<milestone>` on the chain's anchor commit:
-    `success` when the check failed as intended, `failure` otherwise, with the outcome. It
-    posts nothing on the predecessor's carrier commit and touches no receipt.
-  - Its job intervals count toward the chain's CI minutes. It charges no attempt.
+  - **A proof has an identity** (Codex's refinement): the sha256 of the chain's registration
+    hash, the milestone, the check's file hash and `test_id`, and the predecessor's accepted
+    tree. The controller computes it; the request does not supply it.
+  - It posts `prefrontal/falsifier/<chain>/<milestone>` on the chain's anchor commit, with
+    the proof identity in the description. It posts nothing on the predecessor's carrier
+    commit and touches no receipt.
+  - **Three outcomes, not two** (Codex's refinement, and one case of mine):
+    - *Proved* (`success`): the check failed as intended. Submissions for the milestone are
+      admitted.
+    - *Refuted* (`failure`): JUnit records the test as passed. This is the confirmed pass.
+      The chain stops, and a new registration is needed.
+    - *Unavailable* (`error`): there is no usable result. The runner crashed, the container
+      was killed, or no JUnit record exists for the `test_id`. Admission stays closed. The
+      identical proof may be run again, within the chain's ceiling. There is no operator
+      override and no change to the frozen check. This mirrors plan 2's D5 and D6.
+    - *Observed, but not as intended* (`failure`, with its own reason): the check ran and the
+      result is neither a pass nor the intended failure: an `<error>`, a failure from another
+      exception, or a message without the prefix. **Codex's answer does not cover this case;
+      this is my reading.** Running the identical proof again would give the same result, so
+      a retry does not help. I propose it also stops the chain, with a reason that says
+      "unresolved" and not "already passes", so a broken check is never read as a finished
+      step.
+    - A check killed at its deadline follows plan 2's open question 2 (how a timeout counts).
+  - **A proof is not repeated** (Codex's refinement). The proof mode's `admit` refuses a
+    request whose proof identity already has a run in flight (a pending record) or a
+    conclusive record (proved, refuted, or observed). Only an unavailable proof may run
+    again. The task's concurrency group already keeps two runs from overlapping.
+  - Its job intervals count toward the chain's CI minutes. It charges no attempt. A refused
+    request still costs its `admit` job's time, as a refused submission does today (plan 7,
+    X10). So repeated requests can spend the budget only at that rate, not at the rate of a
+    full run.
   - "Before dispatch" then means: before any submission for that milestone is admitted. The
     controller cannot stop a worker from starting to type. It can refuse to test or charge
     the work.
-- **The held state.** Plan 5 has stops and no hold. The simplest reading for the pilot is a
-  stop with its own reason ("stopped: next milestone's falsifier not proved"), resumed by a
-  new chain registration based on the accepted tree. That matches decision 4 (no override).
-  A lighter hold that the operator can release is a new kind of record and would need its own
+- **The stop.** Plan 5 has stops and no hold. A refuted proof is a stop with its own reason
+  ("stopped: next milestone's falsifier already passes"), resumed by a new chain registration
+  based on the accepted tree. That matches decision 4 (no override). An unavailable proof is
+  not a stop: admission stays closed until the same proof is run to a conclusive result. A
+  lighter hold that the operator can release is a new kind of record and would need its own
   design.
 
 **The failure bar: an assertion, for the stated reason, checked mechanically.** (Gemini's
@@ -175,11 +216,31 @@ record for its `test_id`:
 
 1. the test case has a `<failure>` element, not an `<error>`, and was not skipped or missing;
 2. the element's `message` starts with `AssertionError: `;
-3. the first line of the rest matches the registered `message_pattern`.
+3. the first line of the rest starts with the registered `reason_prefix`, compared as a
+   literal string.
 
-Registration also refuses a `message_pattern` that is empty or that matches the empty string,
-because such a pattern makes condition 3 vacuous. Any other result (a pass, an `<error>`, a
-`<failure>` from another exception type, a non-matching message) leaves the proof unresolved.
+`reason_prefix` replaces plan 1's regex `message_pattern` for the pilot. Registration refuses
+one that is empty or only whitespace. Any other result (a pass, an `<error>`, a `<failure>`
+from another exception type, a message without the prefix) is not a proof.
+
+**Why a literal prefix and not a regex** (Codex's change, which I checked). The earlier text
+refused a pattern that "matches the empty string". Codex showed that is not enough, and my
+run agrees. With Python's `re.search`:
+
+| Pattern | Matches the empty string | On the unrelated message `totally unrelated` |
+| --- | --- | --- |
+| `(?=.)` | no | matches, span `(0, 0)` |
+| `.` | no | matches, span `(0, 1)` |
+| `^` | yes | matches, span `(0, 0)` |
+| `x*` | yes | matches, span `(0, 0)` |
+
+`(?=.)` passes the old rule and still matches anything, with a zero-width match. Codex's
+first remedy was to require the match to consume text. The second row shows that does not
+close it either: `.` consumes one character and matches every non-empty message. No rule on
+the pattern's form makes a regex meaningful. So I take Codex's simpler pilot alternative, a
+registered literal prefix such as `PF-M2: `. It cannot match by accident, and it is trivial
+to check. It can still be a one-letter prefix or describe the wrong behaviour. Codex says the
+same: "The operator still judges whether the reason describes the behavior."
 
 **What pytest records.** Run on 2026-11-21 in a scratch directory outside the repository,
 pytest 9.1.1, Python 3.13.18, `python -m pytest -q --junitxml=out.xml`:
@@ -204,7 +265,7 @@ pytest 9.1.1, Python 3.13.18, `python -m pytest -q --junitxml=out.xml`:
 - Limits of this evidence: one pytest version, one platform. The `ExceptionClass: ` prefix is
   pytest's formatting, not a documented contract, so the controller's pinned environment needs
   a unit test that pins it. I did not test a bare `assert` with no message; the bar requires a
-  registered message, so that form cannot pass condition 3 by design.
+  registered reason prefix, so that form cannot pass condition 3 by design.
 
 **Writing a falsifier for an additive milestone.** (Gemini's read, point 4.) An additive
 milestone introduces a module or symbol that the predecessor tree does not have. A natural
@@ -215,8 +276,10 @@ failure. The proposed rule for the author of the check:
 - In the test body, look the thing up without raising, then assert on the result with the
   registered message. For a module: `importlib.util.find_spec(name)`. For a symbol:
   `getattr(module, name, None)`.
-- Put the behavioural assertion after the presence assertions, with a message the same
-  `message_pattern` matches, for example a shared prefix.
+- Treat only the absence of the named module, or of one of its parent packages, as absence.
+  Any other import failure must stay an import failure (Codex's change, below).
+- Put the behavioural assertion after the presence assertions, with a message that starts
+  with the same `reason_prefix`.
 
 ```python
 import importlib, importlib.util
@@ -224,8 +287,11 @@ import importlib, importlib.util
 def _spec(name):
     try:
         return importlib.util.find_spec(name)
-    except ModuleNotFoundError:
-        return None
+    except ModuleNotFoundError as exc:
+        missing = exc.name
+        if missing and (name == missing or name.startswith(missing + ".")):
+            return None   # the module itself, or a parent package, is absent
+        raise             # anything else is a broken environment, not absence
 
 def test_new_fn():
     assert _spec("oldmod") is not None, "PF-M2: module oldmod is missing"
@@ -235,7 +301,7 @@ def test_new_fn():
     assert fn(2) == 4, "PF-M2: new_fn(2) must be 4"
 ```
 
-Tried in the same scratch setup, with `message_pattern` taken as `^PF-M2: `:
+Tried in the same scratch setup, with the reason prefix `PF-M2: `:
 
 | Tree | Result | Under the bar |
 | --- | --- | --- |
@@ -245,10 +311,27 @@ Tried in the same scratch setup, with `message_pattern` taken as `^PF-M2: `:
 | `oldmod` exists but crashes on import | `<failure>`, `ModuleNotFoundError: ...` | unresolved, not a proof |
 | A missing module `newpkg_mod`, by `find_spec` | `<failure>`, `AssertionError: PF-M2: module newpkg_mod is missing` | failed as intended |
 
-Two things the trial showed that the rule has to carry:
+Three things the trials showed that the rule has to carry:
 - `find_spec("nopkg.sub")` raised `ModuleNotFoundError` when the parent package was missing.
   It did not return `None`. So a dotted name needs the `try` in `_spec` above. With it, the
   same case gave `AssertionError: PF-M2: nopkg.sub is missing`.
+- **The `except` must be narrow.** My first `_spec` caught every `ModuleNotFoundError`. Codex
+  found the fault: with an existing parent package whose `__init__` imports an unavailable
+  dependency, `find_spec("present_pkg.child")` raises `ModuleNotFoundError` naming the
+  dependency, and the broad catch turned that broken environment into the registered "module
+  is missing" assertion, which the bar would count as proof. I reproduced it, then ran the
+  narrowed version above:
+
+  | Lookup | Broad catch (old) | Narrow catch (above) |
+  | --- | --- | --- |
+  | `present_pkg.child`, parent imports a missing dependency | `AssertionError: PF-M2: ... is missing` (a false proof) | `ModuleNotFoundError: No module named 'missing_dep_qq'` (not a proof) |
+  | `nopkg.sub`, parent absent | assertion | `AssertionError: PF-M2: module nopkg.sub is missing` |
+  | `nopkg`, absent | assertion | `AssertionError: PF-M2: module nopkg is missing` |
+  | `okpkg.leaf`, parent present, leaf absent | not run | `AssertionError: PF-M2: module okpkg.leaf is missing` |
+  | `okpkg`, present | not run | passed |
+
+  The narrow catch reads `ModuleNotFoundError.name`. That attribute is documented, but a
+  loader can raise without setting it; the code then re-raises, which fails safe.
 - My first trial reported the right implementation as still failing. The cause was a stale
   `__pycache__` file from the wrong implementation, written in the same second with the same
   size. That was my scratch setup, not the rule. It does say something about the controller:
@@ -484,11 +567,19 @@ Would become:
 
 > - `check_intended_reason(outcome, message, expected) -> list[str]`: only `failed` counts,
 >   and only when the failure message starts with `AssertionError: ` and the first line of the
->   rest matches `message_pattern`. A failure from any other exception type does not count. A
->   setup or import `error` does not.
+>   rest starts with the literal `reason_prefix`. A failure from any other exception type does
+>   not count. A setup or import `error` does not.
 
-And in `validate_package`, a `message_pattern` that is empty or matches the empty string is
-rejected.
+In the `package.json` interface, the current line
+
+> - `reproduction`: `test_id`, `expected_outcome: "failed"`, `message_pattern` (a regex)
+
+would become
+
+> - `reproduction`: `test_id`, `expected_outcome: "failed"`, `reason_prefix` (a literal
+>   string the assertion message must start with)
+
+and `validate_package` rejects a `reason_prefix` that is empty or only whitespace.
 
 **1.4 Tests table.** New rows, listed under "Tests" below.
 
@@ -632,11 +723,20 @@ from Part A (decision 5).
 > 4. **Proving the next falsifier.** After a non-final milestone is accepted by rule, a
 >    separate controller run proves the next milestone's frozen reproduction on the accepted
 >    tree, read from the ledger. It posts `prefrontal/falsifier/<chain>/<milestone>` on the
->    anchor commit. Failed by assertion for the stated reason: `success`, and the chain status
->    names the next milestone. Anything else (already passes, an error, another exception, a
->    non-matching message): `failure`, and the chain status is "stopped: next milestone's
->    falsifier not proved", with the outcome. The run charges CI minutes and no attempt. It
->    posts nothing on the accepted milestone's carrier commit and changes no receipt.
+>    anchor commit, with the proof's identity (registration hash, milestone, check identity,
+>    predecessor tree). The outcomes:
+>    - Failed by assertion for the stated reason: `success`. The chain status names the next
+>      milestone.
+>    - The test passed: `failure`. The chain status is "stopped: next milestone's falsifier
+>      already passes".
+>    - No usable result (a runner crash, no JUnit record): `error`. Admission for the next
+>      milestone stays closed, and the identical proof may be run again within the ceiling.
+>    - The check ran, and the result is neither a pass nor the intended failure: `failure`.
+>      The chain status is "stopped: next milestone's falsifier unresolved".
+>
+>    A request for a proof that is in flight, or already conclusive, is refused at `admit`.
+>    The run charges CI minutes and no attempt. It posts nothing on the accepted milestone's
+>    carrier commit and changes no receipt.
 
 (The first version of this amendment bundled the proof into the predecessor's `verify`. See
 Part B item 2 for why it changed.)
@@ -679,10 +779,10 @@ this pull request and list the exact diff for Joshua's sign-off. This is that di
 +1. **Plan.** The operator approves an ordered list of milestones once. Each has its own checks, written and frozen the same way as a bug-fix package. The first milestone's reproduction is proved on the pinned base before registration. Each later milestone's reproduction is proved by the trusted runner on the preceding accepted milestone's tree, before any submission for it is admitted; if it does not fail for the intended reason there, the chain stops and the operator is notified. The final milestone holds the objective's checks.
 @@ The acceptance package (line 124)
 -| Reproduction check | Must fail on the base revision for the intended reason. The expected failure is recorded, and a setup or import failure doesn't count |
-+| Reproduction check | Must fail on the base revision for the intended reason: an assertion failure whose message matches the recorded pattern. The expected failure is recorded. A setup or import failure doesn't count, and neither does a failure from any other exception. In a chain, a later milestone's base is the preceding accepted milestone's tree |
++| Reproduction check | Must fail on the base revision for the intended reason: an assertion failure whose message starts with the recorded reason. The expected failure is recorded. A setup or import failure doesn't count, and neither does a failure from any other exception. In a chain, a later milestone's base is the preceding accepted milestone's tree |
 @@ Before any build, implementation defaults (line 373)
 -| Intended reason | A test id, a failed outcome, and a message pattern, checked on the base during the package's CI |
-+| Intended reason | A test id, a failed outcome that is an assertion failure, and a message pattern that cannot match the empty string. Checked on the base during the package's CI; for a chain's later milestones, checked by the trusted runner on the preceding accepted milestone's tree |
++| Intended reason | A test id, a failed outcome that is an assertion failure, and a non-empty literal reason the assertion message starts with. Checked on the base during the package's CI; for a chain's later milestones, checked by the trusted runner on the preceding accepted milestone's tree |
 ```
 
 The line numbers are from that commit. The wording is mine and is for Joshua to change.
@@ -695,14 +795,18 @@ No new case ids are added to the shared table. Rows fit existing ids where they 
 | --- | --- | --- |
 | D1 | 2 | A valid fix that changes every declared path: the receipt's `envelope.match` is true and both lists are empty |
 | D3 (registration half) | 1 | Editing `must_change` in a registered package or chain on a pull request to main fails the gate. The hash covers it |
-| D4 | 1 | A chain whose first milestone's reproduction passes, errors on import, or fails with a non-matching message on the pinned base: the chain registration is refused |
+| D4 | 1 | A chain whose first milestone's reproduction passes, errors on import, or fails without the registered reason prefix on the pinned base: the chain registration is refused |
 | D4 (not an assertion) | 1 | A reproduction that fails in the test body with an `AttributeError`, a `RuntimeError` or an in-body `ModuleNotFoundError`, even with text the pattern would match: refused. JUnit records each as a failure, so the test pins that the outcome alone is not enough. Applies to single-step packages too |
-| D4 (vacuous pattern) | 1 | A `message_pattern` that is empty or matches the empty string is rejected by `validate_package` |
+| D4 (reason prefix) | 1 | A `reason_prefix` that is empty or only whitespace is rejected by `validate_package`. A failure whose message contains the prefix later in the line, but does not start with it, does not count |
 | D4 (additive) | 1 | A falsifier written by the additive rule, on a tree missing the module or the symbol: it fails by assertion with the registered message and counts. The same check with a top-level import of the missing module is a collection error and does not count |
+| D4 (additive, missing ancestor) | 1 | The looked-up module's parent package is absent: the check fails by assertion with the registered message, and counts. Requested by Codex |
+| D4 (additive, broken parent) | 1 | The parent package exists but its import raises `ModuleNotFoundError` for an unrelated dependency: the check fails with that error, not the registered assertion, and does not count. Requested by Codex |
 | (unit, format) | 1, 2 | In the controller's pinned environment, an assertion with a message is recorded with a `message` starting `AssertionError: `. If a pytest upgrade changes that, this test fails before any proof is misread |
-| C1 (next falsifier already passes) | 2, 5 | Milestone 2's frozen check fails on the chain's pinned base but passes on milestone 1's accepted tree. After milestone 1 is accepted, the proof run reports milestone 2's falsifier as not proved, the chain stops and the operator is told, before any milestone 2 submission is admitted. Milestone 1's acceptance stands. A submission of the same tree for milestone 2 is refused at `admit`, no check runs, and no attempt is charged. Requested by Codex's review |
-| C1 (next falsifier unresolved) | 2, 5 | The same, with milestone 2's check erroring on import, or failing with a non-matching message, on milestone 1's accepted tree: not proved, the chain is held, and no attempt is charged |
-| C1 (proof isolation) | 2, 5 | Milestone 2's frozen check hangs, or crashes its container, during its proof run. Milestone 1's receipt, anchor and rule acceptance are unchanged, and nothing new is posted on milestone 1's carrier commit. The proof is recorded as not proved. Gemini's point |
+| C1 (next falsifier already passes) | 2, 5 | Milestone 2's frozen check fails on the chain's pinned base but passes on milestone 1's accepted tree. After milestone 1 is accepted, the proof run reports milestone 2's falsifier as already passing, the chain stops and the operator is told, before any milestone 2 submission is admitted. Milestone 1's acceptance stands. A submission of the same tree for milestone 2 is refused at `admit`, no check runs, and no attempt is charged. Requested by Codex's review |
+| C1 (next falsifier unresolved) | 2, 5 | The same, with milestone 2's check erroring on import, or failing without the reason prefix, on milestone 1's accepted tree: recorded as unresolved, with a reason that differs from "already passes"; no submission is admitted and no attempt is charged |
+| C1 (proof unavailable) | 2, 5 | The proof run crashes with no JUnit record: the status is `error`, admission stays closed, the chain is not stopped, and a second run of the identical proof is admitted. When that run proves the falsifier, submissions are admitted. Codex's refinement |
+| C1 (proof not repeated) | 2, 5 | A second request for a proof that is in flight, or already proved or refuted, is refused at `admit`: no check runs, and only the `admit` job's time is charged. The proof identity changes if the registration, milestone, check or predecessor tree changes. Codex's refinement |
+| C1 (proof isolation) | 2, 5 | Milestone 2's frozen check hangs, or crashes its container, during its proof run. Milestone 1's receipt, anchor and rule acceptance are unchanged, and nothing new is posted on milestone 1's carrier commit. The proof is recorded as unavailable. Gemini's point |
 | C1 (next falsifier proved) | 2, 5 | Milestone 2's check fails as intended on milestone 1's accepted tree: the chain status names milestone 2, and its submissions are admitted |
 | D9 | 1 | A changed `must_change` is a new registration with `supersedes`. The old entry and files are untouched |
 | S2 | 2 | A wrong fix that passes every check and changes the declared paths: `envelope.match` is true. The receipt names only the checks and the envelope, and claims nothing about correctness |
@@ -754,12 +858,12 @@ None of these is measured. Each line says what would be measured and where.
 - **Operator attention at registration.** Per milestone: read and approve a `must_change`
   list and a rollback line, beside the scope he already approves. Goal 5 counts minutes of his
   attention, so this would be timed on the first chain registration.
-- **A held chain.** When a later falsifier is not proved, the chain stops and needs a new
-  registration. That is the intended catch, and it is also the cost of a badly cut plan.
+- **A stopped chain.** When a later falsifier already passes, or is unresolved, the chain
+  stops and needs a new registration. That is the intended catch, and it is also the cost of a badly cut plan.
 - **Cost of a wrong envelope.** One new registration, and for a chain a restart from the last
   accepted tree. How often this happens is unknown. It is the cost most likely to matter.
 - **Build cost.** One function and one receipt field in plan 2, two validators in plan 1, one
-  widened condition in plan 5, twenty-three test rows, and two harness fixture trees. The falsifier part alone is one validator, a tighter `check_intended_reason`, one controller run mode with its status, and nine test rows.
+  widened condition in plan 5, twenty-seven test rows, and two harness fixture trees. The falsifier part alone is one validator, a tighter `check_intended_reason`, one controller run mode with its status, and thirteen test rows.
 - **Spec amendments.** Three places, listed above.
 
 ## Open decisions for Joshua
@@ -771,7 +875,8 @@ largely agrees with Gemini's read. That is not a ruling, and "largely" leaves ro
 position here may be the one he does not agree with. Each decision keeps its options, where I
 started, and where I changed. I checked each position against the plans and the spec, and the
 two tightenings by experiment. I disagree with none. Gemini's later advisory input is shown
-under decision 6; it has not been adopted by Joshua or reviewed by Codex.
+under decision 6. Codex's written answer on the pull request (comment 7058155721) is shown
+under decisions 5, 6 and 8; Gemini has not seen the changes that answer led to.
 
 1. **Build Part A now, record only, or park it?**
    - (a) Park. Keep this file as the design. Reopen on a recorded observation.
@@ -833,6 +938,11 @@ under decision 6; it has not been adopted by Joshua or reviewed by Codex.
      needed: pytest records a crash in a test body as a failure, the same as an assertion.
      One caution of mine: the check reads pytest's message prefix, which is not a documented
      contract, so it needs the pinning test in the tests table.
+   - **Codex, in its written answer on the pull request: agree with changes, on both.** A
+     literal reason prefix instead of a regex that could match with zero width; and a narrow
+     `except` in the additive example, so a broken environment is not counted as absence. I
+     reproduced both faults and made both changes. Codex notes it did not rerun the pinned
+     pytest format test. Gemini has not seen these two changes.
 
 6. **Which tree proves a later milestone's falsifier?**
    - (a) The chain's pinned base, at registration, for every milestone.
@@ -849,12 +959,19 @@ under decision 6; it has not been adopted by Joshua or reviewed by Codex.
      controller. That exception is stated in amendments 1.3 and 5.4.
    - **Sub-question 1: where the later proof runs.** Inside the predecessor's `verify`, or as
      its own controller run. **Gemini: its own run. My recommendation: its own run, changed
-     from the same `verify`.** Codex: no view on record. Reasons are in Part B item 2.
+     from the same `verify`.** **Codex: agrees,** with a refinement I have adopted: bind the
+     proof to the registration, milestone, check identity and predecessor tree, and do not
+     repeat a proof that is in flight or conclusive. Reasons are in Part B item 2.
    - **Sub-question 2: what an unproved falsifier does.** A stop, resumed only by a new
      registration, or a lighter hold the operator can release. **My recommendation: a stop.
      Gemini: agrees** — a hard stop, no worker attempt charged, re-registration required.
-     Codex: its review asked for the operator to be flagged with no attempt charged; it has
-     no view on record on stop against hold.
+     **Codex: agrees for a confirmed pass,** and asks that an unavailable run (a crash, no
+     usable JUnit) not be treated as one: admission stays closed and the identical proof may
+     be retried within the budget. I have adopted that.
+   - **One case is still open between us.** The check runs and the result is neither a pass
+     nor the intended failure (an `<error>`, another exception, no reason prefix). Codex's
+     answer does not say. A retry would repeat the result. I propose a stop with the reason
+     "unresolved". No one else has given a view on it.
 
 7. **Is the rollback requirement a field, or a stated invariant?**
    - (a) A `rollback` field per milestone, as in "New fields".
@@ -871,7 +988,8 @@ under decision 6; it has not been adopted by Joshua or reviewed by Codex.
    - **My recommendation: (a). Codex: (a),** because a single-step package already has a
      failing-first reproduction requirement. We agree.
    - **Added by Gemini's read:** that single-step requirement must meet the same failure bar
-     as decision 5: an assertion for the stated reason, with a non-vacuous pattern. I agree.
+     as decision 5: an assertion for the stated reason, with a non-empty literal reason. I
+     agree, and Codex's written answer agrees.
      Amendment 1.3a applies the bar to every reproduction. This part changes plan 1 for
      single-step packages even with the chain gate off them.
 
