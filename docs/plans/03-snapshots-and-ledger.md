@@ -31,7 +31,7 @@ The agent's branch, index, and working tree are untouched. The identity is the t
 
 **Intake paths.** All of them end in a controller dispatch on main.
 - **Command line:** `prefrontal submit` resolves the identity, prints it, and sends `repository_dispatch` (`type: prefrontal-submit`, identity in `client_payload`).
-- **`prefrontal-relay.yml`** (template in `reflection/workflows/`, main's copy, never checks out pull request code), with `permissions: {contents: read, statuses: read, actions: write}`:
+- **`prefrontal-relay.yml`** (template in `reflection/workflows/`, main's copy, never checks out pull request code), with `permissions: { contents: read }` only (ruling 2026-11-21; it was `{contents: read, statuses: read, actions: write}`). Every value taken from the event reaches a `run:` step only through `env:`, never through `${{ ... }}` inside `run:`. It dispatches the controller with a dispatch-App token from the `controller-dispatch` environment (plan 2's amendment), not with `GITHUB_TOKEN`. Without statuses read it can't resolve the milestone itself, so `admit` resolves it as of `intake_at` (plan 2's amendment, pending Joshua's confirmation):
   - `pull_request_target` with `types: [ready_for_review]`
   - `issue_comment` starting `/resubmit`, where the author must be the pull request's author or the operator
   - `repository_dispatch`
@@ -42,17 +42,28 @@ The agent's branch, index, and working tree are untouched. The identity is the t
 **Ledger** (`reflection/ledger.py`, pure functions over fetched records):
 - `submissions(task)`, from the run records and admission statuses on the task's anchor commit (plan 2), cross-checked with controller runs where `actions: read` is available, plus snapshot refs, `ready_for_review` events, and `/resubmit` comments. The anchor lets a reader without workflow-run access find level-0 submissions, whose carrier commits are pull request heads. Each submission gets one of these states: admitted, refused (with the reason), dropped before admission, or duplicate of another submission.
 - `attempt_number` counts admitted submissions whose receipt is `success`, `failure`, or a timeout classified as failure (plan 2, open question 2). `error` and refusals never count.
-- `receipts(task)` returns a receipt only when all of these bind together. The status's `target_url` is never trusted on its own, because the publisher supplies it.
-  1. The status creator is the controller App's bot login (`<app-slug>[bot]`), or the check run's `app.id` is the controller App's id, and its context is `prefrontal/...`. *(Amended 2026-11-19: it was `github-actions[bot]`, which any workflow in the work repository posts as. See plan 2's amendment.)*
-  2. The run id and run attempt in the status description name a run in the controller repository whose `path` is the controller workflow, with `head_branch == main`. The event depends on plan 2's open question 7; it is no longer necessarily `workflow_dispatch`.
-  3. That run's own `receipt.json` artifact names the same submission id, registration hash, milestone, tree, run attempt, and outcome as the status, and the status's commit is the receipt's carrier commit, whose tree is the receipt's tree.
+- `receipts(task)` (rewritten for the 2026-11-21 ruling) reads two records on each carrier commit:
+  - **Anchor statuses**, from `GET /repos/{owner}/{repo}/commits/{ref}/statuses`, paginated. This is the plural list endpoint, never the combined `/status` endpoint, which shows only the latest status per context. Only statuses whose context is `prefrontal/receipt-anchor/<task>` and whose creator is the controller App's bot login count.
+  - **Check runs** named `prefrontal/receipt/<task>` whose `app.id` is `5856890`.
 
-  Anything else is "not a receipt". This covers D12, a status pointing at an unrelated main run, and statuses the worker forges.
+  For each anchor, it parses `sha256:<hash> run <run_id>.<run_attempt>` from the description. A **complete attempt** is an anchor plus a check run on the same commit where:
+  1. the sha256 of the check run's `output.text` equals the anchor's hash;
+  2. the JSON in `output.text` names the same run id and attempt, task, registration hash, milestone and tree;
+  3. the commit's tree is the receipt's tree.
+
+  The **current state** is decided by the highest run attempt, ordered by run id and then attempt, among the anchors:
+  - If that attempt is complete, it is the receipt.
+  - If it is dangling (an anchor with no matching check run), or its check run's hash doesn't match, the current state is **unavailable**. It does **not** fall back to an earlier attempt's receipt, passing or failing, until a complete newer attempt exists.
+  - A check run with no anchor is "not a receipt" and is ignored.
+  - Earlier complete attempts are kept as history.
+
+  Looking up the run in the controller repository (`path`, `head_branch == main`, its `receipt.json`) is an extra step only readers with access to that repository can do (Joshua's). It is not needed for a receipt to count.
+
 - `operator_decision(task)` finds the operator's review (`APPROVED` or `CHANGES_REQUESTED`) whose `commit_id` has a tree equal to an accepted snapshot's tree.
 - `final_commit_inherits(commit)` returns a receipt only on an exact tree match.
 - `resume_context(task)` returns the requirement, scope, registration, prior receipts, and the pull request discussion (D13).
 
-Readers outside the controller run with the operator's token, or the worker's credential, which has Actions read but not write (plan 9). The full three-part check needs `actions: read`. Inside the controller it is available only under plan 2's open question 1, option A. Since the 2026-11-19 amendment, steps 2 and 3 read runs and artifacts in the controller repository, which the worker's credential can't reach. How worker-side readers authenticate a receipt is plan 2's open question 11.
+Readers run with the operator's token or the worker's credential. Since the 2026-11-21 ruling, everything `receipts()` needs is on the work repository: statuses and check runs. So the worker needs Commit statuses read and Checks read there (plan 9), and nothing from the controller repository.
 
 **`reflection/github.py`**: a thin `urllib` REST client. The token comes from `GITHUB_TOKEN` in CI, or from an environment variable for the command line.
 
@@ -71,7 +82,8 @@ Readers outside the controller run with the operator's token, or the worker's cr
 | D10 (chain) | After milestone 1 is accepted, a redelivery of the event that submitted milestone 1's tree resolves to milestone 1 and the same id. It is charged nothing, and does not become a milestone 2 submission |
 | D9 | The same tree under a superseding registration gives a new submission id. A submission naming the superseded hash is refused at admission. That includes one printed by the command line under R1 and relayed after R2 superseded it: the relay keeps R1, and the run's submission id matches the printed one |
 | D11 | `snapshot` without `submit` creates a ref and nothing else. A branch push is not a submission |
-| D12 | A status naming a legitimate main run whose `receipt.json` is for a different submission or outcome is excluded. So is a status whose run is on a branch, and a status created by the bot |
+| D12 | Excluded, each on its own: a check run from another App; an anchor status from another creator; a check run with no anchor; a check run whose `output.text` hash differs from its anchor's; a check run whose JSON names a different submission, attempt or outcome than its anchor |
+| (attempts) | The highest attempt is dangling while an earlier attempt passed: the state is unavailable, with no fallback. A complete newer attempt then becomes the receipt. The same with the earlier attempt failing. The reader never calls the combined status endpoint |
 | D13 | `resume_context` returns only recorded facts |
 | S3 | The operator's review on a matching tree is recorded as the operator's decision. A review on a non-matching tree is ignored |
 | (unit) | A tracked file matching `.gitignore` is in the snapshot tree. The worker's `HEAD`, index, and `git status` are unchanged after a snapshot |

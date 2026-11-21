@@ -4,32 +4,117 @@
 
 Build a `workflow_dispatch` workflow on main that admits a submission under its frozen identity, checks out the exact snapshot tree, runs the registered checks at their registered hashes, compares scope, and publishes the receipt as CI's own record. It trusts nothing the worker says, and nothing outside the protected workflow file decides whether it runs.
 
-## Amendment 2026-11-19: the controller App in its own repository
+## Amendment: the controller App in its own repository (rulings 2026-11-19 and 2026-11-21)
 
-Joshua ruled that the controller lives in its own repository and posts receipts as a dedicated
-GitHub App ([rulings.md](../rulings.md); setup and his words in
-[docs/setup/controller-app.md](../setup/controller-app.md)). This section overrides the rest of
-the plan where they differ. The rest has not yet been rewritten around it; that happens in the
-controller handoff, after open questions 7 to 11 are decided.
+Joshua ruled on 2026-11-19 that the controller lives in its own repository and posts receipts
+as a dedicated GitHub App. On 2026-11-21 he accepted the recommendations for open questions 7
+to 11 below, with binding conditions. Both rulings, with his words, are in
+[rulings.md](../rulings.md) and [docs/setup/controller-app.md](../setup/controller-app.md).
+This section is the decided design and overrides the rest of the plan where they differ. The
+body below is not yet rewritten around it; the controller handoff does that.
 
-- **Where it runs.** `prefrontal-controller.yml` lives on the main branch of the controller
-  repository, which no agent can write to. The `admit` guard (`github.ref == 'refs/heads/main'`)
-  now refers to that repository's main, and `github.sha` (the verifier version) is a commit in
-  it.
-- **Who posts.** `admit` and `publish` mint a short-lived installation token for the work
-  repository from the App's key, with a pinned token action (for example
-  `actions/create-github-app-token`, pinned by SHA). They post statuses with that token, not
-  with `GITHUB_TOKEN`. The key is a secret of the controller repository only.
-- **What `verify` holds.** Still no write permission anywhere. It needs to read the carrier
-  commit's tree from the work repository. Whether it gets a read-only App token for that, or
-  `admit` fetches the objects and hands them over as an artifact, is part of open question 9.
-- **What it posts.** The same contexts as below, plus a check run per receipt, under open
-  question 10.
-- **What it closes.** A status from any other identity is not a receipt, so a worker that can
-  push can no longer forge one by creating a status. Editing the controller needs write access
-  to the controller repository, which no agent has.
-- **What it does not close.** The residual risk below is unchanged. An agent acting as Joshua
-  can still do anything he can.
+**Gate before the handoff.** Identity test run 2 (T1 to T5 in the setup doc) must have a
+result for every item before the controller handoff is written. T3's actor values are pinned
+in the guard below only after T3 records them.
+
+**Identities.**
+- **Controller App** `prefrontal-controller`, App ID `5856890`, installed on the work
+  repository with Commit statuses and Checks write, Contents and Metadata read. Its key is a
+  secret of the controller repository only.
+- **Dispatch App** (not created yet): Actions write on the controller repository only. Its key
+  is a secret of the work repository's `controller-dispatch` environment, whose deployment
+  branch policy allows `main` only.
+
+**Dispatch (question 7).**
+- The relay (plan 3) runs on the work repository's `main` for `repository_dispatch`,
+  `issue_comment` and `pull_request_target`. GitHub runs the default branch's copy for all
+  three.
+- The relay job declares `permissions: { contents: read }` and nothing else.
+- Every value taken from the event (payload fields, comment body, PR fields) reaches a `run:`
+  step only through `env:`. No `${{ ... }}` expression appears inside a `run:` block.
+- The relay's dispatch step uses the `controller-dispatch` environment. It mints a dispatch-App
+  token limited to the controller repository with Actions write, then sends `workflow_dispatch`
+  to `prefrontal-controller.yml` with these inputs: `task`, `registration_hash`, `milestone`,
+  `tree` (recomputed by the relay from the carrier commit), `carrier_commit`, `source`,
+  `source_event`, `intake_at` (stamped by the relay), `pr` (empty for a branch-only
+  submission) and `relay_run`. GitHub allows 25 inputs and 65,535 characters.
+- **The `admit` guard**, in the YAML `if:`, requires all of these. Otherwise no job runs and
+  nothing is posted.
+  - `github.ref == 'refs/heads/main'` in the controller repository;
+  - `github.event_name == 'workflow_dispatch'`;
+  - `github.actor` and `github.triggering_actor` are each in an allow-list: the dispatch App's
+    bot login and Joshua's login. The exact values are pinned from identity test T3. A re-run
+    started by anyone else is refused, because `triggering_actor` names whoever re-ran it.
+- Until the dispatch App exists, Joshua may dispatch by hand. That covers the demonstration
+  cases, not chains.
+- One consequence of `contents: read` (Claude's inference, not part of the ruling; Joshua
+  to confirm in review):
+  - reading the acceptance statuses that resolve the current milestone needs Commit statuses
+    read, which the relay no longer has;
+  - so the relay forwards the milestone the client names, or an empty one for
+    `ready_for_review` and `/resubmit`;
+  - `admit` resolves and checks the milestone as of `intake_at`, using the App token, as
+    admission check 5 already does.
+
+**Registrations and checks (question 8).**
+- `admit` resolves the work repository's `main` once, at its start, and records the SHA as
+  `registry_commit`. `verify` and `publish` use that SHA and never resolve `main` again. The
+  receipt records it.
+- Check definitions and test files come from `.prefrontal/` at `registry_commit`. Each is
+  checked against its hash in the registration; a mismatch makes the outcome unavailable.
+- Runner and verifier code come from the controller repository at its `github.sha`, which is
+  the receipt's verifier version.
+- The vendored-verifier overlay is removed. Any verifier copy inside the snapshot is ignored.
+
+**The hand-off to `verify` (question 9).**
+- `admit` mints an App token, fetches the carrier commit and `.prefrontal/` at
+  `registry_commit` into a bare repository, and writes a git bundle. It never checks out or
+  materializes candidate files. It uploads the bundle and the runner code as this run's
+  artifact. It outputs the expected tree, check ids, `registry_commit` and submission id.
+- `verify` declares `permissions: {}`, references no secret, and holds no App token.
+- `verify`'s host harness runs one container per check run, with no environment passed in and
+  these settings: `--network none`, an unprivileged user, `--read-only`, `--tmpfs /tmp`,
+  `--pids-limit`, `--memory` and `--cpus`. The numbers are set in the handoff. The bundle and
+  runner code are mounted read-only, and only a results directory is writable.
+- **Inside the container, never on the host:** unpack the bundle, materialize the tree as
+  below, recompute the tree hash and require it to equal `tree`, apply `.prefrontal/` from
+  `registry_commit`, and run the checks.
+- **The host harness enforces, independently of the results directory:**
+  - the per-check deadline and the job budget, by killing the container;
+  - the container's exit code. A timeout or a non-zero exit can never produce a passing
+    outcome, whatever the results directory holds. How a timeout counts is question 2.
+- No workflow in the controller repository uses or restores an Actions cache. A
+  `workflow_dispatch` run can write the default branch's cache scope, which every later run
+  could restore. How dependencies are installed is still question 4; a cache is not an option
+  either way.
+- `publish` trusts `admit`'s outputs over `verify`'s. It requires exactly one results artifact
+  from this run, with the expected name and schema, covering exactly the expected check ids.
+  Anything else is `error` (unavailable).
+- Residual risk, unchanged: a candidate that subverts its own test process can still forge its
+  own results.
+
+**Posting the receipt (questions 10 and 11).**
+- `publish` builds the receipt as canonical JSON: UTF-8, sorted keys, compact. It computes the
+  sha256 of those exact bytes.
+- It posts two records on the carrier commit, in this order:
+  1. the anchor status `prefrontal/receipt-anchor/<task>`, with
+     `sha256:<64 hex> run <run_id>.<run_attempt>` in its description;
+  2. the completed check run `prefrontal/receipt/<task>`, with the JSON as `output.text` and a
+     human-readable verdict with the hash as `output.summary`.
+- If step 1 fails, nothing else is posted. If step 2 fails, the anchor is left dangling.
+  Readers treat both cases as unavailable (plan 3).
+- **No check run is ever updated.** The controller code makes no update call, and a test
+  checks that. A re-run (a new run attempt) posts a new anchor and a new check run, and earlier
+  ones stay as history.
+- **Unavailable must not map to a check-run conclusion that a required check counts as
+  passing.** Which conclusion that is gets fixed by identity test T5.
+- **Size.** If the JSON exceeds 60,000 characters (GitHub's limit is 65,535), `publish` posts
+  `error`, "receipt too large", and nothing is truncated or split. Bulky material (failure
+  output, full path lists, JUnit files) stays in the controller run's artifact, and the
+  receipt holds its sha256. Plan 1's registration check should reject a package whose
+  worst-case receipt could exceed the cap.
+- The admission, run-record, rule-acceptance and stop statuses described below keep their
+  contexts, and are posted by the App.
 
 ## Spec sections
 
@@ -145,26 +230,16 @@ When a submission is admitted, `admit` outputs `timeout_minutes`, the smaller of
 4. **Dependency installation.** Should the controller install the target's locked dependencies, or use a pinned container image? This affects how "the environment" is named.
 5. **Scope and the receipt state.** Should an out-of-scope change turn the receipt into `failure`, or stay a separate status (the current plan)?
 6. **The registration gate.** If plan 1's open question 1 is answered (b), registration becomes a fourth job mode of this workflow, using the same guard and job split.
-7. **Dispatch across repositories** (from the 2026-11-19 amendment). The relay on the work
-   repository's main can't start a workflow in the controller repository with its own
-   `GITHUB_TOKEN`. Options, none tested:
-   - (a) A second, dispatch-only App (Actions write on the controller repository only), whose
-     key is a secret of the work repository, used only by the relay on main.
-   - (b) The controller polls the work repository on a schedule for new submissions. Scheduled
-     runs can be delayed or dropped, so this adds latency and needs its own D10 handling.
-   - (c) The operator dispatches by hand. This suits the demonstration cases, not chains.
-   Under (a), anything that can edit a workflow on the work repository's main can use that
-   key; the main ruleset (pull request required) is what guards it.
-8. **Where registrations are read from.** Presumably still the work repository's main, at a
-   commit that `admit` records in the receipt next to the verifier version.
-9. **How `verify` gets the tree.** A read-only App installation token inside `verify`, or
-   objects fetched by `admit` and passed as an artifact. Candidate code runs in `verify`, and
-   the first option puts a read token for the work repository within its reach.
-10. **Status, check run, or both.** A check run is bound to the App that created it. A status
-    only names its creator's login. Posting both is proposed, with readers requiring the check
-    run where they can.
-11. **Where `receipt.json` lives, and who reads it.** Runs and artifacts are now in the
-    controller repository. The worker can't read them, which breaks plan 3's three-part check
-    for worker-side readers (`prefrontal submit --wait`, `status`). Options: copy the signed or
-    hashed receipt into the status or check-run output on the work repository, or give the
-    worker read access to the controller repository's runs.
+7. **Dispatch across repositories.** Decided 2026-11-21: a dispatch-only App, with the relay
+   and `admit` hardening in the amendment above. Joshua dispatches by hand until it exists.
+8. **Where registrations are read from.** Decided 2026-11-21: the work repository's `main`,
+   resolved once at `admit` as `registry_commit`. Checks come from `.prefrontal/`, the
+   verifier from the controller repository, and the vendored-verifier overlay is removed.
+9. **How `verify` gets the tree.** Decided 2026-11-21: `admit` writes a git bundle. `verify`
+   unpacks and runs it in a capped, no-network container with no token, and the host harness
+   enforces deadlines and exit codes.
+10. **Status, check run, or both.** Decided 2026-11-21: both, as one unit, anchor status
+    first. A receipt needs both, with matching hashes (plan 3).
+11. **Where the receipt lives.** Decided 2026-11-21: canonical JSON in the check run's
+    `output.text` on the work repository. The controller run's artifact keeps the bulky
+    material.
