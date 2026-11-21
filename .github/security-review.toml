@@ -6,6 +6,8 @@
 #   ?   matches one character within a segment
 #   **  matches any number of whole segments (also zero)
 #   leading **/ means "in any directory"
+#   case is ignored: a Windows or macOS checkout reads `agents.md` as AGENTS.md, so a
+#   case variant of a guarded path fires the same rules
 #
 # Path rules (section A) fire when a PR adds, changes, deletes or renames a matching file
 # (old or new path). Content rules (section B) fire when a regex matches a line of the
@@ -108,7 +110,12 @@ patterns = [
   'GITHUB_TOKEN',
   '(?i)authorization\s*:',
   '(?i)\bbearer\s+[A-Za-z0-9._-]{8,}',
-  '(?i)\b(api[_-]?key|access[_-]?token|client[_-]?secret|password|passwd)\b',
+  # Secret names, also inside a longer name. `_` counts as a separator, so DB_PASSWORD,
+  # db_password and MY_API_KEY fire (a plain \b would miss them: `_` is a word character).
+  # The second pattern is camel case (dbPassword, userApiKey). A lower-case letter or a
+  # digit straight after the name means another word (passwords, Passwordless): no hit.
+  '(?<![A-Za-z0-9])(?i:api[_-]?key|access[_-]?token|client[_-]?secret|password|passwd)(?![a-z0-9])',
+  '(?<=[a-z0-9])(?:Api[_-]?Key|Access[_-]?Token|Client[_-]?Secret|Password|Passwd)(?![a-z0-9])',
 ]
 
 [[content_rule]]
@@ -126,7 +133,8 @@ paths = [
   "**/pyproject.toml",
 ]
 patterns = [
-  '\bsubprocess\b',
+  # `_` counts as a separator, so asyncio.create_subprocess_exec fires (\b would miss it).
+  '(?<![A-Za-z0-9])subprocess(?![A-Za-z0-9])',
   '\bos\.(system|popen|exec[lv]p?e?|spawn[lv]p?e?)\b',
   '(^|[^A-Za-z0-9_.])(eval|exec)\s*\(',
   '\b(urllib|http\.client|requests|httpx|aiohttp|socket|ftplib|smtplib|paramiko)\b',

@@ -99,7 +99,7 @@ The worker can't approve the package at step 2 or forge the result at step 5. It
 
 A milestone chain lets an agent work through several steps unattended, with each step accepted on evidence rather than on its own word.
 
-1. **Plan.** The operator approves an ordered list of milestones once. Each has its own checks, written and proved the same way as a bug-fix package. The final milestone holds the objective's checks.
+1. **Plan.** The operator approves an ordered list of milestones once. Each has its own checks, written and frozen the same way as a bug-fix package. The first milestone's reproduction is proved on the pinned base before registration. Each later milestone's reproduction is proved by the trusted runner on the preceding accepted milestone's tree, before any submission for it is admitted. If that run shows the check already passing, or failing in any way other than for the intended reason, the chain stops and the operator is notified. If the run gives no usable result, nothing is admitted for that milestone and the same proof is run again within the run's ceiling; that is not a stop. The final milestone holds the objective's checks.
 2. **Set the rule.** An intermediate milestone is accepted automatically when four conditions hold: its registered checks pass, every earlier milestone's checks still pass, no changed file falls outside that milestone's own scope, compared with the previous accepted milestone's snapshot, and the run is under its resource budget. The final milestone waits for the operator.
 3. **Work and submit.** The agent submits a milestone the same way it submits a candidate. One pull request carries the whole chain, and each milestone is a snapshot within it.
 4. **Verify and continue.** The trusted runner checks it. On a pass, Prefrontal records the acceptance as the rule's, and tells the agent which milestone and checks come next.
@@ -121,7 +121,7 @@ For a bug fix, the package holds eight parts.
 | Part | Rule |
 | --- | --- |
 | Behavioural requirement | Written or approved by the operator, in plain words |
-| Reproduction check | Must fail on the base revision for the intended reason. The expected failure is recorded, and a setup or import failure doesn't count |
+| Reproduction check | Must fail on the base revision for the intended reason: an assertion failure whose message starts with the recorded reason. The expected failure is recorded. A setup or import failure doesn't count, and neither does a failure from any other exception. In a chain, a later milestone's base is the preceding accepted milestone's tree |
 | Regression check | The same check must pass on the candidate |
 | Existing tests | Named, and must still pass |
 | Known omissions | Listed explicitly. They become the coverage statement on every result |
@@ -370,7 +370,7 @@ Scheduling, operator hours, and The Order's personal constraints belong in Joshu
 | Code location | Acceptance rules and continuation in `judgment/`. Everything else in `reflection/` |
 | Duplicate delivery | One attempt for the original submission, none for the duplicate |
 | Tested revision | The controller checks out the snapshot's tree exactly |
-| Intended reason | A test id, a failed outcome, and a message pattern, checked on the base during the package's CI |
+| Intended reason | A test id, a failed outcome that is an assertion failure, and a non-empty literal reason the assertion message starts with. Checked on the base during the package's CI; for a chain's later milestones, checked by the trusted runner on the preceding accepted milestone's tree |
 
 **Before pilot registration, the implementation plan must:**
 

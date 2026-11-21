@@ -94,7 +94,7 @@ PATH_CASES = {
         "fire": ["scripts/security_review_check.py", "scripts/deep/er/tool.sh",
                  ".claude/settings.json", ".claude/settings.local.json",
                  ".claude/hooks/pre.sh", ".githooks/pre-commit", ".husky/pre-push",
-                 ".pre-commit-config.yaml"],
+                 ".pre-commit-config.yaml", "Scripts/x.py", ".Claude/settings.json"],
         "miss": ["docs/scripts/x.py", "myscripts/x.py", ".claude/settings.json.bak",
                  "sub/.pre-commit-config.yaml", "sub/.claude/settings.json", "docs/goals.md"],
     },
@@ -115,8 +115,10 @@ PATH_CASES = {
     "A4": {
         "fire": ["AGENTS.md", "experiments/x/AGENTS.md", "CLAUDE.md", "a/b/CLAUDE.md",
                  ".claude/skills/babysit/SKILL.md", ".agents/skills/babysit/SKILL.md",
-                 ".claude/agents/reviewer.md", ".claude/commands/ship.md"],
-        "miss": ["docs/AGENTS.md.txt", "MY_AGENTS.md", "agents.md", "docs/skills/x.md",
+                 ".claude/agents/reviewer.md", ".claude/commands/ship.md",
+                 # A Windows or macOS checkout reads these as AGENTS.md and CLAUDE.md.
+                 "agents.md", "Claude.md", "docs/claude.md", ".Claude/Skills/x/SKILL.md"],
+        "miss": ["docs/AGENTS.md.txt", "MY_AGENTS.md", "docs/skills/x.md",
                  "sub/.claude/skills/x/SKILL.md", ".claude/worktrees/x.md"],
     },
     "A5": {
@@ -151,6 +153,16 @@ def _b7_lines() -> list:
         ("Authorization: none", {10}),
         ("curl -H 'X: Bearer " + "abcdefgh1234'", {11}),
         ("password = load()", {12}),
+        # A secret name joined into a longer name: snake case, screaming snake case,
+        # kebab case (pattern 12) and camel case (pattern 13).
+        ("db_password = load()", {12}),
+        ("DB_PASSWORD=x", {12}),
+        ("export MY_API_KEY", {12}),
+        ("client_secret_file: x", {12}),
+        ("db-password: x", {12}),
+        ("dbPassword: x", {13}),
+        ("const userApiKey = x", {13}),
+        ("passwordHash = h(x)", {12}),
     ]
 
 
@@ -161,15 +173,19 @@ CONTENT_CASES = {
         "path": "docs/notes.md", "off_path": None,
         "fire": _b7_lines(),
         "miss": ["The run ended with an instruction-count win.", "environment variables",
-                 "the secretary's token ring", "keyboard and passport"],
+                 "the secretary's token ring", "keyboard and passport",
+                 "passwords are never stored", "Passwordless sign-in", "passwd1"],
     },
     "B8": {
         "path": "experiments/x/run.py", "off_path": "docs/notes.md",
         "fire": [("import subprocess", {0}), ("os.system('ls')", {1}),
+                 ("p = await asyncio.create_subprocess_exec('sh')", {0}),
+                 ("asyncio.create_subprocess_shell(cmd)", {0}),
                  ("value = eval(text)", {2}), ("import socket", {3}),
                  ("curl -sS https://example.invalid", {4}),
                  ("uv add rich", {5}), ("python -m pip install pytest==9.0.3", {5, 6})],
         "miss": ["print(evaluate(x))", "result = model.eval()", "curly = 1",
+                 "# runs in subprocesses",
                  "# a pipeline of steps"],
     },
     "B9": {
@@ -314,6 +330,27 @@ def test_content_rule_does_not_fire_outside_its_paths(ident):
         assert ident not in found(_one_line_diff(rule, off_path, line))["rules_fired"]
 
 
+# A content rule's `paths` filter ignores case too: on a Windows or macOS checkout these are
+# the guarded files, so the rule must fire end to end, not only the glob match.
+@pytest.mark.parametrize(("ident", "path", "line"), [
+    ("B10", "Tests/test_thing.py", "@pytest.mark.skip(reason='flaky')"),
+    ("B10", "TESTS/sub/conftest.PY", "collect_ignore = ['x.py']"),
+    ("B10-removed", "Tests/test_thing.py", "def test_something():"),
+    ("B10-deleted", "Tests/test_thing.py", "anything"),
+    ("B8", "experiments/x/run.PY", "import subprocess"),
+])
+def test_content_rule_fires_on_a_case_variant_of_its_paths(ident, path, line, tmp_path):
+    rule = _content_rule(ident)
+    diff = _one_line_diff(rule, path, line)
+    result = found(diff)
+    assert ident in result["rules_fired"]
+    assert [h["file"] for h in result["content_hits"] if h["rule"] == ident] == [path]
+    # And through the command line, as the workflow will call it.
+    done = _run_script(["--diff", write(tmp_path, diff), "--format", "json"], "")
+    assert done.returncode == c.EXIT_RULES_FIRED
+    assert ident in json.loads(done.stdout)["rules_fired"]
+
+
 @pytest.mark.parametrize("ident", ["B7", "B8", "B9", "B10"])
 def test_added_rules_ignore_removed_lines(ident):
     rule = _content_rule(ident)
@@ -411,12 +448,16 @@ def test_rules_fired_are_listed_in_config_order():
     ("**/*.py", "x.py", True),
     ("**/*.py", "a/b/x.py", True),
     ("**/*.py", "a/b/x.txt", False),
-    # everything else is literal, and case matters
+    # everything else is literal; case is ignored, as on a Windows or macOS checkout
     ("a.b", "axb", False),
     ("a.b", "a.b", True),
     ("x[ab].py", "xa.py", False),
     ("x[ab].py", "x[ab].py", True),
-    ("AGENTS.md", "agents.md", False),
+    ("AGENTS.md", "agents.md", True),
+    ("AGENTS.md", "Agents.MD", True),
+    ("scripts/**", "SCRIPTS/x.py", True),
+    ("**/*.py", "a/B/x.PY", True),
+    ("AGENTS.md", "AGENTS.mdx", False),
     ("a+(b)", "a+(b)", True),
 ])
 def test_glob_forms(glob, path, expected):
@@ -828,6 +869,42 @@ def put(repo: Path, rel: str, data: str | bytes) -> None:
     path.write_bytes(data if isinstance(data, bytes) else data.encode("utf-8"))
 
 
+# A path git quotes in a diff header: a double quote and a tab. Windows forbids both in a
+# file name, so there the fixture cannot write it to the working tree.
+QUOTED_NAME = "tools/we\"ird\tname.py"
+QUOTED_HEADER = 'diff --git "a/tools/we\\"ird\\tname.py" "b/tools/we\\"ird\\tname.py"'
+
+
+def stage_without_a_file(repo: Path, rel: str, data: str) -> None:
+    """Stage `rel` as a blob straight into the index, never touching the working tree.
+
+    The checker reads only commits, so a path committed this way reaches it exactly as one
+    added from disk would. Git for Windows refuses such a path in the index unless
+    core.protectNTFS is off; git elsewhere accepts these characters either way.
+    """
+    blob = subprocess.run(["git", "-C", str(repo), "hash-object", "-w", "--stdin"],
+                          input=data.encode("utf-8"), capture_output=True, check=True)
+    sha = blob.stdout.decode("ascii").strip()
+    git(repo, "-c", "core.protectNTFS=false", "update-index", "--add", "--cacheinfo",
+        f"100644,{sha},{rel}")
+
+
+def test_a_path_staged_without_a_file_is_committed_and_quoted(tmp_path):
+    # Runs on every platform, so CI (ubuntu) also covers the route the fixture takes on
+    # Windows.
+    root = tmp_path / "r"
+    root.mkdir()
+    git(root, "init", "-q", "-b", "main")
+    git(root, "commit", "-q", "--allow-empty", "-m", "base")
+    stage_without_a_file(root, QUOTED_NAME, "import socket\n")
+    git(root, "commit", "-q", "-m", "add")
+    assert git(root, "ls-tree", "-r", "-z", "--name-only", "HEAD").split("\0") == [
+        QUOTED_NAME, ""]
+    assert git(root, "show", f"HEAD:{QUOTED_NAME}") == "import socket\n"
+    text = git(root, "-c", "core.quotePath=true", "diff", "HEAD~1", "HEAD")
+    assert text.startswith(QUOTED_HEADER + "\n"), text
+
+
 @pytest.fixture(scope="module")
 def repo(tmp_path_factory) -> Path:
     """A repository whose `main..topic` diff has the awkward shapes a parser gets wrong."""
@@ -850,13 +927,23 @@ def repo(tmp_path_factory) -> Path:
     (root / "tests/test_old.py").unlink()
     git(root, "mv", "tests/test_moved.py", "docs/moved.txt")
     os.chmod(root / "tools/run.sh", 0o755)
-    put(root, "tools/we\"ird\tname.py", "import socket\n")
+    if os.name != "nt":
+        put(root, QUOTED_NAME, "import socket\n")
     put(root, "tools/ünï.py", "x = 1\nos.system('true')\n")
     put(root, "docs/empty.md", "")
     put(root, "tools/blob.py", b"\x00\x01\x02\nimport subprocess\n\xff\xfe\n")
     put(root, ".gitattributes", "*.py -diff\n")
     git(root, "add", "-A")
+    # Set the mode in the index too: on Windows git ignores the chmod above
+    # (core.fileMode is false), and the mode-only change would vanish.
+    git(root, "update-index", "--chmod=+x", "tools/run.sh")
+    if os.name == "nt":
+        # After `add -A`, which would otherwise stage the missing file's deletion. With
+        # protectNTFS off in this repository, later checkouts pass over the path quietly.
+        git(root, "config", "core.protectNTFS", "false")
+        stage_without_a_file(root, QUOTED_NAME, "import socket\n")
     git(root, "commit", "-q", "-m", "topic")
+    assert QUOTED_NAME in git(root, "ls-tree", "-r", "-z", "--name-only", "topic").split("\0")
     # A later commit on main must not show up in the PR's diff.
     git(root, "checkout", "-q", "main")
     put(root, "scripts/only_on_main.py", "import subprocess\n")
@@ -880,7 +967,7 @@ def test_git_mode_reports_the_pr_diff(repo, capsys):
           if h["rule"] == "B8"}
     assert b8 == {
         ("tools/blob.py", 2, "subprocess"),
-        ('tools/we"ird\tname.py', 1, "socket"),
+        (QUOTED_NAME, 1, "socket"),
         ("tools/ünï.py", 2, "os.system"),
     }  # docs/tricky.md is not under B8's paths; .gitattributes did not hide the .py files
     b9 = [(h["file"], h["line"]) for h in report["content_hits"] if h["rule"] == "B9"]
@@ -930,8 +1017,9 @@ def test_the_parser_reads_context_diffs_and_missing_final_newlines(repo):
 
 def test_the_parser_reads_quoted_spaced_and_empty_paths(repo):
     text = git(repo, "-c", "core.quotePath=true", "diff", "--no-renames", "main...topic")
+    assert QUOTED_HEADER + "\n" in text  # the quoted form is in the input
     changes = {(ch.status, ch.old_path, ch.new_path) for ch in c.parse_diff(text)}
-    assert ("added", None, 'tools/we"ird\tname.py') in changes
+    assert ("added", None, QUOTED_NAME) in changes
     assert ("added", None, "tools/ünï.py") in changes  # octal escapes decoded
     assert ("added", None, "docs/empty.md") in changes
     assert ("modified", "docs/no newline.md", "docs/no newline.md") in changes
