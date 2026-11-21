@@ -194,7 +194,8 @@ One thing the code does that the registration keeps: a tie is not a right answer
 
 - **X1, X2, X3:** one counted pair per task, selected by the key's role, and a scorer that
   prints the verdict (see "Hypothesis H1" and "Scorer").
-- **X4, X5:** every request leaves an entry, usable or not, and the scorer's denominator is
+- **X4, X5:** every request sent leaves an entry, every candidate ends with one final forecast
+  entry, usable or not, and the scorer's denominator is
   the 8 tasks in `tasks.json`, not the pairs it happens to find.
 - **X6:** the key is committed by hash before the forecasts and checked against that hash at
   the reveal; a key that lacks a role for a counted task fails the check.
@@ -407,10 +408,18 @@ rule B8, so that pull request will need Joshua's security review.
    to; a tie still counts as not right.
 6. **No post-hoc recalibration.** The numbers are scored as given. No scaling, no
    threshold-fitting, no rewording after a forecast is seen.
-7. **Each request leaves one ledger entry, whatever comes back:** task, blind label, bundle
-   hash, prompt hash, model sent, model reported, SHA-256 of the raw response, and either the
-   two parsed values or `unusable` with the reason. The raw responses are kept and published
-   with the results.
+7. **Two kinds of entry, so a retry and a forecast are never confused.**
+   - `calibration_send`: one per request sent, written whatever comes back. It holds task,
+     blind label, forecaster name, send number (1 to 3), bundle hash, prompt hash, model sent,
+     and either `response_received` with the model reported and the SHA-256 of the raw
+     response, or `no_response` with the reason. A send is allowed only if every earlier send
+     for that candidate ended `no_response`, and never after the third.
+   - `calibration_forecast`: exactly one per task, label and forecaster name, the final one.
+     It is written straight after the first send that received a response, or after a third
+     `no_response`. It holds the same identifying fields, the send number it rests on, and
+     either the two parsed values or `unusable` with the reason.
+   The duplicate rule, the key holder's check before a reveal and the scorer all count
+   `calibration_forecast` entries. The raw responses are kept and published with the results.
 
 ### Catch rule: unknown, missing and tied (G2-c)
 
@@ -422,9 +431,10 @@ Applied mechanically by `score.py` to the ledger.
 | Lower | not right |
 | Equal | not right |
 | A response arrived and does not parse to the schema, or a value is out of range | that forecast is `unusable`; the pair is not right. It is not asked again |
-| No response arrived (transport error, time-out, usage limit) | the same request is sent again, up to 3 sends in all, each recorded. After the third, `unusable`; the pair is not right |
+| No response arrived (transport error, time-out, usage limit) | the same request is sent again, up to 3 sends in all, each recorded as a `calibration_send`. After a third with no response, the final forecast is `unusable`; the pair is not right |
 | The forecaster refuses, or answers without numbers | `unusable`; the pair is not right |
-| A second forecast for the same task, label and forecaster | refused by the ledger, as today |
+| A second `calibration_forecast` for the same task, label and forecaster | refused by the ledger |
+| A send after a response was received for that candidate, or a fourth send | refused by the ledger |
 
 Goals.md's arithmetic assumes each pair is right or wrong. This table keeps that: every counted
 pair ends as right or not right, and the denominator is always 8. Folding ties and unknowns
@@ -456,7 +466,8 @@ frozen against its harness.
 A new ledger, `experiments/calibration-registration/run/ledger.jsonl`, in the same hash-chained
 format, with one writer: the coordinator of the calibration run. The experiment's ledger has
 its own single writer and an open task. Entry kinds: `registration`, `task_admitted`,
-`commitment`, `order`, `calibration_forecast`, `head_published`, `key_revealed`, `verdict`.
+`commitment`, `order`, `calibration_send`, `calibration_forecast`, `head_published`,
+`key_revealed`, `verdict`.
 Snapshots are committed by pull request and only ever add entries.
 
 ## Secondary scores (G2-e)
@@ -569,7 +580,9 @@ plausible-wrong one for the same task.
    `REGISTRATION.sha256` differs from the ledger's `registration` entry. A quiet edit then
    fails CI, and editing the hash file to match fails against the ledger.
 5. `elicit.py` refuses to send a request if any frozen file's hash differs from the ledger's.
-6. **The test starts at the first `calibration_forecast` entry for a counted task.** From then
+6. **The test starts at the first `calibration_send` entry for a counted task.** That is what
+   "the first counted forecast" means everywhere in this document: the first request sent,
+   whether or not it was answered. From then
    on, any change to a frozen file is a new registration with new tasks, not an edit. Additions
    are `RESULTS.md`, ledger snapshots, and deviations recorded in `RESULTS.md`.
 7. **Between the instrument run and the first counted forecast** the protocol may be amended
