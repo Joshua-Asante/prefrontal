@@ -82,8 +82,8 @@ Glob syntax, as the config file documents it, matched one path segment at a time
     a leading **/ therefore means "in any directory", the root included
 
 `**` mixed with other characters in one segment (`a**`, `**.py`) is not in the documented
-syntax, so it is a config error. Matching is case-sensitive and a leading dot is not
-special. Because `**` also matches zero segments, `scripts/**` matches a file named exactly
+syntax, so it is a config error. Matching ignores case, because a Windows or macOS
+checkout reads `agents.md` as `AGENTS.md`; a leading dot is not special. Because `**` also matches zero segments, `scripts/**` matches a file named exactly
 `scripts` as well as everything under the directory.
 
 Logging contract (docs/security-review.md, section B). Each content hit gives the rule id,
@@ -174,7 +174,9 @@ def _segment_regex(segment: str) -> re.Pattern[str]:
             out.append("[^/]")
         else:
             out.append(re.escape(char))
-    return re.compile("".join(out), re.DOTALL)
+    # Case is ignored: a Windows or macOS checkout reads `agents.md` as AGENTS.md and
+    # `Scripts/x.py` as a file in scripts/, so a case variant must fire the same rules.
+    return re.compile("".join(out), re.DOTALL | re.IGNORECASE)
 
 
 @dataclass(frozen=True)

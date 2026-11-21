@@ -94,7 +94,7 @@ PATH_CASES = {
         "fire": ["scripts/security_review_check.py", "scripts/deep/er/tool.sh",
                  ".claude/settings.json", ".claude/settings.local.json",
                  ".claude/hooks/pre.sh", ".githooks/pre-commit", ".husky/pre-push",
-                 ".pre-commit-config.yaml"],
+                 ".pre-commit-config.yaml", "Scripts/x.py", ".Claude/settings.json"],
         "miss": ["docs/scripts/x.py", "myscripts/x.py", ".claude/settings.json.bak",
                  "sub/.pre-commit-config.yaml", "sub/.claude/settings.json", "docs/goals.md"],
     },
@@ -115,8 +115,10 @@ PATH_CASES = {
     "A4": {
         "fire": ["AGENTS.md", "experiments/x/AGENTS.md", "CLAUDE.md", "a/b/CLAUDE.md",
                  ".claude/skills/babysit/SKILL.md", ".agents/skills/babysit/SKILL.md",
-                 ".claude/agents/reviewer.md", ".claude/commands/ship.md"],
-        "miss": ["docs/AGENTS.md.txt", "MY_AGENTS.md", "agents.md", "docs/skills/x.md",
+                 ".claude/agents/reviewer.md", ".claude/commands/ship.md",
+                 # A Windows or macOS checkout reads these as AGENTS.md and CLAUDE.md.
+                 "agents.md", "Claude.md", "docs/claude.md", ".Claude/Skills/x/SKILL.md"],
+        "miss": ["docs/AGENTS.md.txt", "MY_AGENTS.md", "docs/skills/x.md",
                  "sub/.claude/skills/x/SKILL.md", ".claude/worktrees/x.md"],
     },
     "A5": {
@@ -151,6 +153,16 @@ def _b7_lines() -> list:
         ("Authorization: none", {10}),
         ("curl -H 'X: Bearer " + "abcdefgh1234'", {11}),
         ("password = load()", {12}),
+        # A secret name joined into a longer name: snake case, screaming snake case,
+        # kebab case (pattern 12) and camel case (pattern 13).
+        ("db_password = load()", {12}),
+        ("DB_PASSWORD=x", {12}),
+        ("export MY_API_KEY", {12}),
+        ("client_secret_file: x", {12}),
+        ("db-password: x", {12}),
+        ("dbPassword: x", {13}),
+        ("const userApiKey = x", {13}),
+        ("passwordHash = h(x)", {12}),
     ]
 
 
@@ -161,15 +173,19 @@ CONTENT_CASES = {
         "path": "docs/notes.md", "off_path": None,
         "fire": _b7_lines(),
         "miss": ["The run ended with an instruction-count win.", "environment variables",
-                 "the secretary's token ring", "keyboard and passport"],
+                 "the secretary's token ring", "keyboard and passport",
+                 "passwords are never stored", "Passwordless sign-in", "passwd1"],
     },
     "B8": {
         "path": "experiments/x/run.py", "off_path": "docs/notes.md",
         "fire": [("import subprocess", {0}), ("os.system('ls')", {1}),
+                 ("p = await asyncio.create_subprocess_exec('sh')", {0}),
+                 ("asyncio.create_subprocess_shell(cmd)", {0}),
                  ("value = eval(text)", {2}), ("import socket", {3}),
                  ("curl -sS https://example.invalid", {4}),
                  ("uv add rich", {5}), ("python -m pip install pytest==9.0.3", {5, 6})],
         "miss": ["print(evaluate(x))", "result = model.eval()", "curly = 1",
+                 "# runs in subprocesses",
                  "# a pipeline of steps"],
     },
     "B9": {
@@ -314,6 +330,27 @@ def test_content_rule_does_not_fire_outside_its_paths(ident):
         assert ident not in found(_one_line_diff(rule, off_path, line))["rules_fired"]
 
 
+# A content rule's `paths` filter ignores case too: on a Windows or macOS checkout these are
+# the guarded files, so the rule must fire end to end, not only the glob match.
+@pytest.mark.parametrize(("ident", "path", "line"), [
+    ("B10", "Tests/test_thing.py", "@pytest.mark.skip(reason='flaky')"),
+    ("B10", "TESTS/sub/conftest.PY", "collect_ignore = ['x.py']"),
+    ("B10-removed", "Tests/test_thing.py", "def test_something():"),
+    ("B10-deleted", "Tests/test_thing.py", "anything"),
+    ("B8", "experiments/x/run.PY", "import subprocess"),
+])
+def test_content_rule_fires_on_a_case_variant_of_its_paths(ident, path, line, tmp_path):
+    rule = _content_rule(ident)
+    diff = _one_line_diff(rule, path, line)
+    result = found(diff)
+    assert ident in result["rules_fired"]
+    assert [h["file"] for h in result["content_hits"] if h["rule"] == ident] == [path]
+    # And through the command line, as the workflow will call it.
+    done = _run_script(["--diff", write(tmp_path, diff), "--format", "json"], "")
+    assert done.returncode == c.EXIT_RULES_FIRED
+    assert ident in json.loads(done.stdout)["rules_fired"]
+
+
 @pytest.mark.parametrize("ident", ["B7", "B8", "B9", "B10"])
 def test_added_rules_ignore_removed_lines(ident):
     rule = _content_rule(ident)
@@ -411,12 +448,16 @@ def test_rules_fired_are_listed_in_config_order():
     ("**/*.py", "x.py", True),
     ("**/*.py", "a/b/x.py", True),
     ("**/*.py", "a/b/x.txt", False),
-    # everything else is literal, and case matters
+    # everything else is literal; case is ignored, as on a Windows or macOS checkout
     ("a.b", "axb", False),
     ("a.b", "a.b", True),
     ("x[ab].py", "xa.py", False),
     ("x[ab].py", "x[ab].py", True),
-    ("AGENTS.md", "agents.md", False),
+    ("AGENTS.md", "agents.md", True),
+    ("AGENTS.md", "Agents.MD", True),
+    ("scripts/**", "SCRIPTS/x.py", True),
+    ("**/*.py", "a/B/x.PY", True),
+    ("AGENTS.md", "AGENTS.mdx", False),
     ("a+(b)", "a+(b)", True),
 ])
 def test_glob_forms(glob, path, expected):

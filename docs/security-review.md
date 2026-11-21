@@ -12,8 +12,10 @@
 
 The mechanical rules live in [`.github/security-review.toml`](../.github/security-review.toml).
 `tests/test_security_review_config.py` checks that the file is well formed and that its globs
-cover the paths this document names. The checker that applies the rules to a PR is not built
-yet.
+cover the paths this document names. The checker that applies the rules to a diff is
+`scripts/security_review_check.py` (next step 1, PR #29); the workflow that runs it is not
+built yet. Globs ignore case, because a Windows or macOS checkout reads `agents.md` as
+`AGENTS.md`.
 
 ## Joshua's rulings (verbatim)
 
@@ -123,7 +125,7 @@ A PR needs one if **any** rule fires. Rule ids match `.github/security-review.to
 
 | Id | Fires on | Paths |
 |---|---|---|
-| B7 | Secrets and secret handling in added lines: token and key formats, private-key headers, `.env`, credential file names, `secrets.`, `GITHUB_TOKEN`, auth headers, `password` | all files |
+| B7 | Secrets and secret handling in added lines: token and key formats, private-key headers, `.env`, credential file names, `secrets.`, `GITHUB_TOKEN`, auth headers, secret names such as `password` and `api_key`, also inside a longer name (`DB_PASSWORD`, `dbPassword`) | all files |
 | B8 | Execution, network or dependencies in added lines: `subprocess`, `os.system`, `eval`/`exec`, HTTP clients, sockets, `curl`/`wget`, package installs | every `*.py`, `*.sh`, `*.ps1` and `*.bash` file; `.github/**`; requirements and `pyproject.toml` files |
 | B9 | Permission changes in added lines: `permissions:`, `persist-credentials`, `: write` scopes, `secrets:` | all files |
 | B10, B10-removed, B10-deleted | Weaker tests: added skip, xfail, deselect, ignore, `-k` or `addopts` markers (B10); removed `def test_` or `class Test` lines (B10-removed); deleted test files (B10-deleted) | `tests/**`, every `conftest.py`, `pytest.ini`, `pyproject.toml` |
@@ -287,7 +289,22 @@ requirement.
 
 1. The checker script and its tests: rules from the config, with per-hit logging and a
    fail-closed exit.
-2. The workflow that runs it as a required status check.
+2. The workflow that runs it as a required status check. Requirements found while building
+   step 1 (PR #29, and the follow-up that made globs ignore case):
+   - **Rules from the trusted base.** The workflow runs the base branch's copy of
+     `scripts/security_review_check.py` with `--config` set to the base branch's copy of
+     `.github/security-review.toml`, never the PR head's. Run from the head, a PR could edit
+     its own rules or the checker to exempt itself. A test shows that a PR which weakens the
+     rules file or the checker still gets the base branch's verdict, and that A1 and A6 fire
+     on it.
+   - **Neutralise mentions in posted text.** Matched text and file paths go into the
+     summary as they are. Before the workflow posts any of it to GitHub, an `@` that could
+     form a mention is neutralised (for example a zero-width joiner after it, or the text
+     in a code span), so a diff cannot make the post notify someone or trigger an app such
+     as Codex. A test posts a match containing `@codex` and an at-mention of a user and
+     shows neither is live.
+   - Use `--base/--head`, not `--diff`, and compare the report's head with the PR's current
+     head (the bypass table in PR #29 lists the tests).
 3. Joshua's operator steps: branch protection or a ruleset, and the agent identities from
    plan 9.
 4. Done out of order, 2026-11-21: AGENTS.md puts agent merges in force for Claude's own
