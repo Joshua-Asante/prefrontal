@@ -39,6 +39,17 @@ Design requirements to include:
 Go ahead and write this up in docs/rulings.md and open the PR, then flag me for the security review.
 ```
 
+2026-11-21, in the coordinator Claude session, after Claude listed PRs #28, #29 and #30 as
+needing a security review on named heads, and after he merged PR #27:
+
+```text
+i merged 27. I would like you to be able to post the @codex security review on these heads for me
+```
+
+This narrows ruling 5 for those three PRs only: the coordinator Claude session may post the
+security review request on their heads for him. Ruling 5 otherwise stands. Whether it becomes
+a standing permission is his to say.
+
 ## When a PR needs a security review
 
 A PR needs one if **any** rule fires. Rule ids match `.github/security-review.toml`.
@@ -93,7 +104,8 @@ checker's log lines once the checker exists (redacted as section B requires), th
 and waits for Joshua** (ruling 5). The comment names the security review in words and does
 not contain the `@`-mention itself. Codex treats any comment containing the mention as a
 trigger and, given the other text, runs a code review instead (seen on PR #21).
-Joshua alone posts `@codex security review`. Such a PR is never merged by an agent; Joshua
+Joshua alone posts `@codex security review`, except where he has named PRs for Claude to post
+it on (2026-11-21: PRs #28, #29 and #30). Such a PR is never merged by an agent; Joshua
 merges it after the security review.
 
 ## Agent merge eligibility (ruled; not in force until the prerequisites hold)
@@ -132,10 +144,11 @@ attribute to Joshua's GitHub username. Two options:
 
 ## Prerequisites (blockers for putting agent merges in force)
 
-1. **Branch protection or rulesets.** AGENTS.md records that branch protection on `main`
-   is not available on this private repository's plan. Without it, a required status check
-   blocks nothing. Fixing this is an operator decision, for example a plan that offers
-   protection on private repositories.
+1. **Branch protection or rulesets.** **Holds since 2026-11-21.** Joshua activated a ruleset
+   named `main` on GitHub Pro. It requires a pull request and the `pytest` check, and blocks
+   force pushes and deletion; AGENTS.md's Guards section has the details. The eligibility
+   status from next step 2 must still be added to it as a required check. Its admin bypass,
+   for pull requests only, is reachable by agents while prerequisite 2 is open.
 2. **Separate agent identities.** Today agents act on GitHub as Joshua's account. Every
    comment and reply Claude posted on PRs #10 and #18 is authored by `Joshua-Asante`
    (association `OWNER`). Examples: issue comments 7001433685, 7001491667, 7001558755;
