@@ -65,7 +65,8 @@ def test_the_document_lists_the_conditions_the_skill_points_at():
                    "Codex's code review is clean on that SHA",
                    "Codex's security review is clean on that SHA, when one is needed",
                    "Nothing was pushed after the reviewed SHA",
-                   "Every review thread is **resolved**",
+                   "Every review thread opened by the Codex app or by Joshua is **resolved**",
+                   "an open advisory thread does not block the merge",
                    "chatgpt-codex-connector[bot]",
                    "Codex's PRs (Joshua merges them)"):
         assert phrase in DOC, phrase
@@ -81,3 +82,32 @@ def test_all_three_texts_keep_codex_prs_and_advisory_apps_out_of_agent_merges():
 
 def test_the_codex_copy_of_the_skill_still_defers_to_the_canonical_one():
     assert "`.claude/skills/babysit/SKILL.md`" in text(".agents/skills/babysit/SKILL.md")
+
+
+CARVE_OUT = "guards and hooks (rule A1), the rules for agents (A4) or the gate itself (A6)"
+
+
+def test_a_pr_that_changes_the_controls_is_never_agent_merged():
+    # Fails if any of the three texts drops the carve-out. Without it a session could
+    # merge, on clean reviews, a change that loosens the rules it is merging under.
+    for doc in (SKILL, AGENTS, DOC):
+        assert CARVE_OUT in doc
+    assert "do not merge it, however clean its reviews" in SKILL
+    assert "is Joshua's to merge, however clean its reviews" in AGENTS
+    assert "the session does not merge it, however clean its reviews" in DOC
+
+
+def test_a_security_marker_that_reports_findings_is_never_clean():
+    # On PR #26 Codex set both booleans to true when it posted security findings. Fails
+    # if condition 3 stops refusing that, or treats null as proof of a clean review.
+    for phrase in ("`has_any_findings` is not true and its `has_unresolved_findings` is not true",
+                   "null or false does not by itself mean clean",
+                   "the Codex app has posted no security finding for that commit"):
+        assert phrase in DOC, phrase
+
+
+def test_no_text_still_says_the_checker_does_not_exist():
+    for doc in (SKILL, AGENTS):
+        assert "by hand until" not in doc and "once the checker exists" not in doc
+    assert "by hand until the checker exists" not in DOC
+    assert "scripts/security_review_check.py --base origin/main --head HEAD" in SKILL

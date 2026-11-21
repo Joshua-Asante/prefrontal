@@ -38,7 +38,7 @@ AGENTS.md "Review and merge" and `docs/security-review.md` govern this section; 
 
 Codex starts a code review and a security review by itself on every push. Your part:
 
-1. Apply the security-review rules to the PR's diff (`.github/security-review.toml`; use `scripts/security_review_check.py --base origin/main --head HEAD` once it is on `main`, by hand until then). If any rule fired, the PR is flagged, or the check could not run, post one concise comment listing the rules that fired, in words and without the mention.
+1. Apply the security-review rules to the PR's diff with `python scripts/security_review_check.py --base origin/main --head HEAD` (rules in `.github/security-review.toml`). If any rule fired, the PR is flagged, or the check could not run, post one concise comment listing the rules that fired, in words and without the mention.
 2. Wait for both reviews on the current head. Read the `codex-review-state:v1` marker in the summary comment written by the Codex app: a review counts only for the head the marker names, and a review of an older head counts for nothing.
 3. If a review has not started on the current head, ask for it. Post `@codex review` in a comment of its own. `@codex security review` works only as a comment holding nothing else: any other text in a comment with the mention gets a code review instead. A Claude cloud session's GitHub tool appends a footer to every comment, so it cannot post that request; tell Joshua which head lacks a security review instead.
 4. Do not push while a review of the current head is still wanted. Fix what is known first, then push once: every push needs both reviews again.
@@ -65,6 +65,6 @@ Stop only after a fresh, post-push snapshot confirms all of the following:
 
 ## Merging in this repository
 
-A Claude session may merge the PR it owns when every condition under "Agent merge eligibility" in `docs/security-review.md` holds for the exact current head. Check each one against GitHub in the final refresh, not from memory. Merge pinned to that head SHA (`expectedHeadSha` or `--match-head-commit`); never auto-merge, never `--admin`, never a ruleset bypass. If any condition cannot be shown, do not merge: report the PR as ready with its head SHA and what is missing. Codex's PRs are merged by Joshua, and so is any PR he has said to hold.
+A Claude session may merge the PR it owns when every condition under "Agent merge eligibility" in `docs/security-review.md` holds for the exact current head. Check each one against GitHub in the final refresh, not from memory. Merge pinned to that head SHA (`expectedHeadSha` or `--match-head-commit`); never auto-merge, never `--admin`, never a ruleset bypass. If the PR changes guards and hooks (rule A1), the rules for agents (A4) or the gate itself (A6), do not merge it, however clean its reviews: it is Joshua's. If any condition cannot be shown, do not merge: report the PR as ready with its head SHA and what is missing. Codex's PRs are merged by Joshua, and so is any PR he has said to hold.
 
 Run one final full refresh after reaching this state so a late event cannot race the completion report. Then report the PR URL, head commit, check result, mergeability, and disposition of review feedback. Do not claim the PR is merged unless it actually is.

@@ -2,7 +2,7 @@
 
 **Status, 2026-11-21:**
 - The **security-review definition is in force**. AGENTS.md points here, and every PR is
-  checked against it, by hand until the checker exists.
+  checked against it with `scripts/security_review_check.py`.
 - **Nobody has to request the Codex reviews by hand.** Ruling 5 of 2026-11-19 (only
   Joshua posts the security review) is replaced. Since 2026-11-21 Codex starts a code
   review and a security review by itself on every push ("When the gate fires" below).
@@ -50,9 +50,9 @@ needing a security review on named heads, and after he merged PR #27:
 i merged 27. I would like you to be able to post the @codex security review on these heads for me
 ```
 
-This narrows ruling 5 for those three PRs only: the coordinator Claude session may post the
-security review request on their heads for him. Ruling 5 otherwise stands. Whether it becomes
-a standing permission is his to say.
+This narrowed ruling 5 for those three PRs only: the coordinator Claude session could post
+the security review request on their heads for him, and ruling 5 otherwise stood. His ruling
+below, given the same day, replaces ruling 5 altogether, so this exception is superseded.
 
 2026-11-21, in a cloud session. Joshua had asked how to have sessions post the review
 requests themselves. Claude answered that ruling 5 above was what stood in the way, and
@@ -80,7 +80,7 @@ these two apps are advisory, not required, I am testing how helpful they are
 ```
 
 What this changes in the 2026-11-19 rulings: ruling 5 (only Joshua posts the security
-review) is replaced; ruling 3's "Claude may merge Codex's PRs" is withdrawn; the rule that
+review) is replaced, and with it the same day's exception for PRs #28 to #30; ruling 3's "Claude may merge Codex's PRs" is withdrawn; the rule that
 a PR needing a security review is never merged by an agent is replaced by "all reviews
 just need to be clean"; and the prerequisites no longer block agent merges. Rulings 1, 2
 and 4 and the three design requirements stand.
@@ -136,7 +136,7 @@ needs a security review.
 ## When the gate fires
 
 The PR's owning session posts **one concise comment** listing the rules that fired, with
-the checker's log lines once the checker exists (redacted as section B requires). This
+the checker's log lines (redacted as section B requires). This
 comment names the security review in words and does not contain the `@`-mention itself.
 Codex treats any comment containing the mention as a trigger and, given the other text,
 runs a code review instead (seen on PR #21).
@@ -175,31 +175,42 @@ exact current head SHA, and the merge is pinned to that SHA:
    author) shows `code_review` with that `commit_sha`, `status` "completed" and
    `has_unresolved_findings` false.
 3. **Codex's security review is clean on that SHA, when one is needed.** One is needed
-   when any rule in sections A to D fires or the PR is flagged. The marker shows
-   `security_review` with that `commit_sha` and `status` "completed", and the Codex app
-   has posted no security finding for that commit. On PR #29 the marker's
-   `has_any_findings` stayed null for completed security reviews, so the marker alone does
-   not say "clean". A review Joshua requested by hand left a receipt saying no security
-   issues were found (on `a52be79`); the reviews Codex started by itself (on `b8171e0`,
-   and on PR #33) left no receipt. So read every comment and review thread the Codex app
-   wrote after the review started: any security finding, or a `status` other than
-   "completed", is not clean.
+   when any rule in sections A to D fires or the PR is flagged. All of these must hold;
+   any one failing is not clean:
+   - the marker shows `security_review` with that `commit_sha` and `status` "completed";
+   - the marker's `has_any_findings` is not true and its `has_unresolved_findings` is not
+     true. On PR #26 Codex set both to true when it posted two security findings. On
+     PR #29 both stayed null for completed reviews that posted none. So true means
+     findings, and null or false does not by itself mean clean;
+   - the Codex app has posted no security finding for that commit. Read every comment and
+     review thread it wrote after the review started. A review Joshua requested by hand
+     left a receipt saying no security issues were found (PR #29, `a52be79`); the reviews
+     Codex started by itself (PR #29 `b8171e0`, PR #33) left no receipt, so a missing
+     receipt is normal and a receipt is not required.
 4. **Nothing was pushed after the reviewed SHA.** Any push, even a small fix, makes a new
    head, and both reviews are needed again on it.
-5. Every review thread is **resolved**, not just answered (ruling 4), whoever opened it.
+5. Every review thread opened by the Codex app or by Joshua is **resolved**, not just
+   answered (ruling 4). Threads from the advisory apps are read and answered, and what
+   is real in them is fixed, but an open advisory thread does not block the merge.
 6. The PR is open, not a draft, has no conflicts and is up to date with `main`.
 7. Joshua has not said to hold it.
+8. **The PR does not change the controls themselves.** If the PR touches guards and hooks (rule A1), the rules for agents (A4) or the gate itself (A6),
+   the session does not merge it, however clean its reviews: Joshua does. Use the
+   checker's path hits to decide. Otherwise a session could merge a change that loosens
+   the very rules it is merging under. PR #32, which put agent merges in force, was the
+   first such PR.
 
 The merge uses the pinned form (`expectedHeadSha`, or `--match-head-commit`). Never
 auto-merge, never `--admin`, never a ruleset bypass. After merging, the session reports
 the PR, the merged SHA and the evidence for conditions 1 to 3.
 
-**Not covered by this rule:** Codex's PRs (Joshua merges them), and any PR whose owning
-session cannot show all seven conditions. A missing check is an unresolved limitation,
+**Not covered by this rule:** Codex's PRs (Joshua merges them), PRs that change the
+controls (condition 8), and any PR whose owning session cannot show all eight conditions. A missing check is an unresolved limitation,
 never a pass: the session then reports the PR as ready with its head SHA and stops.
 
-**Advisory apps.** CodeRabbit, Greptile and Trustabl do not count toward conditions 1 to 3.
-Joshua is testing how helpful they are. Their review threads still fall under condition 5.
+**Advisory apps.** CodeRabbit, Greptile and Trustabl do not count toward any condition.
+Joshua is testing how helpful they are. Their findings and threads are read, and what is
+real is fixed, but they are not merge requirements (condition 5).
 
 ## Enforcement design (the target; only partly built)
 
@@ -246,7 +257,7 @@ discipline is the only control.
    need an equivalent marker, posted under a Claude identity (prerequisite 2).
 
 What follows from 2 and 3 today: nothing on GitHub can tell which agent, or whether
-Joshua, pushed, commented or merged, and no status check evaluates the seven conditions. A
+Joshua, pushed, commented or merged, and no status check evaluates the eight conditions. A
 session that merges outside them is stopped by nothing but the ruleset's `pytest`
 requirement.
 

@@ -105,15 +105,18 @@ local session's merge stops at a prompt that says merges are his.)
 - **Agent merges: in force for Claude's own PRs.** A Claude session may merge the PR it
   owns when every condition in [docs/security-review.md](docs/security-review.md) holds
   for the PR's exact head: CI green, Codex's code review clean, Codex's security review
-  clean when one is needed, every review thread resolved, and the merge pinned to that
-  head SHA. Codex's PRs stay with Joshua, and he may hold any PR. Never use auto-merge,
-  `--admin` or a ruleset bypass. (Joshua, 2026-11-21: "if the code passes codex review and
+  clean when one is needed, every review thread from Codex or Joshua resolved, and the
+  merge pinned to that head SHA. Codex's PRs stay with Joshua, and he may hold any PR. A
+  PR that changes guards and hooks (rule A1), the rules for agents (A4) or the gate itself (A6)
+  is Joshua's to merge, however clean its reviews. Never use auto-merge, `--admin` or a
+  ruleset bypass. (Joshua, 2026-11-21: "if the code passes codex review and
   security review it can merge". Without it he merges every PR by hand. What is not
   enforced by GitHub yet is listed in the document: agents act as his account, and no
   `merge-eligibility` check exists, so these conditions rest on the session following
   them.)
 - **Advisory review apps.** CodeRabbit, Greptile and Trustabl are advisory. Read what they
-  post and fix what is real, but their statuses and findings are not merge requirements.
+  post and fix what is real, but their statuses, findings and open threads are not merge
+  requirements.
   (Joshua, 2026-11-21: "these two apps are advisory, not required". Without this line a
   session could treat a third app's silence as a pass or its noise as a block.)
 - **A recurring finding** is fixed as a class, with a test.

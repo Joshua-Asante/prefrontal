@@ -36,9 +36,9 @@ ADMIN = f"{MERGE} 501 --admin {PIN}"
     "gh api -X PUT repos/o/r/pulls/501/" + f"merge -f sha={SHA}",
     "gh api graphql -f query='mutation { merge" + f"PullRequest(input: {{expectedHeadOid: \"{SHA}\"}}) {{ x }} }}'",
 ])
-def test_pinned_merge_asks(command):
-    # Fails if a pinned merge goes through without Joshua's prompt: merges are his
-    # (AGENTS.md Roles).
+def test_pinned_merge_passes(command):
+    # Fails if a form of merge pinned to a full head SHA is prompted, refused or read as
+    # something else: since 2026-11-21 it passes with the merge conditions as context.
     assert g.classify_command(command) == ("pass", "pr.merge")
 
 
@@ -189,7 +189,9 @@ def test_agents_md_security_review_request_is_bare_and_per_head():
                    "gets a code review instead", "appends a footer",
                    "A review of an older head counts for nothing",
                    "Codex's PRs stay with Joshua", "Never use auto-merge",
-                   "pinned to that head SHA"):
+                   "pinned to that head SHA",
+                   "guards and hooks (rule A1), the rules for agents (A4) or the gate "
+                   "itself (A6) is Joshua's to merge"):
         assert phrase in review, phrase
 
 
@@ -336,8 +338,9 @@ def test_graphql_pin_must_be_structurally_active(query, fields):
     (f'mutation($in: Merge{GQL_MERGE}Input!) {{ merge{GQL_MERGE}(input: $in) {{ x }} }}',
      f" -F 'in[pullRequestId]=x' -F 'in[expectedHeadOid]={SHA}'"),
 ])
-def test_graphql_pin_through_variables_asks(query, fields):
-    # Fails if a merge pinned through a GraphQL variable is refused as unpinned.
+def test_graphql_pin_through_variables_passes(query, fields):
+    # Fails if a merge pinned through a GraphQL variable is refused as unpinned, or
+    # prompted: it passes like any other pinned merge.
     command = f"gh api graphql -f query='{query}'{fields}"
     assert g.classify_command(command) == ("pass", "pr.merge")
 
@@ -857,7 +860,8 @@ def test_a_pinned_merge_passes_with_the_conditions_and_no_decision():
         for phrase in ("has not checked the merge conditions", "only the PR it owns",
                        "docs/security-review.md", "security review must also be clean",
                        "every review thread resolved", "Codex's PRs",
-                       "do not merge", SHA):
+                       "guards and hooks (rule A1)", "the rules for agents (A4)",
+                       "the gate itself (A6)", "do not merge", SHA):
             assert phrase in context, phrase
 
 
