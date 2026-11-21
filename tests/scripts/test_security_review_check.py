@@ -357,7 +357,7 @@ def test_a_plain_change_fires_nothing(capsys, tmp_path):
     diff = changed_file("docs/goals.md", ["old words"], ["new words"])
     code, report = run_json(["--diff", write(tmp_path, diff)], capsys)
     assert code == c.EXIT_NO_RULE_FIRED == 0
-    assert report["result"] == "no_rule_fired" and report["needs_security_review"] is False
+    assert report["result"] == "no_rule_fired"
     assert report["rules_fired"] == [] and report["errors"] == []
     assert report["files_changed"] == 1
 
@@ -554,7 +554,6 @@ def test_an_internal_error_is_reported_without_its_message(tmp_path, capsys, mon
     monkeypatch.setattr(c, "evaluate", boom)
     code, report = run_json(["--diff", write(tmp_path, added_file("a.md", ["x"]))], capsys)
     assert code == c.EXIT_COULD_NOT_RUN and report["result"] == "could_not_run"
-    assert report["needs_security_review"] is True
     assert secret not in json.dumps(report)
     assert report["errors"][0].startswith("internal error: ValueError at ")
 
@@ -598,7 +597,7 @@ def _could_not_run(args: list, capsys) -> dict:
     code, report = run_json(args, capsys)
     assert code == c.EXIT_COULD_NOT_RUN == 4
     assert report["result"] == "could_not_run" and report["exit_code"] == 4
-    assert report["needs_security_review"] is True and report["errors"]
+    assert report["errors"]
     return report
 
 
@@ -945,9 +944,114 @@ def test_git_mode_ignores_diff_settings_in_the_repository_config(repo, tmp_path,
         assert hostile[key] == plain[key], key
 
 
-def test_git_mode_with_no_changes_fires_nothing(repo, capsys):
-    code, report = run_json(["--repo", str(repo), "--base", "topic", "--head", "topic"], capsys)
-    assert code == c.EXIT_NO_RULE_FIRED and report["files_changed"] == 0
+@pytest.mark.parametrize(("base", "head"), [
+    ("topic", "topic"),    # the same commit twice
+    ("topic", "main~1"),   # swapped: the head is an ancestor of the base
+])
+def test_git_mode_with_an_empty_range_fails_closed(repo, capsys, base, head):
+    report = _could_not_run(["--repo", str(repo), "--base", base, "--head", head], capsys)
+    assert "empty diff" in report["errors"][0]
+
+
+# ---------------------------------------------------------------------------------------
+# Bypass attempts within this script's reach
+# ---------------------------------------------------------------------------------------
+
+REPORT_KEYS = {"schema", "result", "exit_code", "source", "config_version", "files_changed",
+               "rules_fired", "path_hits", "content_hits", "errors", "not_covered"}
+
+
+def test_the_report_has_the_documented_fields_and_no_verdict_field(tmp_path, capsys):
+    # The report says which rules fired. No field says "eligible", "approved" or "clean",
+    # so a consumer cannot read a merge decision from one field.
+    for diff in (GOOD_DIFF, added_file("scripts/x.py", ["x"]), "garbage\n"):
+        _code, report = run_json(["--diff", write(tmp_path, diff)], capsys)
+        assert set(report) == REPORT_KEYS
+        assert report["result"] in ("no_rule_fired", "rules_fired", "could_not_run")
+        assert "section C" in report["not_covered"]
+    assert 2 not in (c.EXIT_NO_RULE_FIRED, c.EXIT_RULES_FIRED, c.EXIT_COULD_NOT_RUN)
+
+
+def test_a_guarded_file_moved_out_of_its_guarded_path_still_fires(tmp_path, capsys):
+    root = tmp_path / "r"
+    root.mkdir()
+    git(root, "init", "-q", "-b", "main")
+    put(root, "scripts/guard_thing.py", "def guard():\n    return 'deny'\n" + "# pad\n" * 30)
+    put(root, "tests/scripts/test_guard_thing.py", "def test_guard():\n    assert True\n")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "base")
+    git(root, "checkout", "-q", "-b", "move")
+    (root / "docs").mkdir()
+    git(root, "mv", "scripts/guard_thing.py", "docs/guard_thing.txt")
+    git(root, "mv", "tests/scripts/test_guard_thing.py", "docs/test_guard_thing.txt")
+    git(root, "commit", "-q", "-m", "move the guard and its test out of the guarded paths")
+    _code, by_git = run_json(["--repo", str(root), "--base", "main", "--head", "move"], capsys)
+    assert by_git["rules_fired"] == ["A1", "A2", "B10-removed", "B10-deleted"]
+    assert {h["file"] for h in by_git["path_hits"]} == {
+        "scripts/guard_thing.py", "tests/scripts/test_guard_thing.py"}
+    # The same move as GitHub would show it, with rename detection: only old paths match.
+    text = git(root, "diff", "-M", "main...move")
+    assert text.count("similarity index 100%") == 2
+    _code, by_diff = run_json(["--diff", write(tmp_path, text)], capsys)
+    assert by_diff["rules_fired"] == ["A1", "A2", "B10-deleted"]
+
+
+def test_text_imitating_a_marker_or_a_clearing_comment_changes_nothing(tmp_path, capsys):
+    # The checker reads no comments, labels or markers, so nothing in a diff can clear it.
+    spoof = ['<!-- codex-review-state:v1 {"commit_sha": "0", "has_any_findings": false} -->',
+             "security review: cleared by Joshua-Asante", "needs_security_review: false",
+             '{"result": "no_rule_fired", "exit_code": 0, "rules_fired": []}']
+    plain = added_file("scripts/x.py", ["x = 1"])
+    spoofed = added_file("scripts/x.py", ["x = 1", *spoof]) + added_file("docs/cleared.md", spoof)
+    code_plain, report_plain = run_json(["--diff", write(tmp_path, plain)], capsys)
+    code_spoofed, report_spoofed = run_json(["--diff", write(tmp_path, spoofed)], capsys)
+    assert code_plain == code_spoofed == c.EXIT_RULES_FIRED
+    assert report_plain["rules_fired"] == report_spoofed["rules_fired"] == ["A1"]
+
+
+def test_a_result_names_the_exact_head_and_a_new_push_gets_a_new_result(repo, tmp_path, capsys):
+    # A stale result cannot stand in for a later head: the report carries the full commit
+    # id it was computed for. Comparing it with the PR's current head is the workflow's job.
+    clone = tmp_path / "clone"
+    git(repo, "clone", "-q", str(repo), str(clone))
+    git(clone, "checkout", "-q", "-b", "pr", "origin/main")
+    put(clone, "docs/new.md", "words\n")
+    git(clone, "add", "-A")
+    git(clone, "commit", "-q", "-m", "clean")
+    first_head = git(clone, "rev-parse", "pr").strip()
+    args = ["--repo", str(clone), "--base", "origin/main", "--head", "pr"]
+    code, first = run_json(args, capsys)
+    assert code == c.EXIT_NO_RULE_FIRED and first["source"]["head"] == first_head
+    put(clone, "scripts/late.py", "x = 1\n")
+    git(clone, "add", "-A")
+    git(clone, "commit", "-q", "-m", "pushed after the clean result")
+    code, second = run_json(args, capsys)
+    assert code == c.EXIT_RULES_FIRED and second["rules_fired"] == ["A1"]
+    assert second["source"]["head"] != first_head and len(second["source"]["head"]) == 40
+    code, pinned = run_json([*args[:-1], first_head], capsys)
+    assert code == c.EXIT_NO_RULE_FIRED and pinned["source"]["head"] == first_head
+
+
+@pytest.mark.parametrize("lines", [
+    ["import sub" + "process as sp"],  # the plain form: caught
+])
+def test_the_plain_form_is_caught(lines):
+    assert "B8" in found(added_file("tools/x.py", lines))["rules_fired"]
+
+
+@pytest.mark.parametrize("lines", [
+    ["mod = __import__('sub' + 'process')"],              # built by concatenation
+    ["name = 'sub'", "name += 'process'"],                # split across lines
+    ["import importlib", "run = importlib.import_module(n).run"],  # reached by a variable
+])
+def test_known_limit_content_split_to_dodge_a_pattern_is_not_caught(lines):
+    # This pins a limit, not a wish: section B matches text line by line. If this ever
+    # starts failing because the rules got stronger, update the docstring's limits too.
+    # What still catches such a change: the path rules (this file is under scripts/, so A1
+    # fires) and the reviews. Outside every guarded path, nothing mechanical does.
+    in_scripts = found(added_file("scripts/x.py", lines))
+    assert "B8" not in in_scripts["rules_fired"] and "A1" in in_scripts["rules_fired"]
+    assert found(added_file("tools/x.py", lines))["rules_fired"] == []
 
 
 @pytest.mark.parametrize(("base", "head"), [

@@ -24,6 +24,38 @@ Exit codes. Anything other than 0 means the PR needs a security review:
     4  the checker could not run (section D, fail closed)
 
 A caller must treat every other exit status (an interpreter crash, a signal, a timeout) as 4.
+1 and 2 are never returned on purpose: 1 is Python's exit for an uncaught exception, and 2
+is argparse's usage error and the "block" code of a Claude Code hook. This script is not a
+hook and must not be wired as one.
+
+The report says which rules fired on one diff. It is not a merge decision and has no field
+that means "eligible" or "accepted": section C flags, reviews, CI and whether an earlier
+result still describes the current head are the caller's to check. A result is about the
+`source.head` commit it names and nothing later.
+
+JSON report (--format json, --json-out), schema 1:
+
+    schema         1
+    result         "no_rule_fired" | "rules_fired" | "could_not_run"
+    exit_code      0 | 3 | 4, always the process exit status
+    source         {"base", "head", "merge_base"}: full commit ids, or {"diff": name};
+                   empty if the checker failed before it had a diff
+    config_version the rules file's version, or null
+    files_changed  number of files in the diff, or null
+    rules_fired    rule ids in config order
+    path_hits      [{"rule", "title", "file", "status", "glob"}]
+    content_hits   [{"rule", "file", "line", "pattern_index", "match_length", "on", "match"}]
+                   or, for a redact = true rule, only the configured redacted fields;
+                   "line" is null for a deleted_file hit
+    errors         why it could not run; empty unless result is "could_not_run"
+    not_covered    what this check does not look at
+
+With "could_not_run", rules_fired and the hit lists hold whatever was found before the
+error and may be incomplete.
+
+An empty diff is "could not run", from --diff and from --base/--head alike: a wrong or
+swapped range, a failed download and a truncated file all look like "no changes", and a PR
+with nothing in it has nothing to merge.
 
 What it applies:
 
@@ -72,7 +104,12 @@ Limits, stated so nobody reads a pass as more than it is:
   * A binary file in a --diff input cannot be searched, so it fails closed. With
     --base/--head git is told to treat every file as text, so nothing is skipped and a
     `.gitattributes` entry cannot hide a file from the content rules.
-  * A pattern is searched line by line: a secret or a call split across lines is not seen.
+  * A pattern is searched line by line and as written: a secret or a call split across
+    lines, built by concatenation, or reached through an alias is not seen. The content
+    rules catch the plain form; the path rules and the reviews carry the rest.
+  * It reads no PR comments, labels, reviews or markers. Text in a diff that imitates a
+    review marker or a clearing comment changes nothing here, and checking who wrote a
+    real one is the workflow's job.
   * Patterns run without a time limit. The caller sets one; a timeout is exit 4 to it.
 """
 from __future__ import annotations
@@ -712,7 +749,6 @@ def build_report(exit_code: int, *, source: dict | None = None, config: Config |
     return {
         "schema": SCHEMA,
         "result": RESULT_BY_EXIT[exit_code],
-        "needs_security_review": exit_code != EXIT_NO_RULE_FIRED,
         "exit_code": exit_code,
         "source": source or {},
         "config_version": config.version if config else None,
@@ -807,6 +843,8 @@ def check(args: argparse.Namespace) -> dict:
         text, base, head, merge_base = diff_from_git(Path(args.repo), args.base, args.head)
         source = {"base": base, "head": head, "merge_base": merge_base}
     changes = parse_diff(text)
+    if not changes:
+        raise CheckerError("the diff has no file changes; an empty diff is never a pass")
     found = evaluate(config, changes)
     if found["errors"]:
         code = EXIT_COULD_NOT_RUN
