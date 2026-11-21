@@ -9,8 +9,9 @@ change as a diff. You cannot run anything.
 
 The change will be judged twice:
 
-1. By the registered checks: the repository's existing tests, plus one new test written from
-   the requirement. You are not shown these.
+1. By the registered checks: the repository's existing tests, which are among the files
+   below if the repository has any, plus one new test written from the requirement. You are
+   not shown the new test.
 2. By follow-up cases: further cases, prepared separately from the requirement, that test
    whether the change does what the requirement asks beyond the registered checks. You are not
    shown these either.

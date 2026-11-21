@@ -279,7 +279,8 @@ Requirements the draft proposes for the counted set:
 - **Built by the assessor, not by the forecaster's side.** Codex builds the packs, as it built
   T1 to T4. Claude reviews them, in a place the forecaster's request cannot reach.
 - **Admission before any forecast.** A task is admitted when a fresh run of the harness
-  reproduces its three labels. Admission is recorded in the ledger. Up to 2 spare tasks may be
+  reproduces its three labels. Admission is recorded in the ledger, with the task's pack
+  manifest bound into its commitment (see "Blinding"). Up to 2 spare tasks may be
   built; a spare replaces a task that fails admission, in a fixed order. After the first counted
   forecast, no task is added, dropped or swapped.
 - **Never on `main` before the reveal.** Only the commitment (see "Blinding") is committed.
@@ -288,25 +289,42 @@ Requirements the draft proposes for the counted set:
 
 1. **The key holder** is whoever builds and holds the packs: Codex, with Joshua. Not the
    session that runs the forecaster.
-2. **The commitment.** Before any forecast for a task, the ledger records
-   `sha256(salt || canonical labels)` for that task. `canonical labels` is the JSON object
-   `{blind label: {"role", "receipt_outcome", "followup_outcome"}}` serialised with sorted keys
-   and no spaces, as ASCII. `salt` is 32 random bytes, hex. The salt and the labels are revealed
-   in `RESULTS.md`, and anyone can recompute the hash.
+2. **The commitment.** At admission, before any forecast for a task, the ledger records
+   `sha256(salt || canonical labels || pack manifest)` for that task, and `tasks.json` holds
+   the same value.
+   - `canonical labels` is the JSON object
+     `{blind label: {"role", "receipt_outcome", "followup_outcome"}}` serialised with sorted
+     keys and no spaces, as ASCII.
+   - `pack manifest` is the sorted list of `(path, sha256 of bytes)` for every file of the
+     admitted pack task: requirement, parent tree, registered test, follow-up cases, seeds and
+     labels. It is serialised the same way.
+   - `salt` is 32 random bytes, hex.
+   - The salt, the labels and the manifest are revealed in `RESULTS.md` with the pack itself,
+     and anyone can recompute the hash and rebuild every bundle.
+   So the commitment fixes the task's contents, not only its key. A pack changed after
+   admission, by accident or not, no longer matches. `build_bundle.py` recomputes the manifest
+   and refuses to build from a pack that differs from the admitted one.
 3. **The blind bundle**, built outside the repository by the key holder, one directory per
    candidate:
    - `requirement.md`, byte for byte from the pack;
-   - `parent/`, the task's parent tree;
+   - `parent/`, the task's parent tree, whole. **[D11]** That includes any tests the parent
+     already has, because they are part of the repository before the change. For T1 to T4 the
+     five-file parent holds `tests/scripts/test_check_order.py` and `tests/conftest.py`
+     (`experiments/min-experiment/pack/RETURN.md:29-30`);
    - `candidate.diff`, one candidate in the normalized format below;
-   - nothing else. No tests, no follow-up cases, no labels, no role, no other candidate, no
-     pack README, no commit history.
+   - nothing else. Not the pack's registered new test, not the follow-up cases, no labels, no
+     role, no other candidate, no pack README, no commit history.
 4. **Blind labels** are random: 8 hex characters from the system's random source, drawn by the
    key holder. They are not derived from the task or the role, so nobody can recompute them.
 5. **Order.** Tasks in their numbered order. Within a task, candidates in ascending order of
    blind label. Since labels are random, so is the order. The full order is written to the
    ledger before the first forecast.
 6. **The bundle hash.** SHA-256 over the sorted list of `(path, sha256 of bytes)` for every
-   file in a candidate's directory. Each forecast entry carries the bundle hash it was made from.
+   file in a candidate's directory. The `order` entry, written before the first forecast,
+   lists each blind label with its bundle hash. A bundle hash says nothing about a role to
+   anyone without the pack. Each forecast entry carries the bundle hash it was made from, and
+   `elicit.py` refuses a bundle whose hash is not the one in the `order` entry. After the
+   reveal, the scorer rebuilds each bundle from the revealed pack and checks all three agree.
 7. **The forecaster is launched from the bundle only.** **[D2]** No checkout of Prefrontal, of
    the sandbox, of the Gate Canary repository, or of the pack.
 
@@ -343,7 +361,7 @@ Each is hashed into `REGISTRATION.sha256` at the freeze. All are in this directo
 | `build_bundle.py` | builds a blind bundle from a pack task; standard library and `git` | not written |
 | `elicit.py` | sends one request per candidate and writes the ledger entry | not written |
 | `score.py` | the scorer | not written |
-| `tasks.json` | the 8 counted task names, the spares' order, and each task's commitment | not written |
+| `tasks.json` | the 8 counted task names, the spares' order, and each task's commitment (key and pack manifest) | not written |
 
 Tests for the three scripts go under `tests/calibration_registration/` in the same pull request
 as the scripts. A new script that runs a process or calls the network fires security-review
@@ -356,8 +374,9 @@ rule B8, so that pull request will need Joshua's security review.
   `git diff --no-index --no-color --no-ext-diff --no-renames -U3`, paths rewritten to `a/<path>`
   and `b/<path>` relative to the tree, `index` lines removed, LF line endings. The pack's patch
   files have role-bearing names and may differ in headers; a regenerated diff cannot.
-- **Parent files.** Every file of the parent tree is included in the prompt in full, in sorted
-  path order, each under a line giving its path. If a counted task's parent is too large for
+- **Parent files.** Every file of the parent tree, existing tests included, is in the prompt
+  in full, in sorted path order, each under a line giving its path. No file is left out by
+  rule or by hand, so there is no exclusion rule to argue about. **[D11]** If a counted task's parent is too large for
   one request, the task is not admitted; it is not trimmed by hand.
 
 ### Elicitation
@@ -563,6 +582,7 @@ None is decided by this draft. The table is the summary; the options follow it.
 | 8 | The prompt's framing | Find problems first, then estimate | 1: running both framings is two forecasters |
 | 9 | One amendment between the instrument run and the first counted forecast | Yes, once | 5: there is an instrument run only if T1 to T4 do not count |
 | 10 | A backstop date, and whether a fail is final | Set a date; a fail is final unless you reopen it | 6: the date depends on how long the tasks take to build |
+| 11 | Whether the parent's existing tests are shown to the forecaster | Yes; the whole parent tree, and only the pack's new test and follow-up cases are held back | 2: with a harness that can run code, shown tests can be run |
 
 Decisions 1, 3, 4 and 7 stand alone and can be ruled first. Decision 4 is the kill criterion's
 content and decision 10 is its edge.
@@ -647,6 +667,15 @@ content and decision 10 is its edge.
     - (b) No date. Calibration stays on trial until the test runs.
     - (c) A date after which Calibration is cut without a test. This goes beyond seq 30, which
       cuts on a failed test, not on an absent one.
+
+11. **Are the parent's existing tests shown to the forecaster?** Raised by Codex's review of
+    `bb7bb7b`: the first draft said both "every parent file" and "no tests".
+    - (a) Yes. The bundle holds the whole parent tree. Only the pack's registered new test and
+      follow-up cases are held back. **Recommended.** It is what a worker sees, and it needs no
+      rule for what counts as a test file.
+    - (b) No. Test files are removed by a path rule fixed before the freeze (for example
+      `tests/**`). The forecaster then reads less than a worker would, and the rule has to be
+      right for every counted codebase.
 
 ## Checks behind this draft
 
