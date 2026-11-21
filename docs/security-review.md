@@ -39,6 +39,17 @@ Design requirements to include:
 Go ahead and write this up in docs/rulings.md and open the PR, then flag me for the security review.
 ```
 
+2026-11-21, in the coordinator Claude session, after Claude listed PRs #28, #29 and #30 as
+needing a security review on named heads, and after he merged PR #27:
+
+```text
+i merged 27. I would like you to be able to post the @codex security review on these heads for me
+```
+
+This narrows ruling 5 for those three PRs only: the coordinator Claude session may post the
+security review request on their heads for him. Ruling 5 otherwise stands. Whether it becomes
+a standing permission is his to say.
+
 ## When a PR needs a security review
 
 A PR needs one if **any** rule fires. Rule ids match `.github/security-review.toml`.
@@ -93,7 +104,8 @@ checker's log lines once the checker exists (redacted as section B requires), th
 and waits for Joshua** (ruling 5). The comment names the security review in words and does
 not contain the `@`-mention itself. Codex treats any comment containing the mention as a
 trigger and, given the other text, runs a code review instead (seen on PR #21).
-Joshua alone posts `@codex security review`. Such a PR is never merged by an agent; Joshua
+Joshua alone posts `@codex security review`, except where he has named PRs for Claude to post
+it on (2026-11-21: PRs #28, #29 and #30). Such a PR is never merged by an agent; Joshua
 merges it after the security review.
 
 ## Agent merge eligibility (ruled; not in force until the prerequisites hold)

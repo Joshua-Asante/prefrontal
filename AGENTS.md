@@ -81,7 +81,8 @@ description.) It blocks nothing, and merging stays Joshua's.
   posts "success" even when it skips review) do not count, and pending, failed or
   cancelled runs do not count. Explain intentional path-based skips. (Joshua,
   2026-11-14.)
-- **Security review.** A PR also gets `@codex security review`. Joshua posts it, as a
+- **Security review.** A PR also gets `@codex security review`. Joshua posts it, or Claude
+  does on PRs he names (2026-11-21: #28, #29, #30; see docs/security-review.md), as a
   comment holding only that text; any other text in the comment gets a code review
   instead. It is needed when any rule in [docs/security-review.md](docs/security-review.md)
   fires. The mechanical rules are in `.github/security-review.toml`: paths, content
