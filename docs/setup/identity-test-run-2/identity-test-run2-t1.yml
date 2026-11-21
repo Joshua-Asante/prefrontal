@@ -1,0 +1,176 @@
+# TEMPLATE, identity test run 2. T1: a check run on a commit reachable only from a
+# refs/prefrontal/* ref attaches and can be listed by SHA. Posts one neutral check run,
+# labelled as a test and not a receipt. The operator creates the ref first (README, T1).
+# Paste into Joshua-Asante/prefrontal-controller as
+# .github/workflows/identity-test-run2-t1.yml (keep this file name). It is kept outside
+# .github/ here so that it never runs in prefrontal. Steps: README.md in this folder.
+name: identity-test-run2-t1
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: A commit SHA in prefrontal (40 lowercase hex). The README says which one.
+        required: true
+        type: string
+      ref:
+        description: The ref the operator pushed, under refs/prefrontal/
+        required: true
+        type: string
+        default: refs/prefrontal/identity-test/run2-t1
+
+permissions: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - id: controller
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.CONTROLLER_APP_ID }}
+          private-key: ${{ secrets.CONTROLLER_APP_PRIVATE_KEY }}
+          owner: Joshua-Asante
+          repositories: prefrontal
+          permission-checks: write
+          permission-contents: read
+      - name: T1, check run on a commit that only a refs/prefrontal ref reaches
+        shell: python3 {0}
+        env:
+          GH_TOKEN: ${{ steps.controller.outputs.token }}
+          SHA: ${{ inputs.sha }}
+          REF: ${{ inputs.ref }}
+        run: |
+          import hashlib, json, os, re, sys, urllib.error, urllib.parse, urllib.request
+
+          API = os.environ["GITHUB_API_URL"]
+          REPO = "Joshua-Asante/prefrontal"
+          CONTROLLER_APP_ID = 5856890
+
+          def say(line=""):
+              print(line, flush=True)
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                  f.write(line + "\n\n")
+
+          def stop(code, line):
+              say(line)
+              sys.exit(code)
+
+          def call(method, path, token, body=None):
+              """One REST call. Returns (HTTP status, raw response bytes). Never prints the token."""
+              req = urllib.request.Request(
+                  API + path,
+                  method=method,
+                  data=None if body is None else json.dumps(body).encode("utf-8"),
+                  headers={
+                      "Authorization": "Bearer " + token,
+                      "Accept": "application/vnd.github+json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                      "Content-Type": "application/json",
+                      "User-Agent": "prefrontal-identity-test-run2",
+                  },
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      return r.status, r.read()
+              except urllib.error.HTTPError as e:
+                  return e.code, e.read()
+
+          def message(raw):
+              try:
+                  return str(json.loads(raw).get("message"))
+              except Exception:
+                  return "(no JSON message in the response)"
+
+          def need_sha(name):
+              value = os.environ.get(name, "")
+              if not re.fullmatch(r"[0-9a-f]{40}", value):
+                  stop(2, f"NOT RUN: input {name.lower()} must be 40 lowercase hex characters")
+              return value
+
+
+          import base64, subprocess, tempfile
+
+          TOKEN = os.environ["GH_TOKEN"]
+          SHA = need_sha("SHA")
+          REF = os.environ.get("REF", "")
+          if not re.fullmatch(r"refs/prefrontal/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*", REF):
+              stop(2, "NOT RUN: input ref must be a plain ref name under refs/prefrontal/")
+          NAME = "identity-test-run2/t1"
+
+          # Precondition, checked with git itself: fetch every ref the server advertises and ask
+          # which of them reach SHA. The token goes to git through its environment, never argv.
+          server = os.environ["GITHUB_SERVER_URL"]
+          basic = base64.b64encode(("x-access-token:" + TOKEN).encode()).decode()
+          git_env = {k: v for k, v in os.environ.items() if k != "GH_TOKEN"}
+          git_env.update(
+              GIT_TERMINAL_PROMPT="0",
+              GIT_CONFIG_COUNT="1",
+              GIT_CONFIG_KEY_0=f"http.{server}/.extraheader",
+              GIT_CONFIG_VALUE_0="AUTHORIZATION: basic " + basic,
+          )
+          work = tempfile.mkdtemp()
+
+          def git(*args):
+              return subprocess.run(["git", "-C", work, *args], env=git_env, capture_output=True, text=True)
+
+          git("init", "-q", "--bare")
+          fetched = git("fetch", "-q", "--no-tags", f"{server}/{REPO}.git", "+refs/*:refs/remote/*")
+          if fetched.returncode != 0:
+              print(fetched.stderr, flush=True)
+              stop(2, "NOT RUN: git fetch of prefrontal failed (see the log line above)")
+          local_ref = "refs/remote/" + REF[len("refs/"):]
+          at_ref = git("rev-parse", "--verify", "-q", local_ref).stdout.strip()
+          if at_ref != SHA:
+              stop(2, f"NOT RUN: precondition. {REF} points at {at_ref or 'nothing'}, not at {SHA}")
+          contains = git("for-each-ref", "--format=%(refname)", "--contains", SHA)
+          if contains.returncode != 0:
+              print(contains.stderr, flush=True)
+              stop(2, "NOT RUN: git could not list the refs that reach the commit")
+          reaching = ["refs/" + r[len("refs/remote/"):] for r in contains.stdout.split()]
+          outside = [r for r in reaching if not r.startswith("refs/prefrontal/")]
+          say(f"refs that reach {SHA}: {json.dumps(reaching)}")
+          if outside:
+              stop(2, f"NOT RUN: precondition. The commit is also reachable from {json.dumps(outside)}")
+
+          status, raw = call("POST", f"/repos/{REPO}/check-runs", TOKEN, {
+              "name": NAME,
+              "head_sha": SHA,
+              "status": "completed",
+              "conclusion": "neutral",
+              "output": {
+                  "title": "TEST, not a receipt: identity test run 2, T1",
+                  "summary": f"Posted by the controller App on a commit that only {REF} reaches. Not a receipt.",
+              },
+          })
+          say(f"create check run: HTTP {status}")
+          if status != 201:
+              stop(1, f"RESULT: T1 FAIL. The check run was not created: {message(raw)}")
+          created = json.loads(raw)
+          run_id = created["id"]
+          say(f"check run id: {run_id}; head_sha: {created['head_sha']}; app id: {created['app']['id']}; "
+              f"check suite id: {created['check_suite']['id']}")
+
+          problems = []
+          if created["head_sha"] != SHA:
+              problems.append("the created check run names a different head_sha")
+          if created["app"]["id"] != CONTROLLER_APP_ID:
+              problems.append(f"the check run's app id is not {CONTROLLER_APP_ID}")
+
+          status, raw = call("GET", f"/repos/{REPO}/commits/{SHA}/check-runs?per_page=100&check_name="
+                             + urllib.parse.quote(NAME, safe=""), TOKEN)
+          say(f"list check runs for the SHA: HTTP {status}")
+          listed = [r["id"] for r in json.loads(raw).get("check_runs", [])] if status == 200 else []
+          say(f"ids listed under the name {NAME}: {json.dumps(listed)}")
+          if run_id not in listed:
+              problems.append("the check run is not in the list for the SHA")
+
+          status, raw = call("GET", f"/repos/{REPO}/check-runs/{run_id}", TOKEN)
+          say(f"get check run by id: HTTP {status}")
+          if status != 200 or json.loads(raw)["head_sha"] != SHA:
+              problems.append("reading the check run by id did not return it on the SHA")
+
+          if problems:
+              stop(1, "RESULT: T1 FAIL. " + "; ".join(problems))
+          say(f"RESULT: T1 PASS. Check run {run_id} attached to {SHA} and is listed by SHA.")

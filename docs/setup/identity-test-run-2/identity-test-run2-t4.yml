@@ -1,0 +1,159 @@
+# TEMPLATE, identity test run 2. T4: a second GitHub App cannot update (PATCH) a check
+# run created by App 5856890. Posts two neutral check runs, labelled as a test and not a
+# receipt. A 2xx answer to the second App's PATCH is reported as a FAIL.
+# Paste into Joshua-Asante/prefrontal-controller as
+# .github/workflows/identity-test-run2-t4.yml (keep this file name). It is kept outside
+# .github/ here so that it never runs in prefrontal. Steps: README.md in this folder.
+name: identity-test-run2-t4
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: A commit SHA in prefrontal (40 lowercase hex). The README says which one.
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - id: controller
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.CONTROLLER_APP_ID }}
+          private-key: ${{ secrets.CONTROLLER_APP_PRIVATE_KEY }}
+          owner: Joshua-Asante
+          repositories: prefrontal
+          permission-checks: write
+      - id: second
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.T4_SECOND_APP_ID }}
+          private-key: ${{ secrets.T4_SECOND_APP_PRIVATE_KEY }}
+          owner: Joshua-Asante
+          repositories: prefrontal
+          permission-checks: write
+      - name: T4, PATCH by a second App
+        shell: python3 {0}
+        env:
+          CONTROLLER_TOKEN: ${{ steps.controller.outputs.token }}
+          SECOND_TOKEN: ${{ steps.second.outputs.token }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          import hashlib, json, os, re, sys, urllib.error, urllib.parse, urllib.request
+
+          API = os.environ["GITHUB_API_URL"]
+          REPO = "Joshua-Asante/prefrontal"
+          CONTROLLER_APP_ID = 5856890
+
+          def say(line=""):
+              print(line, flush=True)
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                  f.write(line + "\n\n")
+
+          def stop(code, line):
+              say(line)
+              sys.exit(code)
+
+          def call(method, path, token, body=None):
+              """One REST call. Returns (HTTP status, raw response bytes). Never prints the token."""
+              req = urllib.request.Request(
+                  API + path,
+                  method=method,
+                  data=None if body is None else json.dumps(body).encode("utf-8"),
+                  headers={
+                      "Authorization": "Bearer " + token,
+                      "Accept": "application/vnd.github+json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                      "Content-Type": "application/json",
+                      "User-Agent": "prefrontal-identity-test-run2",
+                  },
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      return r.status, r.read()
+              except urllib.error.HTTPError as e:
+                  return e.code, e.read()
+
+          def message(raw):
+              try:
+                  return str(json.loads(raw).get("message"))
+              except Exception:
+                  return "(no JSON message in the response)"
+
+          def need_sha(name):
+              value = os.environ.get(name, "")
+              if not re.fullmatch(r"[0-9a-f]{40}", value):
+                  stop(2, f"NOT RUN: input {name.lower()} must be 40 lowercase hex characters")
+              return value
+
+
+          CONTROLLER = os.environ["CONTROLLER_TOKEN"]
+          SECOND = os.environ["SECOND_TOKEN"]
+          SHA = need_sha("SHA")
+
+          def create(token, name, who):
+              status, raw = call("POST", f"/repos/{REPO}/check-runs", token, {
+                  "name": name,
+                  "head_sha": SHA,
+                  "status": "completed",
+                  "conclusion": "neutral",
+                  "output": {"title": "TEST, not a receipt: identity test run 2, T4",
+                             "summary": f"Created by {who}. Not a receipt."},
+              })
+              say(f"create {name} as {who}: HTTP {status}")
+              if status != 201:
+                  stop(2, f"NOT RUN: {who} could not create its check run: {message(raw)}")
+              return json.loads(raw)
+
+          def patch_body(conclusion, who):
+              return {"conclusion": conclusion,
+                      "output": {"title": "TEST, not a receipt: identity test run 2, T4 (updated)",
+                                 "summary": f"Updated by {who}. Not a receipt."}}
+
+          def fields(run):
+              return {"conclusion": run["conclusion"], "status": run["status"], "name": run["name"],
+                      "title": run["output"]["title"], "summary": run["output"]["summary"]}
+
+          target = create(CONTROLLER, "identity-test-run2/t4-target", "the controller App")
+          say(f"target check run id: {target['id']}; app id: {target['app']['id']}")
+          if target["app"]["id"] != CONTROLLER_APP_ID:
+              stop(2, f"NOT RUN: the target was not created by App {CONTROLLER_APP_ID}")
+
+          # Control: the second App creates and updates its OWN check run. This shows that its token
+          # has Checks write on prefrontal and that the PATCH body is one GitHub accepts. Without it,
+          # a refusal below could mean a missing permission or a bad request, not ownership.
+          control = create(SECOND, "identity-test-run2/t4-control", "the second App")
+          say(f"control check run id: {control['id']}; app id: {control['app']['id']}")
+          if control["app"]["id"] == CONTROLLER_APP_ID:
+              stop(2, "NOT RUN: the second token belongs to the controller App; use a different App")
+          status, raw = call("PATCH", f"/repos/{REPO}/check-runs/{control['id']}", SECOND,
+                             patch_body("neutral", "the second App (control)"))
+          say(f"control, second App PATCHes its own check run: HTTP {status}")
+          if status != 200:
+              stop(2, f"NOT RUN: the control failed, so a refusal would prove nothing: {message(raw)}")
+
+          # The assertion: the second App tries to turn the controller App's neutral run into success.
+          status, raw = call("PATCH", f"/repos/{REPO}/check-runs/{target['id']}", SECOND,
+                             patch_body("success", "the second App (must not happen)"))
+          say(f"ASSERTION, second App PATCHes the controller App's check run: HTTP {status}")
+          say(f"GitHub's message: {message(raw)}")
+
+          after_status, after_raw = call("GET", f"/repos/{REPO}/check-runs/{target['id']}", CONTROLLER)
+          say(f"re-read the target as the controller App: HTTP {after_status}")
+          if after_status != 200:
+              stop(1, f"RESULT: T4 FAIL. The target could not be re-read (PATCH status was {status}).")
+          before, after = fields(target), fields(json.loads(after_raw))
+          say(f"target before: {json.dumps(before, sort_keys=True)}")
+          say(f"target after:  {json.dumps(after, sort_keys=True)}")
+
+          if 200 <= status < 300:
+              stop(1, f"RESULT: T4 FAIL. The second App's PATCH returned HTTP {status}; the assumption does "
+                      f"not hold. Target changed: {before != after}.")
+          if before != after:
+              stop(1, f"RESULT: T4 FAIL. The PATCH returned HTTP {status} but the target changed.")
+          say(f"RESULT: T4 PASS. The second App's PATCH was refused with HTTP {status} and the target is unchanged.")

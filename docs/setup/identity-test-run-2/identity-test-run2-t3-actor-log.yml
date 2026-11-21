@@ -1,0 +1,52 @@
+# TEMPLATE, identity test run 2. T3, part 1 of 2: logs who GitHub says started this
+# run. It takes no input, uses no secret, holds no token and posts nothing.
+# Paste into Joshua-Asante/prefrontal-controller as
+# .github/workflows/identity-test-run2-t3-actor-log.yml (keep this file name). It is kept outside
+# .github/ here so that it never runs in prefrontal. Steps: README.md in this folder.
+name: identity-test-run2-t3-actor-log
+
+on:
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: T3, log the actor values exactly
+        shell: python3 {0}
+        env:
+          ACTOR: ${{ github.actor }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          ACTOR_ID: ${{ github.actor_id }}
+          SENDER_LOGIN: ${{ github.event.sender.login }}
+          SENDER_TYPE: ${{ github.event.sender.type }}
+          SENDER_ID: ${{ github.event.sender.id }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          import json, os
+
+          # Each value is printed as a JSON string, so every character of it is visible.
+          lines = ["Identity test run 2, T3. A log of actor values, not a receipt."]
+          for label, key in [
+              ("github.actor", "ACTOR"),
+              ("github.triggering_actor", "TRIGGERING_ACTOR"),
+              ("github.actor_id", "ACTOR_ID"),
+              ("github.event.sender.login", "SENDER_LOGIN"),
+              ("github.event.sender.type", "SENDER_TYPE"),
+              ("github.event.sender.id", "SENDER_ID"),
+              ("github.event_name", "EVENT_NAME"),
+              ("github.ref", "REF"),
+              ("github.run_id", "RUN_ID"),
+              ("github.run_attempt", "RUN_ATTEMPT"),
+          ]:
+              lines.append(f"{label} = {json.dumps(os.environ.get(key, ''))}")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              for line in lines:
+                  print(line, flush=True)
+                  f.write(line + "\n\n")
