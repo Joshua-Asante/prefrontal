@@ -869,6 +869,42 @@ def put(repo: Path, rel: str, data: str | bytes) -> None:
     path.write_bytes(data if isinstance(data, bytes) else data.encode("utf-8"))
 
 
+# A path git quotes in a diff header: a double quote and a tab. Windows forbids both in a
+# file name, so there the fixture cannot write it to the working tree.
+QUOTED_NAME = "tools/we\"ird\tname.py"
+QUOTED_HEADER = 'diff --git "a/tools/we\\"ird\\tname.py" "b/tools/we\\"ird\\tname.py"'
+
+
+def stage_without_a_file(repo: Path, rel: str, data: str) -> None:
+    """Stage `rel` as a blob straight into the index, never touching the working tree.
+
+    The checker reads only commits, so a path committed this way reaches it exactly as one
+    added from disk would. Git for Windows refuses such a path in the index unless
+    core.protectNTFS is off; git elsewhere accepts these characters either way.
+    """
+    blob = subprocess.run(["git", "-C", str(repo), "hash-object", "-w", "--stdin"],
+                          input=data.encode("utf-8"), capture_output=True, check=True)
+    sha = blob.stdout.decode("ascii").strip()
+    git(repo, "-c", "core.protectNTFS=false", "update-index", "--add", "--cacheinfo",
+        f"100644,{sha},{rel}")
+
+
+def test_a_path_staged_without_a_file_is_committed_and_quoted(tmp_path):
+    # Runs on every platform, so CI (ubuntu) also covers the route the fixture takes on
+    # Windows.
+    root = tmp_path / "r"
+    root.mkdir()
+    git(root, "init", "-q", "-b", "main")
+    git(root, "commit", "-q", "--allow-empty", "-m", "base")
+    stage_without_a_file(root, QUOTED_NAME, "import socket\n")
+    git(root, "commit", "-q", "-m", "add")
+    assert git(root, "ls-tree", "-r", "-z", "--name-only", "HEAD").split("\0") == [
+        QUOTED_NAME, ""]
+    assert git(root, "show", f"HEAD:{QUOTED_NAME}") == "import socket\n"
+    text = git(root, "-c", "core.quotePath=true", "diff", "HEAD~1", "HEAD")
+    assert text.startswith(QUOTED_HEADER + "\n"), text
+
+
 @pytest.fixture(scope="module")
 def repo(tmp_path_factory) -> Path:
     """A repository whose `main..topic` diff has the awkward shapes a parser gets wrong."""
@@ -891,13 +927,23 @@ def repo(tmp_path_factory) -> Path:
     (root / "tests/test_old.py").unlink()
     git(root, "mv", "tests/test_moved.py", "docs/moved.txt")
     os.chmod(root / "tools/run.sh", 0o755)
-    put(root, "tools/we\"ird\tname.py", "import socket\n")
+    if os.name != "nt":
+        put(root, QUOTED_NAME, "import socket\n")
     put(root, "tools/ünï.py", "x = 1\nos.system('true')\n")
     put(root, "docs/empty.md", "")
     put(root, "tools/blob.py", b"\x00\x01\x02\nimport subprocess\n\xff\xfe\n")
     put(root, ".gitattributes", "*.py -diff\n")
     git(root, "add", "-A")
+    # Set the mode in the index too: on Windows git ignores the chmod above
+    # (core.fileMode is false), and the mode-only change would vanish.
+    git(root, "update-index", "--chmod=+x", "tools/run.sh")
+    if os.name == "nt":
+        # After `add -A`, which would otherwise stage the missing file's deletion. With
+        # protectNTFS off in this repository, later checkouts pass over the path quietly.
+        git(root, "config", "core.protectNTFS", "false")
+        stage_without_a_file(root, QUOTED_NAME, "import socket\n")
     git(root, "commit", "-q", "-m", "topic")
+    assert QUOTED_NAME in git(root, "ls-tree", "-r", "-z", "--name-only", "topic").split("\0")
     # A later commit on main must not show up in the PR's diff.
     git(root, "checkout", "-q", "main")
     put(root, "scripts/only_on_main.py", "import subprocess\n")
@@ -921,7 +967,7 @@ def test_git_mode_reports_the_pr_diff(repo, capsys):
           if h["rule"] == "B8"}
     assert b8 == {
         ("tools/blob.py", 2, "subprocess"),
-        ('tools/we"ird\tname.py', 1, "socket"),
+        (QUOTED_NAME, 1, "socket"),
         ("tools/ünï.py", 2, "os.system"),
     }  # docs/tricky.md is not under B8's paths; .gitattributes did not hide the .py files
     b9 = [(h["file"], h["line"]) for h in report["content_hits"] if h["rule"] == "B9"]
@@ -971,8 +1017,9 @@ def test_the_parser_reads_context_diffs_and_missing_final_newlines(repo):
 
 def test_the_parser_reads_quoted_spaced_and_empty_paths(repo):
     text = git(repo, "-c", "core.quotePath=true", "diff", "--no-renames", "main...topic")
+    assert QUOTED_HEADER + "\n" in text  # the quoted form is in the input
     changes = {(ch.status, ch.old_path, ch.new_path) for ch in c.parse_diff(text)}
-    assert ("added", None, 'tools/we"ird\tname.py') in changes
+    assert ("added", None, QUOTED_NAME) in changes
     assert ("added", None, "tools/ünï.py") in changes  # octal escapes decoded
     assert ("added", None, "docs/empty.md") in changes
     assert ("modified", "docs/no newline.md", "docs/no newline.md") in changes
