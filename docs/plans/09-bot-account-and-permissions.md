@@ -19,7 +19,7 @@ The operator's reviews must never be self-approvals. Prefrontal grants no permis
 
 ## Interfaces
 
-**The credential requirement.** Contents write, Pull requests write, and Issues write (for `/resubmit` comments). Actions: **read** only, so that `prefrontal submit --wait`, `status`, and the resume context can authenticate receipts against the producing run and its `receipt.json` (plan 3). Reading runs and artifacts doesn't allow dispatching, cancelling, re-running, or deleting them, which need Actions write. Commit statuses: **read** only, because the ledger reads receipt, admission, and run-record statuses, and Actions read doesn't cover statuses. Workflows: none. Administration: none.
+**The credential requirement.** Contents write, Pull requests write, and Issues write (for `/resubmit` comments). Actions: **read** only, so that `prefrontal submit --wait`, `status`, and the resume context can authenticate receipts against the producing run and its `receipt.json` (plan 3). Reading runs and artifacts doesn't allow dispatching, cancelling, re-running, or deleting them, which need Actions write. Commit statuses: **read** only, because the ledger reads receipt, admission, and run-record statuses, and Actions read doesn't cover statuses. Checks: **read** only, because receipts are check runs paired with anchor statuses (plan 3, ruling 2026-11-21). Workflows: none. Administration: none.
 
 **Identity: options for the operator.**
 
@@ -30,6 +30,8 @@ The operator's reviews must never be self-approvals. Prefrontal grants no permis
 | I3. GitHub App | An app identity installed on the repos, with permissions set to the requirement and short-lived installation tokens | Yes, on personal repos. It is a separate identity, but an app rather than an "account" in the spec's sense |
 
 **The controller App** (ruling 2026-11-19, [docs/setup/controller-app.md](../setup/controller-app.md)). A second identity, separate from the worker's. It posts receipts. Its key is a secret of the controller repository only, and no agent has access to that repository. It holds Commit statuses and Checks write, Contents and Metadata read, and Actions read only if plan 2's open question 1 is answered (A). Creating it, its key and the controller repository are operator acts. Open question 1 below is about the worker's identity and is not settled by this.
+
+**The dispatch App** (ruling 2026-11-21, plan 2's question 7). A third identity, also separate from the worker's. It holds only Actions write, on the controller repository only, and is installed only there. Its key is a secret of the work repository's `controller-dispatch` environment, whose deployment branch policy allows `main` only, so only the relay on `main` can use it. A stolen dispatch key can start controller runs, which `admit` re-checks, but cannot post a receipt.
 
 **Submission path.** Only the relay on main dispatches the controller (plan 3). The worker sends `repository_dispatch` (contents write) or comments `/resubmit`, and never calls `workflow_dispatch` itself. The earlier option of letting the worker dispatch directly is dropped, because it needs Actions write.
 
@@ -44,7 +46,8 @@ The operator's reviews must never be self-approvals. Prefrontal grants no permis
 3. **Actions settings:**
    - the default `GITHUB_TOKEN` is read-only
    - "Allow GitHub Actions to create and approve pull requests" is off
-   - only the controller's `admit` and `publish` jobs declare `statuses: write`, and only the relay declares `actions: write`
+   - no workflow in the work repository declares `statuses: write`, `checks: write` or `actions: write`. Receipts come from the controller App, and dispatch from the dispatch App (rulings 2026-11-19 and 2026-11-21)
+   - the `controller-dispatch` environment exists, allows `main` only, and is the only place the dispatch key is stored
    - neither workflow has secrets
 4. **Retention** covers the pilot (plan 2, open question 3).
 5. **The controller App** is installed on the repo with only the permissions in [docs/setup/controller-app.md](../setup/controller-app.md). The controller repository is private, has no collaborators, and is not in any agent's repository access.
