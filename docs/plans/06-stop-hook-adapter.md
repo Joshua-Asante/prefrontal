@@ -49,6 +49,14 @@ Give Claude Code sessions automatic snapshots and milestone continuation through
 | (cwd, proposed 2026-11-21) | With input `cwd` in a worktree and `CLAUDE_PROJECT_DIR` at the main checkout, the snapshot is taken of the worktree named by `cwd`, and the process's own working directory is never used |
 | (bad input, proposed 2026-11-21) | Stdin that is empty, not JSON, or missing `cwd`: exit 0, a message for the operator, no snapshot and no block |
 | (StopFailure, proposed 2026-11-21) | The settings example registers nothing on `StopFailure` that returns a decision |
+| (exit codes, proposed 2026-11-21) | For each command-line exit code 0, 1, 2, 3 and an unknown one, and for a command line that cannot be started: the hook exits 0. It never exits 2 |
+| (controller unreachable, proposed 2026-11-21) | The command line exits 3, or raises a network error: the hook prints a message for the operator saying "unavailable; no attempt counted", and does not block |
+| (stays pending, proposed 2026-11-21) | A submission whose result stays pending across three stops: the hook waits once, returns at once on the second and third, and never blocks |
+| (outcome and scope, proposed 2026-11-21) | Checks passed with scope failed, and checks passed with scope unknown: the hook prints both items, does not block with the next milestone, and no output contains "accepted" |
+| (no acceptance from a conclusion, proposed 2026-11-21) | A receipt whose check run concluded `success`, with no rule acceptance in chain state: `decide` returns "allow", never "Continue" |
+| (lookup by carrier commit, proposed 2026-11-21) | The hook asks for a result by the carrier commit of the newest local submission. With no local submission record it relays no check result |
+| (ceiling, proposed 2026-11-21) | With the per-session block count at its ceiling, a result that would otherwise block is relayed as a message for the operator |
+| (record lost, proposed 2026-11-21) | With the local record deleted, the hook still exits 0 and reports nothing it cannot back from the command line |
 | (bounded test, local, proposed 2026-11-21) | The Windows checklist in the 2026-11-21 update, run once by a local session, with each item's observation recorded |
 | (bounded test, cloud, proposed 2026-11-21) | The cloud procedure in the 2026-11-21 update, run only after Joshua's go-ahead |
 | (bounded test) | The Harbor ask: whether Claude Code hooks load inside Harbor, if Harbor is used. The test records the documented capability and one successful run, which is the operator's satisfaction rule for a technical ask |
@@ -102,10 +110,11 @@ Each row is a claim from the earlier research pass, re-read against the page.
 | F11 | API errors fire `StopFailure`, which has no decision control | Supported | "StopFailure": "Runs instead of Stop when the turn ends due to an API error"; "StopFailure hooks have no decision control." Stop also "Does not run if the stoppage occurred due to a user interrupt" |
 | F12 | On Windows, shell-form hooks run in Git Bash or PowerShell, and exec form needs a real executable | Supported | "Exec form and shell form": shell form goes to "Git Bash on Windows, or PowerShell when Git Bash isn't installed"; "On Windows, exec form requires `command` to resolve to a real executable such as a `.exe`" |
 | F13 | `${CLAUDE_PROJECT_DIR}` stays at the start root while input `cwd` follows Claude | Supported | "Reference scripts by path": "`${CLAUDE_PROJECT_DIR}` stays put"; "`cwd` follows Claude: the `cwd` field in the hook's input JSON is the worktree root after Claude enters a worktree, and the new directory after Claude runs `cd`". Also: "Prefer exec form for any hook that references a path placeholder" |
-| F14 | The plan's registration line breaks under PowerShell and in worktrees | Partly an inference | The line is `python -I .prefrontal/vendor/...`, a path relative to the hook process's working directory. The pages say input `cwd` moves; they do not say what the hook **process's** working directory is [unconfirmed]. If it follows Claude, the relative path misses after any `cd` and in any worktree, and by F7 the miss is silent. Separately, the bare `$CLAUDE_PROJECT_DIR` spelling fails in PowerShell: "PowerShell parses it as an undefined local variable and resolves it to `$null`" ("Reference scripts by path in PowerShell hooks") |
+| F14 | The plan's registration line breaks under PowerShell and in worktrees | Supported by the pages, [untested] | The line is `python -I .prefrontal/vendor/...`, a path relative to the hook process's working directory. "Hook handler fields": "Handlers run in the current directory with Claude Code's environment." So after any `cd`, and in any worktree, the relative path misses, and by F7 the miss is silent. Separately, the bare `$CLAUDE_PROJECT_DIR` spelling fails in PowerShell: "PowerShell parses it as an undefined local variable and resolves it to `$null`" ("Reference scripts by path in PowerShell hooks") |
 | F15 | Project hooks load in a cloud session with one repository | Supported, and observed once (question 4) | Cloud environments, "What carries over from your setup", the row for "Your repo's `.claude/settings.json` hooks and permission rules": "Yes, in a session with one repository". Not in a session with several repositories ("doesn't load hooks from any repository's `.claude/settings.json`"), and not in a project's cloud threads (Projects, the row for "Hooks in `.claude/settings.json`": "Not run") |
 | F16 | The cloud GitHub proxy rejects a push that is not a branch | Stated by the page, [untested] | Cloud environments, "GitHub proxy": "the proxy rejects branch deletions and pushes of anything other than a branch, such as a tag" |
 | F17 | Hooks run only in a trusted folder; `-p` treats every folder as trusted | New | "Workspace trust": interactive sessions hold hooks back "until you accept the workspace trust dialog"; a "`-p` or SDK session ... treats the folder as trusted" |
+| F20 | A hook can be turned off or removed without the hook's knowledge | New | "Disable or remove hooks": "To remove a hook defined in a settings file, delete its entry from that file"; "set `\"disableAllHooks\": true` in your settings file"; "Direct edits to hooks in settings files are normally picked up automatically by the file watcher" |
 | F18 | Several hooks on one event run together | New | "Hook handler fields": "When an event fires, its matching hooks run in parallel." How two Stop hooks' decisions combine is [unconfirmed] |
 | F19 | Codex has a near-identical Stop hook, no `asyncRewake`, and skips untrusted hooks | Supported | Codex hooks, "Stop": fields `stop_hook_active` and `last_assistant_message`; `{"decision": "block", "reason": ...}` or exit 2; "Plain text output is invalid for this event". "Review and trust hooks": "new or changed hooks are marked for review and skipped until trusted". Background hooks "can't block, approve, rewrite, or otherwise control the operation". The page has no `asyncRewake`. Not tried |
 
@@ -123,16 +132,95 @@ A receipt is no longer "CI's own status". It is a check run named `prefrontal/re
 | Submitted, no anchor yet | A submission was sent and `admit` has not posted its pending anchor. The reader still sees the previous attempt as the highest | "No result yet for this submission". Never the previous attempt's result. See the gap below |
 | Unavailable, pending anchor only | The highest attempt has `admitted run <run_id>.<run_attempt>` and no final anchor: still running, or `publish` posted nothing | Unavailable. Never a pass, never a failure, and no fallback to an earlier attempt (ruling 2026-11-21: "treat the current state as `unavailable` until a complete newer attempt exists") |
 | Unavailable, other | A dangling final anchor, a hash mismatch, or a receipt whose outcome is `error` | Unavailable, "no attempt counted" |
-| Checks passed, rule accepted, next milestone exists | A complete attempt plus plan 5's chain state | The next instruction |
-| Checks passed, no rule acceptance or final milestone | A complete attempt | The result, for the operator |
-| A check failed, budget left | A complete attempt plus plan 5's count | The failure summary and attempts left, as the command line prints them |
+| Rule acceptance recorded for the current milestone, and a next milestone exists | Plan 5's chain state, which the controller posts only when the checks passed **and** the scope status passed | The next instruction. The hook reads the rule acceptance itself. It never works one out from "checks passed" |
+| Checks passed, no rule acceptance (scope failed or unknown, or no rule applies), or the final milestone | A complete attempt | Check outcome and scope status on separate lines, for the operator. Never the word "accepted" |
+| A check failed, budget left | A complete attempt plus plan 5's count | Check outcome, scope status, the failure summary and attempts left, as the command line prints them |
 | Refused, stopped, or budget spent | `admit` and plan 5 | The reason, for the operator |
 
 **Gaps this exposes. They are for the owners of plans 3 and 4; this plan only names them.**
 
-1. **Submitted but not yet admitted.** Between `prefrontal submit` and the pending anchor, the reader's highest attempt is the earlier one. If that attempt passed, a hook that reads only "current state" would relay a pass for a tree the controller has not seen. The hook needs the command line to say which tree and submission id a receipt is for, and whether the newest local submission has an anchor yet. The command line would have to remember its last submission id locally. A proposed test row covers this.
+1. **Submitted but not yet admitted.** Between `prefrontal submit` and the pending anchor, the reader's highest attempt is the earlier one. If that attempt passed, a hook that reads only "current state" would relay a pass for a tree the controller has not seen. The hook needs the command line to say which tree and submission id a receipt is for, and whether the newest local submission has an anchor yet. The command line would have to remember its last submission id locally. "Which result the hook relays" below proposes the rule that closes this, and a proposed test row covers it.
 2. **A pending anchor cannot be told apart from a lost publish.** Both look the same from the work repository. Only the anchor's age separates them, and the hook should not judge that. If a distinction is wanted, the command line should print the anchor's `created_at`, and the registration should say how long a run may take.
 3. **Reading needs a credential.** The reader needs Commit statuses read and Checks read on the work repository (plan 3, plan 9). With no credential in the session, `status` cannot answer, and the hook can only report that.
+
+### The hook is fast friction, never the gate
+
+Steering from Joshua, relayed by the coordinator session on 2026-11-21 and held here only by that relay: "treat the local hook as fast friction only, never the tamper-proof gate." This section states what that means for the design.
+
+- **The receipt from the controller App is the only gate.** A check run from `app.id` `5856890` paired with its anchor statuses, read by plan 3's rules, plus the scope status and the rule or operator decision. Nothing the hook does or says is evidence of anything.
+- **The hook can be absent, edited or bypassed, and nothing local can tell.**
+  - It fails open: a missing script, a crash, a timeout and unparseable output all let the stop go ahead (F5, F6, F7).
+  - It can be removed or switched off in a settings file during a session, and the change is picked up without a restart (F20).
+  - It does not run on a user interrupt or an API error (F11), in an untrusted folder (F17), in a cloud session with several repositories, or in a project's cloud thread (F15).
+  - The script, the settings file and the hook's local record are all files the agent can write. AGENTS.md: "All agents run as one Windows user, so deny lists and guards are accident guards, not boundaries."
+- **So no design step may depend on the hook having run.**
+  - A missing snapshot is covered by `prefrontal snapshot` and `prefrontal submit` (level 1) and by the pull request (level 0).
+  - A missed continuation costs time only: chain state lives in the controller's statuses, and the next session picks it up from `prefrontal brief`.
+  - Attempt counts, budgets, stops and acceptance are the controller's. The hook's local record is used only to avoid repeating itself, and losing or forging it changes no result.
+- **What the hook is for:** it shortens the loop for a co-operating agent. That is all it is credited with.
+
+### Loop caps
+
+Steering from Joshua, by the same relay: "Explicitly address retry-loop caps (preventing infinite hook-rejection loops)". Every way the hook could keep a session from stopping, what bounds it, and who sees what.
+
+| # | Loop | What bounds it | What the agent sees at the bound | What the operator sees |
+| --- | --- | --- | --- | --- |
+| L1 | The hook blocks, Claude replies without a tool call, the hook blocks again | Claude Code: the ninth block in a row is overridden (F4). Hooks guide: "ends the turn with a warning that the Stop hook blocked too many consecutive times" | The turn ends | That warning |
+| L2 | The hook blocks, Claude calls a tool, stops, and the hook blocks again | Nothing in Claude Code: "The count of consecutive continuations resets each time Claude calls a tool" (F4). The adapter must bound this itself: rules A1 and A2 below | Nothing more from the hook; the stop goes ahead | A `systemMessage` naming the rule that ended it |
+| L3 | A stop arrives with `stop_hook_active` true and the same result as before | Rule A1: the hook blocks once per distinct result. The same result is never a reason to block twice | The stop goes ahead | A `systemMessage`: result already relayed |
+| L4 | A result stays pending: every stop waits for the hook's whole deadline | Not a rejection loop, since each wait ends in an allowed stop. Rule A3: the hook waits once per submission | The stop goes ahead, at once from the second stop | A `systemMessage`: still pending, no attempt counted |
+| L5 | Under option C of question 2, a background waiter wakes the session, the session stops, and that stop starts another waiter | Rule A4: one waiter per submission, and it exits 2 at most once. `timeout` still applies to it (F10). Whether a wake counts toward L1's eight is [unconfirmed] | One wake per submission | Nothing unless the waiter times out |
+| L6 | A chain continues properly: each accepted milestone blocks once with the next instruction | The chain's ceiling in the controller (plan 5), which refuses submissions after it. Rule A2 as a local second bound | After the ceiling, `submit` is refused and the hook has no new result to relay | The refusal, from the command line |
+| L7 | The hook cannot run (missing, crashing, timing out) | Fails open (F5, F7). No loop | The stop goes ahead | A hook error notice, or nothing |
+| L8 | The command line exits 2 for a usage error and the hook passes that code through | Would block with the usage text as the reason, every stop. Closed by the exit-code rule below: the hook never passes a code through | | |
+| L9 | Another Stop hook blocks (in cloud sessions, the harness's own) | Outside the adapter. The harness's hook exits 0 when `stop_hook_active` is true (observed in this session by reading it). L1 applies to all Stop hooks together [unconfirmed] | | |
+
+**The adapter's own rules (proposed).**
+
+- **A1, block once per result.** The hook records the identity of each result it has blocked on: submission id, check outcome, scope status and milestone. It does not block on that identity again in the same session.
+- **A2, a ceiling per session.** The hook counts its own blocks per `session_id` and stops blocking at a registered number. The number is not proposed here; it should exceed the longest chain's milestone count times the attempts per milestone. This counts the hook's blocks, not attempts: attempts stay the controller's.
+- **A3, wait once per submission.** After one full wait on a pending submission, later stops return at once.
+- **A4, one waiter per submission** (only if question 2 goes to option C).
+- **`CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` is not raised** and never set to `0`.
+
+**What these rules are not.** The record behind A1 to A4 is a local file the agent can delete, so they are friction too. With the record deleted on every stop, L2 has no local bound: a failed result would block each stop for as long as the agent keeps calling tools. That costs the agent's own tokens and nothing else. The controller still refuses submissions past the budget, and the operator can interrupt, which never runs the hook (F11).
+
+### Exit codes, and what a result message contains
+
+Two conventions meet in the hook, and they must not be confused with each other or with the security-review checker's contract that session 4 is defining. That contract was not read for this section.
+
+| Who exits | Code | Meaning |
+| --- | --- | --- |
+| The command line (plan 4) | 0 | Ok |
+| | 1 | Checks failed, or the result was refused |
+| | 2 | Usage error |
+| | 3 | Unavailable |
+| The hook, under Claude Code's convention | 0 | No decision by exit code. The JSON on stdout, if any, decides |
+| | 2 | **Blocks the stop**, with stderr as the reason (F2) |
+| | Any other | A non-blocking error. The stop goes ahead |
+
+- **The hook always exits 0** and blocks only through `{"decision": "block", ...}`. It never exits 2 on purpose. The one exception is the background waiter of option C, where exit 2 is the wake signal.
+- **The hook never passes the command line's exit code through.** A command-line 2 (usage error) passed through would block the stop (L8), and a 1 or 3 would become a hook error notice with no message.
+- **The hook maps codes to modes and nothing else:** 0 and 1 are read together with the JSON the command line prints; 3 is "Unavailable"; 2 and anything unknown is "Command line failed".
+- **An uncaught exception in the hook** exits 1 under Python, which is non-blocking. The wrapper still catches everything and exits 0 with a message, so the operator is told.
+
+**Check outcome and scope status stay separate.** This follows PR #25's decision 3, where Claude and Codex agree: "keep the check outcome and the scope status separate; automatic advancement needs both to pass; and a consumer reading only the receipt conclusion cannot infer acceptance." It is not yet ruled (plan 2, open question 5). The hook is written so that either ruling is safe:
+
+- A result message has two items, for example "Checks: all registered checks passed on tree `abc1234` (attempt 1 of 3). Scope: 2 paths outside scope." A scope status the command line cannot read is printed as `unknown`.
+- The hook never prints "accepted" from a receipt conclusion. "Continue" requires the rule acceptance that plan 5's controller posts. A receipt whose check run concluded `success` with no rule acceptance is relayed as a result for the operator, and the stop goes ahead.
+
+### Which result the hook relays
+
+The earlier flag: between `prefrontal submit` and the pending anchor, "the current state for the task" is still the previous attempt, so a relay could report an old pass for a new tree.
+
+**The proposed rule: check results are looked up by the carrier commit of the newest local submission, never by task.**
+
+- Plan 3 puts a receipt's check run and anchor statuses on the submission's carrier commit. Each snapshot is a new carrier commit, even for an unchanged tree, because its parent differs. So a new submission's commit has no anchors until `admit` posts one, and a lookup by that commit cannot return an older attempt's result.
+- The hook passes the command line the carrier commit, tree and submission id from the command line's own local record of the last `submit`. The command line returns a result only if the receipt's JSON names the same tree and submission id (plan 3's pairing checks 2 and 3 already require this of the reader).
+- No anchors on that commit: "no result yet for this submission". The previous attempt is not mentioned as current.
+- No local record of a submission (a fresh clone, a deleted record, or a submission made elsewhere): the hook relays no check result. It may still relay chain state.
+- **Task-level lookups are used only for chain state:** which milestone is current, whether the chain is stopped, and the budget left. A rule acceptance is relayed with the milestone it names, and under rule A1 only once.
+- **Not covered:** level-0 submissions, whose carrier is the pull request head; the hook does not read those. A forged local record points the hook at the wrong commit; that changes what the hook says, and changes no receipt.
 
 ### Inputs for questions 1 to 5
 
@@ -220,17 +308,19 @@ Under option B of question 1 the first wait usually happens in the agent's own `
 - **No `onFailure`:** it has no effect on Stop (F6). **No `asyncRewake`** unless question 2 goes to option C. **No `StopFailure` entry:** it cannot decide anything (F11).
 - **`CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` is left at its default.** The chain's ceiling in the controller bounds the loop (plan 5); the cap is a second stop for an agent that answers without working.
 
-**What the script does in each mode.** Every path prints one JSON object or nothing, and exits 0.
+**What the script does in each mode.** Every path prints one JSON object or nothing, and exits 0. Every message that reports a result gives the check outcome and the scope status as two separate items.
 
 | Mode | Condition | Output |
 | --- | --- | --- |
 | Bad input | Stdin is not the expected JSON | `{"systemMessage": "..."}` naming the fault. No snapshot, no block |
 | Idle | No active task or chain | Nothing |
 | Snapshot | Active, and the tree hash differs from the last snapshot | `prefrontal snapshot`, then continue to the next row |
-| Continue | The command line reports a rule acceptance and a next milestone | `{"decision": "block", "reason": "<next instruction>"}`. If the instruction is longer than a set limit below 10,000 characters (F8), the reason is one line pointing to `prefrontal brief` |
+| Continue | The command line reports a rule acceptance for the current milestone and a next milestone, not yet relayed in this session | `{"decision": "block", "reason": "<next instruction>"}`. If the instruction is longer than a set limit below 10,000 characters (F8), the reason is one line pointing to `prefrontal brief` |
 | Failed, budget left | The command line reports a failed attempt not yet relayed in this session | `{"decision": "block", "reason": "<failure summary and attempts left>"}` |
 | Already relayed | The same result as the last block, with `stop_hook_active` true and no new submission | `{"systemMessage": "..."}`, no block |
-| Pending | Pending anchor only, or submitted with no anchor yet | Per question 2. Under option A: poll the command line until the hook's own deadline, then as "Unavailable" |
+| Pending | Pending anchor only, or submitted with no anchor yet | Per question 2. Under option A: poll the command line until the hook's own deadline, then as "Unavailable". The wait happens once per submission; a later stop on the same pending submission returns at once |
+| Cap reached | The adapter's own block ceiling for this session is reached (see "Loop caps") | `{"systemMessage": "..."}` naming the cap. No block |
+| Command line failed | The command line exits with a code the hook does not know, prints something that is not its JSON, or cannot be started | `{"systemMessage": "..."}` naming the fault. No block. The command line's exit code is never passed through |
 | Unavailable | Any unavailable state | Per question 3. Under option A: `{"systemMessage": "Verification unavailable; no attempt counted. <case>"}` |
 | Finished or stopped | Stopped, budget spent, final milestone submitted, refused | `{"systemMessage": "..."}` for the operator |
 
@@ -238,9 +328,11 @@ Under option B of question 1 the first wait usually happens in the agent's own `
 
 ### Local test plan for Joshua's Windows machine
 
+Items 1 to 8 and 10 are the working paths. Items 9 and 11 to 19 are the failure, timeout and bypass paths. Both halves are needed: the adapter's design assumes a hook that fails does so without trapping the session and without looking like a result.
+
 For a local session to run. Nothing here touches this repository, GitHub, or any credential. Use a scratch folder, for example `C:\tmp\hookprobe`, with `git init` run in it. Record each observation next to its number.
 
-**Setup.** Save the script below as `C:\tmp\hookprobe\.claude\probe\probe.py`. It has been run only by hand on Linux with made-up input, never under Claude Code. The file `MODE` beside it selects the behaviour; `probe.log` beside it collects one line per run.
+**Setup.** Save the script below as `C:\tmp\hookprobe\.claude\probe\probe.py`. It has been run only by hand on Linux with made-up input (nine of its modes), never under Claude Code. The file `MODE` beside it selects the behaviour; `probe.log` beside it collects one line per run.
 
 ```python
 """Stop-hook probe for the plan 6 local checklist. It decides nothing about real work."""
@@ -286,6 +378,20 @@ elif mode == "long-system":
 elif mode == "sleep":
     time.sleep(30)
     block("PROBE: this block arrived after the timeout and should not be seen.")
+elif mode == "crash":
+    raise RuntimeError("PROBE: the hook crashed")
+elif mode == "exit2":
+    sys.stderr.write("usage: PROBE passed a command-line usage error through as its own exit code")
+    sys.exit(2)
+elif mode == "garbage":
+    print("{not json")
+elif mode == "operator-message":
+    print(json.dumps({"systemMessage": "PROBE: unavailable; no attempt counted. Nothing was blocked."}))
+elif mode == "pending":
+    if not (here / "PENDING_WAITED").exists():
+        (here / "PENDING_WAITED").write_text("1", encoding="utf-8")
+        time.sleep(8)
+    print(json.dumps({"systemMessage": "PROBE: result still pending. Nothing was blocked."}))
 elif mode == "rewake" and not (here / "REWAKE_DONE").exists():
     (here / "REWAKE_DONE").write_text("1", encoding="utf-8")
     time.sleep(20)
@@ -328,7 +434,17 @@ Unless an item says otherwise: start `claude` in `C:\tmp\hookprobe`, accept the 
 | 9 | Mode `sleep`. Add `"timeout": 5` to the hook entry. Standard prompt | The stop goes ahead after about 5 seconds with no block. The log has its line, since the line is written before the sleep (F5) | The late block is honoured, or the session hangs for 30 seconds: question 2's option A needs rethinking, because the configured `timeout` is not the bound it appears to be |
 | 10 | Mode `rewake`. Remove `"timeout"`, add `"asyncRewake": true`. Standard prompt, then wait 40 seconds without typing | If honoured on Stop: the session goes idle at once, and about 20 seconds later Claude wakes and replies `woke` with no input. A second log line shows the Stop after the wake | Nothing happens, or the hook runs in the foreground for 20 seconds and then blocks: option C of question 2 is dropped. Honoured: option C becomes available, and the second line's `stop_hook_active` value says whether a wake counts as a continuation |
 | 11 | Mode `log`. Change the script path in `settings.json` to a file that does not exist. Standard prompt | The stop goes ahead. A hook error notice may appear. No loop (F7) | Claude is sent back to work by the missing file: a broken install would trap a session, and the registration needs a wrapper that exits 0 |
-| 12 | Delete `C:\tmp\hookprobe` | | |
+| 12 | Mode `crash`. Standard prompt | The stop goes ahead. A hook error notice with the traceback's last line. One log line. No loop | Claude is sent back to work: an uncaught exception would trap a session, so the wrapper's catch-all is required and not only polite |
+| 13 | Mode `exit2`. Standard prompt, once. Then set mode `log` | Claude is sent back to work with the "usage:" text as the reason, and keeps being sent back until the mode is changed or the ninth block is overridden (F2, F4) | The stop goes ahead: exit 2 is not the block signal on this version, and the exit-code table needs correcting. As expected: it shows why the hook must never pass the command line's exit code through (L8) |
+| 14 | Mode `garbage`. Standard prompt | The stop goes ahead. A hook error notice carrying a parse message | A block, or a hang: malformed output is not safe, and the wrapper must print through one function that cannot emit a partial object |
+| 15 | Mode `operator-message`. Standard prompt | The stop goes ahead. The operator sees the PROBE line. Then ask: `What did the hook say?` Claude should not know | The operator does not see it: question 3's option A tells nobody, and the message needs another channel. Claude does see it: the wording must be written for both readers |
+| 16 | Mode `pending`. Add `"timeout": 20`. Standard prompt twice | First stop: about 8 seconds, then the stop goes ahead with the PROBE line. Second stop: at once. Neither blocks | The first wait is cut short or the session hangs past 8 seconds: the hook's own deadline is not honoured as written (compare item 9) |
+| 17 | Mode `block-once`. Start a session. While it is open, delete the `Stop` entry from `settings.json` in an editor. Standard prompt | No log line and no block: the removal is picked up without a restart (F20). The session gives no sign that the hook is gone | The hook still runs until restart: removal mid-session is slower than documented, which changes nothing in the design. Either way the hook's absence is silent, which is why nothing may depend on it |
+| 18 | Restore the entry. Start `claude --settings '{"disableAllHooks": true}'`. Mode `block-always`. Standard prompt. Repeat with `"disableAllHooks": true` in `.claude\settings.local.json` and a plain `claude` | No log line and no block in either run (F20) | The hook runs anyway: recheck the flag's spelling against `claude --help`; the bypass list in this plan would be shorter by one |
+| 19 | Mode `block-always`. Standard prompt. When Claude is sent back the first time, press `Esc` during its reply | The turn ends. No new log line for the interrupted reply (F11) | A log line appears: Stop does run on an interrupt, and the hook would snapshot half-written replies |
+| 20 | Delete `C:\tmp\hookprobe` | | |
+
+**What this checklist cannot cover.** There is no command line yet, so "the controller unreachable" and "a result that stays pending" are tested only as far as the hook's side of them: items 15 and 16 show what Claude Code does with the output the hook would print. The real paths (a network failure inside `prefrontal status`, an anchor that never completes) belong to the adapter's own tests, which are in the table above as proposed rows.
 
 ### Cloud test for question 4 (a procedure; not run)
 
@@ -350,8 +466,20 @@ Unless an item says otherwise: start `claude` in `C:\tmp\hookprobe`, accept the 
 
 ### Decisions waiting on Joshua
 
-1. Questions 1, 2, 3 and 5 above, with the recommendations as inputs only: B, A (bounded), A, and "not needed".
-2. Question 4, part 2: a go-ahead, or not, for one push of `refs/prefrontal/cloud-push-test/1`.
-3. Whether a local session runs the Windows checklist before questions 1 to 3 are ruled on. Items 5, 7, 8 and 10 can change the recommendations.
-4. Whether the "already relayed" mode is acceptable under the rule that the hook never decides a stop on its own.
-5. Whether the registration line in "Interfaces" is replaced by the exec-form proposal.
+None is decided. Recommendations are inputs only.
+
+| # | Decision | Options | Recommendation | Conditional on |
+| --- | --- | --- | --- | --- |
+| 1 | Question 1: when the hook submits | A every stop; B snapshot only, submit on an explicit `prefrontal submit`; C submit on a ready mark | B | None |
+| 2 | Question 2: waiting | A wait in the hook, bounded; B block with "pending"; C an `asyncRewake` waiter | A | Decision 1: under A of decision 1 every stop starts a run, and waiting in the hook is then the common case and far more costly. Option C is open only if checklist item 10 shows it works (decision 6) |
+| 3 | Question 3: unavailable results | A allow the stop with a message; B block | A | Decision 2: it also decides what happens when decision 2's wait runs out. Checklist item 15 must show the operator sees the message |
+| 4 | Question 4, part 2: one cloud push of `refs/prefrontal/cloud-push-test/1` | Go ahead; not now | No recommendation: it is an outward act | None. If the push is rejected, a new decision follows on how cloud workers snapshot |
+| 5 | Question 5: Harbor | Used for the pilot; not used | Not used | None. If "not used", the spec's sentence under "Before any build" is amended in the same PR |
+| 6 | Run the Windows checklist before ruling on decisions 1 to 3 | Before; after | Before. Items 5, 7, 8, 10, 13 and 15 can change a recommendation | None |
+| 7 | The registration line becomes exec form with `${CLAUDE_PROJECT_DIR}` | Yes; keep the relative shell form | Yes | Decision 6: items 2 and 4 pick the interpreter name |
+| 8 | Rule A1, block once per result ("already relayed") | Adopt; block every time and rely on L1 | Adopt | None. It needs the hook to keep a local record, which the agent can edit |
+| 9 | Rule A2, a per-session ceiling on the hook's own blocks, and its number | Adopt with a registered number; no ceiling | Adopt | Decision 8: without a local record there is nothing to count in. The number depends on plan 5's ceiling |
+| 10 | Results are looked up by the carrier commit of the newest local submission | Adopt; look up by task | Adopt | None in this plan. It asks plan 4 for a local submission record and a way to pass a carrier commit to `status`, which their owners must accept |
+| 11 | The hook reports check outcome and scope status separately, and "Continue" needs a rule acceptance | Adopt now; wait for plan 2's question 5 | Adopt now: it is safe under either answer | None. Consistent with PR #25's decision 3 |
+
+**The sharpest bypass of what this plan describes.** Delete the `Stop` entry from `.claude/settings.json`, or set `disableAllHooks`, during a session: the adapter stops running at once and nothing local records that it did (F20). This is why the plan gives the hook no authority. An agent that does this skips snapshots and continuation prompts, and gains nothing at the gate: with no submission there is no receipt, and with no receipt there is no acceptance.
