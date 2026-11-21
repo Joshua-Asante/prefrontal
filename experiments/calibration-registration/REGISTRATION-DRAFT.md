@@ -40,7 +40,8 @@ Not counted, and reported only as description:
 
 ## Outcome to action
 
-Fixed by the ruling at seq 30. This document adds no third outcome. **[D4]**
+Fixed by the ruling at seq 30. This document adds no third outcome. **[D4]** The cut is
+restated as an explicit kill criterion in the next section.
 
 | Result | Action |
 |---|---|
@@ -62,37 +63,149 @@ any other count is not ruled. The draft fixes the counted set at exactly 8 tasks
 any forecast, so that the ruled arithmetic applies unchanged. (For reference: 8 of 9 is 2.0% by
 luck, 8 of 10 is 5.5%, 9 of 10 is 1.1%.)
 
-## What the code does today (G2-a, checked)
+## Kill criterion
 
-Read at `557b77b`: `minexp/interoception.py`, `prediction.py`, `outcomes.py`, `experiment.py`.
+Stated before the run. This is the exact result that cuts Calibration from the flagship.
 
-- `experiment._interoception` pairs, within one task and one forecaster, **every** candidate
-  whose key says pass against **every** candidate whose key says fail, separately on each axis.
-  The seed's role is carried in the key and is "not used to pair" (the docstring's words).
-- With the pack's three seeds that gives **2 pairs per task on each axis**, not 1:
-  - follow-up axis: reference against plausible-wrong (informative) and reference against
-    reject-all (trivial);
-  - registered axis: reference against reject-all and plausible-wrong against reject-all.
-- `interoception.sensitivity` counts `right_way`, `no_move` (equal) and `wrong_way`, and gives
-  `rate = right_way / pairs`. Ties are in the denominator. There is no threshold and no verdict.
-- A forecast that was never recorded is not counted anywhere. `unpaired_forecasts` counts
-  forecasts whose label is absent from the key, not candidates that have no forecast. If the
-  reference's forecast is missing, the task contributes no follow-up pairs and no gap shows.
-- `record_seeded_forecast` refuses a malformed value, so a malformed forecast leaves no entry.
-- `record_seeded_key` accepts the key it is given. It does not compare it with the pack's labels.
-- The ledger's chain gives order. Entries carry no timestamp.
+> **Calibration is cut if fewer than 7 of the 8 counted pairs are right.**
 
-**Reproduction.** Run on a scratch ledger outside the repository, with hand-typed numbers that
-are forecasts of nothing: one task, three blind labels, the reference given 0.6, the
-plausible-wrong 0.7 and the reject-all 0.05 on the follow-up axis. Command:
-`python3 repro.py` (calls `record_seeded_forecast` three times, `record_seeded_key` once, then
-`report`). Output for the follow-up axis: `pairs 2, right_way 1, wrong_way 1, rate 0.5`; for the
-registered axis: `pairs 2, right_way 2, rate 1.0`. So a forecaster that gets the one informative
-pair wrong still shows 0.5. The earlier research pass was right on this point.
+A counted pair is right only if both forecasts are usable and the reference's
+`p_followups_pass` is strictly higher than the plausible-wrong's. So each of these counts
+toward the cut:
 
-**Consequence.** The existing `report` cannot produce the registered verdict. The draft does
-not ask for `minexp` to be changed. It asks for a small separate scorer (see "Scorer"), written
-and hashed before the freeze.
+| Case on a counted pair | Counts as |
+|---|---|
+| The plausible-wrong candidate is given the higher number | not right |
+| The two numbers are equal | not right |
+| Either forecast is missing | not right |
+| Either forecast is malformed, out of range or a refusal | not right |
+| The task's key turns out wrong after forecasts began | scored against the committed key; reported |
+| The run is started and not finished | scored as it stands; unfinished pairs are missing |
+
+- **Two not-right pairs cut it.** One is survivable.
+- **No task is voided.** After the first counted forecast there is no rule that removes,
+  replaces or re-runs a task. The denominator is 8.
+- **Nothing else enters.** Brier, skill, the reliability table, the reject-all pairs, the
+  registered axis, the instrument run on T1 to T4 and any second forecaster cannot rescue a
+  fail or sink a pass.
+- **It cannot be changed after the first counted forecast.** From that entry on, this section,
+  the catch rule, the task list and the prompt are frozen by hash (see "Freezing"). A change is
+  a new registration on new tasks and does not replace this verdict. A fail stands.
+- **What the cut means** is goal 2's text, unchanged: Calibration is cut from the flagship and
+  kept as an internal check, as Gate Canary was.
+
+**Where this agrees with goal 2 and seq 30:** the pass mark (7 of 8), the pair (right against
+plausible-wrong), and the action on a fail.
+
+**Where it is tighter, each flagged for Joshua:**
+
+1. *Ties, missing and malformed forecasts count as not right.* Goal 2 and seq 30 do not say.
+   Decision 4.
+2. *Exactly 8 counted tasks.* Goal 2 says "at least 8". Decision 3.
+3. *A started run that is not finished is scored as it stands.* Goal 2 does not say. This
+   needs a date to mean anything. Decision 10.
+4. *A fail is not re-tested without a new ruling.* Goal 2 says a fail cuts; it does not say
+   whether a second registration may follow. The draft reads it as final unless Joshua reopens
+   it. Decision 10.
+
+**What the criterion does not cover:** the test never starting. If no counted forecast is ever
+made, nothing here fires, and Prediction and Interoception stay "on trial" in the spec without
+limit. Decision 10 asks for a backstop.
+
+## Audit of the pairing code (G2-a)
+
+**Scope.** Every claim below is about `origin/main` at `557b77b`. Paths are relative to
+`experiments/min-experiment/` unless they start with `tests/` or `docs/`. The audit was run to
+find where the code and goals.md disagree, not to confirm the earlier research pass. It read
+`minexp/interoception.py`, `prediction.py`, `outcomes.py`, `experiment.py`, `ledger.py` and
+`__main__.py` in full. It did not re-run the pack's labels.
+
+**What goals.md asks for.** "one informative pair per task (right against plausible-wrong;
+reject-all is trivial to spot)" (`docs/goals.md:55-56`) and "passing at 7 of 8 informative
+pairs the right way" (`docs/goals.md:60-61`).
+
+### What the code does
+
+| # | Statement | Where |
+|---|---|---|
+| C1 | Pairs are built per forecaster, per task, per axis. There are two axes: registered checks and follow-ups | `minexp/experiment.py:245-246`, `:319-325` |
+| C2 | On each axis, every candidate whose key says pass is paired with every candidate whose key says fail: a full cross product | `minexp/experiment.py:326-330` |
+| C3 | The seed's role is not read when pairing. The key's docstring says so: "it is not used to pair" | `minexp/experiment.py:289`, `:326-330` |
+| C4 | A pair is right only when the passing candidate's number is strictly higher. Equal is `no_move`. `rate` is `right_way / pairs`, so ties are in the denominator | `minexp/interoception.py:26-30` |
+| C5 | `report` returns the counts and the rate per forecaster. It holds no threshold and returns no verdict | `minexp/experiment.py:331-333`, `:359` |
+| C6 | `unpaired_forecasts` counts forecasts whose label is absent from the key. Nothing counts a candidate that has no forecast | `minexp/experiment.py:322` |
+| C7 | A value that is not a number from 0 to 1 raises before anything is appended, so it leaves no entry | `minexp/prediction.py:35-36`; `minexp/experiment.py:271-272`, `:280` |
+| C8 | A blind label is refused only if it equals one of four exact strings | `minexp/experiment.py:244`, `:269-270` |
+| C9 | A duplicate is refused only for the same task, label and forecaster name. The forecaster name is free text | `minexp/experiment.py:276-279` |
+| C10 | A forecast is refused once the task's key is recorded, and a key is recorded once | `minexp/experiment.py:274-275`, `:292-293` |
+| C11 | The key is whatever object the caller passes. It is checked for shape and for settled outcomes, not against the pack. The key may list any subset of labels | `minexp/experiment.py:294-305`; `minexp/__main__.py:91-93` |
+| C12 | A forecast entry holds task, label, forecaster and two numbers. It holds no hash of what was forecast, no prompt, no model and no time | `minexp/experiment.py:280-281` |
+| C13 | An entry's hash covers `seq`, `prev`, `kind` and `body`. No entry has a timestamp | `minexp/ledger.py:32-35` |
+| C14 | The repository's test pins the two-pair behaviour: it asserts `pairs == 2` on both axes for one task | `tests/min_experiment/test_episode.py:208-214` |
+
+### Reproductions
+
+Both scripts are in `audit/`. They use hand-typed numbers that are forecasts of nothing, and a
+ledger in a temporary directory outside the repository. Run from the repository root, on this
+branch at `557b77b`'s code:
+
+```
+$ python experiments/calibration-registration/audit/repro_pairing.py
+{"synthetic": {"followups": {"no_move": 0, "pairs": 2, "rate": 0.5, "right_way": 1, "wrong_way": 1}, "registered": {"no_move": 0, "pairs": 2, "rate": 1.0, "right_way": 2, "wrong_way": 0}, "unpaired_forecasts": 0}}
+```
+
+One task, three labels. The reference was given 0.6 on the follow-up axis, the plausible-wrong
+0.7 and the reject-all 0.05. The one informative pair is wrong and the report shows 0.5.
+
+```
+$ python experiments/calibration-registration/audit/repro_recording.py
+A accepted label: Reference
+A accepted label: ref
+A accepted label: plausible-wrong
+B second try under a new forecaster name: accepted
+C refused: p_followups_pass: expected a number from 0 to 1, got 1.5 | entries before and after: 7 7
+D {"m": {"no_move": 0, "pairs": 0, "rate": null, "right_way": 0, "unpaired_forecasts": 1, "wrong_way": 0}, "m-retry": {"no_move": 0, "pairs": 0, "rate": null, "right_way": 0, "unpaired_forecasts": 1, "wrong_way": 0}}
+E forecast body keys: ['candidate', 'forecaster', 'p_followups_pass', 'p_registered_pass', 'task'] | entry keys: ['body', 'entry_sha256', 'kind', 'prev', 'seq']
+```
+
+### Discrepancies
+
+Each is a gap between what goal 2 needs and what the code at `557b77b` does. None is a bug
+against the experiment's own purpose; the code was written to show movement, not to decide.
+
+| # | Discrepancy | Evidence | What it would do to the registered test |
+|---|---|---|---|
+| X1 | **Two pairs per task, not one.** The follow-up axis counts reference against reject-all beside reference against plausible-wrong | C2, C3; reproduction 1 | Eight tasks would give 16 follow-up pairs, half of them the pair goals.md calls trivial. "7 of 8" has no meaning on that count |
+| X2 | **A wrong informative pair is half hidden.** A forecaster wrong on the informative pair and right on the trivial one shows `rate 0.5` | reproduction 1 | A forecaster wrong on all 8 informative pairs could show 8 of 16 |
+| X3 | **No threshold and no verdict** | C5 | The pass mark would be applied by hand, after the numbers are seen |
+| X4 | **A missing forecast leaves no trace.** If the reference's forecast is absent, the task gives no follow-up pair and nothing reports it | C6; reproduction 2, line D | The denominator shrinks quietly. A bad pair can be removed by not recording one forecast |
+| X5 | **A malformed forecast leaves no trace** | C7; reproduction 2, line C | Same as X4, and the request can be repeated until it parses |
+| X6 | **The key is not checked against the pack, and may leave labels out** | C11; reproduction 2, line D | A wrong or partial key is accepted. Leaving the plausible-wrong label out removes the informative pair and shows only as `unpaired_forecasts: 1` |
+| X7 | **A second try is accepted under another forecaster name** | C9; reproduction 2, line B | Several tries, each reported as its own forecaster, with nothing marking one as registered |
+| X8 | **Near-role labels are accepted** | C8; reproduction 2, line A | The role-name guard stops an accident, not a label such as `ref` |
+| X9 | **Nothing ties a forecast to what was forecast** | C12; reproduction 2, line E | The ledger cannot show which diff, prompt or model produced a number |
+| X10 | **Order, not time** | C13, C10 | The ledger shows a forecast precedes its key in the chain. It does not show when either was written |
+| X11 | **The two-pair behaviour is pinned by a test** | C14 | Changing the pairing in `minexp` means changing a test in a running experiment |
+| X12 | **The earlier research pass was right** that pairing ignores role and gives 2 pairs per task. It named the interoception code; the pairing is in `minexp/experiment.py`, and `interoception.py` only counts | C2, C4 | None; recorded so the citation is right |
+
+One thing the code does that the registration keeps: a tie is not a right answer (C4).
+
+### What the registration does about each
+
+- **X1, X2, X3:** one counted pair per task, selected by the key's role, and a scorer that
+  prints the verdict (see "Hypothesis H1" and "Scorer").
+- **X4, X5:** every request leaves an entry, usable or not, and the scorer's denominator is
+  the 8 tasks in `tasks.json`, not the pairs it happens to find.
+- **X6:** the key is committed by hash before the forecasts and checked against that hash at
+  the reveal; a key that lacks a role for a counted task fails the check.
+- **X7:** forecaster names are fixed in the registration, one of them as the registered
+  forecaster. The calibration ledger refuses any other name, and allows one entry per task,
+  label and name.
+- **X8:** blind labels are drawn at random by the key holder, not chosen.
+- **X9:** each forecast entry carries the bundle hash, the prompt hash and both model fields.
+- **X10:** the ledger head is published before each reveal (see "Showing a forecast predates
+  its key").
+- **X11:** the scorer is separate; `minexp` and its tests are not changed.
 
 ## Subject (G2-b)
 
@@ -400,6 +513,12 @@ plausible-wrong one for the same task.
 - **The time evidence rests on GitHub's clock and on the key holder.** The published head shows
   the forecasts existed before a given moment. It does not show the key holder kept the key
   from the forecaster's operator. That rests on who holds what.
+- **Requests made off the ledger cannot be seen.** Whoever holds a blind bundle can send it to
+  the forecaster privately, look at the numbers, and only then make the recorded run. The
+  ledger, the commitment and the published head do not show this. Only the provider's own
+  request records could, and this registration has no access to them. The key holder handing
+  over each task's bundle only when its order is recorded narrows the window; it does not
+  close it.
 - **T1 to T4's key was public before any forecast.** Their four pairs show a direction at most.
 - **The pinned model can change under its name.** The response's reported model is recorded;
   nothing more can be checked from here.
@@ -430,7 +549,23 @@ plausible-wrong one for the same task.
 
 ## Open decisions for Joshua
 
-Each has options and a recommendation. None is decided by this draft.
+None is decided by this draft. The table is the summary; the options follow it.
+
+| # | Decision | Recommendation | Conditional on |
+|---|---|---|---|
+| 1 | How many forecasters decide the verdict; which model and effort | One, named before the freeze; the model the pilot's workers will run | — |
+| 2 | The harness | One request per candidate, no tools | 1: the model chosen fixes which harnesses exist and whose scoped credential is needed |
+| 3 | Exactly 8 counted tasks, or more with a new pass mark | Exactly 8, up to 2 spares for admission failures | — |
+| 4 | Ties, missing and malformed forecasts | All count as not right; nothing voids the run | — |
+| 5 | Whether T1 to T4 count toward the 8 | No; they are the instrument run | 3: if the count is not 8, "toward the 8" changes |
+| 6 | Where the counted tasks come from and where they are held | Codex builds them, independent parents, at least 4 not First Passage, in a private repository | 3 and 5: they set how many must be built (8, or 4 if T1 to T4 count) |
+| 7 | Which ledger | A new calibration ledger | — |
+| 8 | The prompt's framing | Find problems first, then estimate | 1: running both framings is two forecasters |
+| 9 | One amendment between the instrument run and the first counted forecast | Yes, once | 5: there is an instrument run only if T1 to T4 do not count |
+| 10 | A backstop date, and whether a fail is final | Set a date; a fail is final unless you reopen it | 6: the date depends on how long the tasks take to build |
+
+Decisions 1, 3, 4 and 7 stand alone and can be ruled first. Decision 4 is the kill criterion's
+content and decision 10 is its edge.
 
 1. **How many forecasters decide the verdict?**
    - (a) One, named before the freeze; any other is description only. **Recommended.** The luck
@@ -504,17 +639,29 @@ Each has options and a recommendation. None is decided by this draft.
    - (b) No. The protocol frozen before T1 to T4 is the protocol for the 8, whatever the
      instrument run shows.
 
+10. **A backstop, and whether a fail is final.** The kill criterion fires only on a finished
+    or started run.
+    - (a) You set a date. If no counted forecast exists by then, you rule again on goal 2; if a
+      run has started and is unfinished by then, it is scored as it stands. A fail is final
+      unless you reopen it in your own words. **Recommended.**
+    - (b) No date. Calibration stays on trial until the test runs.
+    - (c) A date after which Calibration is cut without a test. This goes beyond seq 30, which
+      cuts on a failed test, not on an absent one.
+
 ## Checks behind this draft
 
-Run on `557b77b` plus this branch. They cover the claims about the code and the repository,
-not the design.
+Run on this branch, whose code under `experiments/min-experiment/` is `origin/main` at
+`557b77b`. They cover the claims about the code and the repository, not the design.
 
 - Read `interoception.py`, `prediction.py`, `outcomes.py`, `experiment.py`, `ledger.py` and
-  `__main__.py` in full.
-- Ran the pairing reproduction on a scratch ledger outside the repository; output quoted above.
+  `__main__.py` in full. Line numbers in the audit were taken with `grep -n` at `557b77b`.
+- Ran `audit/repro_pairing.py` and `audit/repro_recording.py`; output quoted in the audit.
 - `git ls-files experiments/min-experiment/pack | grep -E 'labels|seeded'`: 16 files, the four
   `labels.json` and twelve role-named patches.
 - Counted ledger entries by kind: 68 entries, none `seeded_forecast` or `seeded_key`.
 - Computed the binomial figures with `math.comb`.
 - Not checked: the contents of the patches against their labels (the labels were not re-run);
   whether the Gate Canary repository is still readable; the papers beyond the parts named.
+- The steering this revision follows (an adversarial audit with `file:line` citations; an
+  explicit kill criterion) reached this session as Joshua's words relayed by the coordinator
+  session. It is recorded here as relayed, not as a ruling.
