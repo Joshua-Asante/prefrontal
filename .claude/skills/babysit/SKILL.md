@@ -1,6 +1,6 @@
 ---
 name: babysit
-description: "Monitor and maintain a pull request after the agent opens or updates it. Use automatically whenever the agent creates a PR, or when asked to watch, babysit, shepherd, or follow a PR: keep polling checks and review activity, diagnose and fix CI failures, rebase conflicts, address actionable review comments, push repairs, request the Codex reviews on each settled head, and continue until the PR is merge-ready with required checks green and no feedback left to address, then merge it where the repository's rules allow."
+description: "Monitor and maintain a pull request after the agent opens or updates it. Use automatically whenever the agent creates a PR, or when asked to watch, babysit, shepherd, or follow a PR: keep polling checks and review activity, diagnose and fix CI failures, rebase conflicts, address actionable review comments, push repairs, see that Codex's reviews run on each head, and continue until the PR is merge-ready with required checks green and no feedback left to address, then merge it where the repository's rules allow."
 ---
 
 # Babysit a pull request
@@ -32,20 +32,18 @@ Repeat this loop until the exit criteria pass:
 6. **Wait for the new revision.** Monitor pending checks to completion. Poll at a moderate interval when no watch command is available; avoid API-hammering busy loops.
 7. **Restart on change.** Any new commit, base update, failed check, review, or comment invalidates the previous snapshot. Return to step 1.
 
-## Review requests in this repository
+## Codex reviews in this repository
 
 AGENTS.md "Review and merge" and `docs/security-review.md` govern this section; if they differ from it, they win. (Joshua, 2026-11-21. Without it every PR waits on him to type the requests.)
 
-A head is **settled** when CI is green on it and you plan no further push. On each settled head, and again on every new one:
+Codex starts a code review and a security review by itself on every push. Your part:
 
-1. Apply the security-review rules to the PR's diff (`.github/security-review.toml`; use `scripts/security_review_check.py --base origin/main --head HEAD` once it is on `main`, by hand until then).
-2. Post one comment holding only `@codex review`.
-3. If any rule fired, the PR is flagged, or the check could not run: post one concise comment listing the rules that fired, in words and without the mention, then a separate comment holding only `@codex security review`.
-4. Wait for both to finish. A review counts only for the head named in the Codex app's `codex-review-state:v1` marker; a review of an older head counts for nothing.
+1. Apply the security-review rules to the PR's diff (`.github/security-review.toml`; use `scripts/security_review_check.py --base origin/main --head HEAD` once it is on `main`, by hand until then). If any rule fired, the PR is flagged, or the check could not run, post one concise comment listing the rules that fired, in words and without the mention.
+2. Wait for both reviews on the current head. Read the `codex-review-state:v1` marker in the summary comment written by the Codex app: a review counts only for the head the marker names, and a review of an older head counts for nothing.
+3. If a review has not started on the current head, ask for it. Post `@codex review` in a comment of its own. `@codex security review` works only as a comment holding nothing else: any other text in a comment with the mention gets a code review instead. A Claude cloud session's GitHub tool appends a footer to every comment, so it cannot post that request; tell Joshua which head lacks a security review instead.
+4. Do not push while a review of the current head is still wanted. Fix what is known first, then push once: every push needs both reviews again.
 
-A request comment holds only that text: no explanation, no list, no footer you add yourself. Any other text in a comment with the mention gets a code review instead. Do not request reviews on a head you are about to replace: fix what is known first, then ask once.
-
-These steps are for PRs a Claude session owns. Joshua posts the requests on Codex's PRs.
+These steps are for PRs a Claude session owns. Codex's PRs are Joshua's.
 
 When blocked by missing credentials, unavailable infrastructure, or a decision only a human can make, report the exact blocker and requested action, but remain in the monitoring workflow and resume polling after the blocker can clear. Do not describe a blocked PR as complete.
 
@@ -63,7 +61,7 @@ Stop only after a fresh, post-push snapshot confirms all of the following:
 - no unresolved conversation remains when branch protection requires conversation resolution;
 - the local ledger has no pending item.
 
-- in this repository: Codex's code review is clean on the current head, and so is its security review when one is needed (see "Review requests in this repository").
+- in this repository: Codex's code review is clean on the current head, and so is its security review when one is needed (see "Codex reviews in this repository").
 
 ## Merging in this repository
 

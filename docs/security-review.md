@@ -3,8 +3,9 @@
 **Status, 2026-11-21:**
 - The **security-review definition is in force**. AGENTS.md points here, and every PR is
   checked against it, by hand until the checker exists.
-- **The PR's owning session posts the Codex review requests**, the security review
-  included. This replaces ruling 5 of 2026-11-19.
+- **Nobody has to request the Codex reviews by hand.** Ruling 5 of 2026-11-19 (only
+  Joshua posts the security review) is replaced. Since 2026-11-21 Codex starts a code
+  review and a security review by itself on every push ("When the gate fires" below).
 - **Agent merging is in force for Claude's own PRs**, by Joshua's ruling of 2026-11-21,
   on the conditions below. Codex's PRs stay with Joshua. The server-side check is not
   built; "Not enforced by GitHub yet" below says what that leaves open.
@@ -42,6 +43,17 @@ Design requirements to include:
 Go ahead and write this up in docs/rulings.md and open the PR, then flag me for the security review.
 ```
 
+2026-11-21, in the coordinator Claude session, after Claude listed PRs #28, #29 and #30 as
+needing a security review on named heads, and after he merged PR #27:
+
+```text
+i merged 27. I would like you to be able to post the @codex security review on these heads for me
+```
+
+This narrowed ruling 5 for those three PRs only: the coordinator Claude session could post
+the security review request on their heads for him. His ruling below, given the same day in
+another session, replaces ruling 5 altogether, so this exception is no longer needed.
+
 2026-11-21, in a cloud session. Joshua had asked how to have sessions post the review
 requests themselves. Claude answered that ruling 5 above was what stood in the way, and
 that giving it up would leave his merge as the only step that needs him. His reply:
@@ -68,7 +80,7 @@ these two apps are advisory, not required, I am testing how helpful they are
 ```
 
 What this changes in the 2026-11-19 rulings: ruling 5 (only Joshua posts the security
-review) is replaced; ruling 3's "Claude may merge Codex's PRs" is withdrawn; the rule that
+review) is replaced, and with it the same day's exception for PRs #28 to #30; ruling 3's "Claude may merge Codex's PRs" is withdrawn; the rule that
 a PR needing a security review is never merged by an agent is replaced by "all reviews
 just need to be clean"; and the prerequisites no longer block agent merges. Rulings 1, 2
 and 4 and the three design requirements stand.
@@ -123,20 +135,34 @@ needs a security review.
 
 ## When the gate fires
 
-The PR's owning session does two things, as part of `babysit` (ruling of 2026-11-21):
+The PR's owning session posts **one concise comment** listing the rules that fired, with
+the checker's log lines once the checker exists (redacted as section B requires). This
+comment names the security review in words and does not contain the `@`-mention itself.
+Codex treats any comment containing the mention as a trigger and, given the other text,
+runs a code review instead (seen on PR #21).
 
-1. It posts **one concise comment** listing the rules that fired, with the checker's log
-   lines once the checker exists (redacted as section B requires). This comment names the
-   security review in words and does not contain the `@`-mention itself. Codex treats any
-   comment containing the mention as a trigger and, given the other text, runs a code
-   review instead (seen on PR #21).
-2. It posts `@codex security review` as **a separate comment holding only that text**.
+**How the reviews start.** Joshua gave up posting the requests himself (ruling of
+2026-11-21 above). What was then observed on PR #29, head `b8171e0`, pushed at 05:23 UTC
+that day with no request from anyone: Codex's summary comment showed a code review and a
+security review both running on that head, each with the trigger "New commits". So the
+normal path is that a push starts both, and the session waits for them.
 
-Timing matters, because a review counts only for the head it ran on. Post the requests
-when CI is green on the head and no further push is planned, and post them again after
-every push. On PR #29 three requests were spent on heads that were replaced minutes later.
+**If a review does not start on a head**, the session asks for it:
 
-Codex's own PRs are different: Joshua posts their requests and merges them.
+- `@codex review` in a comment of its own. On PR #29 such comments from a Claude cloud
+  session carried the footer the GitHub tool appends, and the code review still ran.
+  Codex's own notice says a security review runs alongside a code review when the account
+  is opted in, which matches what was seen on `b8171e0`.
+- `@codex security review` works only as a comment holding nothing else. A Claude cloud
+  session cannot post one: its GitHub tool appends a footer, and Codex then runs a code
+  review instead. A session whose tool posts the comment bare may post it. Otherwise the
+  session tells Joshua which head lacks a security review, and does not merge.
+
+A review counts only for the head it ran on. Every push needs both again, so fix what is
+known before pushing and do not push while a review of the current head is still wanted.
+On PR #29 four pushes in fifteen minutes left three of Joshua's requests on replaced heads.
+
+Codex's own PRs are different: Joshua merges them.
 
 ## Agent merge eligibility (in force for Claude's own PRs since the 2026-11-21 ruling)
 
@@ -198,10 +224,11 @@ in force without waiting for them ("1. yes"). They are kept here because each on
 something the conditions above rest on that GitHub does not check, so a session's own
 discipline is the only control.
 
-1. **Branch protection or rulesets.** AGENTS.md records that branch protection on `main`
-   is not available on this private repository's plan. Without it, a required status check
-   blocks nothing. Fixing this is an operator decision, for example a plan that offers
-   protection on private repositories.
+1. **Branch protection or rulesets.** **Holds since 2026-11-21.** Joshua activated a ruleset
+   named `main` on GitHub Pro. It requires a pull request and the `pytest` check, and blocks
+   force pushes and deletion; AGENTS.md's Guards section has the details. The eligibility
+   status from next step 2 must still be added to it as a required check. Its admin bypass,
+   for pull requests only, is reachable by agents while prerequisite 2 is open.
 2. **Separate agent identities.** Today agents act on GitHub as Joshua's account. Every
    comment and reply Claude posted on PRs #10 and #18 is authored by `Joshua-Asante`
    (association `OWNER`). Examples: issue comments 7001433685, 7001491667, 7001558755;

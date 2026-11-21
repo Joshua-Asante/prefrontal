@@ -1,11 +1,11 @@
-"""The babysit skill, AGENTS.md and docs/security-review.md say the same thing about review
-requests and agent merges.
+"""The babysit skill, AGENTS.md and docs/security-review.md say the same thing about Codex's
+reviews and agent merges.
 
-Joshua ruled on 2026-11-21 that the PR's owning session posts the Codex review requests and
-may merge its own PR when every review is clean on the exact head
+Joshua ruled on 2026-11-21 that he no longer posts the security review himself and that a
+Claude session may merge its own PR when every review is clean on the exact head
 (docs/security-review.md). Three texts carry that rule. If one drifts, a session following
-it either never requests a review, requests one Codex reads as a code review, counts a
-review of an older head, or merges a PR it should have left to Joshua.
+it either never notices a missing review, asks for one in a form Codex reads as a code
+review, counts a review of an older head, or merges a PR it should have left to Joshua.
 """
 from __future__ import annotations
 
@@ -24,20 +24,28 @@ AGENTS = text("AGENTS.md")
 DOC = text("docs/security-review.md")
 
 
-def test_the_skill_posts_both_requests_as_bare_comments():
-    for phrase in (f"one comment holding only `{MENTION} review`",
-                   f"a separate comment holding only `{MENTION} security review`",
-                   "Any other text in a comment with the mention gets a code review instead",
+def test_the_skill_waits_for_both_reviews_on_the_exact_head():
+    for phrase in ("Codex starts a code review and a security review by itself on every push",
+                   "Wait for both reviews on the current head",
+                   "a review counts only for the head the marker names",
+                   "a review of an older head counts for nothing",
+                   "Do not push while a review of the current head is still wanted",
                    "in words and without the mention"):
         assert phrase in SKILL, phrase
 
 
-def test_the_skill_requests_only_on_a_settled_head_and_again_on_each_new_one():
-    for phrase in ("CI is green on it and you plan no further push",
-                   "and again on every new one",
-                   "a review of an older head counts for nothing",
-                   "Do not request reviews on a head you are about to replace"):
-        assert phrase in SKILL, phrase
+def test_a_missing_security_review_is_asked_for_bare_or_reported():
+    # Codex runs a security review only for a comment holding just the request. A Claude
+    # cloud session's GitHub tool appends a footer, so its comment would get a code review
+    # instead and the head would still lack a security review (seen on PR #29).
+    for doc in (SKILL, AGENTS, DOC):
+        assert f"`{MENTION} review` in a comment of its own" in doc
+        assert f"`{MENTION} security review`" in doc
+        assert "appends a footer" in doc
+        assert "gets a code review instead" in doc or "runs a code review instead" in doc
+    assert "works only as a comment holding nothing else" in SKILL
+    assert "tell Joshua which head lacks a security review" in SKILL
+    assert "tells Joshua which head lacks a security review, and does not merge" in DOC
 
 
 def test_the_skill_merges_only_pinned_and_only_claude_owned_prs():
