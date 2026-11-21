@@ -46,17 +46,18 @@ def _windows_git_bash() -> str | None:
 
 
 BASH = _windows_git_bash() if os.name == "nt" else "bash"
-needs_posix_bash = pytest.mark.skipif(
-    BASH is None,
-    reason="run_icount_jobs.sh needs a bash that reads Windows paths (Git for Windows); "
-           "WSL's bash.exe cannot. CI (ubuntu) runs this test.",
-)
 
 
 def run_runner(tmp_path: Path, s_dir: Path, job: str) -> tuple[subprocess.CompletedProcess, str]:
     jobs = tmp_path / "jobs.txt"
     jobs.write_text(job + "\n")
     out = tmp_path / "out.txt"
+    if BASH is None:
+        # A missing prerequisite is a failure, not a skip: these tests guard
+        # that a failed measurement is never reported as success.
+        pytest.fail("run_icount_jobs.sh needs Git for Windows' bash (usr\\bin\\bash.exe); "
+                    "none was found. WSL's bash.exe cannot open Windows paths. "
+                    "Install Git for Windows or put its git.exe on PATH.")
     env = {**os.environ, "S": str(s_dir)}
     if os.name == "nt":
         # Git's usr\bin\bash.exe started outside a Git Bash shell does not put
@@ -67,7 +68,6 @@ def run_runner(tmp_path: Path, s_dir: Path, job: str) -> tuple[subprocess.Comple
     return proc, out.read_text() if out.exists() else ""
 
 
-@needs_posix_bash
 def test_runner_exits_nonzero_when_scratch_dir_missing(tmp_path):
     proc, out = run_runner(tmp_path, tmp_path / "does-not-exist",
                            "X x 313 tune version_parse setup 1")
@@ -76,7 +76,6 @@ def test_runner_exits_nonzero_when_scratch_dir_missing(tmp_path):
     assert out == ""
 
 
-@needs_posix_bash
 def test_runner_exits_nonzero_and_writes_fail_when_job_fails(tmp_path):
     # $S exists but has no venv, harness or workload, so the measured command
     # fails whether or not valgrind is installed.
