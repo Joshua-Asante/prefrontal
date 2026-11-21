@@ -330,6 +330,27 @@ def test_content_rule_does_not_fire_outside_its_paths(ident):
         assert ident not in found(_one_line_diff(rule, off_path, line))["rules_fired"]
 
 
+# A content rule's `paths` filter ignores case too: on a Windows or macOS checkout these are
+# the guarded files, so the rule must fire end to end, not only the glob match.
+@pytest.mark.parametrize(("ident", "path", "line"), [
+    ("B10", "Tests/test_thing.py", "@pytest.mark.skip(reason='flaky')"),
+    ("B10", "TESTS/sub/conftest.PY", "collect_ignore = ['x.py']"),
+    ("B10-removed", "Tests/test_thing.py", "def test_something():"),
+    ("B10-deleted", "Tests/test_thing.py", "anything"),
+    ("B8", "experiments/x/run.PY", "import subprocess"),
+])
+def test_content_rule_fires_on_a_case_variant_of_its_paths(ident, path, line, tmp_path):
+    rule = _content_rule(ident)
+    diff = _one_line_diff(rule, path, line)
+    result = found(diff)
+    assert ident in result["rules_fired"]
+    assert [h["file"] for h in result["content_hits"] if h["rule"] == ident] == [path]
+    # And through the command line, as the workflow will call it.
+    done = _run_script(["--diff", write(tmp_path, diff), "--format", "json"], "")
+    assert done.returncode == c.EXIT_RULES_FIRED
+    assert ident in json.loads(done.stdout)["rules_fired"]
+
+
 @pytest.mark.parametrize("ident", ["B7", "B8", "B9", "B10"])
 def test_added_rules_ignore_removed_lines(ident):
     rule = _content_rule(ident)
