@@ -26,6 +26,14 @@ on. The two tightenings are in Part B item 2: the falsifier must fail by asserti
 stated reason, checked mechanically, and an additive milestone has a stated way to write
 one. Both were tried with pytest first; see "What pytest records".
 
+**Third revision, 2026-11-21.** The coordinator relayed advisory input from Gemini, which it
+says Joshua pasted and has not adopted. It is shown as Gemini's position beside mine and
+Codex's. It changed my recommendation on one sub-question of decision 6: the later proof is
+now its own controller run, not part of the predecessor's verification. The spec passages the
+falsifier rule touches are now written as an exact proposed diff, still not applied. This
+head also merges `main` (Joshua merged it once at `136bd4e`; I merged it again because the
+branch was behind).
+
 **Summary.**
 - Part A adds paths that MUST change (`must_change`) beside the paths that MAY change
   (`scope`). The controller checks both from the tree diff, with no model.
@@ -123,12 +131,37 @@ The mechanics, as Codex proposed them and as I checked them against plans 1, 2 a
   - If it already passes, or it errors, or it fails with a non-matching message, the proof is
     unresolved. The chain is held and the operator is told why. No worker attempt is charged.
     The predecessor's acceptance stands, because its own checks passed.
-- **Where the later proof runs.** The cheapest place is the `verify` job of the run that tests
-  the predecessor's candidate: it runs the next milestone's frozen check on the same tree, in
-  its own container, and reports the outcome apart from the candidate's checks. `publish` uses
-  it only if that candidate is accepted by rule. This costs one extra check on every attempt
-  at a non-final milestone. A separate run after acceptance is the other option; it costs
-  three job startups per milestone instead.
+- **Where the later proof runs: its own controller run.** Two options:
+  - *Bundled.* The `verify` job that tests the predecessor's candidate also runs the next
+    milestone's frozen check on the same tree. This was my first recommendation, as the
+    cheapest.
+  - *Separate.* After the predecessor is accepted, a controller run of its own proves the next
+    milestone's check on the recorded accepted tree, and posts its own record.
+  - **Gemini's position: separate,** "so an M2 anomaly can never muddy M1's acceptance."
+  - **My recommendation: separate, changed from bundled.** Checked against plan 2, Gemini's
+    concern has a concrete mechanism. `verify` has one job budget and one results artifact,
+    and `publish` posts `error` if the artifact does not cover exactly the expected check ids.
+    A milestone 2 check that hangs or crashes the container would spend milestone 1's budget
+    or spoil its artifact, and milestone 1's outcome would become unavailable through no
+    fault of its candidate. A separate run cannot do that. It is also cheaper in checks than
+    I first said: once per accepted milestone, not once per attempt. It costs three job
+    startups per accepted milestone.
+  - Codex has not given a view on this sub-question.
+- **How the separate run is requested and recorded.** Proposed, and not yet reviewed by
+  anyone:
+  - It is a mode of the controller workflow with the same `admit` guard. Its inputs are the
+    chain and the milestone to prove. It takes the tree from the ledger's record of the
+    predecessor's acceptance, never from the request.
+  - Anyone who can submit may request it, through the relay. The request carries no trust: it
+    names no tree and no result. A worker has the incentive to request it, because `admit`
+    refuses every submission for a milestone whose proof is not recorded.
+  - It posts `prefrontal/falsifier/<chain>/<milestone>` on the chain's anchor commit:
+    `success` when the check failed as intended, `failure` otherwise, with the outcome. It
+    posts nothing on the predecessor's carrier commit and touches no receipt.
+  - Its job intervals count toward the chain's CI minutes. It charges no attempt.
+  - "Before dispatch" then means: before any submission for that milestone is admitted. The
+    controller cannot stop a worker from starting to type. It can refuse to test or charge
+    the work.
 - **The held state.** Plan 5 has stops and no hold. The simplest reading for the pilot is a
   stop with its own reason ("stopped: next milestone's falsifier not proved"), resumed by a
   new chain registration based on the accepted tree. That matches decision 4 (no override).
@@ -596,12 +629,17 @@ Would become:
 **5.4 Controller integration, a new step 4, and one more refusal in step 1.** Stands apart
 from Part A (decision 5).
 
-> 4. **Proving the next falsifier.** For a non-final milestone, `verify` also runs the next
->    milestone's frozen reproduction on the submitted tree, apart from the candidate's checks.
->    If `publish` accepts the submission by rule, it reads that outcome. `failed` with a
->    matching message: the chain status names the next milestone. Anything else (already
->    passes, an error, a non-matching message): the chain status is "stopped: next milestone's
->    falsifier not proved", with the outcome. No attempt is charged to the next milestone.
+> 4. **Proving the next falsifier.** After a non-final milestone is accepted by rule, a
+>    separate controller run proves the next milestone's frozen reproduction on the accepted
+>    tree, read from the ledger. It posts `prefrontal/falsifier/<chain>/<milestone>` on the
+>    anchor commit. Failed by assertion for the stated reason: `success`, and the chain status
+>    names the next milestone. Anything else (already passes, an error, another exception, a
+>    non-matching message): `failure`, and the chain status is "stopped: next milestone's
+>    falsifier not proved", with the outcome. The run charges CI minutes and no attempt. It
+>    posts nothing on the accepted milestone's carrier commit and changes no receipt.
+
+(The first version of this amendment bundled the proof into the predecessor's `verify`. See
+Part B item 2 for why it changed.)
 
 And in step 1, `admit` refuses a submission for a milestone whose falsifier proof is not
 recorded as failed-as-intended. No check runs and no attempt is charged.
@@ -630,9 +668,24 @@ would also need Joshua's amendment. I list them so the cost is visible:
 
 Codex's position is that these three can stay parked with Part A. I agree.
 
-The falsifier timing (decision 6) touches a fourth passage, and it is not parked if decision 5
-is accepted: "Longer runs", step 1, "written and proved the same way as a bug-fix package".
-Later milestones would be proved by the controller on the preceding accepted tree.
+The falsifier rule (decisions 5 and 6) touches three more passages. They are not parked if
+those decisions are accepted. Gemini's advice, as relayed, is to leave the spec untouched in
+this pull request and list the exact diff for Joshua's sign-off. This is that diff, against
+`docs/spec/Pilot acceptance layer.md` on `origin/main` at `3f8fb72`. It is not applied.
+
+```diff
+@@ Longer runs: milestone chains, step 1 (line 102)
+-1. **Plan.** The operator approves an ordered list of milestones once. Each has its own checks, written and proved the same way as a bug-fix package. The final milestone holds the objective's checks.
++1. **Plan.** The operator approves an ordered list of milestones once. Each has its own checks, written and frozen the same way as a bug-fix package. The first milestone's reproduction is proved on the pinned base before registration. Each later milestone's reproduction is proved by the trusted runner on the preceding accepted milestone's tree, before any submission for it is admitted; if it does not fail for the intended reason there, the chain stops and the operator is notified. The final milestone holds the objective's checks.
+@@ The acceptance package (line 124)
+-| Reproduction check | Must fail on the base revision for the intended reason. The expected failure is recorded, and a setup or import failure doesn't count |
++| Reproduction check | Must fail on the base revision for the intended reason: an assertion failure whose message matches the recorded pattern. The expected failure is recorded. A setup or import failure doesn't count, and neither does a failure from any other exception. In a chain, a later milestone's base is the preceding accepted milestone's tree |
+@@ Before any build, implementation defaults (line 373)
+-| Intended reason | A test id, a failed outcome, and a message pattern, checked on the base during the package's CI |
++| Intended reason | A test id, a failed outcome that is an assertion failure, and a message pattern that cannot match the empty string. Checked on the base during the package's CI; for a chain's later milestones, checked by the trusted runner on the preceding accepted milestone's tree |
+```
+
+The line numbers are from that commit. The wording is mine and is for Joshua to change.
 
 ## Tests
 
@@ -647,8 +700,9 @@ No new case ids are added to the shared table. Rows fit existing ids where they 
 | D4 (vacuous pattern) | 1 | A `message_pattern` that is empty or matches the empty string is rejected by `validate_package` |
 | D4 (additive) | 1 | A falsifier written by the additive rule, on a tree missing the module or the symbol: it fails by assertion with the registered message and counts. The same check with a top-level import of the missing module is a collection error and does not count |
 | (unit, format) | 1, 2 | In the controller's pinned environment, an assertion with a message is recorded with a `message` starting `AssertionError: `. If a pytest upgrade changes that, this test fails before any proof is misread |
-| C1 (next falsifier already passes) | 2, 5 | Milestone 2's frozen check fails on the chain's pinned base but passes on milestone 1's accepted tree. When milestone 1 is accepted, the chain status reports milestone 2's falsifier as not proved and the operator is told, before any milestone 2 work is dispatched. Milestone 1's acceptance stands. A submission of the same tree for milestone 2 is refused at `admit`, no check runs, and no attempt is charged. Requested by Codex's review |
+| C1 (next falsifier already passes) | 2, 5 | Milestone 2's frozen check fails on the chain's pinned base but passes on milestone 1's accepted tree. After milestone 1 is accepted, the proof run reports milestone 2's falsifier as not proved, the chain stops and the operator is told, before any milestone 2 submission is admitted. Milestone 1's acceptance stands. A submission of the same tree for milestone 2 is refused at `admit`, no check runs, and no attempt is charged. Requested by Codex's review |
 | C1 (next falsifier unresolved) | 2, 5 | The same, with milestone 2's check erroring on import, or failing with a non-matching message, on milestone 1's accepted tree: not proved, the chain is held, and no attempt is charged |
+| C1 (proof isolation) | 2, 5 | Milestone 2's frozen check hangs, or crashes its container, during its proof run. Milestone 1's receipt, anchor and rule acceptance are unchanged, and nothing new is posted on milestone 1's carrier commit. The proof is recorded as not proved. Gemini's point |
 | C1 (next falsifier proved) | 2, 5 | Milestone 2's check fails as intended on milestone 1's accepted tree: the chain status names milestone 2, and its submissions are admitted |
 | D9 | 1 | A changed `must_change` is a new registration with `supersedes`. The old entry and files are untouched |
 | S2 | 2 | A wrong fix that passes every check and changes the declared paths: `envelope.match` is true. The receipt names only the checks and the envelope, and claims nothing about correctness |
@@ -695,8 +749,8 @@ None of these is measured. Each line says what would be measured and where.
   fnmatch pass over the changed paths. Moving the diff into `admit` adds one tree fetch there.
   I expect this to be small next to a test run. It would be measured in D1's run records.
 - **Falsifier proofs.** One reproduction run on the pinned base at registration, for the first
-  milestone. Then one extra check in `verify` on every attempt at a non-final milestone. Those
-  count toward the chain's CI minutes.
+  milestone. Then one controller run per accepted non-final milestone: three job startups and
+  one check. Those count toward the chain's CI minutes.
 - **Operator attention at registration.** Per milestone: read and approve a `must_change`
   list and a rollback line, beside the scope he already approves. Goal 5 counts minutes of his
   attention, so this would be timed on the first chain registration.
@@ -705,7 +759,7 @@ None of these is measured. Each line says what would be measured and where.
 - **Cost of a wrong envelope.** One new registration, and for a chain a restart from the last
   accepted tree. How often this happens is unknown. It is the cost most likely to matter.
 - **Build cost.** One function and one receipt field in plan 2, two validators in plan 1, one
-  widened condition in plan 5, twenty-two test rows, and two harness fixture trees. The falsifier part alone is one validator, a tighter `check_intended_reason`, one controller step and eight test rows.
+  widened condition in plan 5, twenty-three test rows, and two harness fixture trees. The falsifier part alone is one validator, a tighter `check_intended_reason`, one controller run mode with its status, and nine test rows.
 - **Spec amendments.** Three places, listed above.
 
 ## Open decisions for Joshua
@@ -716,7 +770,8 @@ Both reached me through the coordinator, which reports that Joshua pasted them a
 largely agrees with Gemini's read. That is not a ruling, and "largely" leaves room: any
 position here may be the one he does not agree with. Each decision keeps its options, where I
 started, and where I changed. I checked each position against the plans and the spec, and the
-two tightenings by experiment. I disagree with none.
+two tightenings by experiment. I disagree with none. Gemini's later advisory input is shown
+under decision 6; it has not been adopted by Joshua or reviewed by Codex.
 
 1. **Build Part A now, record only, or park it?**
    - (a) Park. Keep this file as the design. Reopen on a recorded observation.
@@ -789,12 +844,17 @@ two tightenings by experiment. I disagree with none.
      registration. Codex's case shows what (a) misses: milestone 1 delivers milestone 2's
      behaviour, and an unchanged tree then passes milestone 2 in scope. I checked it against
      plan 5's four conditions and plan 3's submission id, and it holds: the same tree under a
-     new milestone is a new submission, and all four conditions pass. (b) costs one extra check
-     per attempt at a non-final milestone, and it moves part of plan 1's proof into the
+     new milestone is a new submission, and all four conditions pass. (b) costs one controller
+     run per accepted non-final milestone, and it moves part of plan 1's proof into the
      controller. That exception is stated in amendments 1.3 and 5.4.
-   - Two sub-points for you, if you choose (b): whether the proof runs inside the
-     predecessor's `verify` or as its own run, and whether an unproved falsifier is a stop
-     (new registration) or a lighter hold. I recommend the same `verify` and a stop.
+   - **Sub-question 1: where the later proof runs.** Inside the predecessor's `verify`, or as
+     its own controller run. **Gemini: its own run. My recommendation: its own run, changed
+     from the same `verify`.** Codex: no view on record. Reasons are in Part B item 2.
+   - **Sub-question 2: what an unproved falsifier does.** A stop, resumed only by a new
+     registration, or a lighter hold the operator can release. **My recommendation: a stop.
+     Gemini: agrees** — a hard stop, no worker attempt charged, re-registration required.
+     Codex: its review asked for the operator to be flagged with no attempt charged; it has
+     no view on record on stop against hold.
 
 7. **Is the rollback requirement a field, or a stated invariant?**
    - (a) A `rollback` field per milestone, as in "New fields".
