@@ -70,10 +70,12 @@ opened or marked ready for review, it tells Claude to invoke `babysit`. (Joshua,
 2026-11-19. Without it, babysitting depends on the model noticing the skill's
 description.) It blocks nothing and merges nothing.
 
-`scripts/guard_operator_acts.py` still asks on every pinned merge, and its prompt text
-predates the 2026-11-21 ruling that lets a Claude session merge. Until the guard is
-changed in its own PR, a local session's merge call stops at that prompt, and a cloud
-session receives it as advice.
+Since the 2026-11-21 ruling, `scripts/guard_operator_acts.py` lets a merge pinned to a
+head SHA through without a prompt and adds the merge conditions to the agent's context.
+It checks none of those conditions and cannot tell a Claude-owned PR from Codex's. It
+still refuses unpinned merges, auto-merge and pushes to `main`, and still asks on
+`--admin`. (Joshua, 2026-11-21: "update the guard so agent merges work". Without it a
+local session's merge stops at a prompt that says merges are his.)
 
 ## Review and merge
 

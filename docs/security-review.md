@@ -259,5 +259,6 @@ requirement.
    plan 9.
 4. Done out of order, 2026-11-21: AGENTS.md puts agent merges in force for Claude's own
    PRs by Joshua's ruling, before 2 and 3.
-5. `scripts/guard_operator_acts.py`: its merge prompt still says merges are Joshua's.
-   Change it to allow a pinned merge of a Claude-owned PR, in its own PR.
+5. Done, 2026-11-21: `scripts/guard_operator_acts.py` no longer prompts on a merge pinned
+   to a head SHA. It adds the conditions above to the agent's context and decides nothing,
+   because it cannot check them. Joshua's words: "update the guard so agent merges work".
