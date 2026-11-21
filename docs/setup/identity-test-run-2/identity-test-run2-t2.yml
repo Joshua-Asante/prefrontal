@@ -45,12 +45,21 @@ jobs:
           CONTROLLER_APP_ID = 5856890
           EVIDENCE = os.path.join(os.environ["RUNNER_TEMP"], "evidence")
           os.makedirs(EVIDENCE, exist_ok=True)
-          RECORD = {"test": TEST, "verdict": None, "inputs": {}, "calls": [], "lines": []}
+          RECORD = {"test": TEST, "verdict": None, "inputs": {}, "calls": [], "lines": [], "not_recorded": {}}
 
           def keep(name, data):
               """Save one raw evidence file. Bytes are written as they are."""
               with open(os.path.join(EVIDENCE, name), "wb") as f:
                   f.write(data if isinstance(data, bytes) else data.encode("utf-8"))
+
+          def not_recorded(reason, *names):
+              """State, in the manifest, which listed artifacts this run could not produce and why.
+              A name without a dot is an API call's label and stands for its two files. Only a run
+              that ends in FAIL may use this: the step they depend on is the thing that failed."""
+              for name in names:
+                  for f in ([name] if "." in name else [name + ".request.json", name + ".response.body"]):
+                      RECORD["not_recorded"][f] = reason
+              say(f"not recorded ({reason}): {', '.join(names)}")
 
           def say(line=""):
               print(line, flush=True)
@@ -242,6 +251,8 @@ jobs:
               say(f"  create check run: HTTP {status}")
               if status != 201:
                   say(f"  not created: {message(raw)}")
+                  not_recorded(f"the {case} check run was not created (HTTP {status})", f"get-{case}", f"list-{case}",
+                               f"read-by-id-{case}.txt", f"read-from-list-{case}.txt")
                   failed.append(case)
                   continue
               run_id = json.loads(raw)["id"]

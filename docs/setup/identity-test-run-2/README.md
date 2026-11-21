@@ -428,6 +428,13 @@ and match their manifests. It does not judge what they show: the results tables 
 be filled from them, and reviewed. A `RESULT: Tn FAIL` run counts as an artifact; a `NOT RUN`
 or `INCONCLUSIVE` run does not, though its folder may be kept beside the others.
 
+**When a step fails.** If GitHub refuses a create call, the files that depend on it cannot
+exist: there is no check run to read back. The run then ends in `FAIL`, keeps the refusal's
+request and response, and lists each file it could not produce, with the reason, under
+`not_recorded` in `manifest.json`. The check accepts those gaps for a `FAIL` run only. A
+`PASS` run must hold every listed file. (Codex's review of `14ed05d`: without this, a
+recorded failure could never unlock the handoff.)
+
 **Where they are saved.**
 - Each workflow job uploads one artifact, kept 90 days in the controller repository, named
   `<workflow or job name>-<run id>-<run attempt>`. Joshua downloads the zip and unpacks it to
@@ -438,7 +445,8 @@ or `INCONCLUSIVE` run does not, though its folder may be kept beside the others.
   run's summary prints the sha256 of `manifest.json` itself.
 
 **What every run's folder holds.**
-- `manifest.json`: the test, the verdict line, the inputs, every line the script printed, the
+- `manifest.json`: the test, the verdict line, the inputs, `not_recorded`, every line the
+  script printed, the
   run id, run attempt, workflow ref and SHA, `GITHUB_ACTOR` and `GITHUB_TRIGGERING_ACTOR`,
   each API call with its HTTP status, GitHub's request id and whether the answer carried a
   rate-limit sign, and the sha256 of each file.

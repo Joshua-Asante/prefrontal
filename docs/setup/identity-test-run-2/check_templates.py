@@ -251,7 +251,7 @@ def expect(label, result, code, phrase, test=None):
     manifest = json.loads(kept["manifest.json"])
     check(phrase.split(".")[0] in (manifest["verdict"] or ""), f"{label}: the verdict is in manifest.json")
     if test:
-        missing = [f for f in REQUIRED[test] if f not in kept]
+        missing = [f for f in REQUIRED[test] if f not in kept and f not in manifest["not_recorded"]]
         check(manifest["test"] == test and not missing, f"{label}: leaves every required {test} artifact {missing or ''}")
     return out
 
@@ -297,6 +297,11 @@ def check_templates():
         expect("T1 not listed", run_script(t1, env, {"unlisted": True}, known=k), 1, "RESULT: T1 FAIL")
         expect("T1 unknown SHA accepted", run_script(t1, env, {"accept_unknown_sha": True}, known=k), 1,
                "negative control: GitHub accepted a check run on a commit that does not exist")
+        early = pathlib.Path(tempfile.mkdtemp())
+        out = expect("T1 create refused", run_script(t1, env, {"inject": lambda cmd, path, body, app: cmd == "POST" and (422, "Validation Failed")}, save_to=early, known=k),
+                     1, "RESULT: T1 FAIL. The check run was not created: HTTP 422", "T1")
+        check("not recorded (the check run on the snapshot commit was not created)" in out, "T1 create refused: says what it could not record")
+        check(not [m for m in evidence_missing(early) if m.startswith(("T1", "run-"))], "T1 create refused: the FAIL run still counts as T1's evidence")
         expect("T1 unknown SHA meets a server error", run_script(t1, env, {"inject": lambda cmd, path, body, app: cmd == "POST" and body["head_sha"] not in k and (500, "Server Error")}, known=k),
                3, "INCONCLUSIVE: create-on-unknown-sha got HTTP 500")
         expect("T1 commit on a branch", run_script(t1, {**env, "SHA": on_main}, known=k), 2, "NOT RUN: precondition")
@@ -322,6 +327,14 @@ def check_templates():
     expect("T2 over-limit truncated", run_script(t2, ctl, {"truncate_over": True}), 1, 'RESULT: T2 FAIL. Cases that did not read back byte-for-byte: ["over-limit"]')
     out = expect("T2 over-limit accepted intact", run_script(t2, ctl, {"accept_over": True}), 0, "RESULT: T2 PASS")
     check("over-limit: ACCEPTED INTACT" in out, "T2 over-limit accepted intact: reported as such")
+    early = pathlib.Path(tempfile.mkdtemp())
+    out = expect("T2 a sample is rejected", run_script(t2, ctl, {"inject": lambda cmd, path, body, app: cmd == "POST" and "ascii" in body["name"] and (422, "Validation Failed")}, save_to=early),
+                 1, 'RESULT: T2 FAIL. Cases that did not read back byte-for-byte: ["ascii"]', "T2")
+    check("not recorded (the ascii check run was not created (HTTP 422))" in out, "T2 a sample is rejected: says what it could not record")
+    check(not [m for m in evidence_missing(early) if m.startswith(("T2", "run-"))], "T2 a sample is rejected: the FAIL run still counts as T2's evidence")
+    forged = next(early.glob("*/manifest.json"))
+    forged.write_text(forged.read_text().replace("RESULT: T2 FAIL", "RESULT: T2 PASS"))
+    check(any("lacks" in m for m in evidence_missing(early)), "evidence check: a PASS verdict cannot excuse a missing artifact")
     expect("T2 a case meets a server error", run_script(t2, ctl, {"inject": lambda cmd, path, body, app: cmd == "POST" and "unicode" in body["name"] and (502, "Bad Gateway")}),
            3, "INCONCLUSIVE: create-unicode got HTTP 502")
     expect("T2 over-limit meets a server error", run_script(t2, ctl, {"inject": lambda cmd, path, body, app: cmd == "POST" and "over-limit" in body["name"] and (503, "Service unavailable")}),
@@ -427,7 +440,10 @@ def evidence_missing(root):
             if not f.is_file() or hashlib.sha256(f.read_bytes()).hexdigest() != digest:
                 missing.append(f"{folder.name}/{name}: absent or does not match its manifest")
                 intact = False
-        absent = [n for n in REQUIRED.get(manifest["test"], []) if n not in manifest["files"]]
+        # A FAIL run may state which artifacts it could not produce, because the step they
+        # depend on is what failed. No other verdict may leave a listed artifact out.
+        excused = manifest.get("not_recorded", {}) if " FAIL" in (manifest["verdict"] or "") else {}
+        absent = [n for n in REQUIRED.get(manifest["test"], []) if n not in manifest["files"] and n not in excused]
         if (manifest["verdict"] or "").startswith(("INCONCLUSIVE", "NOT RUN")):
             continue    # kept for the record; it stopped early and is never counted as a run
         if absent:
