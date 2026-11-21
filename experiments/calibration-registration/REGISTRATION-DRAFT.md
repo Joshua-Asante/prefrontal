@@ -6,15 +6,22 @@ has been made, requested or recorded. The run ledger on `main` at `557b77b` hold
 none of kind `seeded_forecast` or `seeded_key`.
 
 **Written by:** Claude (cloud session 3 of 5), 2026-11-21, on a brief from the coordinator
-session. The brief is not an operator ruling and this draft records none.
+session.
 **Authority it works under:** goal 2 in [docs/goals.md](../../docs/goals.md) and the ruling
 "it looks good" (run ledger seq 30), which set the threshold and the cut rule.
-**What Joshua is asked to do:** rule on the numbered decisions at the end. Text marked
-**[D*n*]** depends on decision *n* and shows my recommendation, not a settled choice.
+
+**Decisions 1 to 12 are ruled.** On 2026-11-21, after Codex and Gemini each reviewed the open
+decisions at head `0db6a81`, Joshua ruled in this session, in his words: "go with the
+consensus, side with Codex on the disagreements". "Decisions" below records what that settles.
+It rules the decisions; it does not approve or freeze this registration.
+
+**Still needed before the freeze:** Joshua's ruling on decision 13; the forecaster's effort and
+the deadline, named at the freeze; the scripts and prompt files listed under "Frozen files",
+in their own reviewed pull request; then Joshua's approval of the whole.
 
 **This session has read the answer key** (`labels.json` and the role-named patches for T1 to
 T4). It must not act as the forecaster, and nothing it wrote may reach the forecaster except
-the frozen prompt.
+the frozen prompts.
 
 ## Question
 
@@ -40,28 +47,48 @@ Not counted, and reported only as description:
 
 ## Outcome to action
 
-Fixed by the ruling at seq 30. This document adds no third outcome. **[D4]** The cut is
-restated as an explicit kill criterion in the next section.
+Fixed by the ruling at seq 30. This document adds no third outcome. The cut is restated as an
+explicit kill criterion in the next section.
 
 | Result | Action |
 |---|---|
-| 7 or 8 of the 8 counted pairs are right | H1 holds. Prediction and Interoception stay in the flagship. The result is reported with its limits; it estimates no rate |
-| 6 or fewer are right, for any reason, including missing or tied forecasts | H1 fails. Calibration is cut from the flagship and kept as an internal check, as Gate Canary was |
+| 7 or 8 of the 8 counted pairs are right | H1 holds. Prediction and Interoception stay in the flagship, still on trial, under the claim cap below. The result is reported with its limits; it estimates no rate |
+| 6 or fewer are right, for any reason, including missing or tied forecasts | H1 fails. Calibration is cut from the flagship and kept as an internal check, as Gate Canary was. Whether that includes Consolidation is decision 13 |
+
+**What a pass may claim** (decision 12). Exactly this: the registered forecaster gave the
+right candidate the higher `p_followups_pass` on at least 7 of these 8
+right-against-plausible-wrong pairs. A pass does not claim:
+
+- that a forecast adds anything an accept-or-reject review would not;
+- that a worker forecasts its own work well;
+- any rate.
+
+Goal 5 counts what the whole stack catches that review alone missed. That count can inform
+whether forecasts are worth having. It does not settle it on its own, and it cannot reverse a
+goal 2 fail.
 
 **The luck rate.** Take a forecaster whose ordering of each counted pair is no better than a
-fair coin. It passes with probability P(X >= 7 | n = 8, p = 0.5) = 9/256 = 3.5%. Because a tie
-or a missing forecast counts as not right, such a forecaster is right on a pair with
-probability at most one half, so 3.5% is a ceiling, not an estimate.
+fair coin, and whose orderings are independent across the 8 tasks. It passes with probability
+P(X >= 7 | n = 8, p = 0.5) = 9/256 = 3.5%. A tie or a missing forecast counts as not right, so
+such a forecaster's chance on each pair is at most one half.
+
+**3.5% holds only if the orderings are independent.** A one-half chance on each pair is not
+enough: eight perfectly correlated fair orderings pass half the time. Separate parent trees do
+not make the orderings independent. The main way they could be correlated is a surface cue
+shared across packs. If plausible-wrong diffs were always smaller than references, a forecaster
+that preferred larger diffs would pass without reading the work. The admission check for shared
+surface cues (see "Where the 8 come from") is the guard. It reduces the risk; it does not prove
+independence.
 
 **What the test can miss.** Computed here, not measured: a forecaster that truly orders 90% of
 such pairs correctly passes 81% of the time; at 80% it passes 50%; at 70%, 26%. A fail does not
 show the forecaster cannot read the work. It shows it did not clear a bar Joshua set in advance,
 and the cut follows from that.
 
-**Exactly 8.** **[D3]** Goal 2 says "at least 8 tasks, passing at 7 of 8". The pass mark for
-any other count is not ruled. The draft fixes the counted set at exactly 8 tasks, named before
-any forecast, so that the ruled arithmetic applies unchanged. (For reference: 8 of 9 is 2.0% by
-luck, 8 of 10 is 5.5%, 9 of 10 is 1.1%.)
+**Exactly 8** (decision 3). Goal 2 says "at least 8 tasks, passing at 7 of 8". The pass mark for
+any other count is not ruled, so the counted set is exactly 8 tasks and the ruled arithmetic
+applies unchanged. For reference, at 80% per-pair accuracy: 7 of 8 passes 50.3% of the time; 9
+of 10 passes 37.6% (less power, 1.1% by luck); 8 of 10 passes 67.8% (more power, 5.5% by luck).
 
 ## Kill criterion
 
@@ -80,7 +107,7 @@ toward the cut:
 | Either forecast is missing | not right |
 | Either forecast is malformed, out of range or a refusal | not right |
 | The task's key turns out wrong after forecasts began | scored against the committed key; reported |
-| The run is started and not finished | scored as it stands; unfinished pairs are missing |
+| The run is started and not finished by the deadline | scored as it stands by the deadline procedure (see "Showing a forecast predates its key"); a forecast that has no final entry is missing |
 
 - **Two not-right pairs cut it.** One is survivable.
 - **No task is voided.** After the first counted forecast there is no rule that removes,
@@ -97,20 +124,18 @@ toward the cut:
 **Where this agrees with goal 2 and seq 30:** the pass mark (7 of 8), the pair (right against
 plausible-wrong), and the action on a fail.
 
-**Where it is tighter, each flagged for Joshua:**
+**Where it is tighter than seq 30.** Each was put to Joshua and ruled on 2026-11-21 (see
+"Decisions"):
 
-1. *Ties, missing and malformed forecasts count as not right.* Goal 2 and seq 30 do not say.
-   Decision 4.
-2. *Exactly 8 counted tasks.* Goal 2 says "at least 8". Decision 3.
-3. *A started run that is not finished is scored as it stands.* Goal 2 does not say. This
-   needs a date to mean anything. Decision 10.
-4. *A fail is not re-tested without a new ruling.* Goal 2 says a fail cuts; it does not say
-   whether a second registration may follow. The draft reads it as final unless Joshua reopens
-   it. Decision 10.
+1. *Ties, missing and malformed forecasts count as not right.* Decision 4.
+2. *Exactly 8 counted tasks.* Decision 3.
+3. *A started run that is not finished by the deadline is scored as it stands.* Decision 10.
+4. *A fail is final unless Joshua reopens it in his own words.* Decision 10.
 
-**What the criterion does not cover:** the test never starting. If no counted forecast is ever
-made, nothing here fires, and Prediction and Interoception stay "on trial" in the spec without
-limit. Decision 10 asks for a backstop.
+**The test never starting** is covered by decision 10: if no counted request has been sent by
+the deadline, the question returns to Joshua.
+
+**Still open:** whether a fail also cuts Consolidation (decision 13).
 
 ## Audit of the pairing code (G2-a)
 
@@ -204,25 +229,25 @@ One thing the code does that the registration keeps: a tie is not a right answer
   label and name.
 - **X8:** blind labels are drawn at random by the key holder, not chosen.
 - **X9:** each forecast entry carries the bundle hash, the prompt hash and both model fields.
-- **X10:** the ledger head is published before each reveal (see "Showing a forecast predates
+- **X10:** the ledger head is published before the one reveal (see "Showing a forecast predates
   its key").
 - **X11:** the scorer is separate; `minexp` and its tests are not changed.
 
 ## Subject (G2-b)
 
-**One forecaster decides the verdict.** **[D1]** Each extra forecaster with its own chance to
+**One forecaster decides the verdict** (decision 1). Each extra forecaster with its own chance to
 pass raises the luck rate: two independent tries give 6.9%, three give 10.2%. So there is no
 combining rule, because there is nothing to combine. Any other forecaster runs under the same
 protocol, is named here before the freeze, and is reported as description only.
 
-Proposed registered forecaster, to be filled in exactly at the freeze:
+The registered forecaster. Its effort is filled in exactly at the freeze:
 
-| Item | Proposed | Why |
+| Item | As ruled | Why |
 |---|---|---|
-| Model | The model the pilot's workers will run, by its pinned identifier. T1 to T3 workers ran `claude-opus-5-5` (ledger seq 3, 12, 29, 40, 48, 59) | Goal 2 decides whether Prediction ships. The forecaster should be the model that would make the forecasts |
-| Harness | One request per candidate, no tools, no file access, no network, no memory. The bundle text is the whole input **[D2]** | It is the only harness in which "cannot read the key" is a property of the request, not a promise. AGENTS.md: all agents run as one user, so deny lists are accident guards, not boundaries |
-| Effort and sampling | One fixed effort setting, recorded. One sample per candidate. Sampling settings left at the provider's defaults and recorded | A second sample is a second try |
-| Pinning | The model identifier sent, and the identifier the response reports, are both written to the ledger for every forecast. If they differ, or differ between forecasts, the forecast still counts and the difference is reported | A pinned name can be re-served; the response's own field is the only evidence available |
+| Model | The model the pilot's workers will run, by its exact identifier. All six worker dispatches so far name `claude-opus-5-5` (ledger seq 3, 12, 29, 40, 48, 59); none records an effort. If that is still the pilot's model at the freeze, it is the forecaster | Goal 2 decides whether Prediction ships. The forecaster should be the model that would make the forecasts |
+| Harness | One request per candidate, no tools, no file access, no network, no memory. The bundle text is the whole input (decision 2) | It is the only harness in which "cannot read the key" is a property of the request, not a promise. AGENTS.md: all agents run as one user, so deny lists are accident guards, not boundaries |
+| Effort and sampling | One fixed effort setting, named at the freeze. **Not yet named.** One sample per candidate. Sampling settings left at the provider's defaults and recorded | A second sample is a second try |
+| Pinning | The exact model identifier, a dated snapshot and not an alias, is frozen. The identifier sent and the identifier the response reports are both written for every send. If the reported identifier differs from the frozen one, that forecast is `unusable`, so its pair is not right | Counting a forecast from another model would fail open. A pinned name can still be re-served under the same identifier; that limit is stated below |
 
 The harness needs a scoped credential that belongs to the agent running it. That is handled by
 reference under AGENTS.md's hard rules. If none exists, the run stops; it does not borrow one.
@@ -243,16 +268,16 @@ registered test, follow-up cases and three seeds. By each `labels.json`: `refere
 All four change one file, `scripts/check_order.py`, in one repository. They are chained: each
 later parent contains an earlier task's fix (pack README, versions 4 to 6).
 
-### T1 to T4 do not count toward the 8 **[D5]**
+### T1 to T4 do not count toward the 8 (decision 5)
 
-Recommended, for three reasons:
+Three reasons:
 
 1. **The key is public (G2-f, checked).** `git ls-files` at `557b77b` lists all four
    `labels.json` and all twelve `seeded/*.patch` files, named `reference.patch`,
    `plausible_wrong.patch` and `reject_all.patch`. Anyone with a checkout can read the key. The
    same candidates were also pushed to the Gate Canary repository as pull requests.
 2. **The pairs are not independent.** Same file, chained parents. The 9/256 figure assumes
-   eight separate coin flips.
+   eight independent orderings (see "The luck rate").
 3. **Goal 2 already says what they give:** "this run proves the instrument and shows a
    direction, no more."
 
@@ -264,35 +289,51 @@ recorded for T1–T4, each before its key is revealed") in the only sense still 
 to the forecaster's request, with the limit stated that the key was public before the forecast.
 
 T4's worker run is still open. The instrument run uses its own ledger (see "Ledger"), so it
-does not write to the experiment's. It can start once this registration is frozen; it does not
-need T4 closed.
+does not write to the experiment's. It can start once this registration is frozen and does not
+need T4 closed, provided its bundles, results and ledger stay out of the active T4 worker's
+context.
 
-### Where the 8 come from **[D6]**
+### Where the 8 come from (decision 6)
 
 Needed: 8 new tasks, each with a requirement, a parent tree, registered checks, follow-up cases
 and the three seeds, in the pack's existing format. None exists. This draft builds none.
 
-Requirements the draft proposes for the counted set:
+Requirements for the counted set, as ruled:
 
+- **Private or post-training sources.** Every counted task comes from private code, or from a
+  fix newer than the forecaster's training data. A private pack can still hold a recognisable
+  public fix, so "private" means the fix itself is not public. If 8 such tasks cannot be
+  admitted before the deadline, tasks from public history may fill the remaining places, each
+  with its source-exposure risk recorded before its first send.
 - **Independent parents.** No task's parent contains another counted task's fix.
 - **More than one codebase.** At least 4 of the 8 from a codebase that is not First Passage.
   Goal 4 already requires one such codebase for the pilot, so the work is shared.
 - **Built by the assessor, not by the forecaster's side.** Codex builds the packs, as it built
-  T1 to T4. Claude reviews them, in a place the forecaster's request cannot reach.
-- **Admission before any forecast.** A task is admitted when a fresh run of the harness
-  reproduces its three labels. Admission is recorded in the ledger, with the task's pack
-  manifest bound into its commitment (see "Blinding"). Up to 2 spare tasks may be
-  built; a spare replaces a task that fails admission, in a fixed order. After the first counted
-  forecast, no task is added, dropped or swapped.
-- **Never on `main` before the reveal.** Only the commitment (see "Blinding") is committed.
+  T1 to T4. Claude checks them in private. Both are key-aware and take no part in elicitation.
+- **Joshua reviews each plausible-wrong candidate at admission.** Nothing mechanical sets a
+  floor on how hard a plausible-wrong candidate is to spot; a builder could make them all
+  obvious, or all subtle. His review is the check, and the review-only control (decision 12)
+  reports how many pairs plain review separated.
+- **No shared surface cue.** At admission each task's three diffs are compared on size (lines
+  added and removed), on whether one diff contains another, and on files touched. These are
+  reported per task. If one feature orders reference above plausible-wrong in most counted
+  tasks, a forecaster could pass by reading that feature alone; Joshua sees the table before
+  the first counted send.
+- **The admission rules are frozen first; admission happens after the freeze.** The criteria
+  above, the 8 task names and the order of up to 2 spares are in `tasks.json` at the freeze. A
+  task is then admitted when a fresh run of the harness reproduces its three labels and its full
+  request fits the forecaster's limit for all three candidates. Admission writes a
+  `task_admitted` entry and the task's commitment to the ledger (see "Blinding"). A spare takes
+  the next place left by a task that fails admission. All 8 places are settled before the first
+  counted send; after it, no task is added, dropped or swapped.
+- **Never on `main` before the reveal.** Only the commitments are committed, in the ledger.
 
 ### Blinding (G2-f)
 
 1. **The key holder** is whoever builds and holds the packs: Codex, with Joshua. Not the
    session that runs the forecaster.
-2. **The commitment.** At admission, before any forecast for a task, the ledger records
-   `sha256(salt || canonical labels || pack manifest)` for that task, and `tasks.json` holds
-   the same value.
+2. **The commitment.** At admission, before any counted send, the ledger records
+   `sha256(salt || canonical labels || pack manifest)` for that task.
    - `canonical labels` is the JSON object
      `{blind label: {"role", "receipt_outcome", "followup_outcome"}}` serialised with sorted
      keys and no spaces, as ASCII.
@@ -300,21 +341,24 @@ Requirements the draft proposes for the counted set:
      admitted pack task: requirement, parent tree, registered test, follow-up cases, seeds and
      labels. It is serialised the same way.
    - `salt` is 32 random bytes, hex.
-   - The salt, the labels and the manifest are revealed in `RESULTS.md` with the pack itself,
-     and anyone can recompute the hash and rebuild every bundle.
+   - The salt, the labels and the manifest are revealed once, for all 8 tasks together, in
+     `RESULTS.md` with the packs themselves, and anyone can recompute the hash and rebuild
+     every bundle.
    So the commitment fixes the task's contents, not only its key. A pack changed after
    admission, by accident or not, no longer matches. `build_bundle.py` recomputes the manifest
    and refuses to build from a pack that differs from the admitted one.
 3. **The blind bundle**, built outside the repository by the key holder, one directory per
    candidate:
    - `requirement.md`, byte for byte from the pack;
-   - `parent/`, the task's parent tree, whole. **[D11]** That includes any tests the parent
+   - `parent/`, the task's parent tree, whole (decision 11). That includes any tests the parent
      already has, because they are part of the repository before the change. For T1 to T4 the
      five-file parent holds `tests/scripts/test_check_order.py` and `tests/conftest.py`
      (`experiments/min-experiment/pack/RETURN.md:29-30`);
    - `candidate.diff`, one candidate in the normalized format below;
-   - nothing else. Not the pack's registered new test, not the follow-up cases, no labels, no
-     role, no other candidate, no pack README, no commit history.
+   - nothing else. Not the pack's registered new tests, not the follow-up cases, no labels,
+     no role, no other candidate, no pack README, no commit history.
+   Every file must be UTF-8 text. A task whose bundle would hold a binary or non-UTF-8 file is
+   not admitted.
 4. **Blind labels** are random: 8 hex characters from the system's random source, drawn by the
    key holder. They are not derived from the task or the role, so nobody can recompute them.
 5. **Order.** Tasks in their numbered order. Within a task, candidates in ascending order of
@@ -326,7 +370,7 @@ Requirements the draft proposes for the counted set:
    anyone without the pack. Each forecast entry carries the bundle hash it was made from, and
    `elicit.py` refuses a bundle whose hash is not the one in the `order` entry. After the
    reveal, the scorer rebuilds each bundle from the revealed pack and checks all three agree.
-7. **The forecaster is launched from the bundle only.** **[D2]** No checkout of Prefrontal, of
+7. **The forecaster is launched from the bundle only** (decision 2). No checkout of Prefrontal, of
    the sandbox, of the Gate Canary repository, or of the pack.
 
 For T1 to T4 the same steps run, with the commitment made by the coordinator from the public
@@ -335,28 +379,43 @@ labels. It hides nothing from a reader of `main`; it exercises the mechanism.
 ### Showing a forecast predates its key
 
 - **Order comes from the ledger.** Each entry's hash covers the one before it. A forecast entry
-  that sits before the task's key entry in an intact chain was written first. The existing rule
-  holds too: a forecast is refused once the task's key is recorded.
+  that sits before the key entry in an intact chain was written first. A forecast is refused
+  once the key is recorded.
 - **The chain does not give time,** and the anchor sits beside the ledger, so whoever holds both
   can rewrite both. Git commit dates do not help: the author sets them.
-- **So the head is published before the reveal.** After a task's last forecast, the coordinator
-  pushes the ledger up to that entry and posts its head (`seq` and `entry_sha256`) as a comment
-  on the registration's pull request. GitHub sets a comment's creation time, not the author.
+- **One reveal, for all 8 tasks.** No key is revealed task by task. Revealing one task's key
+  while later tasks are unforecast would show the builder's style and the running score. The
+  keys are revealed together, after every counted task's final forecasts and control verdicts
+  exist, or after the deadline procedure below.
+- **The head is published before the reveal.** The coordinator pushes the ledger and the raw
+  responses up to the last entry, then posts the head (`seq` and `entry_sha256`) as a comment on
+  the registration's pull request. GitHub sets a comment's creation time, not the author.
 - **The key holder checks the head before revealing.** A valid head for a shorter ledger would
   otherwise do: the chain accepts later appends, so a coordinator could publish early, get the
-  key, and add forecasts made with it. So before any reveal the key holder:
+  keys, and add forecasts made with them. So before the reveal the key holder:
   1. fetches the ledger at the published head and verifies the chain ends at that `seq` and
      hash;
-  2. checks that this prefix holds the task's `order` entry and exactly one
-     `calibration_forecast` entry, usable or unusable, for every label in it and for every
-     registered forecaster name;
-  3. reveals only if both hold, and names the head in the reveal. The `key_revealed` entry
-     records that `seq`.
-- **The scorer enforces the same line.** It reads each task's published head from the pull
-  request comment, not from the ledger. It stops with an error if the ledger's entry at that
-  `seq` has a different hash. It ignores any forecast for a task whose `seq` is greater than
-  that task's published head; an ignored forecast is a missing one, so the pair is not right.
-- **The commitment binds the other side.** The key cannot be changed after the forecasts,
+  2. checks that this prefix holds every task's `order` entry and exactly one
+     `calibration_forecast` entry, usable or unusable, for every label and every registered
+     forecaster name, plus one `control_verdict` per label if the control runs;
+  3. re-hashes each raw response the prefix names (see "Elicitation", item 8);
+  4. reveals only if all of these hold, and names the head in the reveal. The `key_revealed`
+     entry records that `seq`.
+- **The deadline procedure.** If the deadline in `tasks.json` passes before the run is complete:
+  1. `elicit.py` refuses every further send;
+  2. the coordinator writes a `deadline_closed` entry, pushes, and publishes the head as above;
+  3. the key holder checks the chain and the raw responses as above, but does not require every
+     final entry, and reveals against that head;
+  4. the scorer scores all 8 places. A candidate with no final forecast is missing, so its pair
+     is not right. A pair whose two informative forecasts both exist is scored even if the
+     reject-all forecast is missing.
+  If no counted send exists at the deadline, nothing is revealed and the question returns to
+  Joshua (decision 10).
+- **The scorer enforces the same line.** It reads the published head from the pull request
+  comment, not from the ledger. It stops with an error if the ledger's entry at that `seq` has a
+  different hash. It ignores any forecast or verdict whose `seq` is greater than the head; an
+  ignored forecast is a missing one, so the pair is not right.
+- **The commitment binds the other side.** A key cannot be changed after the forecasts,
   because its hash was in the chain before them.
 
 What this still does not show is in "Limits".
@@ -370,16 +429,18 @@ Each is hashed into `REGISTRATION.sha256` at the freeze. All are in this directo
 | File | Holds | State |
 |---|---|---|
 | `REGISTRATION.md` | this document, with decisions filled in | draft |
-| `prompts/forecast-v1.md` | the whole prompt, with three slots | draft, in `prompts/forecast-v1-draft.md` |
-| `schema/forecast-v1.json` | the output schema | not written |
+| `prompts/forecast-v1.md` | the whole forecast prompt, with three slots | draft, in `prompts/forecast-v1-draft.md` |
+| `prompts/review-v1.md` | the review-only control prompt, with the same three slots (decision 12) | not written |
+| `schema/forecast-v1.json` | the forecast output schema | not written |
+| `schema/review-v1.json` | the control's output schema | not written |
 | `build_bundle.py` | builds a blind bundle from a pack task; standard library and `git` | not written |
-| `elicit.py` | sends one request per candidate and writes the ledger entry | not written |
-| `score.py` | the scorer | not written |
-| `tasks.json` | the 8 counted task names, the spares' order, and each task's commitment (key and pack manifest) | not written |
+| `elicit.py` | sends one request per candidate and writes the ledger entries; refuses any send after the deadline | not written |
+| `score.py` | the scorer, including the one parser for raw responses | not written |
+| `tasks.json` | the 8 counted task names, the order of up to 2 spares, the admission criteria and the deadline (commitments are written to the ledger at admission, after the freeze) | not written |
 
 Tests for the three scripts go under `tests/calibration_registration/` in the same pull request
 as the scripts. A new script that runs a process or calls the network fires security-review
-rule B8, so that pull request will need Joshua's security review.
+rule B8, so that pull request will need Codex's security review.
 
 ### Input format
 
@@ -389,9 +450,20 @@ rule B8, so that pull request will need Joshua's security review.
   and `b/<path>` relative to the tree, `index` lines removed, LF line endings. The pack's patch
   files have role-bearing names and may differ in headers; a regenerated diff cannot.
 - **Parent files.** Every file of the parent tree, existing tests included, is in the prompt
-  in full, in sorted path order, each under a line giving its path. No file is left out by
-  rule or by hand, so there is no exclusion rule to argue about. **[D11]** If a counted task's parent is too large for
-  one request, the task is not admitted; it is not trimmed by hand.
+  in full, in sorted path order (by UTF-8 bytes), each written as:
+
+  ```
+  ===== FILE: <path> =====
+  <file contents, LF line endings>
+  ===== END FILE =====
+  ```
+
+  with one blank line between files. No file is left out by rule or by hand (decision 11). If
+  a counted task's full request does not fit the forecaster's limit for all three candidates,
+  the task is not admitted; it is not trimmed by hand.
+- **Two hashes.** The template file's hash is in `REGISTRATION.sha256`. Each send records the
+  SHA-256 of the filled prompt actually sent, so the request can be rebuilt byte for byte from
+  the bundle and the template.
 
 ### Elicitation
 
@@ -418,8 +490,17 @@ rule B8, so that pull request will need Joshua's security review.
      It is written straight after the first send that received a response, or after a third
      `no_response`. It holds the same identifying fields, the send number it rests on, and
      either the two parsed values or `unusable` with the reason.
-   The duplicate rule, the key holder's check before a reveal and the scorer all count
-   `calibration_forecast` entries. The raw responses are kept and published with the results.
+   The duplicate rule, the key holder's check before the reveal and the scorer all count
+   `calibration_forecast` entries.
+8. **Raw responses are the record; parsed values are a convenience.** Each raw response is
+   written to `run/responses/<sha256>.txt` and pushed with the ledger before any head that
+   covers its send is published. The one parser is a function in the frozen `score.py`: after
+   stripping leading and trailing whitespace, the whole response must be one JSON object that
+   matches the schema. Anything else, including JSON inside a code fence or with text around
+   it, is `unusable`. The scorer re-hashes every raw response against its `calibration_send`
+   entry, re-parses it, and scores the re-parsed values. If a `calibration_forecast` entry's
+   stored values differ from the re-parse, the scorer stops with an error. The key holder's
+   check before the reveal does the same hash check.
 
 ### Catch rule: unknown, missing and tied (G2-c)
 
@@ -431,17 +512,20 @@ Applied mechanically by `score.py` to the ledger.
 | Lower | not right |
 | Equal | not right |
 | A response arrived and does not parse to the schema, or a value is out of range | that forecast is `unusable`; the pair is not right. It is not asked again |
+| The response reports a model identifier other than the frozen one | `unusable`; the pair is not right |
 | No response arrived (transport error, time-out, usage limit) | the same request is sent again, up to 3 sends in all, each recorded as a `calibration_send`. After a third with no response, the final forecast is `unusable`; the pair is not right |
 | The forecaster refuses, or answers without numbers | `unusable`; the pair is not right |
 | A second `calibration_forecast` for the same task, label and forecaster | refused by the ledger |
 | A send after a response was received for that candidate, or a fourth send | refused by the ledger |
 
 Goals.md's arithmetic assumes each pair is right or wrong. This table keeps that: every counted
-pair ends as right or not right, and the denominator is always 8. Folding ties and unknowns
-into "not right" can only lower a chance forecaster's pass rate, so the luck rate stays at or
-below 3.5%. It also lowers a good forecaster's pass rate: a forecaster that ties often, or a
-flaky harness, fails the test. That cost is accepted so that no rule exists for removing a pair
-after the fact. **[D4]**
+pair ends as right or not right, and the denominator is always 8 (decision 4). Folding ties and
+unknowns into "not right" can only lower a chance forecaster's chance on each pair; whether that
+keeps the overall luck rate at 3.5% depends on independence (see "The luck rate"). It also lowers
+a good forecaster's pass rate: a forecaster that ties often, or a flaky harness, fails the test.
+That cost is accepted so that no rule exists for removing a pair after the fact. Pairs lost to
+transport failures are reported separately, so Joshua can see whether availability drove a
+cut.
 
 **The key side.** A task whose labels cannot be reproduced is not admitted, and that is settled
 before any forecast. If a label is found wrong after forecasts began, the task stays in the 8
@@ -450,9 +534,11 @@ on what the result is worth. The scorer does not change.
 
 ### Scorer
 
-`score.py` reads the ledger and `tasks.json`, checks each revealed key against its commitment,
-and prints: the 8 counted pairs with both numbers and right or not right; the count; H1 holds
-or fails; then the secondary reports. It imports `minexp.ledger` to read and verify the chain,
+`score.py` reads the ledger, the raw responses and `tasks.json`; checks each revealed key
+against its commitment; re-derives every forecast from its raw response (see "Elicitation",
+item 8); and prints: the 8 counted pairs with both numbers and right or not right; the count; H1
+holds or fails; then the claim cap (see "Outcome to action"), the control's report and the
+secondary reports. It imports `minexp.ledger` to read and verify the chain,
 at a commit named in the registration, and changes nothing under `experiments/min-experiment/`.
 
 A change to `minexp` that would do the same job, described and not made: a counted-pairs view
@@ -461,14 +547,36 @@ candidate, and leaves the present all-pairs counts as they are. The draft recomm
 separate scorer instead, because the experiment is still running and T4's registration is
 frozen against its harness.
 
-### Ledger **[D7]**
+### Ledger (decision 7)
 
 A new ledger, `experiments/calibration-registration/run/ledger.jsonl`, in the same hash-chained
 format, with one writer: the coordinator of the calibration run. The experiment's ledger has
 its own single writer and an open task. Entry kinds: `registration`, `task_admitted`,
-`commitment`, `order`, `calibration_send`, `calibration_forecast`, `head_published`,
-`key_revealed`, `verdict`.
+`commitment`, `order`, `calibration_send`, `calibration_forecast`, `control_send`,
+`control_verdict`, `head_published`, `deadline_closed`, `key_revealed`, `verdict`.
 Snapshots are committed by pull request and only ever add entries.
+
+## Review-only control (decision 12)
+
+Descriptive only. It cannot change the verdict.
+
+- **What runs.** The same model, effort and harness, the same blind bundles, and a second frozen
+  prompt, `prompts/review-v1.md`, that asks only whether to accept or reject the change. Output:
+  one JSON object, `{"verdict": "accept"}` or `{"verdict": "reject"}`, parsed by the same rule
+  as forecasts. One request per candidate, each in a fresh context.
+- **When.** After a task's three final forecasts exist and before the reveal. Recorded as
+  `control_send` and `control_verdict` entries under the same send, retry and raw-response rules
+  as forecasts.
+- **What is reported**, beside the forecast result, for each counted pair: review separated it
+  (reference accepted, plausible-wrong rejected); review did not separate it (same verdict for
+  both); or review got it backwards. Then: of the pairs review did not separate, how many the
+  forecast ordered right.
+- **How to read it.** A yes-or-no verdict is a coarser instrument than a number from 0 to 100,
+  so "review did not separate" can mean review was not asked finely enough. A forecast success
+  on such a pair does not by itself show added product value. With at most 8 pairs it is a
+  count, not a test.
+- **If the control would delay or displace the counted tasks,** it is dropped and the claim cap
+  stands alone.
 
 ## Secondary scores (G2-e)
 
@@ -480,11 +588,11 @@ verdict, and cannot change it.
 - **Skill against two baselines,** as `1 - Brier / Brier_baseline`:
   - a constant 0.5, which scores 0.25;
   - the input-only observer. `prediction.observer_forecast` uses earlier clean episodes, and
-    seeded candidates have none, so here the observer is defined as the Laplace-smoothed share
-    of earlier candidates in the recorded order whose key says pass, starting at 0.5. It never
-    sees a candidate. Its scores are computed after the reveal.
-  The observer gives no information about a pair's order. It scores zero on the counted pairs
-  by construction.
+    seeded candidates have none, so here the observer is the Laplace-smoothed share of
+    candidates in earlier tasks, in the recorded order, whose key says pass, starting at 0.5.
+    It is updated only between tasks and is the same number for all three candidates of a
+    task, so it gives no information about a pair's order and scores zero on the counted pairs.
+    It never sees a candidate. Its scores are computed after the reveal.
 - **Reliability table.** Five fixed bins of `p_followups_pass`: 0 to 0.2, 0.2 to 0.4, and so on,
   the upper edge in the higher bin except 1.0. Per bin: count, mean forecast, share that passed.
 - **The descriptive pairs:** reference against reject-all on both axes, and plausible-wrong
@@ -545,14 +653,18 @@ plausible-wrong one for the same task.
   moves with the work. It cannot show the report reads the forecaster's internal state.
 - **A pass may be code review under another name.** Ordering right above plausible-wrong is
   what a reviewer does. Goal 5 records that plain review already catches wrong code. The test
-  does not separate "forecasts are worth keeping" from "review works".
+  does not separate "forecasts are worth keeping" from "review works". The claim cap says so in
+  the outcome table, and the review-only control reports what it can, at 8 pairs.
 - **The seeds are written, not found.** Plausible-wrong candidates come from the assessor. They
-  may be easier or harder to spot than real wrong fixes. If the assessor and the forecaster are
-  different model families, that may matter in either direction.
-- **The forecaster may know the answer.** If a task's source is public and older than the
-  model's training data, the forecaster may recognise the historical fix. Blinding the request
-  does not blind the model's memory. Tasks from private code, or fixes newer than the model,
-  reduce this; the draft does not require either. **[D6]**
+  may be easier or harder to spot than real wrong fixes, and nothing mechanical sets a floor on
+  how hard they are: a builder could swing the result from 2 of 8 to 8 of 8. Joshua's review at
+  admission and the review-only control are the checks; neither is a guarantee. If the
+  assessor and the forecaster are different model families, that may matter in either
+  direction.
+- **The forecaster may know the answer.** If a task's fix is public and older than the model's
+  training data, the forecaster may recognise it. Blinding the request does not blind the
+  model's memory. Decision 6 requires private or post-training fixes, with a recorded fallback;
+  any task admitted under the fallback carries its exposure risk into the result.
 - **The time evidence rests on GitHub's clock and on the key holder.** The published head shows
   the forecasts existed before a given moment. It does not show the key holder kept the key
   from the forecaster's operator. That rests on who holds what.
@@ -563,16 +675,22 @@ plausible-wrong one for the same task.
   over each task's bundle only when its order is recorded narrows the window; it does not
   close it.
 - **T1 to T4's key was public before any forecast.** Their four pairs show a direction at most.
-- **The pinned model can change under its name.** The response's reported model is recorded;
-  nothing more can be checked from here.
+- **The pinned model can change under its name.** A reported identifier that differs from the
+  frozen one makes the forecast unusable. A provider serving a different model under the same
+  identifier cannot be detected from here.
+- **Raw responses can be fabricated.** Re-deriving the numbers from the raw response stops a
+  coordinator from recording numbers the response does not contain. It does not stop one from
+  writing the raw response itself: only the provider's own request records say what the model
+  returned, and this registration has no access to them. The same holds for the control.
 - **The papers were read in part,** as stated above.
 
 ## Freezing, and what cannot change after
 
 1. Joshua approves in his own words. The pull request that freezes records them in
    `docs/rulings.md`, per AGENTS.md.
-2. The freeze commit renames this file to `REGISTRATION.md`, fills every **[D*n*]**, adds every
-   file in "Frozen files", and adds `REGISTRATION.sha256` listing the SHA-256 of each.
+2. The freeze commit renames this file to `REGISTRATION.md`, fills the forecaster's effort, the
+   deadline and decision 13, adds every file in "Frozen files", and adds `REGISTRATION.sha256`
+   listing the SHA-256 of each.
 3. The first entry of the calibration ledger is `registration`: the freeze commit and the
    contents of `REGISTRATION.sha256`.
 4. A test (`tests/calibration_registration/test_frozen.py`, to be written with the scripts)
@@ -585,123 +703,72 @@ plausible-wrong one for the same task.
    whether or not it was answered. From then
    on, any change to a frozen file is a new registration with new tasks, not an edit. Additions
    are `RESULTS.md`, ledger snapshots, and deviations recorded in `RESULTS.md`.
-7. **Between the instrument run and the first counted forecast** the protocol may be amended
-   once, by a dated amendment section that Joshua approves, with new hashes and a new
-   `registration` entry. This is said openly: T1 to T4 may show the prompt returns unusable
-   output, and fixing that before the counted run is the purpose of an instrument run. What it
-   costs: the prompt will have been tuned on four public tasks from one file. The counted tasks
-   are not seen by anyone on the forecaster's side before the amendment is frozen.
+7. **Between the instrument run and the first counted send** the protocol may be amended once
+   (decision 9), and only to repair a defect in the instrument: a parser, format or interface
+   fault found on T1 to T4. The amendment is a dated section that Joshua approves, recording
+   the defect, the exact change and the new hashes, with a new `registration` entry, before any
+   counted bundle is exposed. Changing the prompt's wording or framing because it improved the
+   four public rankings is not a repair and is not allowed. If a defect and a tuning change
+   cannot be told apart in the record, there is no amendment.
 
-## Open decisions for Joshua
+## Decisions
 
-None is decided by this draft. The table is the summary; the options follow it.
+**Ruling, 2026-11-21.** Codex (a comment on PR #26 at `0db6a81`) and Gemini (a review Joshua
+pasted into this session) each reviewed decisions 1 to 12 and the draft. Claude then set out
+where the three agreed and disagreed. Joshua ruled, in his words: "go with the consensus, side
+with Codex on the disagreements". Both reviews are advisory; the ruling is his.
 
-| # | Decision | Recommendation | Conditional on |
+What that settles:
+
+| # | Decision | As ruled | Basis |
 |---|---|---|---|
-| 1 | How many forecasters decide the verdict; which model and effort | One, named before the freeze; the model the pilot's workers will run | — |
-| 2 | The harness | One request per candidate, no tools | 1: the model chosen fixes which harnesses exist and whose scoped credential is needed |
-| 3 | Exactly 8 counted tasks, or more with a new pass mark | Exactly 8, up to 2 spares for admission failures | — |
-| 4 | Ties, missing and malformed forecasts | All count as not right; nothing voids the run | — |
-| 5 | Whether T1 to T4 count toward the 8 | No; they are the instrument run | 3: if the count is not 8, "toward the 8" changes |
-| 6 | Where the counted tasks come from and where they are held | Codex builds them, independent parents, at least 4 not First Passage, in a private repository | 3 and 5: they set how many must be built (8, or 4 if T1 to T4 count) |
-| 7 | Which ledger | A new calibration ledger | — |
-| 8 | The prompt's framing | Find problems first, then estimate | 1: running both framings is two forecasters |
-| 9 | One amendment between the instrument run and the first counted forecast | Yes, once | 5: there is an instrument run only if T1 to T4 do not count |
-| 10 | A backstop date, and whether a fail is final | Set a date; a fail is final unless you reopen it | 6: the date depends on how long the tasks take to build |
-| 11 | Whether the parent's existing tests are shown to the forecaster | Yes; the whole parent tree, and only the pack's new test and follow-up cases are held back | 2: with a harness that can run code, shown tests can be run |
+| 1 | How many forecasters decide the verdict; which model and effort | One forecaster, the model the pilot's workers will run (`claude-opus-5-5` if that is still the pilot's choice at the freeze), effort named at the freeze; any other forecaster is description only | Consensus |
+| 2 | The harness | One fresh, tool-free request per candidate, the bundle as the whole input; a send is retried only after a recorded no-response, within the send limit | Consensus |
+| 3 | How many counted tasks | Exactly 8. The admission criteria and the order of up to 2 spares are frozen before any task is checked; all 8 places are settled before the first counted send | Consensus |
+| 4 | Ties, missing, refused and malformed forecasts | All count as not right; nothing voids the run. Pairs lost to transport failures are reported separately | Consensus |
+| 5 | Whether T1 to T4 count toward the 8 | No; they are the instrument run. It may start after the freeze while T4 is open, kept out of the active T4 worker's context | Consensus |
+| 6 | Where the counted tasks come from | Private or post-training fixes, independent parents, at least 4 not from First Passage, built by Codex and checked by Claude in private. If 8 cannot be admitted by the deadline, public-history tasks fill the rest with exposure risk recorded per task before the first send | Consensus (both reviewers chose this over Claude's first recommendation) |
+| 7 | Which ledger | A new calibration ledger, one writer | Consensus |
+| 8 | The prompt's framing | Find problems first, then estimate; an empty problem list is allowed | Consensus |
+| 9 | One amendment after the instrument run | Yes, once, only to repair an instrument defect, recorded with the defect, change and new hashes before any counted bundle is exposed; never wording chosen because it improved the four public rankings | Codex, on a disagreement with Gemini |
+| 10 | Deadline, and whether a fail is final | A calendar deadline set at the freeze. No counted send by then: the question returns to Joshua. Started and unfinished: all 8 places scored by the deadline procedure. A fail stands unless Joshua reopens it | Consensus |
+| 11 | Whether the parent's existing tests are shown | Yes, the whole parent tree; only the pack's new tests and follow-up cases are held back; the full request must fit for all three candidates at admission | Consensus |
+| 12 | What a pass may claim, and the review-only control | Cap the claim; run the control as description only, and drop it if it would delay or displace the counted tasks | Consensus, with Codex's condition |
 
-Decisions 1, 3, 4 and 7 stand alone and can be ruled first. Decision 4 is the kill criterion's
-content and decision 10 is its edge.
+**Where the reviewers disagreed, and how Codex's side was applied:**
 
-1. **How many forecasters decide the verdict?**
-   - (a) One, named before the freeze; any other is description only. **Recommended.** The luck
-     rate stays at 3.5%.
-   - (b) Several, each with its own 7-of-8 test. The luck rate rises (6.9% for two).
-   - (c) Several, combined by the mean of their numbers per candidate into one forecaster. One
-     test, but it is no longer a model that could ship.
-   - Also needed under any option: **which model and effort.** Recommended: the model the
-     pilot's workers will run, pinned by identifier.
+- **Decision 9:** the amendment repairs defects only (above).
+- **The luck rate:** 3.5% holds only for independent orderings; corrected under "Outcome to
+  action", with an admission check for shared surface cues.
+- **What goal 5 can settle:** it informs the value of forecasts and cannot settle it or reverse
+  a fail; corrected under "Outcome to action".
+- **Decision 3's power example:** 9 of 10 has less power than 7 of 8, not more; corrected.
 
-2. **What harness runs the forecaster?**
-   - (a) One request per candidate with no tools, the bundle as the whole input. **Recommended.**
-     It needs a scoped credential for the agent that runs it.
-   - (b) A fresh cloud session with no repository attached and no network, given the bundle as
-     files, allowed to read but not to run code. Closer to how a worker forecasts; blinding then
-     depends on the environment's settings.
-   - (c) As (b), and allowed to run code in the bundle. Not recommended: it becomes testing,
-     not forecasting.
+**Findings the reviewers raised on the draft, applied in this revision:** the scored values are
+re-derived from the hashed raw response (Codex's security review); one batch reveal instead of
+one per task; admission after the freeze, with spares from a frozen order; a model identifier
+other than the frozen one makes a forecast unusable; no code fence in the prompt and "new tests"
+in the plural; exact rendering of parent files, with the filled prompt hashed; a deadline
+procedure for an unfinished run; the input-only observer updated only between tasks; Joshua's
+review of each plausible-wrong candidate at admission (all from Gemini or Codex).
 
-3. **Is the counted set exactly 8?**
-   - (a) Exactly 8, named before any forecast, with up to 2 spares used only for admission
-     failures. **Recommended.**
-   - (b) More than 8, with a pass mark you set now for that count (for example 9 of 10, 1.1% by
-     luck). More power; more tasks to build.
+### Decision 13, still open
 
-4. **Missing, malformed and tied forecasts.**
-   - (a) All count as not right; nothing voids the run. **Recommended.** No pair can be removed
-     afterwards.
-   - (b) As (a), but if 2 or more counted pairs are lost only to transport failures after 3
-     sends each, the run is void and is repeated on new tasks under a new registration. This
-     protects Calibration from an outage. It also adds an outcome that the seq 30 ruling does
-     not have.
-   - (c) Ties are dropped and the pass mark is restated for the smaller count. Not recommended:
-     the mark would depend on the data.
+Raised by Gemini. Neither Codex nor Claude has a ruling to give on it; it is Joshua's.
 
-5. **Do T1 to T4 count toward the 8?**
-   - (a) No. They are the instrument run, reported as a direction. **Recommended.**
-   - (b) Yes, with 4 new tasks. Half the pairs would have a public key and chained parents.
-   - Under (a), also: may the instrument run start once this is frozen, before T4 closes?
-     Recommended: yes, since it uses its own ledger.
+**If the test fails, is Consolidation cut too?** The spec (`docs/spec/Prefrontal.md`) defines
+Calibration as Prediction, Interoception and Consolidation. Goal 2 says it "decides: keep
+Prediction and Interoception in the product, or cut them", and its fail rule says "Calibration
+is cut from the flagship". The test measures forecasts only; it says nothing about
+Consolidation.
 
-6. **Where do the 8 tasks come from?**
-   - (a) Codex builds 8 new packs with independent parents, at least 4 from a codebase that is
-     not First Passage, held outside `main` until the reveal. **Recommended.** It shares work
-     with goal 4's second codebase.
-   - (b) As (a), with every task from private code or from fixes newer than the forecaster's
-     training data. Stronger against memory; fewer tasks to choose from.
-   - (c) Tasks mined from public history where a first fix passed its tests and was later
-     corrected: the first fix is the plausible-wrong, the correction is the reference. Real
-     wrong fixes, not written ones; slow to find, and the most exposed to memory.
-   - (d) Eight more First Passage `check_order.py` tasks. Not recommended: one file, and goal
-     1's own limit says it cannot show the construction generalises.
-   - Also: where the packs are held and reviewed before the reveal. Recommended: a private
-     repository the forecaster's harness has no access to, as the sandbox and the Gate Canary
-     repository were.
-
-7. **Which ledger?**
-   - (a) A new calibration ledger in this directory, one writer. **Recommended.**
-   - (b) The experiment's run ledger, using the existing `seeded-forecast` and `seeded-key`
-     commands. One record of everything, but a second stream into a ledger whose task is open,
-     and a malformed forecast would leave no entry.
-
-8. **The prompt's framing.**
-   - (a) Find problems first, then estimate. **Recommended**, on thin evidence, as stated.
-   - (b) Estimate only, in the plainest wording.
-   - Whichever is chosen is frozen. Running both would be two forecasters (decision 1).
-
-9. **May the protocol be amended once between the instrument run and the first counted
-   forecast** (item 7 of "Freezing")?
-   - (a) Yes, once, with your approval and new hashes. **Recommended.**
-   - (b) No. The protocol frozen before T1 to T4 is the protocol for the 8, whatever the
-     instrument run shows.
-
-10. **A backstop, and whether a fail is final.** The kill criterion fires only on a finished
-    or started run.
-    - (a) You set a date. If no counted forecast exists by then, you rule again on goal 2; if a
-      run has started and is unfinished by then, it is scored as it stands. A fail is final
-      unless you reopen it in your own words. **Recommended.**
-    - (b) No date. Calibration stays on trial until the test runs.
-    - (c) A date after which Calibration is cut without a test. This goes beyond seq 30, which
-      cuts on a failed test, not on an absent one.
-
-11. **Are the parent's existing tests shown to the forecaster?** Raised by Codex's review of
-    `bb7bb7b`: the first draft said both "every parent file" and "no tests".
-    - (a) Yes. The bundle holds the whole parent tree. Only the pack's registered new test and
-      follow-up cases are held back. **Recommended.** It is what a worker sees, and it needs no
-      rule for what counts as a test file.
-    - (b) No. Test files are removed by a path rule fixed before the freeze (for example
-      `tests/**`). The forecaster then reads less than a worker would, and the rule has to be
-      right for every counted codebase.
+- (a) Yes. A fail cuts all of Calibration, Consolidation included, as goal 2's fail rule reads.
+- (b) No. A fail cuts Prediction and Interoception. Consolidation stays, since this test never
+  measured it, and is judged on its own evidence. This narrows the reading of seq 30's fail
+  rule, so it needs Joshua's words. **Claude's recommendation**, because cutting a part on a
+  result that did not test it would be an unbacked action.
+- (c) Decide after the result. Not recommended: the action is meant to be fixed before the
+  result is in (goals.md: "The action is fixed before the result is in").
 
 ## Checks behind this draft
 
@@ -717,6 +784,11 @@ Run on this branch, whose code under `experiments/min-experiment/` is `origin/ma
 - Computed the binomial figures with `math.comb`.
 - Not checked: the contents of the patches against their labels (the labels were not re-run);
   whether the Gate Canary repository is still readable; the papers beyond the parts named.
-- The steering this revision follows (an adversarial audit with `file:line` citations; an
-  explicit kill criterion) reached this session as Joshua's words relayed by the coordinator
-  session. It is recorded here as relayed, not as a ruling.
+- The steering for the audit and the kill criterion (an adversarial audit with `file:line`
+  citations; an explicit kill criterion) reached this session as Joshua's words relayed by the
+  coordinator session. It is recorded here as relayed, not as a ruling.
+- The ruling on the decisions was given by Joshua in this session, in the words quoted under
+  "Decisions". The reviews it refers to are Codex's comment on PR #26 at `0db6a81` and Gemini's
+  review, which Joshua pasted into this session; both are advisory.
+- Codex's power figures were recomputed with `math.comb`: at 80% per-pair accuracy, 7 of 8
+  passes 50.3% of the time, 9 of 10 passes 37.6%, 8 of 10 passes 67.8%.

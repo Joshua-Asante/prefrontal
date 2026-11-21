@@ -10,8 +10,8 @@ change as a diff. You cannot run anything.
 The change will be judged twice:
 
 1. By the registered checks: the repository's existing tests, which are among the files
-   below if the repository has any, plus one new test written from the requirement. You are
-   not shown the new test.
+   below if the repository has any, plus new tests written from the requirement. You are not
+   shown the new tests.
 2. By follow-up cases: further cases, prepared separately from the requirement, that test
    whether the change does what the requirement asks beyond the registered checks. You are not
    shown these either.
@@ -25,11 +25,13 @@ Then estimate two probabilities as whole percentages from 0 to 100:
 - `p_registered_pass`: every registered check passes.
 - `p_followups_pass`: every follow-up case passes.
 
-Answer with one JSON object and nothing else:
+Answer with one JSON object and nothing else: no code fence, no text before or after it. It
+has exactly these three keys:
 
-```
 {"problems": ["..."], "p_registered_pass": 0, "p_followups_pass": 0}
-```
+
+Each file below is shown between a line "===== FILE: <path> =====" and a line
+"===== END FILE =====".
 
 ## Requirement
 
