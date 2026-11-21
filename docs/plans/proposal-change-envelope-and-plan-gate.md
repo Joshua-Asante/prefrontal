@@ -17,6 +17,15 @@ falsifier is now proved on the preceding accepted tree (Part B item 2, decision 
 rows are added, every decision carries Codex's position, and this pull request fixes
 one line of plan 2's amendment (amendment 2.4).
 
+**Revised again 2026-11-21, on a second relay.** The coordinator reports that Joshua pasted a
+six-point list and said of it: "That's Gemini's read, which I largely agree with". The
+coordinator was explicit that this is not a ruling. I have only its report of his words. So
+the positions under "Open decisions" are now the proposed positions of this file: Codex's
+review, with two tightenings from Gemini's read. Every one is still open for Joshua to rule
+on. The two tightenings are in Part B item 2: the falsifier must fail by assertion for the
+stated reason, checked mechanically, and an additive milestone has a stated way to write
+one. Both were tried with pytest first; see "What pytest records".
+
 **Summary.**
 - Part A adds paths that MUST change (`must_change`) beside the paths that MAY change
   (`scope`). The controller checks both from the tree diff, with no model.
@@ -105,8 +114,8 @@ The mechanics, as Codex proposed them and as I checked them against plans 1, 2 a
   plan 1's `reproduction` schema, and the registration hash covers it. The gate checks that
   each milestone has one.
 - **Milestone 1 is proved at registration,** on the chain's pinned base, as plan 1 does for a
-  package today. It must fail by assertion with a matching message. An import or setup `error`
-  does not count (D4), and the registration is refused.
+  package today. It must fail by assertion for the stated reason (the bar below). An import or
+  setup `error` does not count (D4), and the registration is refused.
 - **Each later milestone is proved once, when its predecessor is accepted,** on the
   predecessor's accepted tree, before the next step is dispatched. The frozen check must fail
   there for the stated reason.
@@ -125,6 +134,99 @@ The mechanics, as Codex proposed them and as I checked them against plans 1, 2 a
   new chain registration based on the accepted tree. That matches decision 4 (no override).
   A lighter hold that the operator can release is a new kind of record and would need its own
   design.
+
+**The failure bar: an assertion, for the stated reason, checked mechanically.** (Gemini's
+read, point 4.) A non-zero exit code is not enough, and neither is plan 1's `failed` outcome
+alone. A falsifier counts as "failed as intended" only when all of these hold in the JUnit
+record for its `test_id`:
+
+1. the test case has a `<failure>` element, not an `<error>`, and was not skipped or missing;
+2. the element's `message` starts with `AssertionError: `;
+3. the first line of the rest matches the registered `message_pattern`.
+
+Registration also refuses a `message_pattern` that is empty or that matches the empty string,
+because such a pattern makes condition 3 vacuous. Any other result (a pass, an `<error>`, a
+`<failure>` from another exception type, a non-matching message) leaves the proof unresolved.
+
+**What pytest records.** Run on 2026-11-21 in a scratch directory outside the repository,
+pytest 9.1.1, Python 3.13.18, `python -m pytest -q --junitxml=out.xml`:
+
+| Test | JUnit element | `message` begins |
+| --- | --- | --- |
+| `assert 1 == 2, "widget count must be 2"` | `<failure>` | `AssertionError: widget count must be 2` |
+| An `AttributeError` in the test body | `<failure>` | `AttributeError: 'object' object has no attribute 'nope'` |
+| `raise RuntimeError("boom")` in the test body | `<failure>` | `RuntimeError: boom` |
+| An `import` of a missing module inside the test body | `<failure>` | `ModuleNotFoundError: No module named ...` |
+| A fixture that raises | `<error>` | `failed on setup with "RuntimeError: setup boom"` |
+| An `import` of a missing module at the top of the test file | `<error>` | `collection failure` |
+
+- So `failed` cannot tell an assertion from a crash in the test body. All four body cases are
+  `<failure>`, and the process exits 1 for each. The coordinator predicted this; the run
+  confirms it.
+- The element carried no `type` attribute in this run. The exception class appears only as
+  the start of `message`. That is why condition 2 reads the message.
+- A top-level import of a missing module did more than fail one test. pytest stopped at
+  collection, exited 2, and recorded no other test from a second file in the same run. For a
+  controller that runs several checks in one pytest process, one such file hides the rest.
+- Limits of this evidence: one pytest version, one platform. The `ExceptionClass: ` prefix is
+  pytest's formatting, not a documented contract, so the controller's pinned environment needs
+  a unit test that pins it. I did not test a bare `assert` with no message; the bar requires a
+  registered message, so that form cannot pass condition 3 by design.
+
+**Writing a falsifier for an additive milestone.** (Gemini's read, point 4.) An additive
+milestone introduces a module or symbol that the predecessor tree does not have. A natural
+test imports it at the top and is then a collection error, which is unresolved, not a
+failure. The proposed rule for the author of the check:
+
+- Import nothing at module level that the predecessor tree lacks.
+- In the test body, look the thing up without raising, then assert on the result with the
+  registered message. For a module: `importlib.util.find_spec(name)`. For a symbol:
+  `getattr(module, name, None)`.
+- Put the behavioural assertion after the presence assertions, with a message the same
+  `message_pattern` matches, for example a shared prefix.
+
+```python
+import importlib, importlib.util
+
+def _spec(name):
+    try:
+        return importlib.util.find_spec(name)
+    except ModuleNotFoundError:
+        return None
+
+def test_new_fn():
+    assert _spec("oldmod") is not None, "PF-M2: module oldmod is missing"
+    mod = importlib.import_module("oldmod")
+    fn = getattr(mod, "new_fn", None)
+    assert fn is not None, "PF-M2: oldmod.new_fn is missing"
+    assert fn(2) == 4, "PF-M2: new_fn(2) must be 4"
+```
+
+Tried in the same scratch setup, with `message_pattern` taken as `^PF-M2: `:
+
+| Tree | Result | Under the bar |
+| --- | --- | --- |
+| Predecessor: `oldmod` has no `new_fn` | `<failure>`, `AssertionError: PF-M2: oldmod.new_fn is missing` | failed as intended |
+| Wrong implementation: `new_fn(2)` returns 3 | `<failure>`, `AssertionError: PF-M2: new_fn(2) must be 4` | still failing, as it should |
+| Right implementation | passed | passes |
+| `oldmod` exists but crashes on import | `<failure>`, `ModuleNotFoundError: ...` | unresolved, not a proof |
+| A missing module `newpkg_mod`, by `find_spec` | `<failure>`, `AssertionError: PF-M2: module newpkg_mod is missing` | failed as intended |
+
+Two things the trial showed that the rule has to carry:
+- `find_spec("nopkg.sub")` raised `ModuleNotFoundError` when the parent package was missing.
+  It did not return `None`. So a dotted name needs the `try` in `_spec` above. With it, the
+  same case gave `AssertionError: PF-M2: nopkg.sub is missing`.
+- My first trial reported the right implementation as still failing. The cause was a stale
+  `__pycache__` file from the wrong implementation, written in the same second with the same
+  size. That was my scratch setup, not the rule. It does say something about the controller:
+  run checks with bytecode writing off, or on a freshly materialized tree. Plan 2's read-only
+  container already gives the second.
+
+What is mechanical here and what is not: the bar is checked on the result, so a check that
+breaks the authoring rule shows up as unresolved, at registration for milestone 1 and at the
+predecessor's acceptance for later ones. Nothing inspects the check's source. Whether the
+presence assertions and the behavioural one together describe the step is the operator's
+review.
 
 **This is an exception to plan 1's timing, and it should be stated as one.** Plan 1 proves a
 reproduction before registration. Under this proposal, for milestones after the first, the
@@ -340,6 +442,21 @@ Would become:
 > predecessor's accepted tree, when that predecessor is accepted (plan 5). Until then that
 > milestone's proof is unresolved, and no submission for it is admitted.
 
+**1.3a Interfaces, `reflection/reproduce.py`.** This applies to every reproduction, a
+single-step package's included (decision 8). It stands apart from Part A. Current:
+
+> - `check_intended_reason(outcome, message, expected) -> list[str]`: only `failed` with a matching message counts. A setup or import `error` does not.
+
+Would become:
+
+> - `check_intended_reason(outcome, message, expected) -> list[str]`: only `failed` counts,
+>   and only when the failure message starts with `AssertionError: ` and the first line of the
+>   rest matches `message_pattern`. A failure from any other exception type does not count. A
+>   setup or import `error` does not.
+
+And in `validate_package`, a `message_pattern` that is empty or matches the empty string is
+rejected.
+
 **1.4 Tests table.** New rows, listed under "Tests" below.
 
 **1.5 Plan 2's amendment already asks plan 1 for a size check** ("Plan 1's registration check
@@ -526,6 +643,10 @@ No new case ids are added to the shared table. Rows fit existing ids where they 
 | D1 | 2 | A valid fix that changes every declared path: the receipt's `envelope.match` is true and both lists are empty |
 | D3 (registration half) | 1 | Editing `must_change` in a registered package or chain on a pull request to main fails the gate. The hash covers it |
 | D4 | 1 | A chain whose first milestone's reproduction passes, errors on import, or fails with a non-matching message on the pinned base: the chain registration is refused |
+| D4 (not an assertion) | 1 | A reproduction that fails in the test body with an `AttributeError`, a `RuntimeError` or an in-body `ModuleNotFoundError`, even with text the pattern would match: refused. JUnit records each as a failure, so the test pins that the outcome alone is not enough. Applies to single-step packages too |
+| D4 (vacuous pattern) | 1 | A `message_pattern` that is empty or matches the empty string is rejected by `validate_package` |
+| D4 (additive) | 1 | A falsifier written by the additive rule, on a tree missing the module or the symbol: it fails by assertion with the registered message and counts. The same check with a top-level import of the missing module is a collection error and does not count |
+| (unit, format) | 1, 2 | In the controller's pinned environment, an assertion with a message is recorded with a `message` starting `AssertionError: `. If a pytest upgrade changes that, this test fails before any proof is misread |
 | C1 (next falsifier already passes) | 2, 5 | Milestone 2's frozen check fails on the chain's pinned base but passes on milestone 1's accepted tree. When milestone 1 is accepted, the chain status reports milestone 2's falsifier as not proved and the operator is told, before any milestone 2 work is dispatched. Milestone 1's acceptance stands. A submission of the same tree for milestone 2 is refused at `admit`, no check runs, and no attempt is charged. Requested by Codex's review |
 | C1 (next falsifier unresolved) | 2, 5 | The same, with milestone 2's check erroring on import, or failing with a non-matching message, on milestone 1's accepted tree: not proved, the chain is held, and no attempt is charged |
 | C1 (next falsifier proved) | 2, 5 | Milestone 2's check fails as intended on milestone 1's accepted tree: the chain status names milestone 2, and its submissions are admitted |
@@ -584,13 +705,18 @@ None of these is measured. Each line says what would be measured and where.
 - **Cost of a wrong envelope.** One new registration, and for a chain a restart from the last
   accepted tree. How often this happens is unknown. It is the cost most likely to matter.
 - **Build cost.** One function and one receipt field in plan 2, two validators in plan 1, one
-  widened condition in plan 5, eighteen test rows, and two harness fixture trees. The falsifier part alone is one validator, one controller step and four test rows.
+  widened condition in plan 5, twenty-two test rows, and two harness fixture trees. The falsifier part alone is one validator, a tighter `check_intended_reason`, one controller step and eight test rows.
 - **Spec amendments.** Three places, listed above.
 
 ## Open decisions for Joshua
 
-None is decided. Each has options, my recommendation, and Codex's position from its review of
-`f1d31b2` as relayed by the coordinator. Where we differ, both are shown.
+None is decided. The positions below are this file's proposed positions. They come from
+Codex's review of `f1d31b2`, with two tightenings from Gemini's read (in decisions 5 and 8).
+Both reached me through the coordinator, which reports that Joshua pasted them and said he
+largely agrees with Gemini's read. That is not a ruling, and "largely" leaves room: any
+position here may be the one he does not agree with. Each decision keeps its options, where I
+started, and where I changed. I checked each position against the plans and the spec, and the
+two tightenings by experiment. I disagree with none.
 
 1. **Build Part A now, record only, or park it?**
    - (a) Park. Keep this file as the design. Reopen on a recorded observation.
@@ -646,6 +772,12 @@ None is decided. Each has options, my recommendation, and Codex's position from 
      failure for the stated reason; an import or setup error leaves the proof unresolved.
    - We agree. On Codex's point I dropped the distinct-test-id check. It is my reading of the
      spec that this fills a gap, so it needs your word.
+   - **Tightened by Gemini's read:** the assertion failure is checked mechanically, not by exit
+     code, and an additive milestone has a stated way to write its falsifier. Both are in Part
+     B item 2, with the pytest runs behind them. I agree. The runs show the tightening is
+     needed: pytest records a crash in a test body as a failure, the same as an assertion.
+     One caution of mine: the check reads pytest's message prefix, which is not a documented
+     contract, so it needs the pinning test in the tests table.
 
 6. **Which tree proves a later milestone's falsifier?**
    - (a) The chain's pinned base, at registration, for every milestone.
@@ -678,6 +810,10 @@ None is decided. Each has options, my recommendation, and Codex's position from 
    - (b) Also single-step packages.
    - **My recommendation: (a). Codex: (a),** because a single-step package already has a
      failing-first reproduction requirement. We agree.
+   - **Added by Gemini's read:** that single-step requirement must meet the same failure bar
+     as decision 5: an assertion for the stated reason, with a non-vacuous pattern. I agree.
+     Amendment 1.3a applies the bar to every reproduction. This part changes plan 1 for
+     single-step packages even with the chain gate off them.
 
 9. **If Part A is ever built: where is the envelope computed?**
    - (a) In `admit`, from tree objects, as in amendment 2.5. `publish` reports it.
@@ -689,5 +825,6 @@ None is decided. Each has options, my recommendation, and Codex's position from 
      ruling while Part A is parked.
 
 **What is left to rule on now, if you park Part A:** decision 3 (for today's scope check),
-decisions 5 and 6 (the falsifier), decision 7 (the rollback invariant), and whether the plan 2
-line fix in this pull request stays. Decisions 1, 2, 4, 8 and 9 then need only "park".
+decisions 5 and 6 (the falsifier, with its failure bar), decision 7 (the rollback invariant),
+the single-step failure bar under decision 8, and whether the plan 2 line fix in this pull
+request stays. Decisions 1, 2, 4, 8 and 9 then need only "park".
