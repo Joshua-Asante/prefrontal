@@ -686,6 +686,24 @@ BAD_DIFFS = {
     "bad quoted path": 'diff --git "a/x\\q" "b/x\\q"\nold mode 100644\nnew mode 100755\n',
     "unterminated quoted path": 'diff --git "a/x "b/x"\nold mode 100644\nnew mode 100755\n',
     "stray no-newline note": "\\ No newline at end of file\n" + GOOD_DIFF,
+    # Truncation (Codex review of 1661ca6): an entry cut off before its first hunk.
+    "lone file header": "diff --git a/docs/a.md b/docs/a.md\n",
+    "cut after the +++ line": changed_file("docs/a.md", ["x"], ["y"]).split("@@")[0],
+    "cut after the index line": changed_file("docs/a.md", ["x"], ["y"]).split("---")[0],
+    "new file cut before its hunk": added_file("scripts/a.py", ["x"]).split("---")[0],
+    "deleted file cut before its hunk": deleted_file("tests/test_a.py", ["x"]).split("---")[0],
+    "last file cut before its hunk": GOOD_DIFF + changed_file(
+        "scripts/a.py", ["x"], ["y"]).split("@@")[0],
+    "rename with changes cut before its hunk": "diff --git a/a.py b/b.py\n"
+        "similarity index 80%\nrename from a.py\nrename to b.py\n",
+    "mode change cut before its content": "diff --git a/run.sh b/run.sh\nold mode 100644\n"
+        "new mode 100755\nindex 1111111..2222222\n",
+    "one mode line only": "diff --git a/run.sh b/run.sh\nold mode 100644\n",
+    "cut in the middle of the last line": GOOD_DIFF.rstrip("\n"),
+    "hunk without file lines": "diff --git a/docs/a.md b/docs/a.md\nindex 1111111..2222222 "
+        "100644\n@@ -1,1 +1,1 @@\n-x\n+y\n",
+    "repeated index line": GOOD_DIFF.replace("index 0000000..1111111\n",
+                                             "index 0000000..1111111\n" * 2),
 }
 
 
@@ -693,6 +711,24 @@ BAD_DIFFS = {
 def test_a_bad_diff_fails_closed(name, tmp_path, capsys):
     report = _could_not_run(["--diff", write(tmp_path, BAD_DIFFS[name])], capsys)
     assert report["rules_fired"] == []
+
+
+def test_complete_entries_without_a_hunk_are_still_accepted():
+    # The other side of the truncation rule: these really have no hunk.
+    empty = "e69de29"
+    diffs = {
+        "empty file added": f"diff --git a/docs/e.md b/docs/e.md\nnew file mode 100644\n"
+                            f"index 0000000..{empty}\n",
+        "empty file deleted": f"diff --git a/docs/e.md b/docs/e.md\ndeleted file mode 100644\n"
+                              f"index {empty}..0000000\n",
+        "mode change only": "diff --git a/docs/e.md b/docs/e.md\nold mode 100644\n"
+                            "new mode 100755\n",
+        "pure rename": renamed_file("docs/e.md", "docs/f.md"),
+        "binary": "diff --git a/docs/e.png b/docs/e.png\nindex 1111111..2222222 100644\n"
+                  "Binary files a/docs/e.png and b/docs/e.png differ\n",
+    }
+    for name, diff in diffs.items():
+        assert len(c.parse_diff(diff)) == 1, name
 
 
 def test_an_unreadable_diff_fails_closed(tmp_path, capsys):

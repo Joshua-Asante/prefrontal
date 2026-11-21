@@ -103,6 +103,10 @@ Limits, stated so nobody reads a pass as more than it is:
   * The config and this script should come from the trusted base branch, not from the PR
     head: a PR could otherwise edit its own rules. The caller chooses (--config); the
     workflow in next step 2 has to get this right.
+  * A --diff input is trusted to be the whole diff. A file entry cut off before its first
+    hunk, a hunk cut short and a missing final newline are all exit 11, but a file cut
+    cleanly between two files (or between a mode change and the content change after it)
+    looks complete. --base/--head has no such gap, so the workflow should prefer it.
   * A binary file in a --diff input cannot be searched, so it fails closed. With
     --base/--head git is told to treat every file as text, so nothing is skipped and a
     `.gitattributes` entry cannot hide a file from the content rules.
@@ -373,8 +377,11 @@ class FileChange:
 _HUNK = re.compile(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 _C_ESCAPES = {"a": 7, "b": 8, "t": 9, "n": 10, "v": 11, "f": 12, "r": 13, '"': 34, "\\": 92}
 # Extended header lines that carry nothing the rules need.
-_IGNORED_HEADERS = ("index ", "old mode ", "new mode ", "similarity index ",
-                    "dissimilarity index ")
+_INDEX = re.compile(r"index ([0-9a-f]{4,64})\.\.([0-9a-f]{4,64})(?: [0-7]{6})?")
+# git's id for an empty file, as SHA-1 and as SHA-256. A file added or deleted with no
+# hunk is only believable when its index line names this blob.
+_EMPTY_BLOBS = ("e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+                "473a0f4c3be8a93681a267e3b1e9a7dcda1185436fe141f7749120a303721813")
 
 
 def _unquote(token: str, lineno: int) -> tuple:
@@ -455,8 +462,30 @@ def _set_path(change: FileChange, side: str, value: str | None, lineno: int) -> 
     setattr(change, side, value if value is not None else current)
 
 
-def _finish(change: FileChange, saw_sides: tuple, lineno: int) -> FileChange:
+def _is_empty_blob(ident: str | None) -> bool:
+    return ident is not None and any(blob.startswith(ident) for blob in _EMPTY_BLOBS)
+
+
+def _is_complete(change: FileChange, seen: dict) -> bool:
+    """Whether the record says what changed. A file header with nothing after it is what a
+    diff cut off before the first hunk looks like, and must not pass as "no content"."""
+    if seen["hunks"] or change.binary:
+        return True
+    old_id, new_id = seen.get("index", (None, None))
+    if change.status == "added":
+        return _is_empty_blob(new_id)                     # an empty file was added
+    if change.status == "deleted":
+        return _is_empty_blob(old_id)                     # an empty file was deleted
+    if change.status in ("renamed", "copied"):
+        return seen.get("similarity") == "100%"           # moved with no content change
+    return "old_mode" in seen and "new_mode" in seen and "index" not in seen  # mode only
+
+
+def _finish(change: FileChange, saw_sides: tuple, seen: dict, lineno: int) -> FileChange:
     old_null, new_null = saw_sides
+    if not _is_complete(change, seen):
+        raise CheckerError(f"diff line {lineno}: this file's entry has no hunk and is not a "
+                           "complete metadata-only change (a truncated diff?)")
     if change.status == "added":
         change.old_path = None
     elif change.status == "deleted":
@@ -478,6 +507,8 @@ def _finish(change: FileChange, saw_sides: tuple, lineno: int) -> FileChange:
 def parse_diff(text: str) -> list:
     """Parse `git diff` output into FileChange records. Anything unexpected raises
     CheckerError, naming the diff line by number only."""
+    if text and not text.endswith("\n"):
+        raise CheckerError("the diff does not end with a newline (a truncated diff?)")
     lines = text.split("\n")
     if lines and lines[-1] == "":
         lines.pop()
@@ -488,7 +519,7 @@ def parse_diff(text: str) -> list:
     old_left = new_left = 0  # lines the current hunk still owes
     old_no = new_no = 0
     in_hunk = False
-    hunks = 0                # hunks seen in the current file
+    seen: dict = {"hunks": 0}  # what the current file's entry has shown so far
     can_note = False         # a '\ No newline at end of file' line may follow
 
     def close(lineno: int) -> None:
@@ -496,7 +527,7 @@ def parse_diff(text: str) -> list:
         if in_hunk:
             raise CheckerError(f"diff line {lineno}: a hunk ends before its line counts say")
         if change is not None:
-            changes.append(_finish(change, tuple(sides), start))
+            changes.append(_finish(change, tuple(sides), seen, start))
         change = None
 
     for lineno, line in enumerate(lines, 1):
@@ -531,7 +562,7 @@ def parse_diff(text: str) -> list:
 
         if line.startswith("diff --git "):
             close(lineno)
-            change, sides, start, hunks = FileChange(), [False, False], lineno, 0
+            change, sides, start, seen = FileChange(), [False, False], lineno, {"hunks": 0}
             change.old_path, change.new_path = _git_header_paths(line[len("diff --git "):],
                                                                  lineno)
             continue
@@ -542,22 +573,27 @@ def parse_diff(text: str) -> list:
         if hunk:
             if change.binary:
                 raise CheckerError(f"diff line {lineno}: a hunk in a file marked binary")
+            if not ("minus" in seen and "plus" in seen):
+                raise CheckerError(f"diff line {lineno}: a hunk before the '---' and '+++' "
+                                   "lines")
             old_no, new_no = int(hunk[1]), int(hunk[3])
             old_left = 1 if hunk[2] is None else int(hunk[2])
             new_left = 1 if hunk[4] is None else int(hunk[4])
             in_hunk = bool(old_left or new_left)
-            hunks += 1
+            seen["hunks"] += 1
             continue
-        if hunks:
+        if seen["hunks"]:
             raise CheckerError(f"diff line {lineno}: unexpected line after a hunk")
 
         if line.startswith("--- "):
             value = _side_path(line[4:], "a/", lineno)
             sides[0] = value is None
+            seen["minus"] = True
             _set_path(change, "old_path", value, lineno)
         elif line.startswith("+++ "):
             value = _side_path(line[4:], "b/", lineno)
             sides[1] = value is None
+            seen["plus"] = True
             _set_path(change, "new_path", value, lineno)
         elif line.startswith("new file mode "):
             change.status = "added"
@@ -573,7 +609,16 @@ def parse_diff(text: str) -> list:
             change.binary = True
         elif change.binary:
             continue  # the body of a 'GIT binary patch'
-        elif line.startswith(_IGNORED_HEADERS):
+        elif line.startswith("index "):
+            index = _INDEX.fullmatch(line)
+            if index is None or "index" in seen:
+                raise CheckerError(f"diff line {lineno}: malformed or repeated 'index' line")
+            seen["index"] = (index[1], index[2])
+        elif line.startswith(("old mode ", "new mode ")):
+            seen[line[:8].replace(" ", "_")] = True
+        elif line.startswith("similarity index "):
+            seen["similarity"] = line[len("similarity index "):]
+        elif line.startswith("dissimilarity index "):
             continue
         else:
             raise CheckerError(f"diff line {lineno}: unrecognised line")
