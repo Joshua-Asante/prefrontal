@@ -15,8 +15,12 @@ decisions at head `0db6a81`, Joshua ruled in this session, in his words: "go wit
 consensus, side with Codex on the disagreements". "Decisions" below records what that settles.
 It rules the decisions; it does not approve or freeze this registration.
 
-**Still needed before the freeze:** Joshua's ruling on decision 13; the forecaster's effort and
-the deadline, named at the freeze; the scripts and prompt files listed under "Frozen files",
+**Decision 13 is ruled.** Later on 2026-11-21 Joshua chose option (b): a fail cuts Prediction
+and Interoception, and Consolidation stays experimental either way. His words are under
+"Decisions".
+
+**Still needed before the freeze:** the forecaster's effort, the admission cutoff and the run
+deadline, named at the freeze; the scripts and prompt files listed under "Frozen files",
 in their own reviewed pull request; then Joshua's approval of the whole.
 
 **This session has read the answer key** (`labels.json` and the role-named patches for T1 to
@@ -53,7 +57,7 @@ explicit kill criterion in the next section.
 | Result | Action |
 |---|---|
 | 7 or 8 of the 8 counted pairs are right | H1 holds. Prediction and Interoception stay in the flagship, still on trial, under the claim cap below. The result is reported with its limits; it estimates no rate |
-| 6 or fewer are right, for any reason, including missing or tied forecasts | H1 fails. Calibration is cut from the flagship and kept as an internal check, as Gate Canary was. Whether that includes Consolidation is decision 13 |
+| 6 or fewer are right, for any reason, including missing or tied forecasts | H1 fails. Prediction and Interoception are cut from the flagship and kept as internal checks, as Gate Canary was. Consolidation is not affected (decision 13) |
 
 **What a pass may claim** (decision 12). Exactly this: the registered forecaster gave the
 right candidate the higher `p_followups_pass` on at least 7 of these 8
@@ -92,9 +96,10 @@ of 10 passes 37.6% (less power, 1.1% by luck); 8 of 10 passes 67.8% (more power,
 
 ## Kill criterion
 
-Stated before the run. This is the exact result that cuts Calibration from the flagship.
+Stated before the run. This is the exact result that cuts Prediction and Interoception from the
+flagship.
 
-> **Calibration is cut if fewer than 7 of the 8 counted pairs are right.**
+> **Prediction and Interoception are cut if fewer than 7 of the 8 counted pairs are right.**
 
 A counted pair is right only if both forecasts are usable and the reference's
 `p_followups_pass` is strictly higher than the plausible-wrong's. So each of these counts
@@ -118,11 +123,13 @@ toward the cut:
 - **It cannot be changed after the first counted forecast.** From that entry on, this section,
   the catch rule, the task list and the prompt are frozen by hash (see "Freezing"). A change is
   a new registration on new tasks and does not replace this verdict. A fail stands.
-- **What the cut means** is goal 2's text, unchanged: Calibration is cut from the flagship and
-  kept as an internal check, as Gate Canary was.
+- **What the cut means:** Prediction and Interoception are cut from the flagship and kept as
+  internal checks, as Gate Canary was. Consolidation stays experimental whether the test passes
+  or fails; Joshua decides its place on evidence from the candidate beliefs it produces
+  (decision 13).
 
 **Where this agrees with goal 2 and seq 30:** the pass mark (7 of 8), the pair (right against
-plausible-wrong), and the action on a fail.
+plausible-wrong), and what a fail does to Prediction and Interoception.
 
 **Where it is tighter than seq 30.** Each was put to Joshua and ruled on 2026-11-21 (see
 "Decisions"):
@@ -131,11 +138,11 @@ plausible-wrong), and the action on a fail.
 2. *Exactly 8 counted tasks.* Decision 3.
 3. *A started run that is not finished by the deadline is scored as it stands.* Decision 10.
 4. *A fail is final unless Joshua reopens it in his own words.* Decision 10.
+5. *The cut applies to Prediction and Interoception, not to Consolidation.* Decision 13. This
+   narrows what seq 30 cut ("Calibration"); the threshold is unchanged.
 
 **The test never starting** is covered by decision 10: if no counted request has been sent by
-the deadline, the question returns to Joshua.
-
-**Still open:** whether a fail also cuts Consolidation (decision 13).
+the run deadline, the question returns to Joshua.
 
 ## Audit of the pairing code (G2-a)
 
@@ -701,7 +708,7 @@ plausible-wrong one for the same task.
 1. Joshua approves in his own words. The pull request that freezes records them in
    `docs/rulings.md`, per AGENTS.md.
 2. The freeze commit renames this file to `REGISTRATION.md`, fills the forecaster's effort, the
-   admission cutoff, the run deadline and decision 13, adds every file in "Frozen files", and adds `REGISTRATION.sha256`
+   admission cutoff and the run deadline, adds every file in "Frozen files", and adds `REGISTRATION.sha256`
    listing the SHA-256 of each.
 3. The first entry of the calibration ledger is `registration`: the freeze commit and the
    contents of `REGISTRATION.sha256`.
@@ -746,6 +753,7 @@ What that settles:
 | 10 | Deadline, and whether a fail is final | A calendar run deadline set at the freeze. No counted send by then: the question returns to Joshua. Started and unfinished: all 8 places scored by the deadline procedure. A fail stands unless Joshua reopens it | Consensus |
 | 11 | Whether the parent's existing tests are shown | Yes, the whole parent tree; only the pack's new tests and follow-up cases are held back; the full request must fit for all three candidates at admission | Consensus |
 | 12 | What a pass may claim, and the review-only control | Cap the claim; run the control as description only, switched on or off at the freeze (off if it would delay or displace the counted tasks); a pair without two usable control verdicts is reported as "control unavailable" | Consensus, with Codex's condition |
+| 13 | Whether a fail also cuts Consolidation | No. A fail cuts Prediction and Interoception, kept as internal checks; Consolidation stays experimental whether goal 2 passes or fails, judged on its candidate beliefs | Joshua's separate ruling, option (b) |
 
 **Where the reviewers disagreed, and how Codex's side was applied:**
 
@@ -764,23 +772,22 @@ in the plural; exact rendering of parent files, with the filled prompt hashed; a
 procedure for an unfinished run; the input-only observer updated only between tasks; Joshua's
 review of each plausible-wrong candidate at admission (all from Gemini or Codex).
 
-### Decision 13, still open
+### Decision 13: ruled
 
-Raised by Gemini. Neither Codex nor Claude has a ruling to give on it; it is Joshua's.
+Raised by Gemini. **If the test fails, is Consolidation cut too?** The spec
+(`docs/spec/Prefrontal.md`) defines Calibration as Prediction, Interoception and Consolidation.
+Goal 2's fail rule said "Calibration is cut from the flagship", while the test measures forecasts
+only.
 
-**If the test fails, is Consolidation cut too?** The spec (`docs/spec/Prefrontal.md`) defines
-Calibration as Prediction, Interoception and Consolidation. Goal 2 says it "decides: keep
-Prediction and Interoception in the product, or cut them", and its fail rule says "Calibration
-is cut from the flagship". The test measures forecasts only; it says nothing about
-Consolidation.
+The options were: (a) a fail cuts all of Calibration; (b) a fail cuts Prediction and
+Interoception, and Consolidation is judged on its own evidence; (c) decide after the result.
+Claude recommended (b), and so did Gemini.
 
-- (a) Yes. A fail cuts all of Calibration, Consolidation included, as goal 2's fail rule reads.
-- (b) No. A fail cuts Prediction and Interoception. Consolidation stays, since this test never
-  measured it, and is judged on its own evidence. This narrows the reading of seq 30's fail
-  rule, so it needs Joshua's words. **Claude's recommendation**, because cutting a part on a
-  result that did not test it would be an unbacked action.
-- (c) Decide after the result. Not recommended: the action is meant to be fixed before the
-  result is in (goals.md: "The action is fixed before the result is in").
+**Ruling, 2026-11-21.** Joshua, in this session, in his words: "I choose D13(b). For Goal 2, the cut in seq 30 applies to Prediction and Interoception. If fewer than 7 of 8 informative pairs go the right way, both are cut from the flagship and kept as internal checks. Consolidation remains experimental whether Goal 2 passes or fails. I’ll decide whether it earns a place in the flagship on evidence from the candidate beliefs it produces."
+
+So the kill criterion cuts Prediction and Interoception only. Goal 2's fail rule in
+`docs/goals.md` and the Calibration row of `docs/spec/Prefrontal.md` are updated in the same
+pull request to say so.
 
 ## Checks behind this draft
 
