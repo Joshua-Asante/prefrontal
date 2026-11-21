@@ -19,14 +19,16 @@ addition and the result does not depend on a similarity threshold. With --diff t
 
 Exit codes. Anything other than 0 means the PR needs a security review:
 
-    0  no rule fired
-    3  at least one rule fired
-    4  the checker could not run (section D, fail closed)
+    0   no rule fired
+    10  at least one rule fired
+    11  the checker could not run (section D, fail closed)
 
-A caller must treat every other exit status (an interpreter crash, a signal, a timeout) as 4.
-1 and 2 are never returned on purpose: 1 is Python's exit for an uncaught exception, and 2
-is argparse's usage error and the "block" code of a Claude Code hook. This script is not a
-hook and must not be wired as one.
+A caller must treat every other exit status (an interpreter crash, a signal, a timeout) as
+11. 1, 2 and 3 are never returned on purpose, so no code means one thing here and another
+elsewhere in this repository: the `prefrontal` command line (docs/plans/04-cli.md) uses 1
+for "checks failed or the result was refused", 2 for a usage error and 3 for "unavailable";
+1 is also Python's exit for an uncaught exception, and 2 the "block" code of a Claude Code
+hook. This script is not a hook and must not be wired as one.
 
 The report says which rules fired on one diff. It is not a merge decision and has no field
 that means "eligible" or "accepted": section C flags, reviews, CI and whether an earlier
@@ -37,7 +39,7 @@ JSON report (--format json, --json-out), schema 1:
 
     schema         1
     result         "no_rule_fired" | "rules_fired" | "could_not_run"
-    exit_code      0 | 3 | 4, always the process exit status
+    exit_code      0 | 10 | 11, always the process exit status
     source         {"base", "head", "merge_base"}: full commit ids, or {"diff": name};
                    empty if the checker failed before it had a diff
     config_version the rules file's version, or null
@@ -66,7 +68,7 @@ What it applies:
     `on = "deleted_file"` patterns are searched in the path of a deleted file, one hit per
     file. Patterns are Python `re`, used with `re.search` on the line without its newline.
   * Section D, fail closed: an unreadable or malformed config, an unknown config key, an
-    unreadable or malformed diff, a git failure or any other error gives exit 4. No error
+    unreadable or malformed diff, a git failure or any other error gives exit 11. No error
     is ever reported as "no rule fired".
 
 Section C (a flag by any agent or reviewer, cleared only by Joshua) is workflow behaviour
@@ -110,7 +112,7 @@ Limits, stated so nobody reads a pass as more than it is:
   * It reads no PR comments, labels, reviews or markers. Text in a diff that imitates a
     review marker or a clearing comment changes nothing here, and checking who wrote a
     real one is the workflow's job.
-  * Patterns run without a time limit. The caller sets one; a timeout is exit 4 to it.
+  * Patterns run without a time limit. The caller sets one; a timeout is exit 11 to it.
 """
 from __future__ import annotations
 
@@ -127,8 +129,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 EXIT_NO_RULE_FIRED = 0
-EXIT_RULES_FIRED = 3
-EXIT_COULD_NOT_RUN = 4
+EXIT_RULES_FIRED = 10
+EXIT_COULD_NOT_RUN = 11
 
 RESULT_BY_EXIT = {
     EXIT_NO_RULE_FIRED: "no_rule_fired",

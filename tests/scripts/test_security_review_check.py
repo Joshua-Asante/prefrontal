@@ -7,7 +7,7 @@ What they pin:
   * the documented glob syntax, form by form;
   * the logging contract: a hit from a `redact = true` rule carries only the configured
     metadata, and no text of the matched line reaches any output;
-  * section D: every way the checker can fail to run gives exit 4, never "no rule fired";
+  * section D: every way the checker can fail to run gives exit 11, never "no rule fired";
   * the diff parser against diffs made by real git.
 
 Secret-shaped strings are built at run time, so nothing in this file has the shape of a
@@ -595,15 +595,16 @@ GOOD_DIFF = added_file("docs/a.md", ["harmless"])
 
 def _could_not_run(args: list, capsys) -> dict:
     code, report = run_json(args, capsys)
-    assert code == c.EXIT_COULD_NOT_RUN == 4
-    assert report["result"] == "could_not_run" and report["exit_code"] == 4
+    assert code == c.EXIT_COULD_NOT_RUN == 11
+    assert report["result"] == "could_not_run" and report["exit_code"] == 11
     assert report["errors"]
     return report
 
 
 def test_exit_codes_are_distinct_and_nonzero_when_review_is_needed():
-    assert (c.EXIT_NO_RULE_FIRED, c.EXIT_RULES_FIRED, c.EXIT_COULD_NOT_RUN) == (0, 3, 4)
-    # 1 is Python's exit for an uncaught exception and 2 is argparse's: neither is reused.
+    assert (c.EXIT_NO_RULE_FIRED, c.EXIT_RULES_FIRED, c.EXIT_COULD_NOT_RUN) == (0, 10, 11)
+    # 1, 2 and 3 have meanings in the `prefrontal` command line (docs/plans/04-cli.md), and
+    # 1 and 2 in Python, argparse and Claude Code hooks: none is reused here.
 
 
 def test_the_mini_config_is_valid(tmp_path, capsys):
@@ -766,8 +767,8 @@ def test_any_unexpected_error_fails_closed(target, tmp_path, capsys, monkeypatch
 
 
 def test_the_script_exit_status_matches_its_report(tmp_path):
-    for diff, expected in [(GOOD_DIFF, 0), (added_file("scripts/x.py", ["x"]), 3),
-                           ("garbage\n", 4)]:
+    for diff, expected in [(GOOD_DIFF, 0), (added_file("scripts/x.py", ["x"]), 10),
+                           ("garbage\n", 11)]:
         done = _run_script(["--diff", "-", "--format", "json"], diff)
         assert done.returncode == expected
         assert json.loads(done.stdout)["exit_code"] == expected
@@ -969,7 +970,7 @@ def test_the_report_has_the_documented_fields_and_no_verdict_field(tmp_path, cap
         assert set(report) == REPORT_KEYS
         assert report["result"] in ("no_rule_fired", "rules_fired", "could_not_run")
         assert "section C" in report["not_covered"]
-    assert 2 not in (c.EXIT_NO_RULE_FIRED, c.EXIT_RULES_FIRED, c.EXIT_COULD_NOT_RUN)
+    assert not {1, 2, 3} & {c.EXIT_NO_RULE_FIRED, c.EXIT_RULES_FIRED, c.EXIT_COULD_NOT_RUN}
 
 
 def test_a_guarded_file_moved_out_of_its_guarded_path_still_fires(tmp_path, capsys):
