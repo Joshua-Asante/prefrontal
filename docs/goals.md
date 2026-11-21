@@ -59,8 +59,10 @@ fails. The action is fixed before the result is in.
   - blind seeded forecasts are recorded for T1–T4, each before its key is revealed;
   - a sized test is registered before it runs: at least 8 tasks, passing at 7 of 8 informative
     pairs the right way (about 3.5% by luck).
-- **If the registered test fails:** Calibration is cut from the flagship and kept as an internal
-  check, as Gate Canary was.
+- **If the registered test fails:** Prediction and Interoception are cut from the flagship and
+  kept as internal checks, as Gate Canary was. Consolidation stays experimental whether goal 2
+  passes or fails; Joshua decides its place on evidence from the candidate beliefs it produces
+  (his ruling of 2026-11-21, decision 13 of the calibration registration draft).
 - **Still open:** the registration must be written and approved before any seeded forecast is
   made. The threshold and cut rule are set (seq 30); the document is not.
 
