@@ -50,9 +50,9 @@ needing a security review on named heads, and after he merged PR #27:
 i merged 27. I would like you to be able to post the @codex security review on these heads for me
 ```
 
-This narrowed ruling 5 for those three PRs only: the coordinator Claude session could post
-the security review request on their heads for him. His ruling below, given the same day in
-another session, replaces ruling 5 altogether, so this exception is no longer needed.
+This narrows ruling 5 for those three PRs only: the coordinator Claude session may post the
+security review request on their heads for him. Ruling 5 otherwise stands. Whether it becomes
+a standing permission is his to say.
 
 2026-11-21, in a cloud session. Joshua had asked how to have sessions post the review
 requests themselves. Claude answered that ruling 5 above was what stood in the way, and
@@ -80,7 +80,7 @@ these two apps are advisory, not required, I am testing how helpful they are
 ```
 
 What this changes in the 2026-11-19 rulings: ruling 5 (only Joshua posts the security
-review) is replaced, and with it the same day's exception for PRs #28 to #30; ruling 3's "Claude may merge Codex's PRs" is withdrawn; the rule that
+review) is replaced; ruling 3's "Claude may merge Codex's PRs" is withdrawn; the rule that
 a PR needing a security review is never merged by an agent is replaced by "all reviews
 just need to be clean"; and the prerequisites no longer block agent merges. Rulings 1, 2
 and 4 and the three design requirements stand.
@@ -176,10 +176,14 @@ exact current head SHA, and the merge is pinned to that SHA:
    `has_unresolved_findings` false.
 3. **Codex's security review is clean on that SHA, when one is needed.** One is needed
    when any rule in sections A to D fires or the PR is flagged. The marker shows
-   `security_review` with that `commit_sha` and `status` "completed", and the Codex app's
-   receipt for that commit says no security issues were found. On PR #29 the marker's
-   `has_any_findings` stayed null for a completed security review, so the receipt is the
-   evidence of "clean"; a receipt with findings, or none, is not clean.
+   `security_review` with that `commit_sha` and `status` "completed", and the Codex app
+   has posted no security finding for that commit. On PR #29 the marker's
+   `has_any_findings` stayed null for completed security reviews, so the marker alone does
+   not say "clean". A review Joshua requested by hand left a receipt saying no security
+   issues were found (on `a52be79`); the reviews Codex started by itself (on `b8171e0`,
+   and on PR #33) left no receipt. So read every comment and review thread the Codex app
+   wrote after the review started: any security finding, or a `status` other than
+   "completed", is not clean.
 4. **Nothing was pushed after the reviewed SHA.** Any push, even a small fix, makes a new
    head, and both reviews are needed again on it.
 5. Every review thread is **resolved**, not just answered (ruling 4), whoever opened it.
