@@ -1,0 +1,71 @@
+name: security-review
+
+# Next step 2 of docs/security-review.md: run the security-review checker on every pull
+# request, with the default branch's rules and checker. Changing this file fires rules A3 and
+# B9; tests/scripts/test_security_review_workflow.py pins what follows.
+#
+# Why pull_request_target. On `pull_request` GitHub runs the workflow file from the PR head,
+# so a PR could edit this file to skip the check or to run its own copy of the checker. On
+# `pull_request_target` the workflow file comes from the default branch, and so does the
+# checkout. That trigger is safe only if no untrusted code ever runs, so:
+#   - the only checkout is the default branch (no `ref:`), and it keeps no credential. Only
+#     `main` is protected: a PR's target branch can be any branch, pushed to without review,
+#     so its code and rules are not run either (Gemini, on Codex's review of e214ae7);
+#   - the PR's target commit (base.sha) is fetched as git objects only and used as the diff
+#     base, so a PR aimed at another branch is still classified against that branch;
+#   - the head is fetched as git objects into a private ref and read with `git diff`; it is
+#     never checked out, imported or executed;
+#   - the token can only read, and the job posts nothing to the PR. It writes the job
+#     summary and annotations, which need no permission.
+# A consequence: a PR that adds or changes this file is checked by the default branch's
+# copy, and a PR that adds it for the first time gets no run until it is on that branch.
+
+# `edited` covers a PR retargeted to another base without a new push (Codex, review of
+# 5801e24): the base changes, so the classification must run again. It runs on every edit,
+# with no job-level `if:` to pick out base changes: a skipped run would count as a passing
+# required check, so a title edit could turn a failed check green.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  classification:
+    # The check's name (Joshua, 2026-11-22: "check named security-review-classification").
+    # The main ruleset requires it by this name once he adds it (next step 3).
+    name: security-review-classification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Check the PR head with the default branch's rules
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          FETCH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          # git reads the read-only token from the environment for this step only, to fetch
+          # the PR's head and base commits; the checkout above kept none.
+          basic="$(printf 'x-access-token:%s' "$FETCH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$basic"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $basic"
+          unset FETCH_TOKEN basic
+          python scripts/security_review_pr.py --pr "$PR_NUMBER" --expected-head "$PR_HEAD" \
+            --base-sha "$PR_BASE"
