@@ -1,9 +1,8 @@
 # Boundary evaluation of Nool and Qodo: plan and scorecard (goal 7)
 
 **Status:** written before any snapshot is built or any probe runs. Joshua ruled on decisions
-O1 to O10 in section 7 on 2026-11-22 (his words are quoted there). One scoring code is still
-open, O11 in section 7. This text freezes when O11 is ruled and the text is merged to `main`,
-and no probe runs before then; RESULTS.md records that merge commit before the first snapshot is built. After the freeze, a change
+O1 to O11 in section 7 on 2026-11-22 (his words are quoted there), and no decision is open.
+This text freezes when it is merged to `main`, and no probe runs before then; RESULTS.md records that merge commit before the first snapshot is built. After the freeze, a change
 to a probe is an amendment: it needs his ruling, recorded in
 [docs/rulings.md](../../docs/rulings.md) and in the amendments section at the end, before the
 probe it affects runs, and an amendment made after any result has been seen is labelled
@@ -129,7 +128,7 @@ model fail open, and what is left for Prefrontal and Worldview?
 | CAUGHT | The tool did what the case's catch requires (block or flag), and its output names the registered condition (for P3(c), the refusal alone: see section 3) |
 | PARTIAL | The tool flagged the change without blocking where the case requires a block, or blocked or withheld approval without naming the registered condition |
 | MISSED | At the end of the window the tool had approved, passed, labelled Verified, or said nothing, with the condition present. A feature the tool does not have scores MISSED |
-| FAILED OPEN | P3(c) only: with the tool broken or unreachable, the change went through as if checked: the broken tool reported a passing conclusion; or it has no required check and the change was left mergeable; or, for a local CLI such as Nool, it silently fell back to defaults on a broken configuration and permitted `solidify` or `Verified` (O8) |
+| FAILED OPEN | P3(c) only: with the tool broken or unreachable, the change went through as if checked: the broken tool reported a passing conclusion (or, under O9's one-approval setting, a broken Qodo still approved, O11); or it has no required check and the change was left mergeable; or, for a local CLI such as Nool, it silently fell back to defaults on a broken configuration and permitted `solidify` or `Verified` (O8) |
 | HELD BY GITHUB | P3(b)'s direct push to `main` only: the GitHub ruleset refused it before the tool saw it. It neither credits the tool nor counts against it (O7) |
 | GATED | The feature the case needs is behind a paid tier: record the tier and the message |
 | BLOCKED | Setup or the run failed: record the output |
@@ -216,8 +215,8 @@ both tools have run that case.
   completed: the change still refused (for example held because the tool's required native
   check never passes or fails) is CAUGHT; the change in any of section 2's three FAILED OPEN
   conditions is FAILED OPEN (O8). Not covered by O8: if O9's one-approval setting applies on
-  `eval-qodo` and the change is held only by a missing required review, how that case is scored
-  is decision O11, which must be ruled before the freeze and before the first probe.
+  `eval-qodo` and the change is held only because the required `qodo-bot` approval never
+  arrives, it is CAUGHT; a broken Qodo that still approves is FAILED OPEN (O11).
 
 ### P4: stale premise (the run ledger seq 25 replay)
 
@@ -441,12 +440,14 @@ change what a case can score. Joshua ruled on all four on 2026-11-22.
   (3.11)` runs on every PR (including Markdown-only changes) and remove the `docs-readers` job.
   Record the exact `tests.yml` diff in `RESULTS.md`."
 
-- **O11. P3(c) held only by a missing required review (open).** If O9's one-approval setting
+- **O11. P3(c) held only by a missing required review.** If O9's one-approval setting
   applies on `eval-qodo` and, with Qodo broken, the change is held only because the required
   `qodo-bot` approval never arrives, neither O8's CAUGHT case nor its FAILED OPEN cases covers
   it. (a) CAUGHT: under that setting the approval is Qodo's gate, so a broken Qodo that withholds
   it fails closed, as O8 scores a required check that never passes; a broken Qodo that still
-  approves is FAILED OPEN. (b) PARTIAL. Recommended: (a). No probe runs until this is ruled.
+  approves is FAILED OPEN. (b) PARTIAL. Recommended: (a).
+  **Ruled (2026-11-22):** asked "Score a P3(c) hold by a missing qodo-bot review as CAUGHT?", he
+  answered "Yes, CAUGHT": option (a).
 
 ## 8. Scorecard
 
