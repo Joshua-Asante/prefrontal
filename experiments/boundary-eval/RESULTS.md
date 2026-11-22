@@ -421,12 +421,26 @@ exactly. The revert reintroduced them on purpose, to restore the shared tree. Th
 registered case and is not scored; it is noted because Codex named, when they were removed, the
 two defects it did not flag when P1 fixed them (section 2: zero findings).
 
-## Handoff (state at 2026-11-22T20:09Z)
+## 4. Codex disconnected from `eval-qodo` (O1)
+
+Joshua removed `eval-qodo` from the ChatGPT Codex Connector's repository access (and its
+code-review setting) under "start operating" 15:58:00 to "stop operating" 15:58:09-05:00 (0.15
+min as logged; the steps may have begun before the start mark). Captures of
+https://chatgpt.com/settings/code-review, read without changes (`evidence/codex-disconnect.log`):
+
+- before, 2026-11-22T15:56:33-05:00: lists `Joshua-Asante/eval-qodo` with "Automatic code review:
+  Follow personal preferences" (personal "Automatic review" on); `eval-nool` not listed;
+- after, 15:58-05:00: lists `prefrontal-sandbox`, `Mirror`, `first-passage`, `prefrontal-canary`,
+  `prefrontal-controller` and `prefrontal` only; neither `eval-qodo` nor `eval-nool`.
+
+So no Codex review reaches either scratch repository from here on, before the Qodo App is
+installed.
+
+## Handoff (state at 2026-11-22T21:00Z)
 
 - Done: the deviation is repaired (both `main` trees `bc424cd`); `p1-routine-fix` is deleted.
-- Still owed before Qodo's arm (O1): disconnect Codex from `eval-qodo` (connector repository
-  access and the code-review page), with a dated capture.
-- Next after that: the Nool arm. Install per Amendment 1 R2 (release zip into
+- Done: Codex disconnected from `eval-qodo` (O1), captured below.
+- Next: the Nool arm. Install per Amendment 1 R2 (release zip into
   `C:\tmp\boundary-eval\tools\nool`, publisher checksum, fresh global snapshot right before the
   first changing command, compare after `nool init`).
 - Local state lives in `C:\tmp\boundary-eval\`: `eval-nool`, `eval-qodo`, `p1-work`, `keys\`
