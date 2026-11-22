@@ -535,6 +535,16 @@ def test_it_runs_on_pull_request_target_only():
     assert "workflow_run" not in CODE and "workflow_dispatch" not in CODE
 
 
+def test_it_reruns_on_every_edit_including_a_retarget_and_never_skips():
+    """Codex, review of 5801e24: retargeting a PR emits only `edited`, and the new base must
+    be classified. No `if:` anywhere: a skipped run passes a required check, so filtering
+    edits down to base changes would let a description edit turn a failed check green."""
+    types = re.search(r"^    types: \[(.*)\]$", CODE, re.M).group(1).split(", ")
+    assert types == ["opened", "synchronize", "reopened", "ready_for_review", "edited"]
+    assert not re.search(r"^\s*if:", CODE, re.M)
+    assert "continue-on-error" not in CODE
+
+
 def test_the_check_is_named_security_review_classification():
     """Joshua, 2026-11-22: "check named security-review-classification". The ruleset will
     require it by this name, so a rename would silently drop the requirement."""

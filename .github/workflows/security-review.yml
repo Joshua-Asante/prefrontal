@@ -20,9 +20,13 @@ name: security-review
 # A consequence: a PR that adds or changes this file is checked by the default branch's
 # copy, and a PR that adds it for the first time gets no run until it is on that branch.
 
+# `edited` covers a PR retargeted to another base without a new push (Codex, review of
+# 5801e24): the base changes, so the classification must run again. It runs on every edit,
+# with no job-level `if:` to pick out base changes: a skipped run would count as a passing
+# required check, so a title edit could turn a failed check green.
 on:
   pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
