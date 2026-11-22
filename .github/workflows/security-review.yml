@@ -6,9 +6,13 @@ name: security-review
 #
 # Why pull_request_target. On `pull_request` GitHub runs the workflow file from the PR head,
 # so a PR could edit this file to skip the check or to run its own copy of the checker. On
-# `pull_request_target` the workflow file comes from the base branch and the checkout is the
-# base branch. That trigger is safe only if no code from the PR head ever runs, so:
-#   - the only checkout is the base (no `ref:`), and it keeps no credential;
+# `pull_request_target` the workflow file comes from the default branch, and this workflow
+# checks out the PR's target branch. That trigger is safe only if no code from the PR head
+# ever runs, so:
+#   - the only checkout is the PR's target branch at the event's base SHA, and it keeps no
+#     credential. Not the default ref: on this trigger that is the default branch's tip, so
+#     a PR aimed at another branch would be classified against the wrong base (Codex's
+#     review of e214ae7). The workflow file itself still comes from the default branch;
 #   - the head is fetched as git objects into a private ref and read with `git diff`; it is
 #     never checked out, imported or executed;
 #   - the token can only read, and the job posts nothing to the PR. It writes the job
@@ -38,6 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

@@ -4,7 +4,8 @@
 This is next step 2 of docs/security-review.md: the workflow that runs
 `scripts/security_review_check.py` on every pull request. The workflow
 (`.github/workflows/security-review.yml`) runs on `pull_request_target`, so GitHub takes the
-workflow file from the base branch, and checks out the base branch. This script is the part
+workflow file from the default branch, and the workflow checks out the PR's target branch
+at the event's base SHA. That checkout's HEAD is the base this script compares against. This script is the part
 of it that does the work. It must be the base branch's copy, and so must everything it runs:
 
   * Rules from the trusted base. The checker and its rules file are the copies beside this

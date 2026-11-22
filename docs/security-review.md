@@ -324,8 +324,10 @@ requirement.
 
    Built as `.github/workflows/security-review.yml` and `scripts/security_review_pr.py`,
    with tests in `tests/scripts/test_security_review_workflow.py`. It runs on
-   `pull_request_target`, so the workflow file also comes from the base branch, and it never
-   checks out or runs code from the PR head: the head is fetched as git objects only. The
+   `pull_request_target`, so the workflow file comes from the default branch, not the PR.
+   The checker and its rules come from a checkout of the PR's target branch at the event's
+   base SHA. It never checks out or runs code from the PR head: the head is fetched as git
+   objects only. The
    token can only read and nothing is posted to the PR; the result is in the job summary
    and annotations. The check is named `security-review-classification`. By Joshua's
    ruling of 2026-11-22 (above): exit 10 (rules fired) succeeds and is reported; exit 11, or

@@ -285,6 +285,37 @@ def test_a_clean_pr_passes_with_no_rule_fired(tmp_path):
     assert "::warning" not in out and "::error" not in out
 
 
+def test_a_pr_to_a_non_default_branch_is_compared_with_that_branch(tmp_path):
+    """Codex's case on e214ae7: the target branch added a test and the PR deletes it. With
+    the checkout at the target's base SHA, the driver compares against it and B10 fires;
+    against the default branch it would have seen nothing."""
+    origin = tmp_path / "origin"
+    origin.mkdir()
+    git(origin, "init", "-q", "-b", "main")
+    for rel in TRUSTED_FILES:
+        put(origin, rel, (REPO / rel).read_text(encoding="utf-8"))
+    git(origin, "add", "-A")
+    git(origin, "commit", "-q", "-m", "base")
+    git(origin, "checkout", "-q", "-b", "release")
+    put(origin, "tests/test_release.py", "def test_r():\n    pass\n")
+    git(origin, "add", "-A")
+    git(origin, "commit", "-q", "-m", "release adds a test")
+    target = git(origin, "rev-parse", "HEAD").strip()
+    git(origin, "checkout", "-q", "-b", "topic")
+    git(origin, "rm", "-q", "tests/test_release.py")
+    git(origin, "commit", "-q", "-m", "pr deletes it")
+    head = git(origin, "rev-parse", "HEAD").strip()
+    git(origin, "update-ref", f"refs/pull/{PR}/head", head)
+    git(origin, "checkout", "-q", "main")
+    base = tmp_path / "base"
+    git(tmp_path, "clone", "-q", "--no-local", str(origin), str(base))
+    git(base, "checkout", "-q", "--detach", target)  # what `ref: base.sha` checks out
+    code, out, summary = run_driver(base, head, tmp_path)
+    assert code == w.EXIT_PASS, out
+    assert {"B10-removed", "B10-deleted"} <= set(rules_in(summary)), summary
+    assert f"base: `{target}`" in summary
+
+
 def test_an_event_head_that_is_not_the_pr_head_fails(tmp_path):
     _origin, base, head = _plain_pr(tmp_path)
     stale = git(base, "rev-parse", "HEAD").strip()
@@ -501,12 +532,17 @@ def test_every_action_is_pinned_to_a_full_commit():
         assert re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", ref), ref
 
 
-def test_the_only_checkout_is_the_base_and_keeps_no_credential():
+def test_the_only_checkout_is_the_target_base_sha_and_keeps_no_credential():
+    """The checkout is the PR's target branch at the event's base SHA (Codex, review of
+    e214ae7): the default ref on pull_request_target is the default branch's tip, which is
+    the wrong base for a PR aimed at another branch. Never the head, never another repo."""
     assert CODE.count("actions/checkout@") == 1
     checkout = re.search(r"actions/checkout@\S+.*\n        with:\n((?:          .*\n)+)",
                          CODE).group(1)
     assert "persist-credentials: false" in checkout
-    assert not re.search(r"^\s*(ref|repository|path):", checkout, re.M), checkout
+    assert re.findall(r"^\s*ref:\s*(.*)$", checkout, re.M) == [
+        "${{ github.event.pull_request.base.sha }}"]
+    assert not re.search(r"^\s*(repository|path):", checkout, re.M), checkout
     assert "cache" not in CODE  # no cache restored from or saved for a PR
 
 
