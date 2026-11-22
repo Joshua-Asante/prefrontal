@@ -146,34 +146,43 @@ result for its head in its report to Joshua.
 
 **The count so far.** Joshua asked S3 on 2026-11-22 to record the count here ("record the
 trial count in security-review.md"). S3 read the `security-review-classification` check runs
-for every commit of PRs #42 to #47 through the GitHub REST API at 2026-11-22T23:37Z. In order
+for every commit of PRs #42 to #55 through the GitHub REST API at 2026-11-22T23:45Z. In order
 of opening:
 
-| Slot | PR | State when read | Check on its heads |
-| --- | --- | --- | --- |
-| 1 | #42 | merged | success on both heads |
-| 2 | #43 | merged | success on all three heads |
-| 3 | #44 | merged | success on all ten heads that ran it |
-| 4 | #45 | merged | success on its one head |
-| 5 | #46 | open | success on all four heads so far |
-| 6 | #47 | open | success on its one head so far |
+| PR | State when read | Check on its heads |
+| --- | --- | --- |
+| #42 | merged | success on both heads |
+| #43 | merged | success on all three heads |
+| #44 | merged | success on all ten heads that ran it |
+| #45 | merged | success on its one head |
+| #46 | open | success on all four heads so far |
+| #47 | open | success on its one head so far |
+| #48 | merged | success on all five heads |
+| #49 | open, draft | success on all seven heads so far |
+| #50 | merged | success on both heads |
+| #51 | closed unmerged, draft ("review only, do not merge") | success on both heads |
+| #52 | open | success on its one head so far |
+| #53 | open | success on its one head so far |
+| #54 | open | success on its one head so far |
+| #55 | merged | success on both heads |
 
-No real PR since #41 has failed the check, so nothing has reset the count. Three points in
-these runs are left to Joshua to judge, because the rules above do not settle them:
+No PR since #41 has failed the check, so nothing has reset the count. The seven merged PRs
+alone (#42, #43, #44, #45, #48, #50 and #55) are seven consecutive passes. So five is reached
+however the open PRs and drafts are counted. Three points in these runs are left to Joshua,
+because the rules above do not settle them; none of them changes the total:
 
-- **Cancelled runs.** Two runs were cancelled: one on #42 head `75b5f1c` and one on #46
-  head `55ecfc8`. The workflow sets `cancel-in-progress` for each PR, so a newer event on
-  the same PR stops the run in progress. Each time, a later run on the same head succeeded.
-  S3 has not counted a cancelled run as a failure.
+- **Cancelled runs.** Three runs were cancelled: on #42 head `75b5f1c`, #46 head `55ecfc8`
+  and #48 head `52b5a11`. The workflow sets `cancel-in-progress` for each PR, so a newer
+  event on the same PR stops the run in progress. Each time, a later run on the same head
+  succeeded. S3 has not counted a cancelled run as a failure.
 - **A commit with no run.** #44's first commit, `aa06ee8`, has no run. It was committed at
   02:27Z, before the PR opened at 02:35Z with later commits, so it was never the head of an
   open PR.
-- **Open PRs.** #46 and #47 are still open, and a later head of either could still fail.
-  So the merged PRs give four passes, and #46 makes five only if it closes without a
-  failure.
+- **Real PRs.** #51 was a proposal not meant to merge, like trial PR #41, and #49 is a
+  draft. Whether either is a real PR is not decided here.
 
-Whether five has been reached, and when to add the check to the `main` ruleset, is
-Joshua's call. This table is a snapshot, and nothing updates it.
+Adding the check to the `main` ruleset is Joshua's act. This table is a snapshot, and
+nothing updates it.
 
 ## When a PR needs a security review
 
