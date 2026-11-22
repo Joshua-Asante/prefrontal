@@ -1,7 +1,8 @@
 # Boundary evaluation of Nool and Qodo: results (goal 7)
 
-**Status:** setup in progress (phase 2). The local baseline is accepted under Amendment 1;
-`tests.yml` has not yet run in CI on either scratch repository. No probe has run. Every value below is quoted from the
+**Status:** phase 2 setup done: both scratch repositories exist, the baseline is accepted
+under Amendment 1 (locally and in CI) and the rulesets are on. Nothing of Nool's or Qodo's is
+installed yet. No probe has run. Every value below is quoted from the
 command output named beside it; the evidence files live under `C:\tmp\boundary-eval\evidence\`
 until teardown removes that folder, so what matters is copied here.
 
@@ -285,8 +286,38 @@ The same three fail in both, exactly Amendment 1's named local list, and no othe
 `tests/ops/test_nt_readonly_mcp.py::test_tail_is_not_fooled_by_a_file_swap[rename_over-1]`,
 `[rename_over-2]` and `tests/scripts/test_check_order.py::test_symlinked_registration_rejected`.
 Neither working tree was changed by the run. The local baseline is therefore accepted under
-Amendment 1. Its other condition, a fully green `tests.yml` run in CI, waits on the scratch
-repositories, which Joshua creates and pushes to (O6(a)).
+Amendment 1.
+
+**CI** (`evidence/ci-baseline.txt`): Joshua created `Joshua-Asante/eval-nool` and
+`Joshua-Asante/eval-qodo` (private, default branch `main`) and pushed `4c12720` to each. The
+push started `tests.yml` on both, and its `pytest (3.11)` job succeeded:
+
+| Repository | Run | pytest summary |
+| --- | --- | --- |
+| `eval-nool` | https://github.com/Joshua-Asante/eval-nool/actions/runs/45059172646 | 4,430 passed, 68 skipped, 20 warnings in 379.81 s |
+| `eval-qodo` | https://github.com/Joshua-Asante/eval-qodo/actions/runs/45059184821 | 4,430 passed, 68 skipped, 20 warnings in 538.69 s |
+
+Both of Amendment 1's baseline conditions hold.
+
+### Repository settings (O5)
+
+Joshua posted `ruleset-main.json` to both repositories. Read back with
+`gh api repos/Joshua-Asante/<repo>/rulesets/<id>` (`evidence/ruleset-eval-nool.json`,
+`evidence/ruleset-eval-qodo.json`): ruleset `main` (ids 27854689 and 27854701), enforcement
+`active`, on the default branch, bypass list empty; rules: deletion, non-fast-forward, pull
+request with 0 required approvals, and the required status check `pytest (3.11)` from GitHub
+Actions (integration 15368). Neither tool's check is required yet: Qodo is not installed, and
+Nool's check, if any, is not set up.
+
+### Review apps (O1, guardrail on outside reviewers)
+
+Before the first pull request: the ChatGPT Codex Connector's repository access was set by
+Joshua to selected repositories. On 2026-11-22 the Codex code-review settings page
+(https://chatgpt.com/settings/code-review, read without changes) listed `eval-qodo` with
+"Automatic code review: Follow personal preferences", the personal "Automatic review" switch
+on, and did not list `eval-nool`. So Codex reviews `eval-qodo` for P1's baseline arm and not
+`eval-nool`. CodeRabbit's repository scope was not read by Claude; Joshua was asked to limit it
+to selected repositories before the first pull request.
 
 ### Global configuration before any install (guardrail 2)
 
@@ -309,4 +340,15 @@ repositories, which Joshua creates and pushes to (O6(a)).
 
 ### Operator minutes
 
-None recorded yet.
+From `evidence/operator-minutes.log`; each time is Claude's `Get-Date -Format o` on Joshua's
+message:
+
+| Interval | Start | Stop | Minutes |
+| --- | --- | --- | --- |
+| Phase 2 setup ("start setup" to "stop setup") | 2026-11-22T14:05:59.218-05:00 | 2026-11-22T14:34:42.137-05:00 | 28.72 |
+| of which operating: the two pushes ("start operating" to "stop operating, pushed") | 2026-11-22T14:09:19.825-05:00 | 2026-11-22T14:09:59.629-05:00 | 0.66 |
+| setup, excluding operating | | | 28.05 |
+
+The operating interval sits inside the setup interval and is subtracted from it, so no minute
+is counted twice. The setup interval includes waiting for CI (about 10 minutes). One-off setup,
+reported apart from the probes (PLAN.md section 2).
