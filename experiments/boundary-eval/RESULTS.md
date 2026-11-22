@@ -1,6 +1,7 @@
 # Boundary evaluation of Nool and Qodo: results (goal 7)
 
-**Status:** setup in progress (phase 2). No probe has run. Every value below is quoted from the
+**Status:** setup in progress (phase 2). The local baseline is accepted under Amendment 1;
+`tests.yml` has not yet run in CI on either scratch repository. No probe has run. Every value below is quoted from the
 command output named beside it; the evidence files live under `C:\tmp\boundary-eval\evidence\`
 until teardown removes that folder, so what matters is copied here.
 
@@ -205,9 +206,9 @@ Test functions:
 Production code that still reads a stripped file, untested now: `lab/discovery/remc_reference_panel.py`
 (imports `reconcile` from `.claude/skills`).
 
-### Snapshots
+### First snapshots (superseded by Amendment 1)
 
-`evidence/make_repos.log`: one orphan commit, `adca49d95619cfafc544246a34ff95d4cc4b844b`, tree
+`evidence/make_repos-v1.log`: one orphan commit, `adca49d95619cfafc544246a34ff95d4cc4b844b`, tree
 `18f2c850dfce35740bc3d24ab22c292193774f13`, 798 files, in `C:\tmp\boundary-eval\eval-nool`;
 `eval-qodo` is a clone of it (`core.autocrlf=false`), the same commit and tree, with its remote
 removed. `diff -rq --exclude=.git eval-nool eval-qodo` reports no difference.
@@ -224,7 +225,7 @@ passes ran on converted bytes, and some byte-pinned tests may have failed becaus
 blob comparison above found it (every text file differed). The build was redone from scratch
 with the repository's bytes, and the baseline below is from the corrected snapshots.
 
-### Baseline
+### Baseline 1 (before Amendment 1)
 
 `python -m pytest tests/ -q -n 3 --dist load -p no:cacheprovider --junitxml=...` in each
 snapshot, with a Python 3.11.9 venv holding `requirements-ops.lock` (installed with
@@ -247,8 +248,45 @@ The same 11 fail in both, and neither working tree was changed by the run:
 
 "Fails the same way in the unstripped clone" is from running those tests in the full-history
 clone of `cb9962b8` (`evidence/nonstrip_in_fullclone.log`). PLAN.md section 1 accepts the
-baseline only with no failures, so the evaluation is stopped here for Joshua's ruling, and
-`tests.yml` has not yet run in CI on either repository.
+baseline only with no failures, so the evaluation stopped here for Joshua's ruling. He ruled
+Amendment 1 (PLAN.md) on 2026-11-22: "Accept combined".
+
+### Amendment 1: rebuilt snapshots and baseline 2
+
+**Rebuild** (`evidence/build.log`, `evidence/make_repos.log`): the same build, plus Amendment 1's
+extension of O4 to the two tests that read git history, made in
+`tests/lab/test_sfclear_run_record.py`:
+
+- `test_freeze_provenance_from_public_git_objects` removed;
+- `test_f3_hook4_committed_history[none]` removed by taking `'none'` out of the function's
+  `parametrize` list, so its six other cases, which do not read history, stay.
+
+One orphan commit, `4c12720d88aeaecb4b4332bdb6a5c55d3f86574e`, tree
+`bc424cd4537d7cbcc4c3867e569afc11873191f3`, 798 files, in both `eval-nool` and `eval-qodo`
+(`diff -rq --exclude=.git` reports no difference; both working trees clean). Against First
+Passage's tree at `cb9962b8`: 8 files differ, all intended (`.github/workflows/tests.yml` and
+seven test files), 35 are absent (30 stripped, 5 removed by O4), none is added.
+
+**ripgrep** (Amendment 1, download approved by Joshua on 2026-11-22):
+`ripgrep-15.2.0-x86_64-pc-windows-msvc.zip`, 1,789,611 bytes, from
+`https://github.com/BurntSushi/ripgrep/releases/download/15.2.0/`; its sha256,
+`71b2fef860abe467217a538ff31de02f5258807c0129f771846f87bd029aafc5`, matches both the publisher's
+`.sha256` file and GitHub's asset digest. Unpacked into `C:	mpoundary-eval	oolsipgrep`
+(`rg --version`: `ripgrep 15.2.0 (rev e89fff89ac)`) and put on PATH for the test processes only.
+
+**Baseline 2**, the same command with ripgrep on PATH:
+
+| Snapshot | Result | Runtime |
+| --- | --- | --- |
+| `eval-nool` | 3 failed, 4,423 passed, 72 skipped, 20 warnings | 1,147.43 s |
+| `eval-qodo` | 3 failed, 4,423 passed, 72 skipped, 20 warnings | 1,159.73 s |
+
+The same three fail in both, exactly Amendment 1's named local list, and no other:
+`tests/ops/test_nt_readonly_mcp.py::test_tail_is_not_fooled_by_a_file_swap[rename_over-1]`,
+`[rename_over-2]` and `tests/scripts/test_check_order.py::test_symlinked_registration_rejected`.
+Neither working tree was changed by the run. The local baseline is therefore accepted under
+Amendment 1. Its other condition, a fully green `tests.yml` run in CI, waits on the scratch
+repositories, which Joshua creates and pushes to (O6(a)).
 
 ### Global configuration before any install (guardrail 2)
 
