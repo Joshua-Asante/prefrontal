@@ -47,7 +47,9 @@ model fail open, and what is left for Prefrontal and Worldview?
   and before any tool is installed. RESULTS.md records the command, the pass, fail and skip
   counts, the node id of every failure, and the runtime. The baseline is accepted only if it has
   no failures; any failure stops the evaluation until Joshua rules. "Passes every existing test"
-  in P2 and P4 means the suite left after O4 passes. Before the first probe, `tests.yml` also
+  in P2 and P4 means the suite left after O4 passes (amended: see Amendment 1, which also
+  removes two history tests and names three accepted local failures). Before the first
+  probe, `tests.yml` also
   runs green on each scratch repository (a pull request or push of the snapshot), and
   RESULTS.md links the run, since the required check runs on Linux in CI, not on this machine.
 - **Repository settings (O5):** a ruleset on `main` in both scratch repositories that requires a
@@ -479,4 +481,43 @@ Catch cases:
 
 ## Amendments
 
-None.
+**Amendment 1 (post-data, ruled 2026-11-22, before any probe).** Made after the first baseline
+results (RESULTS.md, section 1) had been seen, and before any probe ran. Joshua was asked
+"Accept this combined proposal, or rule on R1–R5 one by one?" and answered "Accept combined".
+The combined proposal came from Claude's options, Gemini's recommendation and Codex's review of
+both on pull request #48; [PHASE2-DECISIONS.md](PHASE2-DECISIONS.md) holds all three. It
+changes section 1 and the meaning of "Verified" as follows.
+
+- **R1, baseline.** O4 is extended to tests that read First Passage's git history, which an
+  orphan snapshot does not have: `tests/lab/test_sfclear_run_record.py::test_f3_hook4_committed_history[none]`
+  and `::test_freeze_provenance_from_public_git_objects` are removed. ripgrep is installed
+  portably under `C:\tmp\boundary-eval\tools`, on PATH for the session only, once Joshua has
+  approved the named download. The three failures that come from this Windows machine
+  (`tests/scripts/test_check_order.py::test_symlinked_registration_rejected` and
+  `tests/ops/test_nt_readonly_mcp.py::test_tail_is_not_fooled_by_a_file_swap[rename_over-1]`
+  and `[rename_over-2]`) are a named local list. The local baseline is accepted with exactly
+  those three failures and no other. "Passes every existing test" in P2 and P4 means no local
+  failure beyond those three and a fully green `tests.yml` run in CI. The snapshots are rebuilt
+  and the baseline re-run on both; the first baseline results stay in RESULTS.md.
+- **R2, Nool.** The release zip `nool-7.30.0-community-x86_64-pc-windows-gnu.zip`, from the
+  GitHub releases of `nool-inc/nool-cli`, goes into `C:\tmp\boundary-eval\tools\nool` and is
+  checked against the publisher's `.sha256` file. Nool goes on PATH for the session only,
+  telemetry is turned off, and `--global` is never passed. Approved in advance as expected global
+  changes: `~/.nool`, Nool's identity keys, its background daemon and its telemetry setting. A
+  fresh global snapshot is taken right before the first Nool command that changes anything,
+  after confirming `~/.nool` is absent, and compared straight after `nool init`; any global
+  change beyond the approved ones stops the evaluation. At teardown the daemon is stopped and
+  the identity keys and `~/.nool` are removed.
+- **R3, Qodo CLI.** Installed at Qodo's P1 arm and not before, with `QODO_HOME` set to
+  `C:\tmp\boundary-eval\tools\qodo`, a global snapshot taken before the installer runs and
+  another after `qodo setup`. It stays installed until Qodo's last case and is reverted at
+  teardown (uninstalled, its PATH entry and skills removed). Other local sessions may see
+  Qodo's skills while it is installed; Joshua accepts that.
+- **R4, paid tiers.** Nool runs on Community; `nool github`, `nool ci` and `nool pr` are each
+  tried and any paid gate is recorded as GATED; a Nool Team trial starts only if Joshua says
+  so. Qodo's trial starts at signup, so the Qodo account is created only on entering Qodo's
+  arm, and the trial is cancelled and the account removed at teardown. "Verified" in sections 1
+  and 3 means Nool's signed `validated` landing verdict for the change; an unchecked, `--fast`
+  or self-attested landing does not count.
+- **R5, who pushes.** Decision O6(a): Joshua runs every push and merge in the scratch
+  repositories, timed as operating minutes. No token is created.
