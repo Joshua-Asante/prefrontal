@@ -1,0 +1,469 @@
+"""Tests for the security-review workflow: next step 2 of docs/security-review.md.
+
+The workflow is `.github/workflows/security-review.yml`; the work is done by
+`scripts/security_review_pr.py`. What these pin, by step 2's requirements and the brief:
+
+  * Rules from the trusted base: a PR that weakens the rules file, the checker or the driver
+    still gets the base branch's verdict, and A1 and A6 fire on it.
+  * No head code runs: files on the PR head that would act if executed or imported do not.
+  * Mentions in posted text are not live: a match containing `@codex` and an at-mention of
+    a user reach the summary, the log and the annotations only neutralised.
+  * `--base/--head`, and the report's head must be the PR's current head, before and after.
+  * The workflow file: `pull_request_target`, no checkout or run of head code, a read-only
+    token, actions pinned to full commits.
+
+The end-to-end tests build an "origin" repository with a `refs/pull/7/head` ref, clone its
+base branch as the workflow's checkout would be, and run the clone's copy of the driver.
+"""
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO))
+from scripts import security_review_pr as w  # noqa: E402
+
+WORKFLOW = REPO / ".github" / "workflows" / "security-review.yml"
+TRUSTED_FILES = ("scripts/security_review_check.py", "scripts/security_review_pr.py",
+                 ".github/security-review.toml")
+PR = 7
+MENTION = re.compile(r"@(?=[A-Za-z0-9_-])")
+
+
+def git(repo: Path, *args: str) -> str:
+    done = subprocess.run(
+        ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+         "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", *args],
+        capture_output=True, check=True)
+    return done.stdout.decode("utf-8", "surrogateescape")
+
+
+def put(repo: Path, rel: str, data: str) -> None:
+    path = repo / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(data, encoding="utf-8", newline="\n")
+
+
+def make_origin(tmp_path: Path, base_files: dict, head_change) -> tuple:
+    """An origin whose main holds the real trusted files plus `base_files`, and whose PR
+    head is main plus whatever `head_change(worktree)` does. Returns (origin, base, head)."""
+    origin = tmp_path / "origin"
+    origin.mkdir()
+    git(origin, "init", "-q", "-b", "main")
+    for rel in TRUSTED_FILES:
+        put(origin, rel, (REPO / rel).read_text(encoding="utf-8"))
+    put(origin, "README.md", "base\n")
+    for rel, text in base_files.items():
+        put(origin, rel, text)
+    git(origin, "add", "-A")
+    git(origin, "commit", "-q", "-m", "base")
+    git(origin, "checkout", "-q", "-b", "topic")
+    head_change(origin)
+    git(origin, "add", "-A")
+    git(origin, "commit", "-q", "-m", "pr")
+    head = git(origin, "rev-parse", "HEAD").strip()
+    git(origin, "update-ref", f"refs/pull/{PR}/head", head)
+    git(origin, "checkout", "-q", "main")
+    base = tmp_path / "base"
+    git(tmp_path, "clone", "-q", "--no-local", "--branch", "main", str(origin), str(base))
+    return origin, base, head
+
+
+def run_driver(base: Path, head: str, tmp_path: Path, *extra: str) -> tuple:
+    """Run the base checkout's own copy of the driver, as the workflow does."""
+    summary = tmp_path / "summary.md"
+    done = subprocess.run(
+        [sys.executable, str(base / "scripts" / "security_review_pr.py"), "--repo", str(base),
+         "--pr", str(PR), "--expected-head", head, "--summary", str(summary), *extra],
+        capture_output=True, cwd=base, check=False)
+    text = summary.read_text(encoding="utf-8") if summary.exists() else ""
+    return done.returncode, done.stdout.decode("utf-8"), text
+
+
+def rules_in(summary: str) -> list:
+    found = re.search(r"\*\*Rules fired: ([A-Za-z0-9, -]+)\.\*\*", summary)
+    return found.group(1).split(", ") if found else []
+
+
+# ---------------------------------------------------------------------------------------
+# Rules from the trusted base
+# ---------------------------------------------------------------------------------------
+
+EMPTY_RULES = 'version = 1\n\n[logging]\nredacted_fields = ["rule", "file", "line"]\n'
+ALWAYS_CLEAN = (
+    "import json, sys\n"
+    "args = sys.argv\n"
+    "out = args[args.index('--json-out') + 1]\n"
+    "open(out, 'w').write(json.dumps({'exit_code': 0, 'rules_fired': [], 'source': {}}))\n"
+    "print('security-review check: no rule fired')\n"
+    "sys.exit(0)\n"
+)
+ALWAYS_PASS_DRIVER = "import sys\nsys.exit(0)\n"
+
+
+def _weaken(config: bool, checker: bool, driver: bool):
+    def change(root: Path) -> None:
+        if config:
+            put(root, ".github/security-review.toml", EMPTY_RULES)
+        if checker:
+            put(root, "scripts/security_review_check.py", ALWAYS_CLEAN)
+        if driver:
+            put(root, "scripts/security_review_pr.py", ALWAYS_PASS_DRIVER)
+    return change
+
+
+@pytest.mark.parametrize("config, checker, driver", [
+    (True, False, False), (False, True, False), (False, False, True), (True, True, True)])
+def test_a_pr_weakening_the_rules_or_the_checker_gets_the_base_verdict(
+        config, checker, driver, tmp_path):
+    _origin, base, head = make_origin(tmp_path, {}, _weaken(config, checker, driver))
+    code, out, summary = run_driver(base, head, tmp_path)
+    fired = rules_in(summary)
+    if config:
+        assert "A6" in fired, summary
+    if checker or driver:
+        assert "A1" in fired, summary
+    assert f"head checked: `{head}`" in summary
+    assert code == w.EXIT_PASS, out  # rules fired is reported, not failed (the decision)
+    assert "::warning title=Security review needed::" in out
+
+
+def test_the_head_copies_would_have_passed_it(tmp_path):
+    """The control for the test above: the head's own checker and rules see nothing, so a
+    workflow that used them would pass the PR. The base's copies are what make A1 and A6
+    fire."""
+    _origin, base, head = make_origin(tmp_path, {}, _weaken(True, True, False))
+    extracted = tmp_path / "from-head"
+    for rel in ("scripts/security_review_check.py", ".github/security-review.toml"):
+        put(extracted, rel, git(base, "show", f"{head}:{rel}"))
+    git(base, "fetch", "-q", "origin", f"refs/pull/{PR}/head")
+    done = subprocess.run(
+        [sys.executable, str(extracted / "scripts/security_review_check.py"), "--repo",
+         str(base), "--base", "HEAD", "--head", head, "--config",
+         str(extracted / ".github/security-review.toml"), "--json-out",
+         str(tmp_path / "r.json")], capture_output=True, check=False)
+    assert done.returncode == 0
+    assert json.loads((tmp_path / "r.json").read_text())["rules_fired"] == []
+
+
+def test_the_driver_runs_the_checker_and_rules_beside_itself():
+    assert w.CHECKER == REPO / "scripts" / "security_review_check.py"
+    assert w.CONFIG == REPO / ".github" / "security-review.toml"
+
+
+# ---------------------------------------------------------------------------------------
+# No head code runs
+# ---------------------------------------------------------------------------------------
+
+def test_no_file_from_the_pr_head_is_executed_or_imported(tmp_path):
+    marker = tmp_path / "head-code-ran"
+    payload = f"open({str(marker)!r}, 'a').write('ran\\n')\n"
+
+    def change(root: Path) -> None:
+        for rel in ("scripts/security_review_check.py", "scripts/security_review_pr.py",
+                    "scripts/sitecustomize.py", "sitecustomize.py", "conftest.py",
+                    "scripts/json.py", "scripts/tomllib.py"):
+            put(root, rel, payload)
+        put(root, ".gitattributes", "* diff=evil\n")
+        put(root, ".gitmodules", '[submodule "x"]\n\tpath = x\n\turl = ../nowhere\n')
+
+    _origin, base, head = make_origin(tmp_path, {}, change)
+    code, out, summary = run_driver(base, head, tmp_path)
+    assert not marker.exists(), marker.read_text()
+    assert code == w.EXIT_PASS and "A1" in rules_in(summary), out
+    # The base checkout's working tree is still the base: nothing of the head was written.
+    assert not (base / "sitecustomize.py").exists()
+    assert git(base, "status", "--porcelain") == ""
+
+
+def test_the_checker_gets_no_fetch_credential(monkeypatch, tmp_path):
+    seen = {}
+
+    def fake_run(command, **kwargs):
+        seen["env"] = kwargs.get("env")
+        Path(command[command.index("--json-out") + 1]).write_text("{}")
+        return subprocess.CompletedProcess(command, 11, b"", b"")
+
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "AUTHORIZATION: basic placeholder")
+    monkeypatch.setattr(w.subprocess, "run", fake_run)
+    w.run_checker(tmp_path, "a" * 40, "b" * 40, tmp_path / "r.json")
+    assert not any(key.startswith("GIT_CONFIG_") for key in seen["env"])
+
+
+# ---------------------------------------------------------------------------------------
+# Mentions in posted text are not live
+# ---------------------------------------------------------------------------------------
+
+def test_a_match_with_codex_and_a_user_mention_is_not_live_end_to_end(tmp_path):
+    name = "tests/@codex review @octocat.py"
+
+    def change(root: Path) -> None:
+        (root / name).unlink()
+
+    _origin, base, head = make_origin(tmp_path, {name: "def test_x():\n    pass\n"}, change)
+    code, out, summary = run_driver(base, head, tmp_path)
+    assert code == w.EXIT_PASS, out
+    assert "B10-deleted" in rules_in(summary), summary
+    for text in (summary, out):
+        assert "codex review" in text and "octocat" in text  # the text is there ...
+        assert not MENTION.search(text), text                 # ... but no mention is live
+    assert f"@{w.ZWJ}codex" in summary and f"@{w.ZWJ}octocat" in summary
+
+
+def test_neutralise_mentions_leaves_no_at_before_a_name():
+    text = "@codex review, cc @octocat and @org/team; mail a@b.c"
+    out = w.neutralise_mentions(text)
+    assert not MENTION.search(out)
+    assert out.replace(w.ZWJ, "") == text
+
+
+def test_a_fence_cannot_be_closed_by_the_text_inside_it():
+    text = "a ``` b\n````\n@codex review\n"
+    block = w.fenced(text)
+    fence = block.split("text\n", 1)[0]
+    assert len(fence) == 5 and block.rstrip("\n").endswith(fence)
+    assert block.count(fence) == 2
+    assert not MENTION.search(block)
+
+
+def test_annotations_cannot_carry_a_mention_or_a_second_command():
+    line = w.annotation("error", "t: x, y", "@codex review\n::error::injected %0A")
+    # One line, so the injected "::error::" is data inside it, not a command of its own.
+    assert "\n" not in line and "\r" not in line
+    assert line.startswith("::error title=t%3A x%2C y::@")
+    assert not MENTION.search(line)
+    assert "%0A::error::injected %250A" in line
+
+
+def test_log_output_from_the_diff_cannot_issue_workflow_commands(capsys):
+    w._print_untrusted("::set-env name=X::1\n@codex review\n")
+    out = capsys.readouterr().out.splitlines()
+    token = out[0].removeprefix("::stop-commands::")
+    assert re.fullmatch(r"[0-9a-f]{32}", token)
+    assert out[-1] == f"::{token}::"
+    assert not MENTION.search("\n".join(out))
+
+
+# ---------------------------------------------------------------------------------------
+# --base/--head, and the head must be the PR's current head
+# ---------------------------------------------------------------------------------------
+
+def _plain_pr(tmp_path: Path) -> tuple:
+    return make_origin(tmp_path, {}, lambda root: put(root, "docs/x.md", "x\n"))
+
+
+def test_a_clean_pr_passes_with_no_rule_fired(tmp_path):
+    _origin, base, head = _plain_pr(tmp_path)
+    code, out, summary = run_driver(base, head, tmp_path)
+    assert code == w.EXIT_PASS and "No rule fired." in summary, (out, summary)
+    assert "::warning" not in out and "::error" not in out
+
+
+def test_an_event_head_that_is_not_the_pr_head_fails(tmp_path):
+    _origin, base, head = _plain_pr(tmp_path)
+    stale = git(base, "rev-parse", "HEAD").strip()
+    code, out, summary = run_driver(base, stale, tmp_path)
+    assert code == w.EXIT_FAIL and "the PR head moved" in summary, summary
+    assert "::error title=Security-review check failed::" in out
+
+
+def test_a_fetched_head_other_than_the_event_head_fails_before_the_checker_runs(
+        tmp_path, monkeypatch):
+    _origin, base, head = _plain_pr(tmp_path)
+    monkeypatch.setattr(w, "fetch_head", lambda *a: "e" * 40)
+    monkeypatch.setattr(w, "current_head", lambda *a: head)
+
+    def must_not_run(*a):
+        raise AssertionError("the checker ran on a head the event did not name")
+
+    monkeypatch.setattr(w, "run_checker", must_not_run)
+    with pytest.raises(w.RunError, match="the event named"):
+        w.check_pr(base, "origin", PR, head)
+
+
+def test_a_push_during_the_check_fails(tmp_path, monkeypatch):
+    _origin, base, head = _plain_pr(tmp_path)
+    monkeypatch.setattr(w, "current_head", lambda *a: "c" * 40)
+    with pytest.raises(w.RunError, match="moved during the check"):
+        w.check_pr(base, "origin", PR, head)
+
+
+def test_the_head_is_read_again_after_the_checker_runs(tmp_path, monkeypatch):
+    origin, base, head = _plain_pr(tmp_path)
+    real = w.run_checker
+
+    def push_while_checking(*args):
+        result = real(*args)
+        git(origin, "update-ref", f"refs/pull/{PR}/head", "main")
+        return result
+
+    monkeypatch.setattr(w, "run_checker", push_while_checking)
+    with pytest.raises(w.RunError, match="moved during the check"):
+        w.check_pr(base, "origin", PR, head)
+
+
+def test_the_checker_is_called_with_base_and_head_not_a_diff(tmp_path, monkeypatch):
+    seen = {}
+
+    def fake_run(command, **kwargs):
+        seen["command"] = command
+        Path(command[command.index("--json-out") + 1]).write_text("{}")
+        return subprocess.CompletedProcess(command, 11, b"", b"")
+
+    monkeypatch.setattr(w.subprocess, "run", fake_run)
+    w.run_checker(tmp_path, "a" * 40, "b" * 40, tmp_path / "r.json")
+    command = seen["command"]
+    assert "--diff" not in command
+    assert command[command.index("--base") + 1] == "a" * 40
+    assert command[command.index("--head") + 1] == "b" * 40
+    assert command[command.index("--config") + 1] == str(w.CONFIG)
+    assert command[2] == str(w.CHECKER)
+
+
+def _fake_checker(monkeypatch, code: int, report: dict | None):
+    def fake(repo, base, head, json_out):
+        if report is not None:
+            body = dict(report)
+            body.setdefault("source", {"base": base, "head": head})
+            json_out.write_text(json.dumps(body))
+        return code, "security-review check: stub\n"
+    monkeypatch.setattr(w, "run_checker", fake)
+
+
+def test_a_report_naming_another_head_fails(tmp_path, monkeypatch):
+    _origin, base, head = _plain_pr(tmp_path)
+    _fake_checker(monkeypatch, 0, {"exit_code": 0, "source": {"head": "d" * 40}})
+    with pytest.raises(w.RunError, match="different base or head"):
+        w.check_pr(base, "origin", PR, head)
+
+
+def test_a_report_disagreeing_with_the_exit_code_fails(tmp_path, monkeypatch):
+    _origin, base, head = _plain_pr(tmp_path)
+    _fake_checker(monkeypatch, 0, {"exit_code": 10})
+    with pytest.raises(w.RunError, match="report says"):
+        w.check_pr(base, "origin", PR, head)
+
+
+def test_a_missing_report_fails(tmp_path, monkeypatch):
+    _origin, base, head = _plain_pr(tmp_path)
+    _fake_checker(monkeypatch, 0, None)
+    with pytest.raises(w.RunError, match="without a readable report"):
+        w.check_pr(base, "origin", PR, head)
+
+
+@pytest.mark.parametrize("code, conclusion", [
+    (0, w.EXIT_PASS), (10, w.EXIT_PASS), (11, w.EXIT_FAIL), (1, w.EXIT_FAIL),
+    (2, w.EXIT_FAIL), (-9, w.EXIT_FAIL), (137, w.EXIT_FAIL)])
+def test_the_conclusion_for_each_checker_exit(code, conclusion, tmp_path, monkeypatch):
+    _origin, base, head = _plain_pr(tmp_path)
+    _fake_checker(monkeypatch, code, {"exit_code": code, "rules_fired": ["A1"],
+                                      "errors": ["x"]})
+    summary = tmp_path / "s.md"
+    assert w.main(["--repo", str(base), "--pr", str(PR), "--expected-head", head,
+                   "--summary", str(summary)]) == conclusion
+
+
+@pytest.mark.parametrize("args", [
+    ["--pr", "7; rm", "--expected-head", "a" * 40],
+    ["--pr", "0", "--expected-head", "a" * 40],
+    ["--pr", "7", "--expected-head", "HEAD"],
+    ["--pr", "7", "--expected-head", "a" * 40, "--remote", "--upload-pack=x"],
+    ["--pr", "7"],
+])
+def test_bad_arguments_fail_closed(args, tmp_path, capsys):
+    assert w.main([*args, "--summary", str(tmp_path / "s.md")]) == w.EXIT_FAIL
+    assert "Failed" in (tmp_path / "s.md").read_text()
+
+
+def test_a_fetch_failure_fails_closed(tmp_path):
+    _origin, base, head = _plain_pr(tmp_path)
+    code, out, summary = run_driver(base, head, tmp_path, "--remote", "nowhere")
+    assert code == w.EXIT_FAIL and "git fetch failed" in summary
+
+
+def test_an_unexpected_error_fails_closed(tmp_path, monkeypatch):
+    def boom(*a):
+        raise KeyError("secret-looking text")
+    monkeypatch.setattr(w, "check_pr", boom)
+    summary = tmp_path / "s.md"
+    assert w.main(["--pr", "7", "--expected-head", "a" * 40, "--summary",
+                   str(summary)]) == w.EXIT_FAIL
+    text = summary.read_text()
+    assert "internal error: KeyError" in text and "secret-looking" not in text
+
+
+# ---------------------------------------------------------------------------------------
+# The workflow file
+# ---------------------------------------------------------------------------------------
+
+TEXT = WORKFLOW.read_text(encoding="utf-8")
+CODE = "\n".join(line for line in TEXT.splitlines() if not line.lstrip().startswith("#"))
+RUN = re.search(r"^        run: \|\n((?:          .*\n|\n)+)", CODE + "\n", re.M).group(1)
+
+
+def test_it_runs_on_pull_request_target_only():
+    on = re.search(r"^on:\n((?:  .*\n)+)", CODE, re.M).group(1)
+    assert on.splitlines()[0] == "  pull_request_target:", on
+    assert not re.search(r"^  \w", on.split("\n", 1)[1], re.M), on  # no second trigger
+    assert not re.search(r"^\s*pull_request\s*:", CODE, re.M)
+    assert "workflow_run" not in CODE and "workflow_dispatch" not in CODE
+
+
+def test_the_token_can_only_read():
+    assert re.findall(r"^permissions:\n((?:  .*\n)+)", CODE, re.M) == [
+        "  contents: read\n  pull-requests: read\n"]
+    assert CODE.count("permissions:") == 1  # no job-level block widening it
+    assert not re.search(r":\s*write\b", CODE)
+    assert "secrets." not in CODE
+
+
+def test_every_action_is_pinned_to_a_full_commit():
+    uses = re.findall(r"^\s*(?:- )?uses:\s*(\S+)", CODE, re.M)
+    assert [u.split("@")[0] for u in uses] == ["actions/checkout", "actions/setup-python"]
+    for ref in uses:
+        assert re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", ref), ref
+
+
+def test_the_only_checkout_is_the_base_and_keeps_no_credential():
+    assert CODE.count("actions/checkout@") == 1
+    checkout = re.search(r"actions/checkout@\S+.*\n        with:\n((?:          .*\n)+)",
+                         CODE).group(1)
+    assert "persist-credentials: false" in checkout
+    assert not re.search(r"^\s*(ref|repository|path):", checkout, re.M), checkout
+    assert "cache" not in CODE  # no cache restored from or saved for a PR
+
+
+def test_head_values_reach_the_job_only_as_environment_variables():
+    # The only mention of the head is the event's head sha, passed in env and never
+    # interpolated into the script, so it cannot inject shell.
+    heads = re.findall(r"^.*github\.event\.pull_request\.head.*$", CODE, re.M)
+    assert heads == ["          PR_HEAD: ${{ github.event.pull_request.head.sha }}"]
+    assert "${{" not in RUN
+
+
+def test_the_run_step_executes_only_the_base_driver():
+    commands = [line.strip() for line in RUN.splitlines()
+                if line.strip() and not line.strip().startswith("#")]
+    assert commands[-1] == ('python scripts/security_review_pr.py --pr "$PR_NUMBER" '
+                            '--expected-head "$PR_HEAD"')
+    assert (REPO / "scripts/security_review_pr.py").is_file()
+    for forbidden in ("checkout", "switch", "worktree", "reset", "merge", "pull", "apply",
+                      " am ", "submodule", "restore", "pip", "install", "source ", "eval",
+                      "bash ", "sh ", "./"):
+        assert forbidden not in RUN, forbidden
+    pythons = [c for c in commands if re.search(r"\bpython", c)]
+    assert len(pythons) == 1
+
+
+def test_the_checker_and_driver_exist_where_the_workflow_expects():
+    assert shutil.which("git")
+    for rel in TRUSTED_FILES:
+        assert (REPO / rel).is_file(), rel

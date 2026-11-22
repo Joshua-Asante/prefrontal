@@ -13,8 +13,10 @@
 The mechanical rules live in [`.github/security-review.toml`](../.github/security-review.toml).
 `tests/test_security_review_config.py` checks that the file is well formed and that its globs
 cover the paths this document names. The checker that applies the rules to a diff is
-`scripts/security_review_check.py` (next step 1, PR #29); the workflow that runs it is not
-built yet. Globs ignore case, because a Windows or macOS checkout reads `agents.md` as
+`scripts/security_review_check.py` (next step 1, PR #29). The workflow that runs it on every
+pull request is `.github/workflows/security-review.yml` (next step 2), driven by
+`scripts/security_review_pr.py`. It is not a required check until Joshua adds it to the
+`main` ruleset (next step 3). Globs ignore case, because a Windows or macOS checkout reads `agents.md` as
 `AGENTS.md`.
 
 ## Joshua's rulings (verbatim)
@@ -305,6 +307,17 @@ requirement.
      shows neither is live.
    - Use `--base/--head`, not `--diff`, and compare the report's head with the PR's current
      head (the bypass table in PR #29 lists the tests).
+
+   Built as `.github/workflows/security-review.yml` and `scripts/security_review_pr.py`,
+   with tests in `tests/scripts/test_security_review_workflow.py`. It runs on
+   `pull_request_target`, so the workflow file also comes from the base branch, and it never
+   checks out or runs code from the PR head: the head is fetched as git objects only. The
+   token can only read and nothing is posted to the PR; the result is in the job summary
+   and annotations. Its conclusion: failure when the checker could not run or the head
+   moved, success otherwise, including when rules fired (reported, not failed). That
+   choice and whether to post a PR comment are open questions for Joshua, listed in the PR.
+   It reports which rules fired; it does not evaluate the eight merge conditions, so it is
+   not yet the `merge-eligibility` check described above.
 3. Joshua's operator steps: branch protection or a ruleset, and the agent identities from
    plan 9.
 4. Done out of order, 2026-11-21: AGENTS.md puts agent merges in force for Claude's own
