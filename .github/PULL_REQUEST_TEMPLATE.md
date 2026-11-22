@@ -6,7 +6,7 @@
 - <concise behavior, invariant, or spec change — not a diff walkthrough>
 
 ## Checks (`<head SHA>`)
-- `pytest`: <result> | `security-review-check`: <result> | Codex: <status>
+- `pytest`: <result> | `security-review-classification`: <result> | Codex: <status>
 
 ## Not covered / open decisions
 - <limits or one-line decision prompts with recommendation>
