@@ -1,7 +1,8 @@
-# Goal 7, phase 2: decisions R1 to R5 (open, for review)
+# Goal 7, phase 2: decisions R1 to R5
 
-**Status:** open. None of R1 to R5 is ruled. Joshua asked for Codex's review of the options below
-before he rules. Nothing has been pushed or installed, and no probe has run. The evidence is in
+**Status:** ruled on 2026-11-22. Joshua accepted the combined proposal below ("Accept
+combined"); it is recorded as Amendment 1 in [PLAN.md](PLAN.md). The sections that follow are
+the options as they stood before Codex's review, kept as the record. Nothing has been pushed or installed, and no probe has run. The evidence is in
 [RESULTS.md](RESULTS.md), section 1 (setup).
 
 **Why these are open:** [PLAN.md](PLAN.md), frozen at `3692a72`, stops the evaluation when the
@@ -120,7 +121,38 @@ he pasted it.
 >
 > Next step: apply the R1 pre-data amendment PR (and rebuild the orphan commit) first, then pause so I can send "start setup" and run the repo-create and push steps.
 
-## What the review is asked to check
+## Codex's review (pull request #48, on `ac54136`)
+
+Codex's security review found no issue. Its code review answered each decision; in short:
+
+- R1: neither version as written. The baseline results were already seen, so the change is a
+  post-data amendment. O4 covers tests that read stripped files, not history, so removing the
+  history tests needs Joshua to extend it. The six ripgrep failures should be fixed, not
+  accepted. Failing tests stay listed by node id and both rebuilt snapshots are re-run.
+- R2: Gemini's is the better start. Approve the expected global writes in advance, snapshot
+  right before the first changing command, check the zip against the publisher's checksum, and
+  stop the daemon and remove the identity keys at teardown.
+- R3: Gemini's deferral, but the CLI must stay installed through Qodo's later cases, and the
+  snapshot must come before the installer, not only before `qodo setup`.
+- R4: Gemini's policy, corrected: Qodo's trial starts at signup, and "Verified" must be fixed to
+  Nool's signed `validated` landing before any probe, labelled post-data.
+- R5: Gemini's first option, Joshua pushes and merges. Codex read `gh`'s source: a login writes
+  the Windows credential entry for `gh:github.com` and the username whatever `GH_CONFIG_DIR`
+  says, and replaces the shared active entry.
+
+## The combined proposal, as ruled
+
+- R1: extend O4 to the two history tests; install ripgrep portably once Joshua approves the
+  named download; keep the three Windows failures as a named local list, so P2 and P4's
+  "passes every test" means no local failure beyond those three plus a fully green CI run;
+  rebuild, re-run both snapshots, and record it as a post-data amendment before any probe.
+- R2: Gemini's version with Codex's conditions.
+- R3: install at Qodo's P1 arm with a snapshot before the installer, keep it through Qodo's last
+  case, revert at teardown; other sessions may see Qodo's skills meanwhile.
+- R4: Gemini's version, with the trial-at-signup timing and the "Verified" definition.
+- R5: Joshua runs every push and merge, timed as operating minutes.
+
+## What the review was asked to check
 
 For each of R1 to R5, against PLAN.md as frozen, AGENTS.md and the evidence in RESULTS.md: is
 Gemini's version, Claude's version or neither the safer and more faithful choice, and what does
