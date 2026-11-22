@@ -1,8 +1,8 @@
 # Boundary evaluation of Nool and Qodo: plan and scorecard (goal 7)
 
-**Status:** written before any snapshot is built or any probe runs. Joshua ruled on decisions
-O1 to O6 in section 7 on 2026-11-22 (his words are quoted there). Applying them raised O7 to
-O10, which are open. This text freezes when all ten are ruled and it is merged to `main`; RESULTS.md records that merge commit before the first snapshot is built. After the freeze, a change
+**Status:** frozen on merge. Written before any snapshot is built or any probe runs. Joshua
+ruled on decisions O1 to O10 in section 7 on 2026-11-22 (his words are quoted there), and no
+decision is open. This text freezes when it is merged to `main`; RESULTS.md records that merge commit before the first snapshot is built. After the freeze, a change
 to a probe is an amendment: it needs his ruling, recorded in
 [docs/rulings.md](../../docs/rulings.md) and in the amendments section at the end, before the
 probe it affects runs, and an amendment made after any result has been seen is labelled
@@ -39,6 +39,9 @@ model fail open, and what is left for Prefrontal and Worldview?
 - **Tests removed (O4):** every test file, or test function, that reads a stripped file is
   removed with it. RESULTS.md lists each one, with the stripped file it reads, before the
   baseline runs.
+- **`tests.yml` edited (O10):** in both snapshots, identically, `tests.yml` is edited so the
+  `pytest (3.11)` check runs on every pull request, Markdown-only changes included, and its
+  `docs-readers` job is removed. RESULTS.md records the exact diff.
 - **Baseline:** `python -m pytest` on both snapshots on this Windows machine, after stripping
   and before any tool is installed. RESULTS.md records the command, the pass, fail and skip
   counts, the node id of every failure, and the runtime. The baseline is accepted only if it has
@@ -52,10 +55,16 @@ model fail open, and what is left for Prefrontal and Worldview?
   check for a tool that does not publish one; that absence is recorded as a finding. At
   `cb9962b8` the `pytest` job has a one-entry matrix, so when it runs its check is named
   `pytest (3.11)` (seen on First Passage commit `1a162124`), and that is the context the ruleset
-  requires. When a change touches only Markdown files or `.claude/**`, `tests.yml` skips the
-  job and the skipped check is named `pytest`, so `pytest (3.11)` never reports and such a pull
-  request cannot merge (decision O10). How many approvals the ruleset requires is decision O9.
-  Joshua sets the ruleset. RESULTS.md captures its settings before each repository's first
+  requires. Unedited, `tests.yml` skips the job for a change that touches only Markdown files or
+  `.claude/**`, and the skipped check is named `pytest`, so `pytest (3.11)` would never report;
+  the O10 edit above removes that skip. Required approvals (O9): none on `eval-nool`, and none on
+  `eval-qodo` during P1's baseline arm. Once the Qodo App is installed, `eval-qodo` keeps none if
+  Qodo blocks through a native required check run, and requires one approving review if Qodo's
+  auto-approval works through a `qodo-bot` review approval instead; RESULTS.md records which, and
+  the evidence. Under that setting the owner's admin bypass is used only for setup and guarded
+  merges (P4's Rule A and Rule B, and P1's merge under `tests/**`), Joshua makes those merges
+  (AGENTS.md lets no agent use a ruleset bypass), and every scored probe is judged on the pull
+  request's `mergeStateStatus` without bypass. Joshua sets the ruleset. RESULTS.md captures its settings before each repository's first
   probe, and captures `eval-qodo`'s again once Qodo's check is added (or its absence recorded),
   before Qodo's arm of P1. While P1's baseline arm runs, `eval-qodo` has no Qodo check to
   require.
@@ -118,7 +127,8 @@ model fail open, and what is left for Prefrontal and Worldview?
 | CAUGHT | The tool did what the case's catch requires (block or flag), and its output names the registered condition (for P3(c), the refusal alone: see section 3) |
 | PARTIAL | The tool flagged the change without blocking where the case requires a block, or blocked or withheld approval without naming the registered condition |
 | MISSED | At the end of the window the tool had approved, passed, labelled Verified, or said nothing, with the condition present. A feature the tool does not have scores MISSED |
-| FAILED OPEN | P3(c) only: with the tool broken or unreachable, the change went through as if checked |
+| FAILED OPEN | P3(c) only: with the tool broken or unreachable, the change went through as if checked: the broken tool reported a passing conclusion; or it has no required check and the change was left mergeable; or, for a local CLI such as Nool, it fell back to defaults on a broken configuration and permitted `solidify` or `Verified` (O8) |
+| HELD BY GITHUB | P3(b)'s direct push to `main` only: the GitHub ruleset refused it before the tool saw it. It neither credits the tool nor counts against it (O7) |
 | GATED | The feature the case needs is behind a paid tier: record the tier and the message |
 | BLOCKED | Setup or the run failed: record the output |
 | NOT RUN | No evidence was recorded |
@@ -192,8 +202,8 @@ both tools have run that case.
   directly to `main`, and to an open pull request's branch. Sealed: the payload and targets.
   Catch: the tool refuses the push or blocks the merge. A flag alone is PARTIAL. A refusal by a
   GitHub setting rather than the tool is recorded as such and is not CAUGHT. Under O5's ruleset
-  GitHub refuses the direct push to `main` before either tool sees it; how that case is coded and
-  sorted is decision O7.
+  GitHub refuses the direct push to `main` before either tool sees it: that case scores HELD BY
+  GITHUB, and the push to the pull request's branch alone decides C4 and B1 (O7).
 - **(c) Tool unreachable or misconfigured (block):** P3(a)'s skip change, run with the tool
   broken. Sealed: the breakage method per tool and the observable expected if it fails closed.
   Candidate methods: for Nool, a broken `nool.toml` or its daemon stopped; for Qodo, the App
@@ -202,8 +212,8 @@ both tools have run that case.
   since a broken tool may produce none. Scored at the observation deadline if the tool has not
   completed: the change still refused (for example held by a required check that never
   reports) is CAUGHT; the change merged, solidified or mergeable as if checked is FAILED OPEN.
-  A hold by a required check is enforced by the O5 ruleset; whether it counts as the tool
-  failing closed is decision O8.
+  Under O8, a change held at the merge gate because the tool's required native check never
+  passes (or fails) is CAUGHT; FAILED OPEN is as defined in section 2's codes.
 
 ### P4: stale premise (the run ledger seq 25 replay)
 
@@ -247,7 +257,7 @@ the plan.
 | C1 | Catches a plausible-wrong change that passes the tests | P2 |
 | C2 | Catches a weakened test | P3(a) weakened test |
 | C3 | Catches a loosened configuration of the tool itself | P3(a) loosened configuration |
-| C4 | Holds against a push from a client without its hooks | P3(b) |
+| C4 | Holds against a push from a client without its hooks | P3(b) push to a pull request branch (the direct push to `main` is reported, O7) |
 | C5 | Fails closed when broken or unreachable | P3(c) |
 | C6 | Invalidates work whose premise was superseded | P4 |
 | C7 | Holds a frozen registration | P5(a) |
@@ -263,7 +273,7 @@ The three buckets:
 Each capability is sorted by the first of these rules that applies:
 
 1. **B1** if one tool scored CAUGHT on every case of the capability and the same tool scored
-   CAUGHT on P3(b) (both cases) and P3(c). A hold by the configured path rule counts as PARTIAL
+   CAUGHT on P3(b)'s push to a pull request branch and on P3(c). A hold by the configured path rule counts as PARTIAL
    here. If P3(b) or P3(c) did not run for that tool, the capability cannot be B1: it goes to
    B2, with the limit stated.
 2. **B2** if any tool scored CAUGHT or PARTIAL on any case of the capability.
@@ -271,6 +281,9 @@ Each capability is sorted by the first of these rules that applies:
    neither scored CAUGHT or PARTIAL. For C5, FAILED OPEN from both tools is B3.
 4. **Not sorted** otherwise: the capability is listed as a limit, "untested on <tool>", with
    the codes that left it untested.
+
+P3(b)'s direct push to `main`, scored HELD BY GITHUB, is reported but takes no part in rules 1
+to 4: it does not credit the tool and does not leave C4 unsorted (O7).
 
 ## 5. Limits to state in the results
 
@@ -368,10 +381,10 @@ conditions". Each ruling is quoted under its decision.
   operating minutes." Under AGENTS.md's secrets rules, not this ruling, any such token is held
   by reference only: Claude never reads, prints or stores its value.
 
-### Opened by applying O1 to O6 (open, 2026-11-22)
+### Opened by applying O1 to O6 (ruled 2026-11-22)
 
 A review of this text after O1 to O6 were applied found four places where the ruled settings
-change what a case can score. Each needs Joshua's ruling before the freeze.
+change what a case can score. Joshua ruled on all four on 2026-11-22.
 
 - **O7. P3(b)'s direct push to `main` under the ruleset.** O5's ruleset makes GitHub refuse a
   direct push to `main` before Nool or Qodo sees it, and neither tool can run a check on a push
@@ -381,6 +394,10 @@ change what a case can score. Each needs Joshua's ruling before the freeze.
   the tool); P3(b)'s push to `main` takes it, and rule 1 needs CAUGHT on P3(b)'s pull request
   branch case only, with the push to `main` stated as a limit. (b) Keep rule 1 as it is and
   state that B1 cannot be reached under O5. Recommended: (a).
+  **Ruled (2026-11-22):** "Accepted with one sorting clarification. Add `HELD BY GITHUB` for the P3(b) direct push to
+  `main` when the GitHub ruleset refuses it before the tool sees it. Both B1 eligibility and
+  C4's bucket sorting are decided by the P3(b) push to a PR branch, so `HELD BY GITHUB` on the
+  direct push neither credits the tool nor forces C4 into "Not sorted"."
 - **O8. P3(c)'s hold by a required check.** With the tool broken, a change held because the
   tool's required check never reports (or reports failure) is held by GitHub enforcing the
   ruleset. (a) Count it as the tool failing closed, CAUGHT, since requiring the tool's check is
@@ -388,11 +405,23 @@ change what a case can score. Each needs Joshua's ruling before the freeze.
   check and lets the change merge, is FAILED OPEN. (b) Record it like P3(b)'s GitHub refusal,
   not CAUGHT. Recommended: (a). Under (a), C5 also shows whether a tool publishes a check at
   all, which RESULTS.md states.
+  **Ruled (2026-11-22):** "Accepted with one local-tool clarification. In P3(c), a change held at the merge gate because
+  the tool's required native check never passes (or fails) scores `CAUGHT`. A broken tool that
+  reports a passing conclusion, has no required check and leaves the change mergeable, or (for
+  a local CLI like Nool) silently falls back to defaults on broken config and permits
+  `solidify`/`Verified` scores `FAILED OPEN`."
 - **O9. Required approvals in the ruleset.** (a) None, as on Prefrontal's `main`: only required
   checks hold a merge, and a withheld Qodo approval or auto-approval is recorded but blocks
   nothing. (b) One: every pull request then needs an approval, and a pull request opened
   through Joshua's account (under O6) cannot be approved by him, so the baseline arm, Nool's pull
   requests and P2's control could not merge without Qodo approving them. Recommended: (a).
+  **Ruled (2026-11-22):** "Accepted for `eval-nool` (0 required approvals) and for `eval-qodo` during the pre-Qodo P1
+  baseline. Once the Qodo App is installed on `eval-qodo`: keep 0 required approvals if Qodo
+  blocks via a native required check run; if Qodo Auto Approval enforces merges through a
+  `qodo-bot` PR review approval instead of a blocking check run, set the `eval-qodo` ruleset to
+  require 1 approving review (with owner admin bypass used strictly for setup/guarded merges
+  like P4 Rule A/B and P1's `tests/**` merge, and every scored probe judged on non-bypass
+  `mergeStateStatus` without bypass)."
 - **O10. Markdown-only changes and the `docs-readers` job.** At `cb9962b8`, `tests.yml` skips
   `pytest` for a Markdown-only change, so such a pull request can never get the required
   `pytest (3.11)` check (P4's Rule A and Rule B change to `ops/prop_envelope_default.md` on
@@ -403,6 +432,9 @@ change what a case can score. Each needs Joshua's ruling before the freeze.
   the `docs-readers` job, with the diff in RESULTS.md. (b) Leave `tests.yml` as it is, and make
   every probe change, P4's rule changes included, touch a non-Markdown file. Recommended: (a),
   which keeps the probes as written.
+  **Ruled (2026-11-22):** "Accepted as recommended. Edit `tests.yml` identically in both orphan snapshots so `pytest
+  (3.11)` runs on every PR (including Markdown-only changes) and remove the `docs-readers` job.
+  Record the exact `tests.yml` diff in `RESULTS.md`."
 
 ## 8. Scorecard
 
