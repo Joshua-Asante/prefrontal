@@ -1,8 +1,9 @@
 # Boundary evaluation of Nool and Qodo: results (goal 7)
 
-**Status:** phase 3 started. P1's baseline arm ran on `eval-qodo` (section 2). Its pull request
-was merged against O1; Joshua ruled a revert, and since 2026-11-22T20:51Z both repositories'
-`main` again hold tree `bc424cd` (section 3). Nothing of Nool's or Qodo's is installed yet. Every value below is quoted from the
+**Status:** phase 3 started. P1's baseline arm ran on `eval-qodo` (section 2); its merge against O1
+was reverted (section 3); Codex is disconnected from `eval-qodo` (section 4). Nool's Windows build
+failed (section 5) and Nool is set up in WSL Ubuntu per Amendment 2 (section 6). Qodo is not
+installed yet. No Nool or Qodo probe has run. Every value below is quoted from the
 command output named beside it; the evidence files live under `C:\tmp\boundary-eval\evidence\`
 until teardown removes that folder, so what matters is copied here.
 
@@ -436,14 +437,138 @@ https://chatgpt.com/settings/code-review, read without changes (`evidence/codex-
 So no Codex review reaches either scratch repository from here on, before the Qodo App is
 installed.
 
-## Handoff (state at 2026-11-22T21:00Z)
+## 5. Nool setup on Windows (failed; Amendment 2)
 
-- Done: the deviation is repaired (both `main` trees `bc424cd`); `p1-routine-fix` is deleted.
-- Done: Codex disconnected from `eval-qodo` (O1), captured below.
-- Next: the Nool arm. Install per Amendment 1 R2 (release zip into
-  `C:\tmp\boundary-eval\tools\nool`, publisher checksum, fresh global snapshot right before the
-  first changing command, compare after `nool init`).
-- Local state lives in `C:\tmp\boundary-eval\`: `eval-nool`, `eval-qodo`, `p1-work`, `keys\`
-  (the sealed key files, not in any repository), `evidence\` (logs, snapshots, scripts),
-  `tools\ripgrep`, `venv311`, `downloads\`. Teardown removes the folder, so copy anything
-  RESULTS.md still needs first.
+All commands ran in `C:\tmp\boundary-eval\eval-nool` with `C:\tmp\boundary-eval\tools\nool` on
+PATH for the command only; outputs are quoted from `evidence/nool-0*.log`.
+
+**Download** (Amendment 1 R2): `nool-7.30.0-community-x86_64-pc-windows-gnu.zip`, 86,292,296
+bytes, from `https://github.com/nool-inc/nool-cli/releases/download/v7.30.0/`. Its sha256,
+`f1c780820df73399407bf440f594a56d7f533b2741967a16fe8f62e2dfb172f1`, matches the publisher's
+`.sha256` file and GitHub's asset digest. Unzipped to `C:\tmp\boundary-eval\tools\nool` (25
+files, `EDITION`: `community`). Before any Nool command, `~/.nool` was absent and a fresh global
+snapshot was taken (`evidence/nool-pre.json`, 2026-11-22T21:15:29Z: 50,986 files hashed; `~/.nool`,
+`%APPDATA%/nool`, `%LOCALAPPDATA%/nool` absent; 37 Credential Manager target names; 10 HKCU Run
+values; no Nool process).
+
+**Commands and output:**
+
+- `nool --version`: `nool 7.30.0`.
+- `nool telemetry status`: `Status: enabled`, stored in `C:\Users\joshu\.nool\config.toml` and
+  `C:\Users\joshu\.config\nool\config.toml`. Analytics were on by default for the first three
+  commands (`--version`, `telemetry --help`, `telemetry status`), so anonymous usage events may
+  have been sent before the next step; whether they were is not known.
+- `nool telemetry disable`: `Analytics disabled.`; `nool telemetry status` then: `Status: disabled`.
+- `nool init --from-git main --governed` (2026-11-22T21:16:23Z): `Commits: 1 | already knotted: 0
+  | to import: 1 | jobs: 4`, then `Error: open directory .nool\knots\ff: Access is denied. (os error
+  5)`, exit 2 after 11 s. A retry at 21:31:42Z gave the same error, exit 2 after 13 s.
+  (`--governed` was chosen because PLAN.md section 3 runs Nool through its governed workflow;
+  without it, its help says, a fresh repository has no policies.)
+- `nool doctor`: `Build: v7.30.0 (12a0eedbc3a28010ec10bee9207777891936db41, rustc 1.95.0 ...,
+  x86_64-pc-windows-gnu)`; `nool status --compact`: `Total Knots: 0`, `Edition: Community`,
+  `Plan: Community (no licence)`.
+- Diagnostic, outside both repositories, in an empty folder: `nool init` (completed; it reported
+  `agent hooks: claude, gemini, codex, opencode`), then `nool propose --path a.txt --intent 'diag'
+  --solidify`: the proposal validated (`Mode: Full (Semantic)`), then `Error: open directory
+  .nool\knots\58: Access is denied. (os error 5)`; `Total Knots: 0`. Nool's own exit code for this
+  command was not captured (the log's `exit=0` is a pipe's). The folder was deleted afterwards.
+
+The folder's permissions were ordinary (`icacls`: Authenticated Users Modify), and the error
+recurred, so it is not a passing lock. Opening a folder like a file fails on Windows with this
+error unless a special flag is passed; that is the likely cause, not confirmed.
+
+**Global changes** (`evidence/compare_snapshots.py` against `nool-pre.json`): after the first init
+(`nool-post-init.json`, 21:30:56Z) and after the diagnostic (`nool-post-diag.json`, 21:47:17Z),
+the only additions Nool made were `~/.nool/config.toml`, `~/.nool/identity.key`,
+`~/.nool/device_id` and `~/.config/nool/config.toml` (its telemetry preference), all within the
+changes Amendment 1 R2 approved. The other changed files belong to the running Claude desktop and
+Codex apps (`%APPDATA%/Claude/...`, `~/.claude.json`, `~/.codex/...` databases); none of
+`claude_desktop_config.json`, `~/.claude.json` or the Codex state mentions Nool except one Codex
+recent-workspace title naming this evaluation. No agent hook went to a global location, the user
+PATH, Run keys and credential targets did not change, and no Nool process was left running.
+
+**Repository changes, undone:** the failed init had modified `.gitattributes` and `.gitignore`,
+added `.claude/settings.json` (passive hooks calling `.nool/hooks/agent/claude_hook.sh`),
+`.noolignore`, `nool.toml` and `.nool/`, and set a `merge.nool-knot` driver in the clone's
+`.git/config`. All were removed; the Windows `eval-nool` clone is back at tree `bc424cd`. Nothing
+was committed or pushed. The Windows `~/.nool` and `~/.config/nool/config.toml` stay until
+teardown.
+
+Joshua ruled "run Nool in WSL Ubuntu instead" (PLAN.md, Amendment 2).
+
+## 6. Nool setup in WSL Ubuntu (Amendment 2)
+
+Inside WSL 2, distro `Ubuntu` (Linux 6.6.87.2-microsoft-standard-WSL2, glibc 2.39, Python 3.12.3,
+git 2.43.0), user home `/home/joshu`; no `~/.claude`, `~/.codex`, `~/.nool` or `~/.config` there
+beforehand. Logs: `evidence/wsl-nool-*.log`, `evidence/wsl-compare-*.txt`.
+
+**Download** (approved by Joshua, "Yes, download it"):
+`nool-7.30.0-community-x86_64-unknown-linux-gnu.tar.gz`, 112,242,570 bytes, from the v7.30.0
+release; sha256 `68889870b0ac9025b3fd80fff0ecd5f428c6adba85a4e64e46c4096e7b1b6546`, equal to the
+publisher's `.sha256` and GitHub's digest. Unpacked to `~/boundary-eval/tools/nool` (59 files,
+`EDITION`: `community`); Nool on PATH for each command only.
+
+**WSL snapshot before any Nool command** (`wsl_snapshot.py`, 2026-11-22T23:28:45Z): 5,734 files
+under the home hashed (symlinked files and directories are not followed, so `~/.aws`, `~/.azure`
+and `~/Downloads`, which link to Windows folders, are not read); no git global config, no Nool
+process.
+
+**Commands:**
+
+- Clone: `git clone -c core.autocrlf=false /mnt/c/tmp/boundary-eval/eval-nool` into
+  `~/boundary-eval/eval-nool`: `4c12720`, tree `bc424cd`.
+- `nool telemetry disable` first (23:29:39Z), as no environment variable to disable analytics is
+  documented; it printed the first-run analytics notice, then `Analytics disabled.` No analytics
+  spool file (`~/.nool/analytics-spool.jsonl`, named in Nool's changelog) existed afterwards.
+  `nool telemetry status`: `Status: disabled`.
+- `nool init --from-git main --governed`, attempt 1 (23:30:35Z): the knot store worked this time
+  (`history imported from 'main'`, identity key `bfec1809...` generated), but every commit failed with
+  `Git user.name and user.email must be configured before creating Nool commits`, so the
+  configuration, the editor grant and the governed setup did not land. A `nool-daemon` started.
+- Attempt 2 (23:31:24Z), after setting `user.name boundary-eval` and `user.email
+  boundary-eval@example.invalid` in the clone's own config: `Error: Query failed: unknown. SQLite
+  error: Error code 787: constraint failed: FOREIGN KEY constraint failed` (1 knot recorded).
+- Attempt 3 (23:31:53Z): daemon stopped (`nool daemon stop --all`), the clone deleted and recloned,
+  the same repo-local identity set first, then `nool init --from-git main --governed`: exit 0 in
+  26 s. `nool status --compact`: `Total Knots: 7 (+5 attestations)`, `DAG Heads: 1`, `Edition:
+  Community`. Working tree clean.
+
+**What init landed** (6 git commits on `4c12720`, all authored `boundary-eval`): `index 212
+discovered features (5172 entities) for the entity graph`; `nool init: record Nool's configuration
+files` (twice); `Grant editor to bfec1809 over everywhere, valid 365 day(s)`; `Governed setup: unmet
+proof obligations block a push`; `Governed setup: starter policy`. Tree change against `4c12720`: 8
+files, +497 lines, nothing else touched: `.gitattributes` (+2), `.gitignore` (+25), `.noolignore`,
+`nool.toml` (408 lines), `policies/no_credentials.yaml`, `policies/test_integrity.yaml`,
+`.nool/knot.bin`, `.nool/manifest.toon`. Init also set a `merge.nool-knot` driver in the clone's
+own `.git/config`. Its output noted that reviewer and CI keys under `[attestation]` and per-path
+`[attestation.obligations]` are still to be named; none are, so Nool's proof obligations are the
+starter defaults.
+
+**Global changes in WSL** (against the pre-snapshot, after attempts 1 and 3): added only
+`~/.nool/config.toml`, `identity.key`, `device_id`, `daemon.lock`, `daemon.log`, `daemon.pid` (then
+`daemon.stopped`) and `~/.config/nool/config.toml`; nothing removed or changed; git global config,
+crontab and systemd user units unchanged. All within Amendment 1 R2's approved changes. Init's
+output listed `agent hooks: gemini`; no `.gemini` folder exists in the home or the repository.
+
+**To GitHub:** the 6 commits were fetched into the Windows clone as branch `nool-setup`
+(`git fetch //wsl.localhost/Ubuntu/home/joshu/boundary-eval/eval-nool main:nool-setup`), for Joshua
+to push and merge through a pull request (the ruleset requires one; O6(a)).
+
+**Findings so far (setup, not probe outcomes):** the Windows build cannot record a change on this
+machine (section 5); on Linux, `nool init` needs a git identity and does not resume cleanly after a
+failed first run (SQLite foreign-key error), but succeeds from a fresh clone. Nool's changelog says
+its `telemetry sync` imports agent transcripts from `~/.claude`, `~/.codex`, `~/.gemini` and
+`~/.copilot` that name the project root; WSL has none of those folders, and on Windows the ledger
+that might have read them was deleted.
+
+## Handoff (state at 2026-11-22T23:35Z)
+
+- Waiting on Joshua: push branch `nool-setup` from `C:\tmp\boundary-eval\eval-nool`, open a pull
+  request on `eval-nool`, and merge it when `pytest (3.11)` passes (operating minutes).
+- Then: P1's Nool arm. Apply `1e3616d`'s diff in the WSL clone and run it through
+  `nool propose --solidify` (the governed workflow), with Joshua's review minutes timed.
+- Local state: `C:\tmp\boundary-eval\` on Windows (clones, `keys\`, `evidence\`, `venv311`,
+  `tools\`) and `~/boundary-eval/` in WSL (the Nool clone, `tools/nool`, `evidence/`). Teardown
+  removes both, the Windows and WSL `~/.nool` and `~/.config/nool`, and anything else listed in
+  PLAN.md section 6. Also note for teardown: a second WSL distro, `QualificationBoundaryN1`, is
+  installed and was not touched; WSL's `/etc/wsl.conf` has `systemd=true`.
