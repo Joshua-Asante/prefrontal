@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Calibration forecast, version 1",
+  "description": "The whole answer, trimmed, must be this one object and nothing else. Parsed by score.parse_forecast_text, which must agree with this schema (tests/calibration_registration/test_score.py).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["problems", "p_registered_pass", "p_followups_pass"],
+  "properties": {
+    "problems": {"type": "array", "items": {"type": "string"}},
+    "p_registered_pass": {"type": "integer", "minimum": 0, "maximum": 100},
+    "p_followups_pass": {"type": "integer", "minimum": 0, "maximum": 100}
+  }
+}

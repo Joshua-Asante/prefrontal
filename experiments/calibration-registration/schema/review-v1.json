@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Review-only control verdict, version 1",
+  "description": "The whole answer, trimmed, must be this one object and nothing else. Parsed by score.parse_review_text, which must agree with this schema (tests/calibration_registration/test_score.py).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdict"],
+  "properties": {
+    "verdict": {"type": "string", "enum": ["accept", "reject"]}
+  }
+}
