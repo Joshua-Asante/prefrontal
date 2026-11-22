@@ -106,6 +106,11 @@ token limited to `eval-nool` and `eval-qodo` and stores it himself with
 `$env:GH_CONFIG_DIR="C:\tmp\boundary-eval\gh-eval"; gh auth login --with-token`, so Claude only
 ever names that folder.
 
+**Rejected; do not use.** `GH_CONFIG_DIR` moves `gh`'s configuration files, but `gh auth login`
+stores the token in the Windows credential store under `gh:github.com` and the username, so a
+second login can replace the entry Joshua's own `gh` uses (Codex's review, and its security
+review on `ac54136`). Joshua ruled O6(a): he runs every push and merge, and no token is created.
+
 ## Gemini's recommendation (an agent's proposal, not a ruling)
 
 Joshua pasted this from Gemini on 2026-11-22 and asked for Codex's review of it. It is quoted as
