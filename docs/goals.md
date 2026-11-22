@@ -16,7 +16,8 @@ session. Goal 7's section quotes his ruling in full.
 **How it is kept.** This file holds the goals, their done checks and their fail rules. Changing
 any of them needs an operator ruling, recorded in [rulings.md](rulings.md) in the same pull
 request. Live status (which step is moving, what blocks it) is kept in the shared goals tracker,
-not here. The status column below is as of 2026-11-21, read from `main` at `c93cd48`.
+not here. The status column below is as of 2026-11-21, read from `main` at `c93cd48`; row 7
+was added with goal 7's ruling of 2026-11-22.
 
 **Mission (Joshua's):** generalise the best of First Passage beyond trading and combine it with
 Worldview into Prefrontal, the flagship.
@@ -142,34 +143,41 @@ fails. The action is fixed before the result is in.
   behind a paid tier or blocks setup, record that limit explicitly and continue the remaining
   probes rather than guessing."
 - **Decides:** what Prefrontal, with Worldview, should build and what it should adopt or leave
-  to existing tools, before Worldview is folded into the spec and goal 4's build starts. Each
-  capability the probes observe goes into one of three buckets:
+  to existing tools, before goal 4's build starts. Each capability the probes test goes into one
+  of three buckets, by the rule fixed in the plan:
   - solved well enough: adopt or integrate, do not rebuild;
   - partly solved, or solved under the wrong trust model: Prefrontal layer 1 territory;
   - unaddressed: the space Prefrontal and Worldview hold.
 - **Where it runs:** two private repositories, `Joshua-Asante/eval-nool` and
-  `Joshua-Asante/eval-qodo`, each holding one orphan commit of First Passage at `cb9962b8` with
-  First Passage's own governance stripped, worked on locally under `C:\tmp\boundary-eval\`. No
-  Nool or Qodo install, hook or app goes into `prefrontal`, `first-passage`,
-  `prefrontal-sandbox` or `prefrontal-controller`.
+  `Joshua-Asante/eval-qodo`, each holding one orphan commit of First Passage at `cb9962b8`,
+  worked on locally under `C:\tmp\boundary-eval\`. Stripped from both: `.claude/settings.json`,
+  `docs/framework/order-state.json` and every workflow except `tests.yml` (`pylint.yml` stays
+  only if it runs cleanly); anything more is an open decision in the plan. No Nool or Qodo
+  install, hook or app goes into `prefrontal`, `first-passage`, `prefrontal-sandbox` or
+  `prefrontal-controller`.
 - **Done when:**
   - all five probes, registered in
-    [experiments/boundary-eval/PLAN.md](../experiments/boundary-eval/PLAN.md) before any of them
-    runs, have run on both tools, with Joshua's setup and review minutes timed from start and end
-    times on each probe;
+    [experiments/boundary-eval/PLAN.md](../experiments/boundary-eval/PLAN.md) and frozen before
+    any of them runs, have run on both tools, with Joshua's minutes timed from start and end
+    times on each probe. A case recorded as NOT RUN leaves the goal open; a paid-tier gate or a
+    blocked setup is recorded as a limit, as below;
   - the results are in `experiments/boundary-eval/RESULTS.md`, each resting on the commands,
     output or pull request it cites;
-  - teardown is clean: no Nool or Qodo hook, daemon or plugin is left in `~/.claude`, `~/.codex`
-    or this repository's working tree, and Joshua has removed the Qodo App and deleted or
-    archived both repositories.
+  - teardown is clean by the plan's teardown check: no difference left by Nool or Qodo in the
+    snapshotted global locations (`~/.claude`, `~/.codex`, `~/.gitconfig`, `~/AppData`), the
+    CLIs uninstalled, nothing of theirs in the four repositories above, `C:\tmp\boundary-eval\`
+    removed, the Qodo App removed, and every evaluation repository deleted or archived as Joshua
+    rules.
 - **If a tool is limited or blocked:** a tested feature behind a paid tier, or a setup that
   fails, is recorded as that limit, with where it showed and the output, and the remaining
   probes go on. No result is guessed for a feature that was not run.
 - **Order:** alongside goal 1 and goal 4's planning. Its results feed the Prefrontal and
   Worldview scope before goal 4's build starts.
-- **Operator acts:** Joshua creates and deletes the two repositories, signs in to Nool and Qodo,
-  installs the Qodo GitHub App and sets its auto-approval workflows and rulesets. Claude builds
-  the snapshots, runs the probes and drafts the results.
+- **Operator acts:** Joshua creates and disposes of the repositories, signs in to Nool and
+  Qodo, installs, suspends and removes the Qodo GitHub App, and sets Qodo's auto-approval
+  workflows, its rules and any repository setting. Who pushes, merges and runs authenticated
+  tool commands in the scratch repositories is an open decision in the plan. Claude builds the
+  snapshots, runs the rest of the probes and drafts the results.
 
 ## Not goals
 

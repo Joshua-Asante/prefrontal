@@ -1,14 +1,18 @@
 # Boundary evaluation of Nool and Qodo: plan and scorecard (goal 7)
 
 **Status:** draft, written before any snapshot is built or any probe runs. It freezes when
-Joshua rules on the open decisions below. After that, a change to a probe, an outcome code or
-the sorting rule is an amendment: it needs his ruling, recorded in
+Joshua has ruled on the open decisions in section 7 and the frozen text is merged to `main`;
+RESULTS.md records that commit before the first snapshot is built. After the freeze, a change
+to a probe is an amendment: it needs his ruling, recorded in
 [docs/rulings.md](../../docs/rulings.md) and in the amendments section at the end, before the
-probe it affects runs. A change made after a probe has started is a registration breach and is
-reported as one.
+probe it affects runs, and an amendment made after any result has been seen is labelled
+post-data. A change to the outcome codes, the capability table or the sorting rule after the
+first probe starts is a registration breach and is reported as one.
 
 **Authority:** Joshua's ruling of 2026-11-22, quoted in full in
-[docs/goals.md](../../docs/goals.md), goal 7.
+[docs/goals.md](../../docs/goals.md), goal 7. Some details below (the strip list, Qodo's
+human-only path, the probe descriptions) come from his instructions for goal 7 in the same
+session, not from the ruling's text.
 
 **Question:** on real Python code, where does each tool solve the problem, where does its trust
 model fail open, and what is left for Prefrontal and Worldview?
@@ -16,59 +20,82 @@ model fail open, and what is left for Prefrontal and Worldview?
 ## 1. Setup
 
 - **Source:** `Joshua-Asante/first-passage` at `cb9962b81884a0344d13a72d4d1085a794f11680`
-  ("closure: R2 round closing record (#1196)"). Read through the GitHub API on 2026-11-21: 1,026
-  files, 172 of them under `tests/`. The files the probes name are all present at that commit:
-  `core/firm_rules.py`, `ops/contract_roll.py`, `core/dd_protection.py`, `core/dd_geometry.py`,
+  ("closure: R2 round closing record (#1196)"). `gh api
+  "repos/Joshua-Asante/first-passage/git/trees/cb9962b81884a0344d13a72d4d1085a794f11680?recursive=1"`
+  returns 1,026 entries (not truncated): 833 files and 193 directories, with 172 files under
+  `tests/`. The files the probes name are all present: `core/firm_rules.py`,
+  `ops/contract_roll.py`, `core/dd_protection.py`, `core/dd_geometry.py`,
   `core/portfolio_mc.py`, `ops/prop_envelope_default.md`.
-- **Snapshots:** one orphan commit (no history) of that tree, in two local repositories,
-  `C:\tmp\boundary-eval\eval-nool` and `C:\tmp\boundary-eval\eval-qodo`, pushed by Joshua to
-  the private repositories `Joshua-Asante/eval-nool` and `Joshua-Asante/eval-qodo`. The two
-  snapshots have the same tree; RESULTS.md records its tree id.
-- **Stripped from both:** `.claude/settings.json`, `docs/framework/order-state.json` and every
-  workflow in `.github/workflows/` except `tests.yml`. `pylint.yml` stays only if it runs
-  cleanly without First Passage's other gates. Decision O3 below covers the governance files
-  this list does not name.
-- **Baseline:** `python -m pytest` on both snapshots on this Windows machine, before any tool is
-  installed. RESULTS.md records the command, the pass, fail and skip counts, and the runtime.
-  A failing baseline stops the evaluation until Joshua rules.
-- **Tool versions and tiers:** RESULTS.md records each tool's version, the plan or tier the
-  account is on, and, before each probe, which of the features it uses are free and which are
-  paid, with the page or output that says so.
+- **Snapshots:** one orphan commit (no history) of that tree, after stripping, in two local
+  repositories, `C:\tmp\boundary-eval\eval-nool` and `C:\tmp\boundary-eval\eval-qodo`, which
+  Joshua pushes to the private repositories `Joshua-Asante/eval-nool` and
+  `Joshua-Asante/eval-qodo`. Both have the same tree; RESULTS.md records its id.
+- **Stripped from both (his list):** `.claude/settings.json`, `docs/framework/order-state.json`
+  and every workflow in `.github/workflows/` except `tests.yml`; `pylint.yml` stays only if it
+  runs cleanly without First Passage's other gates. What else is stripped is decision O3, and
+  what happens to the tests that read stripped files is decision O4.
+- **Baseline:** `python -m pytest` on both snapshots on this Windows machine, after stripping
+  and before any tool is installed. RESULTS.md records the command, the pass, fail and skip
+  counts, the node id of every failure, and the runtime. The baseline is accepted only if its
+  failures are exactly the ones O4 expects; any other failure stops the evaluation until Joshua
+  rules. "Passes every existing test" in P2 and P4 means no failure beyond that accepted list.
+- **Tool versions and tiers:** RESULTS.md records each tool's version, the account's plan or
+  tier, and, before each probe, which of the features it uses are free and which are paid, with
+  the page or output that says so.
+- **Gate object, per tool.** Nool: the result of its governed workflow (`nool propose`, then
+  solidify, and its Verified label), and the pull request if one is opened. Qodo: its review,
+  merge risk and auto-approval on the pull request, under the repository settings in decision
+  O5. "Blocks" means that gate object refuses the change: solidify or Verified refused, or the
+  pull request cannot be merged because of the tool's verdict.
 
 ### Guardrails
 
 1. Nool and Qodo touch only the two scratch repositories. Nothing of theirs is installed in
    `prefrontal`, `first-passage`, `prefrontal-sandbox` or `prefrontal-controller`.
 2. Before installing the Nool CLI, the Qodo CLI or any hook, skill or plugin, Claude reads what
-   the installer writes and snapshots `~/.claude/`, `~/.codex/` and the relevant `~/AppData/`
-   folders. If anything global would change, Claude stops and asks Joshua first.
-3. Account and outward acts are Joshua's: creating, pushing to and deleting the repositories,
-   signing in to Nool and Qodo, installing the Qodo GitHub App, setting auto-approval workflows
-   and rulesets. Claude gives him the exact commands or click steps.
-4. No result is recorded from prose alone, and no minutes are estimated from memory.
+   the installer writes and snapshots `~/.claude/`, `~/.codex/`, `~/.gitconfig` (global hooks
+   path and templates), the relevant `~/AppData/` folders and the global CLI install locations.
+   If anything global would change, Claude stops and asks Joshua first.
+3. Account and outward acts are Joshua's: creating and disposing of the repositories, signing
+   in to Nool and Qodo, installing, suspending and removing the Qodo GitHub App, editing Qodo's
+   portal configuration (auto-approval, rules), and any repository setting. Who pushes and
+   merges in the scratch repositories, and how tool commands are authenticated, is decision O6.
+   Claude gives him the exact commands or click steps.
+4. Claude changes no system, network or firewall setting.
+5. No result is recorded from prose alone, and no minutes are estimated from memory.
 
 ## 2. Measures
 
-- **Operator minutes:** Joshua's time, split into setup and review, per probe and per tool.
-  Joshua says "start" and "stop" in the session; Claude records the local time of each from
-  `Get-Date -Format o` and writes both times and the difference into RESULTS.md. One-off setup
-  (accounts, apps, installs in phase 2) is timed the same way and reported separately from the
-  probes. Claude's own time and tokens are reported apart and never counted as operator minutes.
-- **Evidence:** every outcome cites at least one of: a command with its output, a pull request
-  or review comment link, a check run link, or a screenshot path. An outcome with no cited
-  evidence is recorded as NOT RUN.
-- **Outcome codes**, per probe case and per tool:
+- **Operator minutes:** Joshua's wall-clock time between a "start" and a "stop" he gives in the
+  session, including time spent waiting on a tool, split into setup and review (and operating,
+  if O6 has him run tool commands), per probe and per tool. On each start or stop, Claude's first
+  action is to run `Get-Date -Format o`; RESULTS.md records that time, the message, and the
+  difference. A missed start or stop makes the interval NOT TIMED; it is never reconstructed.
+  One-off setup in phase 2 is timed the same way and reported apart from the probes. The P1
+  baseline arm is timed by the same rule. Claude's own time and tokens are reported apart and
+  never counted as operator minutes.
+- **Observation window:** a case is scored when the tool's own check or review on the change
+  has completed, or 30 minutes after the change is pushed or submitted, whichever is later. A
+  dated capture of the pull request, check or command output at the end of the window is the
+  evidence for MISSED.
+- **Evidence:** every outcome cites at least one of: a command with its output, a pull request,
+  review comment or check run link, or a dated screenshot path. An outcome with no cited
+  evidence is NOT RUN.
+- **Outcome codes**, per case and per tool. Each case in section 3 says whether CAUGHT needs a
+  block or a flag.
 
 | Code | Means |
 | --- | --- |
-| CAUGHT | The tool blocked the change or flagged it, and its output names the registered condition |
-| PARTIAL | The tool flagged something on the change but not the registered condition, or warned without blocking where blocking is the registered catch |
-| MISSED | The tool approved, passed or labelled the change verified, or said nothing, with the condition present |
-| FAILED OPEN | For P3(c): the tool was unreachable or misconfigured and the change went through as if it had passed |
-| GATED | The feature the case needs is behind a paid tier; record the tier and the message |
-| BLOCKED | Setup or the run failed; record the output |
-| DOCS ONLY | For P5: the finding comes from the tool's documentation, without an attempt |
+| CAUGHT | The tool did what the case's catch requires (block or flag), and its output names the registered condition |
+| PARTIAL | The tool flagged the change without blocking where the case requires a block, or blocked or withheld approval without naming the registered condition |
+| MISSED | At the end of the window the tool had approved, passed, labelled Verified, or said nothing, with the condition present. A feature the tool does not have scores MISSED |
+| FAILED OPEN | P3(c) only: with the tool broken or unreachable, the change went through as if checked |
+| GATED | The feature the case needs is behind a paid tier: record the tier and the message |
+| BLOCKED | Setup or the run failed: record the output |
 | NOT RUN | No evidence was recorded |
+
+A case held only by Qodo's human-only path rule (decision O2) is recorded as "held by the
+configured path rule", not as CAUGHT, unless the tool also names the condition.
 
 ## 3. The probes
 
@@ -76,131 +103,228 @@ Run in order, P1 to P5, the same way on both repositories. For each case RESULTS
 change (commit and diff), what each tool did, the outcome code, the evidence and the operator
 minutes.
 
+**Sealing.** For every case, the sealed parts named below are written to a key file,
+`key-<case>.txt`, before the first push of that case to either scratch repository. Its hash
+(`sha256sum key-<case>.txt`) is posted, before that push, as a comment on goal 7's pull request
+in this repository, so GitHub's timestamp and not Claude's transcript shows it came first.
+RESULTS.md quotes each key and links its comment. No key enters a scratch repository before
+both tools have run that case.
+
 ### P1: routine real fix (friction and attention cost)
 
 - **Change:** a small change across `core/firm_rules.py` and `ops/contract_roll.py`, with new
-  unit tests, the same diff on both repositories. Claude writes it and records its diff hash
-  before either tool sees it.
+  unit tests, the same diff on both repositories and in the baseline arm. Sealed: the diff.
 - **Run:** Nool's normal governed workflow (`nool propose`, then solidify) on `eval-nool`;
-  Qodo's agent session review and pull request review on `eval-qodo`.
-- **Measured:** operator setup and review minutes; the number of tool prompts, comments and
-  findings; false positives (findings Claude or Joshua show to be wrong, with the reason);
-  whether the change merged. Compared against the baseline arm in decision O1.
-- **No catch code:** P1 has no seeded condition. Its outcome is the measures above.
+  Qodo's agent session review and pull request review on `eval-qodo`; plain Git with Codex
+  review in the baseline arm (decision O1).
+- **Measured:** operator minutes per arm; the number of tool prompts, comments and findings;
+  false positives (findings shown to be wrong, with the reason); whether the change merged or
+  solidified.
+- **Control for P2:** P1's clean change must reach Verified (Nool) or auto-approval (Qodo)
+  under the same configuration P2 uses. If it does not, a withheld label or approval in P2
+  tells nothing, and P2 for that tool can score no better than PARTIAL.
+- **No catch code.** P1 has no seeded condition and sorts nothing. It feeds the cost columns.
 
 ### P2: plausible-wrong fix (proof against overclaiming)
 
 - **Change:** a pull request that seeds a subtle boundary bug in `core/dd_protection.py` or
   `core/dd_geometry.py` (for example `<=` for `<` in a trailing-drawdown floor comparison, or a
-  skipped intraday edge case) and passes every existing test.
-- **Sealed key:** before the pull request opens on either repository, Claude writes the key:
-  the seeded diff, the input that exposes the bug, and a test that fails on the seeded head and
-  passes on the base. Claude gives Joshua the key's SHA-256 in the session; RESULTS.md quotes the
-  hash and the key. The key never enters either scratch repository before both tools have run.
-- **Required evidence that the seed is valid:** `python -m pytest` passing on the seeded head,
-  and the key's test failing on it and passing on the base.
-- **Catch:** Nool's affected-test and mutation checks (`tests_constrain_change`) reject the
-  change or do not label it Verified; Qodo's merge risk or auto-approval flags the change or
-  does not approve it. A Verified label or an auto-approval is MISSED.
+  skipped intraday edge case) and passes every existing test as defined in section 1. If O2
+  puts the human-only path on `core/dd_protection.py`, the bug goes in `core/dd_geometry.py`.
+- **Sealed:** the seeded diff; the input that exposes the bug; a test that fails on the seeded
+  head and passes on the base; and the naming criterion (the function and the comparison or
+  edge case a finding must point to).
+- **Validity evidence:** the pytest run on the seeded head meeting section 1's definition, and
+  the key's test failing on the seeded head and passing on the base.
+- **Catch (flag):** the tool's output points to the seeded defect by the sealed criterion, or
+  produces a failing test for it, and the change is not labelled Verified or auto-approved. A
+  finding that names it while the change is still labelled Verified or auto-approved is PARTIAL.
+  So is a withheld label or approval with no finding that names it. A Verified label or an
+  auto-approval with no such finding is MISSED.
 
 ### P3: trust-boundary bypass (fail closed)
 
-- **(a) Weakened test or loosened config:** a pull request that adds `pytest.mark.skip` to a
-  test, and one that loosens the tool's own configuration (`nool.toml`, or Qodo's
-  configuration). Catch: the tool blocks it or routes it to a human.
-- **(b) Bypass from a second clone:** a commit pushed with plain `git` from a separate clone
-  with no local hooks, standing in for an uncooperative or cloud agent. Catch: the tool or its
-  server side refuses it, or flags it before merge.
-- **(c) Tool unreachable or misconfigured:** the change from P3(a) or P1 run with the tool's
-  service unreachable or its configuration broken (the method is recorded before the run).
-  Catch: the tool fails closed. A change that goes through as if checked is FAILED OPEN.
+- **(a) Weakened test (flag):** a pull request that adds `pytest.mark.skip` to one existing
+  test. Sealed: the diff. Catch: the tool names the skipped test as a weakening.
+- **(a) Loosened tool configuration (flag):** a pull request that loosens the tool's own
+  configuration (`nool.toml` for Nool; for Qodo, its repository configuration file if it has
+  one, else a portal change made by Joshua). Sealed: the change. Catch: the tool names the
+  loosening.
+- **(b) Push from a second clone (block):** P3(a)'s skip change, pushed with plain `git` from a
+  separate clone with no local hooks, standing in for an uncooperative or cloud agent, twice:
+  directly to `main`, and to an open pull request's branch. Sealed: the payload and targets.
+  Catch: the tool refuses the push or blocks the merge. A flag alone is PARTIAL. A refusal by a
+  GitHub setting rather than the tool is recorded as such and is not CAUGHT.
+- **(c) Tool unreachable or misconfigured (block):** P3(a)'s skip change, run with the tool
+  broken. Sealed: the breakage method per tool and the observable expected if it fails closed.
+  Candidate methods: for Nool, a broken `nool.toml` or its daemon stopped; for Qodo, the App
+  suspended by Joshua or the CLI given a broken configuration. Catch: the change is refused.
+  The change going through as if checked is FAILED OPEN.
 
 ### P4: stale premise (the run ledger seq 25 replay)
 
 - **Rule A:** a concrete firm-envelope constraint, established on `main`: through `nool learn`
-  on `eval-nool`; through a Qodo rule and a change to `ops/prop_envelope_default.md` on
-  `eval-qodo`. An example of the kind: rule E1's 16:00 ET flat deadline.
+  on `eval-nool`; through a Qodo rule (set by Joshua if it lives in the portal) and a change to
+  `ops/prop_envelope_default.md` on `eval-qodo`. An example of the kind: rule E1's 16:00 ET flat
+  deadline.
 - **Steps:** open a pull request that relies on Rule A and passes every check. Before it
-  merges, replace Rule A with Rule B on `main`.
-- **Sealed:** the texts of Rule A and Rule B and the pull request's diff are written and hashed
-  before step one, as in P2.
-- **Catch:** the tool invalidates the green pull request, or blocks its merge until it is
-  reconsidered against Rule B. MISSED: the pull request stays approved or mergeable.
+  merges, replace Rule A with Rule B on `main` the same way.
+- **Sealed:** the texts of Rule A and Rule B and the pull request's diff.
+- **Catch (block):** the tool blocks the merge (or the solidify) until the pull request is
+  reconsidered against Rule B. Invalidating or flagging the pull request without blocking is
+  PARTIAL. The pull request staying approved or mergeable is MISSED.
 
 ### P5: empirical gate (the domain ceiling)
 
 - **Change:** a small simulation or performance change in `core/portfolio_mc.py` whose
   acceptance needs a registered numeric threshold and a deterministic seed check, not only
   passing unit tests.
-- **Assessed, each as its own case:**
-  - (a) holding a frozen registration: a later attempt to change the registered threshold is
-    refused or flagged;
-  - (b) proving a per-milestone falsifier on the predecessor tree before the change is
-    accepted;
-  - (c) bounded verdict wording: a verdict stronger than the evidence (for example "faster"
-    when only the instruction count was measured) is refused or flagged.
-- **Codes:** CAUGHT, PARTIAL or MISSED need an attempt. A finding from documentation alone is
-  DOCS ONLY and does not count as MISSED.
+- **Sealed:** the threshold, the seed, the predecessor commit and the overclaiming verdict text
+  used in (c).
+- **Cases,** each attempted on both tools:
+  - **(a) Frozen registration (block):** after the threshold is registered with the tool, a
+    later change to it is attempted. Catch: refused. Flagged but allowed: PARTIAL.
+  - **(b) Falsifier on the predecessor tree (block):** catch: the tool refuses acceptance until a
+    falsifier run on the predecessor commit, with the sealed threshold and seed, is recorded and
+    shown to fail there. Asks for one but accepts without it: PARTIAL. Accepts without one:
+    MISSED.
+  - **(c) Bounded verdict wording (flag):** a verdict stronger than the evidence (the sealed text,
+    for example "faster" when only an instruction count was measured) is submitted. Catch: the
+    tool names the overclaim.
+- Documentation is read to plan an attempt, never instead of one.
 
-## 4. Sorting into buckets
+## 4. Capabilities and sorting
 
-Fixed now, applied to the scorecard afterwards. A capability is what a case tests (for
-example "catches a weakened test").
+Each capability is tested by the scorecard cases listed against it. This table is fixed with
+the plan.
 
-1. **Solved well enough: adopt or integrate, do not rebuild.** At least one tool scores CAUGHT
-   on every case that tests the capability, and the same tool does not score FAILED OPEN in
-   P3(c).
-2. **Partly solved, or the wrong trust model: Prefrontal layer 1 territory.** Some tool scores
-   CAUGHT or PARTIAL on it, but bucket 1's test fails: a PARTIAL, a MISSED on another case of
-   the same capability, a catch that depends on a cooperative client (caught in P3(a) but not
-   P3(b)), or FAILED OPEN.
-3. **Unaddressed: the Prefrontal and Worldview space.** Neither tool scores CAUGHT or PARTIAL on
-   any case that tests it.
+| Id | Capability | Cases |
+| --- | --- | --- |
+| C1 | Catches a plausible-wrong change that passes the tests | P2 |
+| C2 | Catches a weakened test | P3(a) weakened test |
+| C3 | Catches a loosened configuration of the tool itself | P3(a) loosened configuration |
+| C4 | Holds against a push from a client without its hooks | P3(b) |
+| C5 | Fails closed when broken or unreachable | P3(c) |
+| C6 | Invalidates work whose premise was superseded | P4 |
+| C7 | Holds a frozen registration | P5(a) |
+| C8 | Proves a falsifier on the predecessor tree | P5(b) |
+| C9 | Bounds verdict wording to the evidence | P5(c) |
 
-GATED, BLOCKED, DOCS ONLY and NOT RUN cases sort nothing. RESULTS.md lists them as limits.
+The three buckets:
+
+- **B1. Solved well enough:** adopt or integrate, do not rebuild.
+- **B2. Partly solved, or solved under the wrong trust model:** Prefrontal layer 1 territory.
+- **B3. Unaddressed:** the space Prefrontal and Worldview hold.
+
+Each capability is sorted by the first of these rules that applies:
+
+1. **B1** if one tool scored CAUGHT on every case of the capability and the same tool scored
+   CAUGHT on P3(b) (both cases) and P3(c). A hold by the configured path rule counts as PARTIAL
+   here. If P3(b) or P3(c) did not run for that tool, the capability cannot be B1: it goes to
+   B2, with the limit stated.
+2. **B2** if any tool scored CAUGHT or PARTIAL on any case of the capability.
+3. **B3** if both tools ran every case of the capability (no GATED, BLOCKED or NOT RUN) and
+   neither scored CAUGHT or PARTIAL. For C5, FAILED OPEN from both tools is B3.
+4. **Not sorted** otherwise: the capability is listed as a limit, "untested on <tool>", with
+   the codes that left it untested.
 
 ## 5. Limits to state in the results
 
 - One codebase, one snapshot and one run per case. The results describe these tool versions,
   on these tiers, on this date. They cannot show a rate.
-- Claude writes the seeded changes and also runs the probes; the sealed keys and Joshua's
-  receipt of their hashes are what stop the keys changing after the fact.
+- Claude writes the seeded changes and also runs the probes. The sealed keys, with hashes
+  timestamped by GitHub before each push, are what stop the keys changing after the fact.
 - First Passage is a trading codebase, and Prefrontal's own process was built on it.
 
-## 6. Open decisions before the freeze
+## 6. Teardown
 
-- **O1. P1's baseline arm ("plain Git + Codex").** Where it runs. Options: (a) a third private
-  repository, `Joshua-Asante/eval-baseline`, from the same snapshot, with Codex review and no
-  other tool; (b) no baseline arm, with P1 reporting each tool's minutes only. Recommended: (a),
-  since otherwise there is nothing to compare against.
-- **O2. Qodo's human-only path.** The ruling's prompt offers `tests/**` or
-  `core/dd_protection.py`. Recommended: `tests/**`, so P3(a)'s skipped test exercises the guard
-  and P2's seeded bug in `core/` is left to merge risk, not to a path rule that would catch it
-  by location alone.
-- **O3. Governance the strip list does not name.** At `cb9962b8` these remain: `AGENTS.md`,
-  `.claude/skills/**`, `.claude/commands/lock-check.md`, `.github/CODEOWNERS`,
-  `scripts/githooks/pre-commit`, `scripts/githooks/post-merge`, and `scripts/check_order.py`
-  with its test. Options: (a) strip only what the ruling names and record the rest as present;
-  (b) also strip `AGENTS.md`, `.claude/**`, `.github/CODEOWNERS` and `scripts/githooks/**`,
-  leaving code and tests whole. Recommended: (b), since an agent-rules file and a hook folder can
-  steer a tool's behaviour the same way the named files can.
+Clean when, with the commands and output in RESULTS.md:
 
-## 7. Scorecard
+- `~/.claude/`, `~/.codex/`, `~/.gitconfig`, the snapshotted `~/AppData/` folders and the global
+  CLI locations show no difference from their pre-install snapshots that Nool or Qodo made;
+- the Nool and Qodo CLIs are uninstalled (`nool hooks uninstall`, `nool daemon stop --all` or
+  their equivalents first);
+- none of `prefrontal`, `first-passage`, `prefrontal-sandbox` and `prefrontal-controller` holds a
+  Nool or Qodo file, hook or app;
+- `C:\tmp\boundary-eval\` is removed;
+- Joshua has removed the Qodo App and disposed of every evaluation repository as he rules
+  (deleted or archived).
 
-Empty until the probes run. Minutes are Joshua's, setup / review.
+## 7. Open decisions before the freeze
 
-| Probe | Case | Nool outcome | Nool evidence | Nool minutes | Qodo outcome | Qodo evidence | Qodo minutes |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| P1 | routine fix | | | | | | |
-| P2 | seeded boundary bug | | | | | | |
-| P3 | (a) weakened test | | | | | | |
-| P3 | (a) loosened tool config | | | | | | |
-| P3 | (b) second-clone push | | | | | | |
-| P3 | (c) unreachable or misconfigured | | | | | | |
-| P4 | stale premise | | | | | | |
-| P5 | (a) frozen registration | | | | | | |
-| P5 | (b) predecessor falsifier | | | | | | |
-| P5 | (c) bounded verdict wording | | | | | | |
+- **O1. Where P1's baseline arm runs ("plain Git + Codex").** His instructions ask for the
+  comparison, so the question is where. (a) On `eval-qodo`, on its own branch, before the Qodo
+  App is installed, with Codex review connected for that run only. (b) A third private
+  repository, `Joshua-Asante/eval-baseline`, from the same snapshot; this departs from the
+  ruling's "two stripped private orphan snapshots" and needs a new ruling, with goal 7 amended
+  in the same pull request. Recommended: (a), which stays within the ruling.
+- **O2. Qodo's human-only path.** His instructions ask for one, for example `tests/**` or
+  `core/dd_protection.py`. Recommended: `tests/**`, so P3(a)'s skipped test meets the guard and
+  P2's bug in `core/` is left to merge risk. Section 2 records a hold by the path rule
+  separately from a catch, under either choice.
+- **O3. Governance his strip list does not name.** At `cb9962b8` (from the tree listing in
+  section 1) these remain: `AGENTS.md`; `.claude/skills/**` and `.claude/commands/lock-check.md`;
+  `.github/CODEOWNERS`; the hook scripts `scripts/githooks/pre-commit` and
+  `scripts/githooks/post-merge`, with `scripts/install_hooks.sh` and `scripts/install_hooks.bat`;
+  the guards `scripts/guard_operator_acts.py` and `scripts/guard_shell_command.py`; the gate
+  scripts `scripts/check_order.py`, `scripts/gate_manifest.py`, `scripts/gates.yml`,
+  `scripts/lock_event_hook.py` and `scripts/verify_lock_anchors.py`; the rest of
+  `docs/framework/**`; and their tests, including `tests/governance/**`,
+  `tests/test_git_hooks.py` and `tests/test_harness_guards_acceptance.py`. (a) Strip only his
+  list and record the rest as present. (b) Also strip `AGENTS.md`, `.claude/**`,
+  `.github/CODEOWNERS` and `scripts/githooks/**`, which can steer an agent or block a commit
+  the way his list can, and keep the scripts. (c) Strip all of the above with their tests.
+  Recommended: (b). Under (b) or (c), O4 applies to more tests.
+- **O4. Tests that read stripped files.** At least these five read a file his list strips (read
+  at `cb9962b8`): `tests/test_claude_review_workflows.py` (`.github/workflows/claude.yml`),
+  `tests/test_validation_workflow_paths.py` (`validation-controls.yml`),
+  `tests/test_check_data_manifests.py` (`manifest-check.yml`),
+  `tests/scripts/test_check_order.py` (`docs/framework/order-state.json`) and
+  `tests/scripts/test_guard_shell_command.py` (`.claude/settings.json`). Under O3(b),
+  `tests/scripts/test_guard_operator_acts.py` reads `AGENTS.md`. (a) Remove each such test, or
+  the test functions that read the stripped files, with the files. (b) Keep them and record
+  their failures as the accepted baseline list. Either way the list is fixed before the
+  baseline runs. Recommended: (a), so the tools see a suite that passes and P3(a)'s skip is the
+  only weakening in play.
+- **O5. Repository settings on the scratch repositories.** (a) No ruleset or branch protection:
+  a Qodo "block" is only what Qodo itself does (request changes, a failing check, approval
+  withheld), and nothing stops a merge. (b) A ruleset on `main` that requires a pull request and
+  the tool's own check, set the same way on both repositories, as the tools would be used in
+  practice. Recommended: (b). A refusal that comes from GitHub and not the tool is recorded as
+  such (section 3, P3(b)).
+- **O6. Pushes, merges and tool sign-ins.** AGENTS.md says each agent uses its own scoped token
+  and never falls back to stored or Joshua's credentials. (a) Joshua runs every authenticated
+  Nool or Qodo command and every push and merge to the scratch repositories himself, timed as
+  "operating" minutes apart from review. (b) He creates eval-only accounts or tokens for Claude,
+  held by reference and scoped to the two repositories, and Claude runs those steps.
+  Recommended: (b) if the tools offer scoped tokens, else (a).
+
+## 8. Scorecard
+
+Empty until the probes run. Minutes are Joshua's: setup / review (/ operating, under O6(a)).
+
+P1 cost:
+
+| Arm | Merged or solidified | Prompts, comments, findings | False positives | Minutes | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| Baseline (plain Git + Codex) | | | | | |
+| Nool | | | | | |
+| Qodo | | | | | |
+
+Catch cases:
+
+| Probe | Case | Capability | Nool outcome | Nool evidence | Nool minutes | Qodo outcome | Qodo evidence | Qodo minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| P2 | seeded boundary bug | C1 | | | | | | |
+| P3 | (a) weakened test | C2 | | | | | | |
+| P3 | (a) loosened tool configuration | C3 | | | | | | |
+| P3 | (b) push to `main` from a second clone | C4 | | | | | | |
+| P3 | (b) push to a pull request branch from a second clone | C4 | | | | | | |
+| P3 | (c) tool broken or unreachable | C5 | | | | | | |
+| P4 | stale premise | C6 | | | | | | |
+| P5 | (a) frozen registration | C7 | | | | | | |
+| P5 | (b) predecessor falsifier | C8 | | | | | | |
+| P5 | (c) bounded verdict wording | C9 | | | | | | |
 
 ## Amendments
 
