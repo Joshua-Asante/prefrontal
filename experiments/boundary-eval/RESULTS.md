@@ -1,9 +1,8 @@
 # Boundary evaluation of Nool and Qodo: results (goal 7)
 
 **Status:** phase 3 started. P1's baseline arm ran on `eval-qodo` (section 2). Its pull request
-was merged, not closed as O1 requires, so `eval-qodo` and `eval-nool` no longer share a tree:
-the evaluation is held at that deviation for Joshua's ruling (section 3). Nothing of Nool's or
-Qodo's is installed yet. Every value below is quoted from the
+was merged against O1; Joshua ruled a revert, and since 2026-11-22T20:51Z both repositories'
+`main` again hold tree `bc424cd` (section 3). Nothing of Nool's or Qodo's is installed yet. Every value below is quoted from the
 command output named beside it; the evidence files live under `C:\tmp\boundary-eval\evidence\`
 until teardown removes that folder, so what matters is copied here.
 
@@ -406,10 +405,27 @@ answered "Revert via a PR". Claude prepared revert commit `2185da3` on branch `p
 `eval-nool`'s `main`. Joshua pushes it, opens the pull request and merges it once
 `pytest (3.11)` passes (O6(a)), timed as operating minutes; `p1-routine-fix` is deleted with it.
 
+**Repair done.** https://github.com/Joshua-Asante/eval-qodo/pull/2 (head `2185da3`): CI
+`pytest (3.11)` passed; merged by the `Joshua-Asante` account at 20:51:23Z as `f793af5`;
+`p1-revert` and `p1-routine-fix` deleted, leaving only `main`. Read back with
+`gh api repos/Joshua-Asante/<repo>/commits/main`: `eval-qodo` `main` `f793af5` and `eval-nool`
+`main` `4c12720` both have tree `bc424cd4537d7cbcc4c3867e569afc11873191f3`. Minutes
+(`evidence/operator-minutes.log`): operating 15:21:22 to 15:21:45 (0.39 min, push and pull
+request) and 15:51:25 to 15:51:50 (0.41 min, branch deletion); GitHub stamps the merge itself
+two seconds before that second interval opened, so the merge is outside it.
+
+**Unscored observation.** Codex reviewed the revert pull request by itself and left two P2
+findings on `2185da3`: that it restores the off-cycle MYM/MNQ acceptance in `contract_ref` and
+the `KeyError` for an unknown tier in `private_starting_balance`, naming both of P1's bugs
+exactly. The revert reintroduced them on purpose, to restore the shared tree. This is not a
+registered case and is not scored; it is noted because Codex named, when they were removed, the
+two defects it did not flag when P1 fixed them (section 2: zero findings).
+
 ## Handoff (state at 2026-11-22T20:09Z)
 
-- Waiting on Joshua: a ruling on the deviation above, then closing out P1's baseline arm (delete
-  `p1-routine-fix`) and disconnecting Codex from `eval-qodo` before Qodo's arm (O1).
+- Done: the deviation is repaired (both `main` trees `bc424cd`); `p1-routine-fix` is deleted.
+- Still owed before Qodo's arm (O1): disconnect Codex from `eval-qodo` (connector repository
+  access and the code-review page), with a dated capture.
 - Next after that: the Nool arm. Install per Amendment 1 R2 (release zip into
   `C:\tmp\boundary-eval\tools\nool`, publisher checksum, fresh global snapshot right before the
   first changing command, compare after `nool init`).
