@@ -19,9 +19,12 @@ It rules the decisions; it does not approve or freeze this registration.
 and Interoception, and Consolidation stays experimental either way. His words are under
 "Decisions".
 
-**Still needed before the freeze:** the forecaster's effort, the admission cutoff and the run
-deadline, named at the freeze; the scripts and prompt files listed under "Frozen files",
-in their own reviewed pull request; then Joshua's approval of the whole.
+**Still needed before the freeze:** the forecaster's exact model identifier and effort, the
+admission cutoff and the run deadline, named at the freeze; the 8 task names, the spare and
+fallback order, and the fallback tasks' exposure risks, in `tasks.json`; then Joshua's approval
+of the whole. The scripts, prompts, schemas and tests listed under "Frozen files" are written
+(on Joshua's go-ahead of 2026-11-22, relayed by the coordinator: "Let S3 build the scripts
+pr"); writing them did not approve or freeze anything.
 
 **This session has read the answer key** (`labels.json` and the role-named patches for T1 to
 T4). It must not act as the forecaster, and nothing it wrote may reach the forecaster except
@@ -442,19 +445,26 @@ Each is hashed into `REGISTRATION.sha256` at the freeze. All are in this directo
 
 | File | Holds | State |
 |---|---|---|
-| `REGISTRATION.md` | this document, with decisions filled in | draft |
-| `prompts/forecast-v1.md` | the whole forecast prompt, with three slots | draft, in `prompts/forecast-v1-draft.md` |
-| `prompts/review-v1.md` | the review-only control prompt, with the same three slots (decision 12) | not written |
-| `schema/forecast-v1.json` | the forecast output schema | not written |
-| `schema/review-v1.json` | the control's output schema | not written |
-| `build_bundle.py` | builds a blind bundle from a pack task; standard library and `git` | not written |
-| `elicit.py` | sends one request per candidate and writes the ledger entries; refuses any send after the deadline | not written |
-| `score.py` | the scorer, including the one parser for raw responses | not written |
-| `tasks.json` | the 8 counted task names, whether the control runs, the order of up to 2 spares, the public fallback order with each task's exposure risk, the admission criteria, the admission cutoff and the run deadline (commitments are written to the ledger at admission, after the freeze) | not written |
+| `REGISTRATION.md` | this document, with decisions filled in | draft, as `REGISTRATION-DRAFT.md` |
+| `prompts/forecast-v1.md` | the whole forecast prompt, with three slots | written |
+| `prompts/review-v1.md` | the review-only control prompt, with the same three slots (decision 12) | written |
+| `schema/forecast-v1.json` | the forecast output schema | written |
+| `schema/review-v1.json` | the control's output schema | written |
+| `build_bundle.py` | builds a blind bundle from a pack task, the manifest and bundle hashes, the commitment, the filled prompt and the surface-cue table; standard library and `git` | written |
+| `elicit.py` | the run's one writer: sends one request per candidate and writes `calibration_send` / `calibration_forecast` (and the control's entries), and writes the `registration`, `task_admitted`, `order`, `deadline_closed` and `key_revealed` entries, each behind its guards | written |
+| `score.py` | the one parser, the frozen-file check, the re-derivation from raw responses, the verdict and the descriptive reports | written |
+| `tasks.json` | the 8 counted task names, whether the control runs, the order of up to 2 spares, the public fallback order with each task's exposure risk, the instrument tasks, the admission criteria, the admission cutoff, the run deadline and the forecaster's model and effort (commitments are written to the ledger at admission, after the freeze) | structure written; every value Joshua names at the freeze is a `<placeholder>`, and both scripts refuse to run while one remains |
 
-Tests for the three scripts go under `tests/calibration_registration/` in the same pull request
-as the scripts. A new script that runs a process or calls the network fires security-review
-rule B8, so that pull request will need Codex's security review.
+`score.REQUIRED_FROZEN` lists these files. A registration whose hashes leave one out is
+refused, so no script runs unfrozen beside frozen ones.
+
+Tests are under `tests/calibration_registration/`. Every guard in `elicit.py` has a test that
+checks the refusal, that the transport was never called and that the ledger did not grow. No
+test calls a model: the transport is a fake. The real transport (`elicit.anthropic_transport`)
+is one Messages API request with no tools and no server-side fallbacks, so a refusal stays a
+refusal. It takes its credential by the name of the environment variable that holds it and
+never prints or records the value. `elicit.py` calls the network, so its pull request fires
+security-review rule B8 and needs Codex's security review.
 
 ### Input format
 
@@ -506,11 +516,13 @@ rule B8, so that pull request will need Codex's security review.
      either the two parsed values or `unusable` with the reason.
    The duplicate rule, the key holder's check before the reveal and the scorer all count
    `calibration_forecast` entries.
-8. **Raw responses are the record; parsed values are a convenience.** Each raw response is
-   written to `run/responses/<sha256>.txt` and pushed with the ledger before any head that
-   covers its send is published. The one parser is a function in the frozen `score.py`: after
-   stripping leading and trailing whitespace, the whole response must be one JSON object that
-   matches the schema. Anything else, including JSON inside a code fence or with text around
+8. **Raw responses are the record; parsed values are a convenience.** Each raw response, the
+   whole HTTP response body, is written to `run/responses/<sha256>.txt` and pushed with the
+   ledger before any head that covers its send is published. The one parser is a function in
+   the frozen `score.py` (`score.derive`): the body must be a message, its reported model the
+   frozen one and its stop reason `end_turn`; then the model's answer (its text blocks), after
+   stripping leading and trailing whitespace, must be one JSON object that matches the schema,
+   with no duplicate key and no NaN. Anything else, including JSON inside a code fence or with text around
    it, is `unusable`. The scorer re-hashes every raw response against its `calibration_send`
    entry, re-parses it, and scores the re-parsed values. If a `calibration_forecast` entry's
    stored values differ from the re-parse, the scorer stops with an error. The key holder's
@@ -565,9 +577,12 @@ frozen against its harness.
 
 A new ledger, `experiments/calibration-registration/run/ledger.jsonl`, in the same hash-chained
 format, with one writer: the coordinator of the calibration run. The experiment's ledger has
-its own single writer and an open task. Entry kinds: `registration`, `task_admitted`,
-`commitment`, `order`, `calibration_send`, `calibration_forecast`, `control_send`,
-`control_verdict`, `head_published`, `deadline_closed`, `key_revealed`, `verdict`.
+its own single writer and an open task. Entry kinds, all written by `elicit.py`:
+`registration`, `task_admitted` (which carries the task's commitment), `order`,
+`calibration_send`, `calibration_forecast`, `control_send`, `control_verdict`,
+`deadline_closed` and `key_revealed`. The published head is a pull request comment, not an
+entry: an entry recording the head would itself move the head. The verdict is the scorer's
+output, reported in `RESULTS.md`.
 Snapshots are committed by pull request and only ever add entries.
 
 ## Review-only control (decision 12)
@@ -712,8 +727,7 @@ plausible-wrong one for the same task.
    listing the SHA-256 of each.
 3. The first entry of the calibration ledger is `registration`: the freeze commit and the
    contents of `REGISTRATION.sha256`.
-4. A test (`tests/calibration_registration/test_frozen.py`, to be written with the scripts)
-   recomputes every hash and fails if a frozen file differs from `REGISTRATION.sha256`, or if
+4. A test (`tests/calibration_registration/test_frozen.py`) recomputes every hash and fails if a frozen file differs from `REGISTRATION.sha256`, or if
    `REGISTRATION.sha256` differs from the ledger's `registration` entry. A quiet edit then
    fails CI, and editing the hash file to match fails against the ledger.
 5. `elicit.py` refuses to send a request if any frozen file's hash differs from the ledger's.
