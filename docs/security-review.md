@@ -131,14 +131,17 @@ start counting from the next real PR
 ```
 
 So #41 does not count, and the count starts with the first real PR after it. How it is
-counted is Claude's reading, not his words, and his to correct:
+counted:
 - A PR counts when its check runs and passes, whether no rule fired or rules fired.
-- A correct failure (the checker rightly could not classify the head, as with #41's empty
-  diff) neither counts nor breaks the run.
-- A false "could not run", a failure on a head the checker should have classified, resets
-  the count to zero.
+- Any failure of the check on a real PR resets the count to zero, whether it was correct
+  (the checker rightly could not classify the head, as with #41's empty diff) or a false
+  "could not run". Five means five consecutive real PRs, each passing. Codex found that an
+  earlier draft, which let a correct failure leave the run intact, allowed five passes
+  across six PRs. Offered that draft or this strict reading, Joshua ruled the same day:
+  "go with 1, strict".
 
-Nothing records the count automatically. The session that owns each PR reports the check's
+The first bullet and the wording of both are Claude's, for him to correct; the strict reset
+is his ruling. Nothing records the count automatically. The session that owns each PR reports the check's
 result for its head in its report to Joshua.
 
 ## When a PR needs a security review
