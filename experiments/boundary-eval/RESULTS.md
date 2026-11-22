@@ -271,7 +271,7 @@ seven test files), 35 are absent (30 stripped, 5 removed by O4), none is added.
 `ripgrep-15.2.0-x86_64-pc-windows-msvc.zip`, 1,789,611 bytes, from
 `https://github.com/BurntSushi/ripgrep/releases/download/15.2.0/`; its sha256,
 `71b2fef860abe467217a538ff31de02f5258807c0129f771846f87bd029aafc5`, matches both the publisher's
-`.sha256` file and GitHub's asset digest. Unpacked into `C:	mpoundary-eval	oolsipgrep`
+`.sha256` file and GitHub's asset digest. Unpacked into `C:\tmp\boundary-eval\tools\ripgrep`
 (`rg --version`: `ripgrep 15.2.0 (rev e89fff89ac)`) and put on PATH for the test processes only.
 
 **Baseline 2**, the same command with ripgrep on PATH:
