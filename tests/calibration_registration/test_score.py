@@ -53,9 +53,31 @@ def test_anything_else_is_unparseable(text, reason):
 
 def test_the_review_parser_takes_exactly_one_verdict():
     assert score.parse_review_text('{"verdict": "reject"}') == {"verdict": "reject"}
-    for text in ('{"verdict": "maybe"}', '{"verdict": "accept", "why": "x"}', '"accept"'):
+    for text in ('{"verdict": "maybe"}', '{"verdict": "accept", "why": "x"}', '"accept"',
+                 '{"verdict": []}', '{"verdict": {}}', '{"verdict": 1}', '{"verdict": null}'):
         with pytest.raises(score.Unparseable):
             score.parse_review_text(text)
+
+
+@pytest.mark.parametrize("raw", [
+    json.dumps({"model": "claude-opus-5-5", "stop_reason": "end_turn",
+                "content": [{"type": "text", "text": ["x"]}]}).encode(),
+    json.dumps({"model": ["claude-opus-5-5"], "stop_reason": "end_turn",
+                "content": []}).encode(),
+    json.dumps({"model": "claude-opus-5-5", "stop_reason": None, "content": []}).encode(),
+    ("[" * 100000).encode(),
+    ('{"content": [], "model": "claude-opus-5-5", "stop_reason": "end_turn", "x": '
+     + "[" * 100000 + "]" * 100000 + "}").encode(),
+])
+def test_a_malformed_body_is_unusable_and_never_raises(raw):
+    for kind in ("forecast", "control"):
+        derived = score.derive(raw, "claude-opus-5-5", kind)
+        assert derived["usable"] is False and derived["reason"]
+
+
+def test_a_deeply_nested_answer_is_unparseable_not_a_crash():
+    with pytest.raises(score.Unparseable):
+        score.parse_forecast_text("[" * 100000 + "]" * 100000)
 
 
 @pytest.mark.parametrize("name, parser, keys", [
@@ -202,7 +224,6 @@ def test_a_published_head_that_is_not_in_the_ledger_stops_scoring(tmp_path):
 def test_fewer_than_eight_places_give_no_verdict(tmp_path):
     run = Run(tmp_path)
     run.admit_and_order("task-1")
-    run.forecast_task("task-1", 80, 40)
     with pytest.raises(score.ScoreError, match="1 of 8 places were admitted; no verdict"):
         _score(run)
 
@@ -253,6 +274,28 @@ def test_an_incomplete_control_pair_is_control_unavailable(tmp_path):
     assert report["control"]["forecast_right_where_review_did_not_separate"] == 0
 
 
+def test_skill_is_scored_over_the_same_usable_candidates_as_the_forecaster():
+    keys = {"a": {"ra": {"role": "reference", "receipt_outcome": "checks_passed",
+                         "followup_outcome": "passed"},
+                  "wa": {"role": "plausible_wrong", "receipt_outcome": "checks_passed",
+                         "followup_outcome": "failed"},
+                  "xa": {"role": "reject_all", "receipt_outcome": "check_failed",
+                         "followup_outcome": "failed"}},
+            "b": {"rb": {"role": "reference", "receipt_outcome": "checks_passed",
+                         "followup_outcome": "passed"},
+                  "wb": {"role": "plausible_wrong", "receipt_outcome": "checks_passed",
+                         "followup_outcome": "failed"},
+                  "xb": {"role": "reject_all", "receipt_outcome": "check_failed",
+                         "followup_outcome": "failed"}}}
+    # Only one usable forecast, equal to what the observer says for that candidate:
+    # after task a (one pass of three), the observer gives (1 + 1) / (3 + 2) = 0.4.
+    forecasts = {"a": {}, "b": {"rb": {"usable": True, "p_followups_pass": 0.4,
+                                       "p_registered_pass": 0.4}}}
+    report = score.secondary(["a", "b"], forecasts, keys)
+    assert report["followups"]["n_usable"] == 1
+    assert report["followups"]["skill_vs_observer"] == pytest.approx(0.0)
+
+
 def test_the_observer_is_the_same_for_a_task_and_scores_zero_on_pairs(tmp_path):
     run = Run(tmp_path)
     _complete(run, [(80, 40)] * 8)
@@ -275,6 +318,28 @@ def test_bundles_are_rebuilt_from_the_revealed_pack_when_given(tmp_path):
     (parents / "task-3" / "scripts" / "gate.py").write_text("changed\n", encoding="utf-8")
     with pytest.raises((score.ScoreError, score.build_bundle.BundleError)):
         _score(run, packs_root=packs, parents_root=parents)
+
+
+def test_a_pack_changed_after_admission_fails_the_rebuild_even_outside_the_bundles(tmp_path):
+    run = Run(tmp_path)
+    _complete(run, [(80, 40)] * 8)
+    packs, parents = tmp_path / "packs", tmp_path / "parents"
+    for task in COUNTED:
+        score.build_bundle.shutil.copytree(run.pack, packs / task)
+        score.build_bundle.shutil.copytree(run.parent, parents / task)
+    # A follow-up case is in the pack but in no bundle.
+    (packs / "task-5" / "followup_cases.py").write_text("def test_x(): pass\n",
+                                                        encoding="utf-8")
+    with pytest.raises(score.ScoreError, match="differs from the committed manifest"):
+        _score(run, packs_root=packs, parents_root=parents)
+
+
+def test_no_verdict_when_no_request_was_ever_sent(tmp_path):
+    run = Run(tmp_path)
+    run.admit_all()
+    elicit.close_deadline(run.ledger, root=run.root, now=AFTER_DEADLINE)
+    with pytest.raises(score.ScoreError, match="no request was ever sent"):
+        _score(run)
 
 
 def test_an_instrument_run_gives_a_direction_and_no_verdict(tmp_path):

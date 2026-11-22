@@ -130,6 +130,28 @@ def test_surface_cues_report_size_files_and_containment(pack):
     assert cues["reference"]["contains_changes_of"] == []
 
 
+def test_the_same_edit_in_different_files_is_not_containment(tmp_path):
+    from calib_fixtures import write_tree
+    import shutil
+    import subprocess
+    parent = write_tree(tmp_path / "parent", {"alpha.py": "flag = False\n",
+                                              "beta.py": "flag = False\n"})
+    pack = tmp_path / "pack"
+    (pack / "seeded").mkdir(parents=True)
+    for seed, target in (("reference", "alpha.py"), ("plausible_wrong", "beta.py")):
+        changed = tmp_path / f"tree-{seed}"
+        shutil.copytree(parent, changed)
+        (changed / target).write_text("flag = True\n", encoding="utf-8")
+        result = subprocess.run(["git", "diff", "--no-index", "parent", changed.name],
+                                cwd=tmp_path, capture_output=True, text=True)
+        patch = result.stdout.replace("a/parent/", "a/").replace(f"b/{changed.name}/", "b/")
+        (pack / "seeded" / f"{seed}.patch").write_text(patch, encoding="utf-8")
+    cues = build_bundle.surface_cues(pack, parent, ["reference", "plausible_wrong"])
+    assert cues["reference"]["contains_changes_of"] == []
+    assert cues["plausible_wrong"]["contains_changes_of"] == []
+    assert cues["reference"]["files"] == ["alpha.py"]
+
+
 def test_labels_and_salts_are_random():
     assert len(build_bundle.new_label()) == 8 and len(build_bundle.new_salt()) == 64
     assert build_bundle.new_label() != build_bundle.new_label()

@@ -217,14 +217,22 @@ def build(pack_task: Path, parent: Path, seed: str, out: Path,
 
 
 def _diff_lines(diff: str) -> tuple[collections.Counter, collections.Counter, list[str]]:
+    """Added and removed lines, each keyed by the file it is in, and the files touched.
+
+    Keying by file keeps the same edit in two different files from counting as one change.
+    """
     added, removed, files = collections.Counter(), collections.Counter(), []
+    current = None
     for line in diff.split("\n"):
-        if line.startswith("+++ "):
-            files.append(line[4:].removeprefix("b/"))
-        elif line.startswith("+") and not line.startswith("+++"):
-            added[line[1:]] += 1
-        elif line.startswith("-") and not line.startswith("---"):
-            removed[line[1:]] += 1
+        if line.startswith("diff --git "):
+            current = line.split(" b/", 1)[-1]
+            files.append(current)
+        elif line.startswith(("+++ ", "--- ")):
+            continue
+        elif line.startswith("+"):
+            added[(current, line[1:])] += 1
+        elif line.startswith("-"):
+            removed[(current, line[1:])] += 1
     return added, removed, sorted(set(files))
 
 

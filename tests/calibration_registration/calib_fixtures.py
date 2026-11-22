@@ -168,6 +168,10 @@ class Run:
         elicit.order(self.ledger, task=task, root=self.root,
                      bundles={labels[seed]: path for seed, path in self.bundles.items()})
 
+    def admit_all(self) -> None:
+        for task in COUNTED:
+            self.admit_and_order(task)
+
     def send(self, task: str, seed: str, transport, kind: str = "forecast",
              now=BEFORE_CUTOFF) -> dict:
         return elicit.send(self.ledger, kind=kind, task=task, label=self.labels(task)[seed],

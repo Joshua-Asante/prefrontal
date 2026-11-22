@@ -172,11 +172,16 @@ def send(ledger_path: Path, *, kind: str, task: str, label: str, forecaster: str
     if kind == "control" and not tasks["control"]:
         raise ElicitError("tasks.json has the review-only control off")
 
-    if task not in {body["task"] for body in ledger.of_kind(entries, "task_admitted")}:
+    admitted = [body["task"] for body in ledger.of_kind(entries, "task_admitted")]
+    if task not in admitted:
         raise ElicitError(f"{task} was not admitted")
+    needed = places_needed(registration, tasks)
+    ordered_tasks = {body["task"] for body in ledger.of_kind(entries, "order")}
+    if len(admitted) != needed or not set(admitted) <= ordered_tasks:
+        raise ElicitError(f"{len(admitted)} of {needed} places admitted and "
+                          f"{len(ordered_tasks)} ordered; nothing is sent until every place "
+                          "is admitted and ordered")
     orders = [body for body in ledger.of_kind(entries, "order") if body["task"] == task]
-    if not orders:
-        raise ElicitError(f"{task} has no order entry")
     ordered = {item["label"]: item["bundle_sha256"] for item in orders[-1]["labels"]}
     if label not in ordered:
         raise ElicitError(f"{task}/{label} is not in the order entry")
@@ -224,10 +229,12 @@ def send(ledger_path: Path, *, kind: str, task: str, label: str, forecaster: str
     if stored.exists() and stored.read_bytes() != raw:
         raise ElicitError(f"{stored} exists with different bytes")
     stored.write_bytes(raw)
-    derived = score.derive(raw, who["model"], kind)
+    # The send is recorded before the answer is read, so nothing about the answer can leave a
+    # request unrecorded and open to a second sample.
     written.append(ledger.append(ledger_path, names["send"], {
         **common, "model_sent": who["model"], "outcome": "response_received",
-        "model_reported": derived["model_reported"], "response_sha256": response_sha}))
+        "model_reported": score.reported_model(raw), "response_sha256": response_sha}))
+    derived = score.derive(raw, who["model"], kind)
     written.append(ledger.append(ledger_path, names["final"], {**common, **derived}))
     return {"entries": written}
 
@@ -249,6 +256,12 @@ def register(ledger_path: Path, *, run: str, freeze_commit: str, root: Path = HE
                          {"run": run, "freeze_commit": freeze_commit, "hashes": hashes})
 
 
+def places_needed(registration: dict, tasks: dict) -> int:
+    if registration["run"] == "instrument":
+        return len(tasks["instrument_tasks"])
+    return tasks["counted_places"]
+
+
 def admit(ledger_path: Path, *, task: str, commitment: str, source: str,
           exposure_risk: str | None = None, root: Path = HERE,
           now: dt.datetime | None = None) -> dict:
@@ -261,12 +274,12 @@ def admit(ledger_path: Path, *, task: str, commitment: str, source: str,
     admitted = [body["task"] for body in ledger.of_kind(entries, "task_admitted")]
     if task in admitted:
         raise ElicitError(f"{task} is already admitted")
+    needed = places_needed(registration, tasks)
     if registration["run"] == "instrument":
-        allowed, needed = tasks["instrument_tasks"], len(tasks["instrument_tasks"])
+        allowed = tasks["instrument_tasks"]
         if source != "instrument":
             raise ElicitError("an instrument run admits only instrument tasks")
     else:
-        needed = tasks["counted_places"]
         fallback = {item["task"]: item for item in tasks["fallback"]}
         allowed = {"task": tasks["tasks"], "spare": tasks["spares"],
                    "fallback": list(fallback)}.get(source)
@@ -324,6 +337,9 @@ def reveal_problems(entries: list[dict], tasks: dict, registration: dict,
     """
     problems = []
     closed = bool(ledger.of_kind(entries, "deadline_closed"))
+    if not ledger.of_kind(entries, "calibration_send"):
+        problems.append("no request was ever sent: nothing is revealed and the question "
+                        "returns to Joshua")
     orders = {body["task"]: body for body in ledger.of_kind(entries, "order")}
     for body in ledger.of_kind(entries, "task_admitted"):
         task = body["task"]

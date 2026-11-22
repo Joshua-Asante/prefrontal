@@ -19,7 +19,7 @@ from minexp import ledger
 @pytest.fixture
 def run(tmp_path):
     counted = Run(tmp_path)
-    counted.admit_and_order("task-1")
+    counted.admit_all()
     return counted
 
 
@@ -55,6 +55,7 @@ def test_a_reported_model_other_than_the_frozen_one_is_unusable(run):
     result = run.send("task-1", "reference", transport)
     send_entry, final = (entry["body"] for entry in result["entries"])
     assert send_entry["model_reported"] == "claude-opus-4-8"
+    assert final["model_reported"] == "claude-opus-4-8"
     assert final["usable"] is False
     assert "is not the frozen 'claude-opus-5-5'" in final["reason"]
     assert "p_followups_pass" not in final
@@ -131,7 +132,16 @@ def test_a_bundle_whose_hash_is_not_the_ordered_one_is_refused(run):
 
 
 def test_an_unadmitted_task_is_refused(run):
-    _refused(run, "task-2 was not admitted", task="task-2", seed="reference")
+    _refused(run, "spare-1 was not admitted", task="spare-1", seed="reference")
+
+
+def test_nothing_is_sent_until_every_place_is_admitted_and_ordered(tmp_path):
+    counted = Run(tmp_path)
+    counted.admit_and_order("task-1")
+    _refused(counted, "1 of 8 places admitted", task="task-1", seed="reference")
+    for task in COUNTED[1:]:
+        counted.admit_and_order(task)
+    counted.send("task-1", "reference", FakeTransport(body(forecast_answer(70))))
 
 
 def test_a_forecaster_not_in_tasks_json_is_refused(run):
@@ -209,7 +219,7 @@ def test_the_control_waits_for_all_three_final_forecasts(run):
 
 def test_the_control_is_refused_when_tasks_json_has_it_off(tmp_path):
     counted = Run(tmp_path, control=False)
-    counted.admit_and_order("task-1")
+    counted.admit_all()
     _refused(counted, "control off", task="task-1", seed="reference", kind="control",
              transport=FakeTransport(body(json.dumps({"verdict": "accept"}))))
 
@@ -236,7 +246,7 @@ def test_no_more_than_eight_places_are_admitted(tmp_path):
 def test_no_task_is_admitted_after_the_first_send(run):
     run.send("task-1", "reference", FakeTransport(body(forecast_answer(70))))
     with pytest.raises(elicit.ElicitError, match="no task is admitted after the first send"):
-        run.admit_and_order("task-2")
+        run.admit_and_order("spare-1", source="spare")
 
 
 def test_a_task_not_listed_under_its_source_is_refused(tmp_path):
@@ -293,6 +303,25 @@ def test_the_reveal_refuses_a_changed_raw_response(run, tmp_path):
     with pytest.raises(elicit.ElicitError, match="raw response missing or changed"):
         elicit.reveal(run.ledger, head_seq=seq, head_sha=sha,
                       reveal_file=_reveal_file(run, tmp_path), root=run.root)
+
+
+def test_a_deadline_with_no_request_sent_reveals_nothing(run, tmp_path):
+    elicit.close_deadline(run.ledger, root=run.root, now=AFTER_DEADLINE)
+    seq, sha = run.head()
+    with pytest.raises(elicit.ElicitError, match="no request was ever sent"):
+        elicit.reveal(run.ledger, head_seq=seq, head_sha=sha,
+                      reveal_file=_reveal_file(run, tmp_path), root=run.root)
+
+
+def test_a_malformed_control_verdict_is_recorded_unusable_and_not_asked_again(run):
+    for seed, p in (("reference", 80), ("plausible_wrong", 40), ("reject_all", 5)):
+        run.send("task-1", seed, FakeTransport(body(forecast_answer(p))))
+    result = run.send("task-1", "reference", FakeTransport(body('{"verdict": []}')),
+                      kind="control")
+    send_entry, final = (entry["body"] for entry in result["entries"])
+    assert send_entry["outcome"] == "response_received" and final["usable"] is False
+    _refused(run, "already has a final", task="task-1", seed="reference", kind="control",
+             transport=FakeTransport(body('{"verdict": "accept"}')))
 
 
 def test_after_the_deadline_closes_missing_finals_do_not_block_the_reveal(run, tmp_path):

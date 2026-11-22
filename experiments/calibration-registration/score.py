@@ -90,6 +90,8 @@ def _strict_object(text: str) -> dict:
                            parse_constant=no_constants)
     except json.JSONDecodeError as exc:
         raise Unparseable(f"not one JSON object: {exc.msg}") from exc
+    except RecursionError as exc:
+        raise Unparseable("nested too deeply to read") from exc
     if not isinstance(value, dict):
         raise Unparseable("not a JSON object")
     return value
@@ -122,7 +124,8 @@ def parse_forecast_text(text: str) -> dict:
 def parse_review_text(text: str) -> dict:
     """The control's verdict, ``{"verdict": "accept"}`` or ``{"verdict": "reject"}``."""
     value = _strict_object(text)
-    if set(value) != REVIEW_KEYS or value["verdict"] not in VERDICTS:
+    if (set(value) != REVIEW_KEYS or not isinstance(value["verdict"], str)
+            or value["verdict"] not in VERDICTS):
         raise Unparseable(f'expected exactly {{"verdict": "accept" | "reject"}}, got {value!r}')
     return {"verdict": value["verdict"]}
 
@@ -134,13 +137,26 @@ def read_response(raw: bytes) -> dict:
     """
     try:
         body = json.loads(raw.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
         raise Unparseable(f"the response body is not JSON: {exc}") from exc
     if not isinstance(body, dict) or not isinstance(body.get("content"), list):
         raise Unparseable("the response body is not a Messages API message")
-    text = "".join(block.get("text", "") for block in body["content"]
-                   if isinstance(block, dict) and block.get("type") == "text")
-    return {"text": text, "stop_reason": body.get("stop_reason"), "model": body.get("model")}
+    texts = [block.get("text") for block in body["content"]
+             if isinstance(block, dict) and block.get("type") == "text"]
+    if not all(isinstance(text, str) for text in texts):
+        raise Unparseable("a text block's text is not a string")
+    model, stop_reason = body.get("model"), body.get("stop_reason")
+    if not isinstance(model, str) or not isinstance(stop_reason, str):
+        raise Unparseable("the model or stop_reason field is missing or not a string")
+    return {"text": "".join(texts), "stop_reason": stop_reason, "model": model}
+
+
+def reported_model(raw: bytes) -> str | None:
+    """The model a response body names, or ``None`` if the body cannot say."""
+    try:
+        return read_response(raw)["model"]
+    except Unparseable:
+        return None
 
 
 def derive(raw: bytes, frozen_model: str, kind: str) -> dict:
@@ -312,10 +328,16 @@ def rederive(entries: list[dict], responses: Path, final: dict, send_kind: str,
     return {**derived, "transport_loss": False}
 
 
-def rebuild_bundles(task: str, order: dict, labels: dict, packs_root: Path,
+def rebuild_bundles(task: str, order: dict, labels: dict, manifest: list, packs_root: Path,
                     parents_root: Path) -> None:
-    """Rebuild every bundle of a task from the revealed pack and compare its hash."""
+    """Rebuild every bundle of a task from the revealed pack and compare its hash.
+
+    The pack on disk must first match the manifest the commitment bound, so a change to a
+    registered test or a follow-up case after admission, which no bundle holds, is caught.
+    """
     pack_task, parent = Path(packs_root) / task, Path(parents_root) / task
+    if build_bundle.file_manifest(pack_task) != manifest:
+        raise ScoreError(f"{task}: the pack on disk differs from the committed manifest")
     with tempfile.TemporaryDirectory() as scratch:
         for item in order["labels"]:
             role = labels[item["label"]]["role"]
@@ -368,11 +390,12 @@ def secondary(places: list[str], forecasts: dict, keys: dict) -> dict:
             observer_p = (sum(seen) + 1) / (len(seen) + 2)
             for label, key in keys[task].items():
                 outcome = OUTCOMES[key[outcome_field]]
-                observer.append((observer_p, outcome))
-                constant.append((0.5, outcome))
                 forecast = forecasts[task].get(label)
                 if forecast and forecast["usable"]:
+                    # The baselines are scored on the same candidates as the forecaster.
                     own.append((forecast[field], outcome))
+                    observer.append((observer_p, outcome))
+                    constant.append((0.5, outcome))
             seen += [OUTCOMES[key[outcome_field]] for key in keys[task].values()]
         own_brier = brier(own)
         report[axis] = {
@@ -408,6 +431,9 @@ def score(ledger_path: Path, reveal: dict, head_seq: int, head_sha: str, root: P
     if len(places) != places_needed:
         raise ScoreError(f"{len(places)} of {places_needed} places were admitted; no verdict")
     orders = {body["task"]: body for body in ledger.of_kind(entries, "order")}
+    if not ledger.of_kind(entries, "calibration_send"):
+        raise ScoreError("no request was ever sent; there is no verdict and the question "
+                         "returns to Joshua")
     responses = Path(ledger_path).parent / "responses"
 
     keys, forecasts, pairs, control_rows = {}, {}, [], []
@@ -419,7 +445,8 @@ def score(ledger_path: Path, reveal: dict, head_seq: int, head_sha: str, root: P
         labels = check_reveal(task, admitted[task], orders[task], reveal[task])
         keys[task] = labels
         if packs_root is not None and parents_root is not None:
-            rebuild_bundles(task, orders[task], labels, packs_root, parents_root)
+            rebuild_bundles(task, orders[task], labels, reveal[task]["manifest"], packs_root,
+                            parents_root)
         order_hash = {item["label"]: item["bundle_sha256"] for item in orders[task]["labels"]}
         finals = final_entries(entries, "calibration_forecast", task, forecaster["name"])
         forecasts[task] = {label: rederive(entries, responses, final, "calibration_send",
