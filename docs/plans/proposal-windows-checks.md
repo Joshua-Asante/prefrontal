@@ -36,7 +36,7 @@ Positions:
 Claims to check:
 - The reading of job-level `continue-on-error` above.
 - GitHub's `windows-latest` runner puts Git for Windows' bash on `PATH` rather than WSL's, so the bare-`bash` trap would not reproduce in CI.
-- On this private repository, Windows runner minutes count double against the plan's included minutes.
+- Cost (corrected after Codex's review of `9ee4148`; checked against GitHub's runner pricing and Actions billing pages on 2026-11-22): GitHub Pro includes $18 of Actions compute a month, expressed as money, not minutes. A standard 2-core runner costs $0.010 a minute on Windows and $0.006 on Linux, so equal runtime costs about 1.67 times as much on Windows. $18 covers about 1,800 Windows minutes or 3,000 Linux minutes, shared across all jobs.
 - `main` has Windows-only failures today, so the job starts red. Other local sessions saw this on 2026-11-22: tests in `tests/test_security_review_workflow.py` failing on Windows with "environment variable is longer than 32767 characters", reproduced on a clean `main` at `3692a72`. This session did not rerun them.
 
 ## D3. `.gitattributes` with `* text=auto eol=lf`, in the D2 PR
