@@ -18,6 +18,7 @@ base branch as the workflow's checkout would be, and run the clone's copy of the
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -77,7 +78,7 @@ def make_origin(tmp_path: Path, base_files: dict, head_change) -> tuple:
 
 
 def run_driver(base: Path, head: str, tmp_path: Path, *extra: str,
-               base_sha: str | None = None) -> tuple:
+               base_sha: str | None = None, env: dict | None = None) -> tuple:
     """Run the trusted checkout's own copy of the driver, as the workflow does. The diff base
     is the checkout's HEAD unless `base_sha` names the PR's target."""
     summary = tmp_path / "summary.md"
@@ -86,7 +87,7 @@ def run_driver(base: Path, head: str, tmp_path: Path, *extra: str,
         [sys.executable, str(base / "scripts" / "security_review_pr.py"), "--repo", str(base),
          "--pr", str(PR), "--expected-head", head, "--base-sha", base_sha,
          "--summary", str(summary), *extra],
-        capture_output=True, cwd=base, check=False)
+        capture_output=True, cwd=base, check=False, env=env)
     text = summary.read_text(encoding="utf-8") if summary.exists() else ""
     return done.returncode, done.stdout.decode("utf-8"), text
 
@@ -238,6 +239,23 @@ def test_a_match_with_codex_and_a_user_mention_is_not_live_end_to_end(tmp_path):
         assert "codex review" in text and "octocat" in text  # the text is there ...
         assert not MENTION.search(text), text                 # ... but no mention is live
     assert f"@{w.ZWJ}codex" in summary and f"@{w.ZWJ}octocat" in summary
+
+
+def test_the_driver_writes_utf8_whatever_the_locale(tmp_path):
+    """Neutralised mentions hold a zero-width joiner. On Windows a pipe defaults to cp1252,
+    which cannot encode it, and the driver crashed with exit 1 (pytest-windows, PR #52).
+    Forcing an ASCII stdout reproduces that on any platform."""
+    name = "tests/@codex review.py"
+
+    def change(root: Path) -> None:
+        (root / name).unlink()
+
+    _origin, base, head = make_origin(tmp_path, {name: "def test_x():\n    pass\n"}, change)
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONUTF8", "PYTHONIOENCODING")}
+    env["PYTHONIOENCODING"] = "ascii"
+    code, out, _summary = run_driver(base, head, tmp_path, env=env)
+    assert code == w.EXIT_PASS, out
+    assert f"@{w.ZWJ}codex" in out
 
 
 def test_neutralise_mentions_leaves_no_at_before_a_name():
