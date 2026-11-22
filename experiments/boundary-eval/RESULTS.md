@@ -398,7 +398,13 @@ did not merge it. `eval-qodo`'s `main` is now `0c479ea` (a merge commit, parents
 `1e3616d`), while `eval-nool`'s is still `4c12720`; branch `p1-routine-fix` still exists. So
 P1's diff can no longer be applied to `eval-qodo` for Qodo's arm, and the trees differ for every
 later probe. The repair is Joshua's to rule (a revert pull request restores the tree but not
-the history; resetting `main` needs a force push the ruleset blocks). Nothing has been changed.
+the history; resetting `main` needs a force push the ruleset blocks).
+
+**Ruling (2026-11-22):** asked "How should the merged eval-qodo#1 be repaired?", Joshua
+answered "Revert via a PR". Claude prepared revert commit `2185da3` on branch `p1-revert`
+(`git revert -m 1 0c479ea`, author `boundary-eval`); its tree is `bc424cd`, the same as
+`eval-nool`'s `main`. Joshua pushes it, opens the pull request and merges it once
+`pytest (3.11)` passes (O6(a)), timed as operating minutes; `p1-routine-fix` is deleted with it.
 
 ## Handoff (state at 2026-11-22T20:09Z)
 
