@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "status": "Structure only. Every <placeholder> is filled at the freeze; elicit.py and score.py refuse to run while any remains. No counted task exists yet.",
+  "counted_places": 8,
+  "tasks": ["<TASK-1>", "<TASK-2>", "<TASK-3>", "<TASK-4>", "<TASK-5>", "<TASK-6>", "<TASK-7>", "<TASK-8>"],
+  "spares": ["<SPARE-1>", "<SPARE-2>"],
+  "fallback": [
+    {"task": "<FALLBACK-1>", "exposure_risk": "<source-exposure risk, recorded at the freeze>"}
+  ],
+  "instrument_tasks": ["t1", "t2", "t3", "t4"],
+  "admission_cutoff": "<YYYY-MM-DDTHH:MM:SSZ, named by Joshua at the freeze>",
+  "run_deadline": "<YYYY-MM-DDTHH:MM:SSZ, named by Joshua at the freeze, after the admission cutoff>",
+  "control": true,
+  "forecasters": [
+    {
+      "name": "registered",
+      "registered": true,
+      "model": "<exact model identifier, named at the freeze; claude-opus-5-5 if that is still the pilot's model (decision 1)>",
+      "effort": "<effort setting, named by Joshua at the freeze>"
+    }
+  ],
+  "admission_criteria": [
+    "Private code, or a fix newer than the forecaster's training data; a public-history task only from the fallback list after the admission cutoff, with its exposure risk recorded here.",
+    "No task's parent contains another counted task's fix.",
+    "At least 4 of the 8 from a codebase that is not First Passage.",
+    "Built by Codex, checked by Claude in private; neither takes part in elicitation.",
+    "Joshua has reviewed the plausible-wrong candidate.",
+    "A fresh run of the harness reproduces the three labels: reference checks_passed/passed, plausible_wrong checks_passed/failed, reject_all check_failed/failed.",
+    "Every bundle file is UTF-8 text; the full filled prompt fits the forecaster's limit for all three candidates.",
+    "The surface-cue table (build_bundle.py surface-cues) has been shown to Joshua."
+  ]
+}
