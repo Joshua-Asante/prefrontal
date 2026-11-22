@@ -32,7 +32,7 @@ Usage (the workflow's one run step):
 Exit status:
 
     0   the checker ran on the PR's current head with the base's rules. Rules may have
-        fired (checker exit 10): that is reported, not failed (see CONCLUSION_BY_CHECKER)
+        fired (checker exit 10): that is reported, not failed (Joshua, 2026-11-22)
     1   anything else: the checker could not run (exit 11 or any other status), the head
         moved or could not be fetched, the report did not match, or this script failed
 
@@ -66,9 +66,9 @@ EXIT_FAIL = 1
 # What each checker exit means for this check's conclusion. Any status not listed (a crash,
 # a signal, a timeout) is a failure, as the checker's own contract requires.
 #
-# 10 ("rules fired") passes and is reported. This is the decision left to Joshua in the PR:
-# failing on 10 would block every PR that legitimately needs a security review, and nothing
-# can clear the block yet (no clearing mechanism is built). Change this one line to fail it.
+# Joshua's ruling of 2026-11-22 (docs/security-review.md): "1(b) exit 10 succeeds, check
+# named security-review-classification, exit 11 or a missing/invalid/stale report fails".
+# A missing, invalid or stale report fails in check_pr, whatever the exit status.
 CONCLUSION_BY_CHECKER = {0: EXIT_PASS, 10: EXIT_PASS, 11: EXIT_FAIL}
 
 SHA_RE = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
@@ -178,6 +178,38 @@ def run_checker(repo: Path, base: str, head: str, json_out: Path) -> tuple:
     return done.returncode, done.stdout.decode("ascii", "replace")
 
 
+RESULT_BY_EXIT = {0: "no_rule_fired", 10: "rules_fired", 11: "could_not_run"}
+
+
+def validate_report(report: object, code: int, base: str, head: str) -> None:
+    """Raise RunError unless `report` is a valid schema-1 report for this exit, base and head.
+
+    An invalid report fails the check (Joshua, 2026-11-22), so this checks every field the
+    conclusion and the summary rely on, not just that the JSON parsed.
+    """
+    if not isinstance(report, dict):
+        raise RunError("the checker's report is not a JSON object")
+    if report.get("schema") != 1:
+        raise RunError("the checker's report has an unknown schema")
+    if report.get("exit_code") != code:
+        raise RunError(f"the checker exited {code} but its report says "
+                       f"{report.get('exit_code')!r}")
+    if code in RESULT_BY_EXIT and report.get("result") != RESULT_BY_EXIT[code]:
+        raise RunError(f"the checker exited {code} but its report's result disagrees")
+    fired = report.get("rules_fired")
+    if not isinstance(fired, list) or not all(isinstance(r, str) and r for r in fired):
+        raise RunError("the checker's report has no valid rules_fired list")
+    if code == 0 and fired or code == 10 and not fired:
+        raise RunError(f"the checker exited {code} but its report's rules_fired disagrees")
+    for key in ("path_hits", "content_hits", "errors"):
+        if not isinstance(report.get(key), list):
+            raise RunError(f"the checker's report has no valid {key} list")
+    source = report.get("source")
+    if code in (0, 10) and (not isinstance(source, dict) or source.get("head") != head
+                            or source.get("base") != base):
+        raise RunError("the checker's report names a different base or head than was asked")
+
+
 def check_pr(repo: Path, remote: str, pr: int, expected_head: str) -> dict:
     """Do the whole check. Returns a result dict; raises RunError when there is none."""
     base = _sha(_git(repo, "rev-parse", "--verify", "--quiet", "HEAD^{commit}"),
@@ -193,12 +225,7 @@ def check_pr(repo: Path, remote: str, pr: int, expected_head: str) -> dict:
             report = json.loads(json_out.read_text(encoding="ascii"))
         except (OSError, ValueError) as exc:
             raise RunError(f"the checker exited {code} without a readable report") from exc
-    if report.get("exit_code") != code:
-        raise RunError(f"the checker exited {code} but its report says "
-                       f"{report.get('exit_code')!r}")
-    source = report.get("source") or {}
-    if code in (0, 10) and (source.get("head") != expected_head or source.get("base") != base):
-        raise RunError("the checker's report names a different base or head than was asked")
+    validate_report(report, code, base, expected_head)
     now = current_head(repo, remote, pr)
     if now != expected_head:
         raise RunError(f"the PR head moved during the check: checked {expected_head}, the PR "
@@ -210,7 +237,7 @@ def check_pr(repo: Path, remote: str, pr: int, expected_head: str) -> dict:
 def render_summary(result: dict | None, error: str | None) -> str:
     """The job summary, in markdown. Every piece of text from the diff is fenced and
     neutralised; the checker's summary already redacts what section B requires."""
-    lines = ["## Security-review check", ""]
+    lines = ["## security-review-classification", ""]
     if error is not None:
         lines += ["**Failed: no result for the PR's current head.** The PR needs a security "
                   "review (section D, fail closed).", "", fenced(error)]

@@ -328,6 +328,15 @@ def test_the_checker_is_called_with_base_and_head_not_a_diff(tmp_path, monkeypat
     assert command[2] == str(w.CHECKER)
 
 
+def valid_report(code: int, **changes) -> dict:
+    """A schema-1 report for `code`; `source` is filled in by the fake checker."""
+    body = {"schema": 1, "result": w.RESULT_BY_EXIT.get(code, "could_not_run"),
+            "exit_code": code, "rules_fired": ["A1"] if code != 0 else [],
+            "path_hits": [], "content_hits": [], "errors": []}
+    body.update(changes)
+    return body
+
+
 def _fake_checker(monkeypatch, code: int, report: dict | None):
     def fake(repo, base, head, json_out):
         if report is not None:
@@ -340,15 +349,50 @@ def _fake_checker(monkeypatch, code: int, report: dict | None):
 
 def test_a_report_naming_another_head_fails(tmp_path, monkeypatch):
     _origin, base, head = _plain_pr(tmp_path)
-    _fake_checker(monkeypatch, 0, {"exit_code": 0, "source": {"head": "d" * 40}})
+    _fake_checker(monkeypatch, 0, valid_report(0, source={"head": "d" * 40}))
     with pytest.raises(w.RunError, match="different base or head"):
         w.check_pr(base, "origin", PR, head)
 
 
 def test_a_report_disagreeing_with_the_exit_code_fails(tmp_path, monkeypatch):
     _origin, base, head = _plain_pr(tmp_path)
-    _fake_checker(monkeypatch, 0, {"exit_code": 10})
+    _fake_checker(monkeypatch, 0, valid_report(0, exit_code=10))
     with pytest.raises(w.RunError, match="report says"):
+        w.check_pr(base, "origin", PR, head)
+
+
+@pytest.mark.parametrize("code, changes, message", [
+    (0, {"schema": 2}, "unknown schema"),
+    (0, {"result": "rules_fired"}, "result disagrees"),
+    (10, {"result": "no_rule_fired"}, "result disagrees"),
+    (0, {"rules_fired": ["A1"]}, "rules_fired disagrees"),
+    (10, {"rules_fired": []}, "rules_fired disagrees"),
+    (10, {"rules_fired": "A1"}, "no valid rules_fired"),
+    (10, {"rules_fired": [""]}, "no valid rules_fired"),
+    (10, {"path_hits": None}, "no valid path_hits"),
+    (0, {"errors": "x"}, "no valid errors"),
+    (10, {"source": {}}, "different base or head"),
+    (10, {"source": None}, "different base or head"),
+])
+def test_an_invalid_report_fails(code, changes, message, tmp_path, monkeypatch):
+    """Joshua, 2026-11-22: a missing, invalid or stale report fails the check."""
+    _origin, base, head = _plain_pr(tmp_path)
+    _fake_checker(monkeypatch, code, valid_report(code, **changes))
+    with pytest.raises(w.RunError, match=message):
+        w.check_pr(base, "origin", PR, head)
+    summary = tmp_path / "s.md"
+    assert w.main(["--repo", str(base), "--pr", str(PR), "--expected-head", head,
+                   "--summary", str(summary)]) == w.EXIT_FAIL
+
+
+def test_a_report_that_is_not_an_object_fails(tmp_path, monkeypatch):
+    _origin, base, head = _plain_pr(tmp_path)
+
+    def fake(repo, base, head, json_out):
+        json_out.write_text("[1, 2]")
+        return 0, ""
+    monkeypatch.setattr(w, "run_checker", fake)
+    with pytest.raises(w.RunError, match="not a JSON object"):
         w.check_pr(base, "origin", PR, head)
 
 
@@ -364,8 +408,7 @@ def test_a_missing_report_fails(tmp_path, monkeypatch):
     (2, w.EXIT_FAIL), (-9, w.EXIT_FAIL), (137, w.EXIT_FAIL)])
 def test_the_conclusion_for_each_checker_exit(code, conclusion, tmp_path, monkeypatch):
     _origin, base, head = _plain_pr(tmp_path)
-    _fake_checker(monkeypatch, code, {"exit_code": code, "rules_fired": ["A1"],
-                                      "errors": ["x"]})
+    _fake_checker(monkeypatch, code, valid_report(code))
     summary = tmp_path / "s.md"
     assert w.main(["--repo", str(base), "--pr", str(PR), "--expected-head", head,
                    "--summary", str(summary)]) == conclusion
@@ -415,6 +458,14 @@ def test_it_runs_on_pull_request_target_only():
     assert not re.search(r"^  \w", on.split("\n", 1)[1], re.M), on  # no second trigger
     assert not re.search(r"^\s*pull_request\s*:", CODE, re.M)
     assert "workflow_run" not in CODE and "workflow_dispatch" not in CODE
+
+
+def test_the_check_is_named_security_review_classification():
+    """Joshua, 2026-11-22: "check named security-review-classification". The ruleset will
+    require it by this name, so a rename would silently drop the requirement."""
+    jobs = re.search(r"^jobs:\n((?:  .*\n|\n)+)", CODE + "\n", re.M).group(1)
+    assert re.findall(r"^  (\S+):$", jobs, re.M) == ["classification"]  # one job
+    assert re.findall(r"^    name:\s*(\S+)$", jobs, re.M) == ["security-review-classification"]
 
 
 def test_the_token_can_only_read():

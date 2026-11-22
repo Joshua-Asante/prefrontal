@@ -29,7 +29,10 @@ permissions:
   pull-requests: read
 
 jobs:
-  check:
+  classification:
+    # The check's name (Joshua, 2026-11-22: "check named security-review-classification").
+    # The main ruleset requires it by this name once he adds it (next step 3).
+    name: security-review-classification
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

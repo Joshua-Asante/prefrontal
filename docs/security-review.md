@@ -15,8 +15,8 @@ The mechanical rules live in [`.github/security-review.toml`](../.github/securit
 cover the paths this document names. The checker that applies the rules to a diff is
 `scripts/security_review_check.py` (next step 1, PR #29). The workflow that runs it on every
 pull request is `.github/workflows/security-review.yml` (next step 2), driven by
-`scripts/security_review_pr.py`. It is not a required check until Joshua adds it to the
-`main` ruleset (next step 3). Globs ignore case, because a Windows or macOS checkout reads `agents.md` as
+`scripts/security_review_pr.py`; its check is `security-review-classification`. It is not
+a required check until Joshua adds it to the `main` ruleset (next step 3). Globs ignore case, because a Windows or macOS checkout reads `agents.md` as
 `AGENTS.md`.
 
 ## Joshua's rulings (verbatim)
@@ -106,6 +106,20 @@ review) is replaced, and with it the same day's exception for PRs #28 to #30; ru
 a PR needing a security review is never merged by an agent is replaced by "all reviews
 just need to be clean"; and the prerequisites no longer block agent merges. Rulings 1, 2
 and 4 and the three design requirements stand.
+
+2026-11-22, in session S6's cloud session, answering the three decisions PR #39 listed for
+the workflow of next step 2:
+
+```text
+Security-review workflow decisions: 1(b) exit 10 succeeds, check named security-review-classification, exit 11 or a missing/invalid/stale report fails; 2(a) job summary and annotations only, read-only token; 3(b) I'll add it to the main ruleset as required after five consecutive PRs with no false "could not run". Use pull_request_target with no head code executed.
+```
+
+So: a checker exit of 10 (rules fired) is a successful check, reported in the job summary
+and annotations; exit 11, or a report that is missing, invalid or not for the PR's current
+head, fails it. The check is named `security-review-classification`. The workflow posts no
+PR comment and its token stays read-only. It runs on `pull_request_target` and executes no
+code from the PR head. Joshua adds the check to the `main` ruleset as required once five
+consecutive PRs have run it with no false "could not run" (next step 3).
 
 ## When a PR needs a security review
 
@@ -313,13 +327,15 @@ requirement.
    `pull_request_target`, so the workflow file also comes from the base branch, and it never
    checks out or runs code from the PR head: the head is fetched as git objects only. The
    token can only read and nothing is posted to the PR; the result is in the job summary
-   and annotations. Its conclusion: failure when the checker could not run or the head
-   moved, success otherwise, including when rules fired (reported, not failed). That
-   choice and whether to post a PR comment are open questions for Joshua, listed in the PR.
-   It reports which rules fired; it does not evaluate the eight merge conditions, so it is
-   not yet the `merge-eligibility` check described above.
+   and annotations. The check is named `security-review-classification`. By Joshua's
+   ruling of 2026-11-22 (above): exit 10 (rules fired) succeeds and is reported; exit 11, or
+   a report that is missing, invalid or not for the PR's current head, fails. It reports
+   which rules fired; it does not evaluate the eight merge conditions, so it is not the
+   `merge-eligibility` check described above.
 3. Joshua's operator steps: branch protection or a ruleset, and the agent identities from
-   plan 9.
+   plan 9. He adds `security-review-classification` to the `main` ruleset as a required
+   check after five consecutive PRs run it with no false "could not run" (his ruling of
+   2026-11-22). Until then it is not required.
 4. Done out of order, 2026-11-21: AGENTS.md puts agent merges in force for Claude's own
    PRs by Joshua's ruling, before 2 and 3.
 5. Done, 2026-11-21: `scripts/guard_operator_acts.py` no longer prompts on a merge pinned
