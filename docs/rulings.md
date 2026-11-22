@@ -22,6 +22,7 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| The five-PR trial before `security-review-classification` becomes a required check starts with the first real PR after trial PR #41; #41 does not count. Narrows when the count starts; the rest of 3(b) is unchanged | "start counting from the next real PR" | `docs/security-review.md` | — |
 | Security-review workflow (next step 2, PR #39): a checker exit of 10 (rules fired) is a successful check; the check is named `security-review-classification`; exit 11 or a missing, invalid or stale report fails it. Results go to the job summary and annotations only, with a read-only token and no PR comment. It runs on `pull_request_target` and executes no code from the PR head. He adds it to the `main` ruleset as a required check after five consecutive PRs with no false could-not-run result | "1(b) exit 10 succeeds, check named security-review-classification, exit 11 or a missing/invalid/stale report fails"; "2(a) job summary and annotations only, read-only token"; "I'll add it to the main ruleset as required after five consecutive PRs with no false"; "Use pull_request_target with no head code executed." | `docs/security-review.md` (rulings of 2026-11-22) | — |
 
 ## 2026-11-21

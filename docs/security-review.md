@@ -121,6 +121,26 @@ PR comment and its token stays read-only. It runs on `pull_request_target` and e
 code from the PR head. Joshua adds the check to the `main` ruleset as required once five
 consecutive PRs have run it with no false "could not run" (next step 3).
 
+**When the five-PR count starts.** On 2026-11-22 a trial PR, #41 (a draft, closed unmerged),
+ran the merged workflow on purpose: a doc-only head passed (exit 0), a skipped test passed
+with B10 reported (exit 10), and an empty diff failed (exit 11). Joshua ruled, in a cloud
+session the same day:
+
+```text
+start counting from the next real PR
+```
+
+So #41 does not count, and the count starts with the first real PR after it. How it is
+counted is Claude's reading, not his words, and his to correct:
+- A PR counts when its check runs and passes, whether no rule fired or rules fired.
+- A correct failure (the checker rightly could not classify the head, as with #41's empty
+  diff) neither counts nor breaks the run.
+- A false "could not run", a failure on a head the checker should have classified, resets
+  the count to zero.
+
+Nothing records the count automatically. The session that owns each PR reports the check's
+result for its head in its report to Joshua.
+
 ## When a PR needs a security review
 
 A PR needs one if **any** rule fires. Rule ids match `.github/security-review.toml`.
@@ -338,7 +358,8 @@ requirement.
 3. Joshua's operator steps: branch protection or a ruleset, and the agent identities from
    plan 9. He adds `security-review-classification` to the `main` ruleset as a required
    check after five consecutive PRs run it with no false "could not run" (his ruling of
-   2026-11-22). Until then it is not required.
+   2026-11-22), counted from the first real PR after trial PR #41. Until then it is not
+   required.
 4. Done out of order, 2026-11-21: AGENTS.md puts agent merges in force for Claude's own
    PRs by Joshua's ruling, before 2 and 3.
 5. Done, 2026-11-21: `scripts/guard_operator_acts.py` no longer prompts on a merge pinned
