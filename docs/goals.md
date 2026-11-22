@@ -87,6 +87,9 @@ fails. The action is fixed before the result is in.
 - **Done when:** the pilot is registered after plan 7's cases pass (as
   [docs/plans/](plans/README.md) says), and its task set includes at least one codebase that is
   not First Passage. That second codebase is the first real test of "beyond trading".
+- **Ruling (2026-11-21):** "pilot planning runs alongside goal 1, build waits". Planning work
+  (plans, specs, setup and identity tests) goes on while goal 1 runs; building the pilot waits
+  on goal 1's report.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 
