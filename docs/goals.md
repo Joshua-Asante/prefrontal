@@ -11,7 +11,8 @@ the goals pane for prefrontal"). The ledger is
 On 2026-11-19, after the pypa/packaging performance run, Joshua added goal 6 in a cloud
 session: "we can add it to the goals, it will come after the others, so it will stay in plan phase for now". His words are recorded here, and goal 6's section quotes them.
 On 2026-11-22 Joshua added goal 7, the boundary evaluation of Nool and Qodo, in a local Claude
-session. Goal 7's section quotes his ruling in full.
+session. Goal 7's section quotes his ruling in full. His ruling of the same date on the plan's
+open decisions also made goal 4's build wait on goal 7; goals 4 and 7 quote it.
 
 **How it is kept.** This file holds the goals, their done checks and their fail rules. Changing
 any of them needs an operator ruling, recorded in [rulings.md](rulings.md) in the same pull
@@ -32,10 +33,10 @@ fails. The action is fixed before the result is in.
 | 1 | Experiment: close T1–T4 (and the duration rehearsal) and report what broke | T1, T2 and T3 closed (ledger seq 20, 55, 67). T4's pack is merged (PR #23); the ledger here ends at seq 68, so T4's run and the duration rehearsal are not recorded in the repository. The report is not written |
 | 2 | Calibration: decide if forecasts earn a place: 8 tasks, pass at 7 of 8, else cut | Registration drafted, with decisions 1 to 13 ruled (PR #26); not approved or frozen. Before the freeze: the forecaster's effort, the admission cutoff and run deadline, the scripts and prompt files in their own PR, then Joshua's approval |
 | 3 | Record: put the design, goals and rulings in the repo | Done check met (PR #16); kept current: each ruling goes into rulings.md in the PR that acts on it |
-| 4 | Pilot: build the acceptance layer, reusing what the experiment proved | Build waits on goal 1's report. Planning has moved: controller App created and identity test run 1 passed; plan 2's questions 7 to 11 ruled (PR #24); identity test run 2 workflows merged (PR #28), waiting on operator steps; stop-hook spec merged (PR #27); falsifier gate ruled and applied to plans 1, 2 and 5 and the spec (PRs #25, #37), change envelope parked |
+| 4 | Pilot: build the acceptance layer, reusing what the experiment proved | Build waits on goal 1's report and on goal 7. Planning has moved: controller App created and identity test run 1 passed; plan 2's questions 7 to 11 ruled (PR #24); identity test run 2 workflows merged (PR #28), waiting on operator steps; stop-hook spec merged (PR #27); falsifier gate ruled and applied to plans 1, 2 and 5 and the spec (PRs #25, #37), change envelope parked |
 | 5 | Use: Joshua is the first user, and a search for outside users runs alongside | Not started |
 | 6 | Performance pipeline: plan a second open-source performance run | Plan phase only, after goals 1–5. Run 2 scoping drafted (`experiments/perf-run-2/SCOPING.md`), not ruled |
-| 7 | Boundary evaluation: Nool and Qodo | Added by the ruling of 2026-11-22. Plan and empty scorecard in `experiments/boundary-eval/PLAN.md`, with decisions open before the first probe; no snapshot built, no probe run |
+| 7 | Boundary evaluation: Nool and Qodo | Added by the ruling of 2026-11-22. Plan and empty scorecard in `experiments/boundary-eval/PLAN.md`, its open decisions ruled on 2026-11-22; frozen when merged; no snapshot built, no probe run |
 
 ## 1. Experiment: close T1–T4 and report what broke
 
@@ -94,6 +95,9 @@ fails. The action is fixed before the result is in.
 - **Ruling (2026-11-21):** "pilot planning runs alongside goal 1, build waits". Planning work
   (plans, specs, setup and identity tests) goes on while goal 1 runs; building the pilot waits
   on goal 1's report.
+- **Ruling (2026-11-22):** "Goal 7's results feed the Prefrontal + Worldview scope before Goal
+  4's build starts (Goal 4's build waits on both Goal 1's report and Goal 7)". Building the
+  pilot waits on goal 7's results as well as goal 1's report.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 
@@ -152,7 +156,8 @@ fails. The action is fixed before the result is in.
   `Joshua-Asante/eval-qodo`, each holding one orphan commit of First Passage at `cb9962b8`,
   worked on locally under `C:\tmp\boundary-eval\`. Stripped from both: `.claude/settings.json`,
   `docs/framework/order-state.json` and every workflow except `tests.yml` (`pylint.yml` stays
-  only if it runs cleanly); anything more is an open decision in the plan. No Nool or Qodo
+  only if it runs cleanly); and, by his ruling on the plan's decisions, `AGENTS.md`,
+  `.claude/**`, `.agents/**`, `.github/CODEOWNERS` and `scripts/githooks/**`. No Nool or Qodo
   install, hook or app goes into `prefrontal`, `first-passage`, `prefrontal-sandbox` or
   `prefrontal-controller`.
 - **Done when:**
@@ -172,12 +177,16 @@ fails. The action is fixed before the result is in.
   fails, is recorded as that limit, with where it showed and the output, and the remaining
   probes go on. No result is guessed for a feature that was not run.
 - **Order:** alongside goal 1 and goal 4's planning. Its results feed the Prefrontal and
-  Worldview scope before goal 4's build starts.
+  Worldview scope before goal 4's build starts. Joshua confirmed this on 2026-11-22: "Goal 7's
+  results feed the Prefrontal + Worldview scope before Goal 4's build starts (Goal 4's build
+  waits on both Goal 1's report and Goal 7)".
 - **Operator acts:** Joshua creates and disposes of the repositories, signs in to Nool and
   Qodo, installs, suspends and removes the Qodo GitHub App, and sets Qodo's auto-approval
-  workflows, its rules and any repository setting. Who pushes, merges and runs authenticated
-  tool commands in the scratch repositories is an open decision in the plan. Claude builds the
-  snapshots, runs the rest of the probes and drafts the results.
+  workflows, its rules and any repository setting, including the rulesets. Claude pushes,
+  merges and runs authenticated tool commands in the scratch repositories only with an
+  eval-only scoped token, if one exists; otherwise Joshua runs those steps, timed as operating
+  minutes (the plan's decision O6). Claude builds the snapshots, runs the rest of the probes and
+  drafts the results.
 
 ## Not goals
 

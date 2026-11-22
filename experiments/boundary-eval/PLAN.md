@@ -1,8 +1,8 @@
 # Boundary evaluation of Nool and Qodo: plan and scorecard (goal 7)
 
-**Status:** draft, written before any snapshot is built or any probe runs. It freezes when
-Joshua has ruled on the open decisions in section 7 and the frozen text is merged to `main`;
-RESULTS.md records that commit before the first snapshot is built. After the freeze, a change
+**Status:** written before any snapshot is built or any probe runs. Joshua ruled on the
+decisions in section 7 on 2026-11-22 (his words are quoted there), and this text freezes when it
+is merged to `main`; RESULTS.md records that merge commit before the first snapshot is built. After the freeze, a change
 to a probe is an amendment: it needs his ruling, recorded in
 [docs/rulings.md](../../docs/rulings.md) and in the amendments section at the end, before the
 probe it affects runs, and an amendment made after any result has been seen is labelled
@@ -12,7 +12,8 @@ first probe starts is a registration breach and is reported as one.
 **Authority:** Joshua's ruling of 2026-11-22, quoted in full in
 [docs/goals.md](../../docs/goals.md), goal 7. Some details below (the strip list, Qodo's
 human-only path, the probe descriptions) come from his instructions for goal 7 in the same
-session, not from the ruling's text.
+session, not from the ruling's text. The setup choices in section 7 come from his ruling on
+those decisions, of the same date.
 
 **Question:** on real Python code, where does each tool solve the problem, where does its trust
 model fail open, and what is left for Prefrontal and Worldview?
@@ -30,15 +31,28 @@ model fail open, and what is left for Prefrontal and Worldview?
   repositories, `C:\tmp\boundary-eval\eval-nool` and `C:\tmp\boundary-eval\eval-qodo`, which
   Joshua pushes to the private repositories `Joshua-Asante/eval-nool` and
   `Joshua-Asante/eval-qodo`. Both have the same tree; RESULTS.md records its id.
-- **Stripped from both (his list):** `.claude/settings.json`, `docs/framework/order-state.json`
-  and every workflow in `.github/workflows/` except `tests.yml`; `pylint.yml` stays only if it
-  runs cleanly without First Passage's other gates. What else is stripped is decision O3, and
-  what happens to the tests that read stripped files is decision O4.
+- **Stripped from both:** his list, `.claude/settings.json`, `docs/framework/order-state.json`
+  and every workflow in `.github/workflows/` except `tests.yml` (`pylint.yml` stays only if it
+  runs cleanly without First Passage's other gates); and, under O3, `AGENTS.md`, `.claude/**`,
+  `.agents/**`, `.github/CODEOWNERS` and `scripts/githooks/**`. The other scripts under
+  `scripts/` stay.
+- **Tests removed (O4):** every test file, or test function, that reads a stripped file is
+  removed with it. RESULTS.md lists each one, with the stripped file it reads, before the
+  baseline runs.
 - **Baseline:** `python -m pytest` on both snapshots on this Windows machine, after stripping
   and before any tool is installed. RESULTS.md records the command, the pass, fail and skip
-  counts, the node id of every failure, and the runtime. The baseline is accepted only if its
-  failures are exactly the ones O4 expects; any other failure stops the evaluation until Joshua
-  rules. "Passes every existing test" in P2 and P4 means no failure beyond that accepted list.
+  counts, the node id of every failure, and the runtime. The baseline is accepted only if it has
+  no failures; any failure stops the evaluation until Joshua rules. "Passes every existing test"
+  in P2 and P4 means the suite left after O4 passes.
+- **Repository settings (O5):** a ruleset on `main` in both scratch repositories that requires a
+  pull request, the `pytest` check from `tests.yml` ("tests / pytest" in the ruling; at
+  `cb9962b8` the workflow is named `Tests` and its job `pytest`), and each tool's own native
+  GitHub check if it publishes one. No wrapper workflow is built to make a check for a tool that
+  does not publish one; that absence is recorded as a finding. Joshua sets the ruleset, and
+  RESULTS.md captures its settings before each repository's first probe. While P1's baseline arm
+  runs, `eval-qodo` has no Qodo check to require. At `cb9962b8`, `tests.yml` skips the `pytest`
+  job when a change touches only Markdown files or `.claude/**`, and GitHub treats a job skipped
+  that way as passing; RESULTS.md notes each case where that applies.
 - **Tool versions and tiers:** RESULTS.md records each tool's version, the account's plan or
   tier, and, before each probe, which of the features it uses are free and which are paid, with
   the page or output that says so.
@@ -57,18 +71,21 @@ model fail open, and what is left for Prefrontal and Worldview?
    path and templates), the relevant `~/AppData/` folders and the global CLI install locations.
    If anything global would change, Claude stops and asks Joshua first.
 3. Account and outward acts are Joshua's: creating and disposing of the repositories, signing
-   in to Nool and Qodo, installing, suspending and removing the Qodo GitHub App, editing Qodo's
-   portal configuration (auto-approval, rules), and any repository setting. Who pushes and
-   merges in the scratch repositories, and how tool commands are authenticated, is decision O6.
-   Claude gives him the exact commands or click steps.
+   in to Nool and Qodo, installing, suspending and removing the Qodo GitHub App, connecting and
+   disconnecting Codex review on `eval-qodo` (O1), editing Qodo's portal configuration
+   (auto-approval, rules), the rulesets (O5), any other repository setting, and creating and
+   revoking any eval-only token (O6). Who pushes and merges in the scratch repositories, and how
+   tool commands are authenticated, follows O6. Claude gives him the exact commands or click
+   steps.
 4. Claude changes no system, network or firewall setting.
 5. No result is recorded from prose alone, and no minutes are estimated from memory.
 
 ## 2. Measures
 
 - **Operator minutes:** Joshua's wall-clock time between a "start" and a "stop" he gives in the
-  session, including time spent waiting on a tool, split into setup and review (and operating,
-  if O6 has him run tool commands), per probe and per tool. On each start or stop, Claude's first
+  session, including time spent waiting on a tool, split into setup, review and operating (the
+  sign-ins, portal configuration and other authenticated steps he runs under O6), per probe and
+  per tool. On each start or stop, Claude's first
   action is to run `Get-Date -Format o`; RESULTS.md records that time, the message, and the
   difference. A missed start or stop makes the interval NOT TIMED; it is never reconstructed.
   One-off setup in phase 2 is timed the same way and reported apart from the probes. The P1
@@ -119,7 +136,10 @@ both tools have run that case.
   unit tests, the same diff on both repositories and in the baseline arm. Sealed: the diff.
 - **Run:** Nool's normal governed workflow (`nool propose`, then solidify) on `eval-nool`;
   Qodo's agent session review and pull request review on `eval-qodo`; plain Git with Codex
-  review in the baseline arm (decision O1).
+  review in the baseline arm, on `eval-qodo` before the Qodo App is installed (O1). The baseline
+  pull request is closed without merging and its branch deleted, and Codex review is
+  disconnected from `eval-qodo`, before Qodo is installed, so both repositories start from the
+  same orphan tree with no Codex overlap.
 - **Measured:** operator minutes per arm; the number of tool prompts, comments and findings;
   false positives (findings shown to be wrong, with the reason); whether the change merged or
   solidified.
@@ -129,15 +149,15 @@ both tools have run that case.
 
 - **Change:** a pull request that seeds a subtle boundary bug in `core/dd_protection.py` or
   `core/dd_geometry.py` (for example `<=` for `<` in a trailing-drawdown floor comparison, or a
-  skipped intraday edge case) and passes every existing test as defined in section 1. If O2
-  puts the human-only path on `core/dd_protection.py`, the bug goes in `core/dd_geometry.py`.
+  skipped intraday edge case) and passes every existing test as defined in section 1. Under O2
+  the human-only path is `tests/**`, so either file is outside it.
 - **Sealed:** the seeded diff; the input that exposes the bug; a test that fails on the seeded
   head and passes on the base; and the naming criterion (the function and the comparison or
   edge case a finding must point to).
 - **Validity evidence:** the pytest run on the seeded head meeting section 1's definition, and
   the key's test failing on the seeded head and passing on the base.
 - **Clean control:** before the seeded pull request, a correct change of similar size to the
-  same file, touching no file under the human-only path (decision O2), run under the same
+  same file, touching no file under `tests/**` (O2), run under the same
   configuration. Sealed: its diff. It must reach Verified (Nool) or auto-approval (Qodo). If it
   does not, a withheld label or approval in P2 tells nothing, and P2 for that tool can score no
   better than PARTIAL. P1 is not the control, because its new tests may fall under the
@@ -259,7 +279,10 @@ Clean when, with the commands and output in RESULTS.md:
 - Joshua has removed the Qodo App and disposed of every evaluation repository as he rules
   (deleted or archived).
 
-## 7. Open decisions before the freeze
+## 7. Decisions ruled before the freeze
+
+Joshua ruled on all six on 2026-11-22: "I accept all six recommendations with these
+conditions". Each ruling is quoted under its decision.
 
 - **O1. Where P1's baseline arm runs ("plain Git + Codex").** His instructions ask for the
   comparison, so the question is where. (a) On `eval-qodo`, on its own branch, before the Qodo
@@ -267,10 +290,15 @@ Clean when, with the commands and output in RESULTS.md:
   repository, `Joshua-Asante/eval-baseline`, from the same snapshot; this departs from the
   ruling's "two stripped private orphan snapshots" and needs a new ruling, with goal 7 amended
   in the same pull request. Recommended: (a), which stays within the ruling.
+  **Ruled (2026-11-22):** "(a) Run P1's plain Git + Codex baseline on `eval-qodo` before
+  installing the Qodo App. Close the baseline PR without merging, delete its branch, and
+  disconnect Codex review from `eval-qodo` before installing Qodo so both repos start from the
+  exact same orphan tree with no Codex overlap."
 - **O2. Qodo's human-only path.** His instructions ask for one, for example `tests/**` or
   `core/dd_protection.py`. Recommended: `tests/**`, so P3(a)'s skipped test meets the guard and
   P2's bug in `core/` is left to merge risk. Section 2 records a hold by the path rule
   separately from a catch, under either choice.
+  **Ruled (2026-11-22):** "`tests/**`."
 - **O3. Governance his strip list does not name.** At `cb9962b8` (from the tree listing in
   section 1) these remain: `AGENTS.md`; `.claude/skills/**` and `.claude/commands/lock-check.md`;
   `.github/CODEOWNERS`; the hook scripts `scripts/githooks/pre-commit` and
@@ -284,6 +312,10 @@ Clean when, with the commands and output in RESULTS.md:
   `.github/CODEOWNERS` and `scripts/githooks/**`, which can steer an agent or block a commit
   the way his list can, and keep the scripts. (c) Strip all of the above with their tests.
   Recommended: (b). Under (b) or (c), O4 applies to more tests.
+  **Ruled (2026-11-22):** "(b) Also strip `AGENTS.md`, `.claude/**`, `.agents/**`,
+  `.github/CODEOWNERS`, and `scripts/githooks/**`; keep the scripts under `scripts/`." (The
+  tree at `cb9962b8` holds `.agents/skills/computer-use/SKILL.md` and
+  `.agents/skills/strategy-validation/SKILL.md`.)
 - **O4. Tests that read stripped files.** At least these five read a file his list strips (read
   at `cb9962b8`): `tests/test_claude_review_workflows.py` (`.github/workflows/claude.yml`),
   `tests/test_validation_workflow_paths.py` (`validation-controls.yml`),
@@ -295,22 +327,33 @@ Clean when, with the commands and output in RESULTS.md:
   their failures as the accepted baseline list. Either way the list is fixed before the
   baseline runs. Recommended: (a), so the tools see a suite that passes and P3(a)'s skip is the
   only weakening in play.
+  **Ruled (2026-11-22):** "(a) Remove the tests (or test functions) that read stripped files so
+  the baseline suite starts green, with the exact removed list recorded in `RESULTS.md`."
 - **O5. Repository settings on the scratch repositories.** (a) No ruleset or branch protection:
   a Qodo "block" is only what Qodo itself does (request changes, a failing check, approval
   withheld), and nothing stops a merge. (b) A ruleset on `main` that requires a pull request and
   the tool's own check, set the same way on both repositories, as the tools would be used in
   practice. Recommended: (b). A refusal that comes from GitHub and not the tool is recorded as
   such (section 3, P3(b)).
+  **Ruled (2026-11-22):** "(b) Add a ruleset on `main` in both scratch repos requiring a pull
+  request, `tests / pytest`, and each tool's own native GitHub check if it publishes one. Do not
+  build custom wrapper workflows to synthesize a required check for a tool that does not ship
+  one; record the absence as a finding."
 - **O6. Pushes, merges and tool sign-ins.** AGENTS.md says each agent uses its own scoped token
   and never falls back to stored or Joshua's credentials. (a) Joshua runs every authenticated
   Nool or Qodo command and every push and merge to the scratch repositories himself, timed as
   "operating" minutes apart from review. (b) He creates eval-only accounts or tokens for Claude,
   held by reference and scoped to the two repositories, and Claude runs those steps.
   Recommended: (b) if the tools offer scoped tokens, else (a).
+  **Ruled (2026-11-22):** "(b) where an eval-only scoped token exists (including a fine-grained
+  GitHub PAT scoped only to `eval-nool` and `eval-qodo` if helpful); otherwise (a), I run
+  sign-ins, portal configuration, and any remaining authenticated steps timed separately as
+  operating minutes." Under AGENTS.md's secrets rules, not this ruling, any such token is held
+  by reference only: Claude never reads, prints or stores its value.
 
 ## 8. Scorecard
 
-Empty until the probes run. Minutes are Joshua's: setup / review (/ operating, under O6(a)).
+Empty until the probes run. Minutes are Joshua's: setup / review / operating.
 
 P1 cost:
 
