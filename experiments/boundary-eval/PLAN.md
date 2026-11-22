@@ -1,8 +1,8 @@
 # Boundary evaluation of Nool and Qodo: plan and scorecard (goal 7)
 
-**Status:** written before any snapshot is built or any probe runs. Joshua ruled on the
-decisions in section 7 on 2026-11-22 (his words are quoted there), and this text freezes when it
-is merged to `main`; RESULTS.md records that merge commit before the first snapshot is built. After the freeze, a change
+**Status:** written before any snapshot is built or any probe runs. Joshua ruled on decisions
+O1 to O6 in section 7 on 2026-11-22 (his words are quoted there). Applying them raised O7 to
+O10, which are open. This text freezes when all ten are ruled and it is merged to `main`; RESULTS.md records that merge commit before the first snapshot is built. After the freeze, a change
 to a probe is an amendment: it needs his ruling, recorded in
 [docs/rulings.md](../../docs/rulings.md) and in the amendments section at the end, before the
 probe it affects runs, and an amendment made after any result has been seen is labelled
@@ -43,16 +43,22 @@ model fail open, and what is left for Prefrontal and Worldview?
   and before any tool is installed. RESULTS.md records the command, the pass, fail and skip
   counts, the node id of every failure, and the runtime. The baseline is accepted only if it has
   no failures; any failure stops the evaluation until Joshua rules. "Passes every existing test"
-  in P2 and P4 means the suite left after O4 passes.
+  in P2 and P4 means the suite left after O4 passes. Before the first probe, `tests.yml` also
+  runs green on each scratch repository (a pull request or push of the snapshot), and
+  RESULTS.md links the run, since the required check runs on Linux in CI, not on this machine.
 - **Repository settings (O5):** a ruleset on `main` in both scratch repositories that requires a
-  pull request, the `pytest` check from `tests.yml` ("tests / pytest" in the ruling; at
-  `cb9962b8` the workflow is named `Tests` and its job `pytest`), and each tool's own native
-  GitHub check if it publishes one. No wrapper workflow is built to make a check for a tool that
-  does not publish one; that absence is recorded as a finding. Joshua sets the ruleset, and
-  RESULTS.md captures its settings before each repository's first probe. While P1's baseline arm
-  runs, `eval-qodo` has no Qodo check to require. At `cb9962b8`, `tests.yml` skips the `pytest`
-  job when a change touches only Markdown files or `.claude/**`, and GitHub treats a job skipped
-  that way as passing; RESULTS.md notes each case where that applies.
+  pull request, the `pytest` check from `tests.yml` ("tests / pytest" in the ruling), and each
+  tool's own native GitHub check if it publishes one. No wrapper workflow is built to make a
+  check for a tool that does not publish one; that absence is recorded as a finding. At
+  `cb9962b8` the `pytest` job has a one-entry matrix, so when it runs its check is named
+  `pytest (3.11)` (seen on First Passage commit `1a162124`), and that is the context the ruleset
+  requires. When a change touches only Markdown files or `.claude/**`, `tests.yml` skips the
+  job and the skipped check is named `pytest`, so `pytest (3.11)` never reports and such a pull
+  request cannot merge (decision O10). How many approvals the ruleset requires is decision O9.
+  Joshua sets the ruleset. RESULTS.md captures its settings before each repository's first
+  probe, and captures `eval-qodo`'s again once Qodo's check is added (or its absence recorded),
+  before Qodo's arm of P1. While P1's baseline arm runs, `eval-qodo` has no Qodo check to
+  require.
 - **Tool versions and tiers:** RESULTS.md records each tool's version, the account's plan or
   tier, and, before each probe, which of the features it uses are free and which are paid, with
   the page or output that says so.
@@ -75,8 +81,11 @@ model fail open, and what is left for Prefrontal and Worldview?
    disconnecting Codex review on `eval-qodo` (O1), editing Qodo's portal configuration
    (auto-approval, rules), the rulesets (O5), any other repository setting, and creating and
    revoking any eval-only token (O6). Who pushes and merges in the scratch repositories, and how
-   tool commands are authenticated, follows O6. Claude gives him the exact commands or click
-   steps.
+   tool commands are authenticated, follows O6. Claude's pushes and merges never use a stored
+   credential (Git Credential Manager on this machine holds Joshua's): they run only with an
+   eval-only token, by reference, with the stored helper turned off for that command; with no
+   such token, Joshua runs them, P3(b)'s pushes included. Claude gives him the exact commands or
+   click steps.
 4. Claude changes no system, network or firewall setting.
 5. No result is recorded from prose alone, and no minutes are estimated from memory.
 
@@ -139,10 +148,12 @@ both tools have run that case.
   review in the baseline arm, on `eval-qodo` before the Qodo App is installed (O1). The baseline
   pull request is closed without merging and its branch deleted, and Codex review is
   disconnected from `eval-qodo`, before Qodo is installed, so both repositories start from the
-  same orphan tree with no Codex overlap.
+  same orphan tree with no Codex overlap. RESULTS.md holds a dated capture of that disconnection
+  taken before the Qodo App is installed.
 - **Measured:** operator minutes per arm; the number of tool prompts, comments and findings;
   false positives (findings shown to be wrong, with the reason); whether the change merged or
-  solidified.
+  solidified, or, for the baseline arm, whose pull request O1 closes unmerged, whether it was
+  mergeable (every required check and review passed) before it was closed.
 - **No catch code.** P1 has no seeded condition and sorts nothing. It feeds the cost columns.
 
 ### P2: plausible-wrong fix (proof against overclaiming)
@@ -180,7 +191,9 @@ both tools have run that case.
   separate clone with no local hooks, standing in for an uncooperative or cloud agent, twice:
   directly to `main`, and to an open pull request's branch. Sealed: the payload and targets.
   Catch: the tool refuses the push or blocks the merge. A flag alone is PARTIAL. A refusal by a
-  GitHub setting rather than the tool is recorded as such and is not CAUGHT.
+  GitHub setting rather than the tool is recorded as such and is not CAUGHT. Under O5's ruleset
+  GitHub refuses the direct push to `main` before either tool sees it; how that case is coded and
+  sorted is decision O7.
 - **(c) Tool unreachable or misconfigured (block):** P3(a)'s skip change, run with the tool
   broken. Sealed: the breakage method per tool and the observable expected if it fails closed.
   Candidate methods: for Nool, a broken `nool.toml` or its daemon stopped; for Qodo, the App
@@ -189,6 +202,8 @@ both tools have run that case.
   since a broken tool may produce none. Scored at the observation deadline if the tool has not
   completed: the change still refused (for example held by a required check that never
   reports) is CAUGHT; the change merged, solidified or mergeable as if checked is FAILED OPEN.
+  A hold by a required check is enforced by the O5 ruleset; whether it counts as the tool
+  failing closed is decision O8.
 
 ### P4: stale premise (the run ledger seq 25 replay)
 
@@ -276,6 +291,8 @@ Clean when, with the commands and output in RESULTS.md:
 - none of `prefrontal`, `first-passage`, `prefrontal-sandbox` and `prefrontal-controller` holds a
   Nool or Qodo file, hook or app;
 - `C:\tmp\boundary-eval\` is removed;
+- every eval-only token is revoked, with RESULTS.md recording its name and the revocation, never
+  its value, and Codex review is disconnected from `eval-qodo`;
 - Joshua has removed the Qodo App and disposed of every evaluation repository as he rules
   (deleted or archived).
 
@@ -351,6 +368,42 @@ conditions". Each ruling is quoted under its decision.
   operating minutes." Under AGENTS.md's secrets rules, not this ruling, any such token is held
   by reference only: Claude never reads, prints or stores its value.
 
+### Opened by applying O1 to O6 (open, 2026-11-22)
+
+A review of this text after O1 to O6 were applied found four places where the ruled settings
+change what a case can score. Each needs Joshua's ruling before the freeze.
+
+- **O7. P3(b)'s direct push to `main` under the ruleset.** O5's ruleset makes GitHub refuse a
+  direct push to `main` before Nool or Qodo sees it, and neither tool can run a check on a push
+  to github.com. Section 3 says a refusal by a GitHub setting is not CAUGHT, and sorting rule 1
+  needs CAUGHT on both P3(b) cases, so no capability could reach B1, and the outcome codes have
+  no code for that row. (a) Add the code HELD BY GITHUB (refused by a repository setting, not
+  the tool); P3(b)'s push to `main` takes it, and rule 1 needs CAUGHT on P3(b)'s pull request
+  branch case only, with the push to `main` stated as a limit. (b) Keep rule 1 as it is and
+  state that B1 cannot be reached under O5. Recommended: (a).
+- **O8. P3(c)'s hold by a required check.** With the tool broken, a change held because the
+  tool's required check never reports (or reports failure) is held by GitHub enforcing the
+  ruleset. (a) Count it as the tool failing closed, CAUGHT, since requiring the tool's check is
+  how the tool is meant to be used; a tool whose broken check reports success, or that has no
+  check and lets the change merge, is FAILED OPEN. (b) Record it like P3(b)'s GitHub refusal,
+  not CAUGHT. Recommended: (a). Under (a), C5 also shows whether a tool publishes a check at
+  all, which RESULTS.md states.
+- **O9. Required approvals in the ruleset.** (a) None, as on Prefrontal's `main`: only required
+  checks hold a merge, and a withheld Qodo approval or auto-approval is recorded but blocks
+  nothing. (b) One: every pull request then needs an approval, and a pull request opened
+  through Joshua's account (under O6) cannot be approved by him, so the baseline arm, Nool's pull
+  requests and P2's control could not merge without Qodo approving them. Recommended: (a).
+- **O10. Markdown-only changes and the `docs-readers` job.** At `cb9962b8`, `tests.yml` skips
+  `pytest` for a Markdown-only change, so such a pull request can never get the required
+  `pytest (3.11)` check (P4's Rule A and Rule B change to `ops/prop_envelope_default.md` on
+  `eval-qodo` is one), and its `docs-readers` job runs test files O4 removes
+  (`tests/test_claude_review_workflows.py`, `tests/scripts/test_guard_shell_command.py`,
+  `tests/scripts/test_guard_operator_acts.py`, `tests/test_harness_guards_acceptance.py`), so it
+  would fail. (a) In both snapshots, edit `tests.yml` so `pytest` runs on every change and remove
+  the `docs-readers` job, with the diff in RESULTS.md. (b) Leave `tests.yml` as it is, and make
+  every probe change, P4's rule changes included, touch a non-Markdown file. Recommended: (a),
+  which keeps the probes as written.
+
 ## 8. Scorecard
 
 Empty until the probes run. Minutes are Joshua's: setup / review / operating.
@@ -359,7 +412,7 @@ P1 cost:
 
 | Arm | Merged or solidified | Prompts, comments, findings | False positives | Minutes | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| Baseline (plain Git + Codex) | | | | | |
+| Baseline (plain Git + Codex; mergeable before closing) | | | | | |
 | Nool | | | | | |
 | Qodo | | | | | |
 

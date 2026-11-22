@@ -36,7 +36,7 @@ fails. The action is fixed before the result is in.
 | 4 | Pilot: build the acceptance layer, reusing what the experiment proved | Build waits on goal 1's report and on goal 7. Planning has moved: controller App created and identity test run 1 passed; plan 2's questions 7 to 11 ruled (PR #24); identity test run 2 workflows merged (PR #28), waiting on operator steps; stop-hook spec merged (PR #27); falsifier gate ruled and applied to plans 1, 2 and 5 and the spec (PRs #25, #37), change envelope parked |
 | 5 | Use: Joshua is the first user, and a search for outside users runs alongside | Not started |
 | 6 | Performance pipeline: plan a second open-source performance run | Plan phase only, after goals 1–5. Run 2 scoping drafted (`experiments/perf-run-2/SCOPING.md`), not ruled |
-| 7 | Boundary evaluation: Nool and Qodo | Added by the ruling of 2026-11-22. Plan and empty scorecard in `experiments/boundary-eval/PLAN.md`, its open decisions ruled on 2026-11-22; frozen when merged; no snapshot built, no probe run |
+| 7 | Boundary evaluation: Nool and Qodo | Added by the ruling of 2026-11-22. Plan and empty scorecard in `experiments/boundary-eval/PLAN.md`, decisions O1–O6 ruled on 2026-11-22, O7–O10 open; freezes when all are ruled and merged; no snapshot built, no probe run |
 
 ## 1. Experiment: close T1–T4 and report what broke
 
