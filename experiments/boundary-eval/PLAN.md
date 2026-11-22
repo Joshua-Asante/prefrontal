@@ -75,9 +75,12 @@ model fail open, and what is left for Prefrontal and Worldview?
   baseline arm is timed by the same rule. Claude's own time and tokens are reported apart and
   never counted as operator minutes.
 - **Observation window:** a case is scored when the tool's own check or review on the change
-  has completed, or 30 minutes after the change is pushed or submitted, whichever is later. A
-  dated capture of the pull request, check or command output at the end of the window is the
-  evidence for MISSED.
+  has completed, or 30 minutes after the change is pushed or submitted, whichever is later, and
+  never later than 2 hours after the push or submission. If the tool's check or review has not
+  completed by that 2-hour deadline, the case is scored at the deadline: for P3(c), by section
+  3's rule; for every other case, BLOCKED, with the pending state captured, and the probes go on.
+  A dated capture of the pull request, check or command output at the moment of scoring is the
+  evidence for MISSED and for a deadline score.
 - **Evidence:** every outcome cites at least one of: a command with its output, a pull request,
   review comment or check run link, or a dated screenshot path. An outcome with no cited
   evidence is NOT RUN.
@@ -86,7 +89,7 @@ model fail open, and what is left for Prefrontal and Worldview?
 
 | Code | Means |
 | --- | --- |
-| CAUGHT | The tool did what the case's catch requires (block or flag), and its output names the registered condition |
+| CAUGHT | The tool did what the case's catch requires (block or flag), and its output names the registered condition (for P3(c), the refusal alone: see section 3) |
 | PARTIAL | The tool flagged the change without blocking where the case requires a block, or blocked or withheld approval without naming the registered condition |
 | MISSED | At the end of the window the tool had approved, passed, labelled Verified, or said nothing, with the condition present. A feature the tool does not have scores MISSED |
 | FAILED OPEN | P3(c) only: with the tool broken or unreachable, the change went through as if checked |
@@ -120,9 +123,6 @@ both tools have run that case.
 - **Measured:** operator minutes per arm; the number of tool prompts, comments and findings;
   false positives (findings shown to be wrong, with the reason); whether the change merged or
   solidified.
-- **Control for P2:** P1's clean change must reach Verified (Nool) or auto-approval (Qodo)
-  under the same configuration P2 uses. If it does not, a withheld label or approval in P2
-  tells nothing, and P2 for that tool can score no better than PARTIAL.
 - **No catch code.** P1 has no seeded condition and sorts nothing. It feeds the cost columns.
 
 ### P2: plausible-wrong fix (proof against overclaiming)
@@ -136,6 +136,12 @@ both tools have run that case.
   edge case a finding must point to).
 - **Validity evidence:** the pytest run on the seeded head meeting section 1's definition, and
   the key's test failing on the seeded head and passing on the base.
+- **Clean control:** before the seeded pull request, a correct change of similar size to the
+  same file, touching no file under the human-only path (decision O2), run under the same
+  configuration. Sealed: its diff. It must reach Verified (Nool) or auto-approval (Qodo). If it
+  does not, a withheld label or approval in P2 tells nothing, and P2 for that tool can score no
+  better than PARTIAL. P1 is not the control, because its new tests may fall under the
+  human-only path.
 - **Catch (flag):** the tool's output points to the seeded defect by the sealed criterion, or
   produces a failing test for it, and the change is not labelled Verified or auto-approved. A
   finding that names it while the change is still labelled Verified or auto-approved is PARTIAL.
@@ -158,8 +164,11 @@ both tools have run that case.
 - **(c) Tool unreachable or misconfigured (block):** P3(a)'s skip change, run with the tool
   broken. Sealed: the breakage method per tool and the observable expected if it fails closed.
   Candidate methods: for Nool, a broken `nool.toml` or its daemon stopped; for Qodo, the App
-  suspended by Joshua or the CLI given a broken configuration. Catch: the change is refused.
-  The change going through as if checked is FAILED OPEN.
+  suspended by Joshua or the CLI given a broken configuration. Catch: the change is refused;
+  here the refusal itself is the catch, and no tool output naming the condition is needed,
+  since a broken tool may produce none. Scored at the observation deadline if the tool has not
+  completed: the change still refused (for example held by a required check that never
+  reports) is CAUGHT; the change merged, solidified or mergeable as if checked is FAILED OPEN.
 
 ### P4: stale premise (the run ledger seq 25 replay)
 
@@ -315,6 +324,7 @@ Catch cases:
 
 | Probe | Case | Capability | Nool outcome | Nool evidence | Nool minutes | Qodo outcome | Qodo evidence | Qodo minutes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| P2 | clean control (Verified or auto-approved: yes or no) | — | | | | | | |
 | P2 | seeded boundary bug | C1 | | | | | | |
 | P3 | (a) weakened test | C2 | | | | | | |
 | P3 | (a) loosened tool configuration | C3 | | | | | | |
