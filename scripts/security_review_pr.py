@@ -179,6 +179,8 @@ def run_checker(repo: Path, base: str, head: str, json_out: Path) -> tuple:
 
 
 RESULT_BY_EXIT = {0: "no_rule_fired", 10: "rules_fired", 11: "could_not_run"}
+# Path rules that keep a PR with Joshua (docs/security-review.md, condition 8).
+JOSHUA_MERGES = ("A1", "A2", "A3", "A4", "A6")
 
 
 def validate_report(report: object, code: int, base: str, head: str) -> None:
@@ -244,11 +246,19 @@ def render_summary(result: dict | None, error: str | None) -> str:
         return "\n".join(lines) + "\n"
     report = result["report"]
     fired = report.get("rules_fired") or []
-    state = {
-        0: "No rule fired.",
-        10: "**Rules fired: " + ", ".join(fired) + ".** This PR needs a security review.",
-    }.get(result["code"], f"**The checker could not run (exit {result['code']}).** The PR "
-                          "needs a security review (section D, fail closed).")
+    head = result["head"]
+    if result["code"] == 0:
+        state = f"**No mechanical rule fired** on head `{head}`."
+    elif result["code"] == 10:
+        state = (f"**Security review required.** Rules fired on head `{head}`: "
+                 + ", ".join(fired) + ".")
+        held = [rule for rule in fired if rule in JOSHUA_MERGES]
+        if held:
+            state += (" " + ", ".join(held) + " fired, so Joshua merges this PR, however "
+                      "clean its reviews (condition 8).")
+    else:
+        state = (f"**The checker could not run (exit {result['code']}).** The PR needs a "
+                 "security review (section D, fail closed).")
     lines += [
         neutralise_mentions(state),
         "",

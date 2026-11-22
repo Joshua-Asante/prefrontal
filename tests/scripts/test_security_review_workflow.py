@@ -88,7 +88,7 @@ def run_driver(base: Path, head: str, tmp_path: Path, *extra: str) -> tuple:
 
 
 def rules_in(summary: str) -> list:
-    found = re.search(r"\*\*Rules fired: ([A-Za-z0-9, -]+)\.\*\*", summary)
+    found = re.search(r"Rules fired on head `[0-9a-f]+`: ([A-Za-z0-9, -]+)\.", summary)
     return found.group(1).split(", ") if found else []
 
 
@@ -108,8 +108,13 @@ ALWAYS_CLEAN = (
 ALWAYS_PASS_DRIVER = "import sys\nsys.exit(0)\n"
 
 
-def _weaken(config: bool, checker: bool, driver: bool):
+WEAK_WORKFLOW = "on: workflow_dispatch\njobs: {}\n"
+
+
+def _weaken(config: bool, checker: bool, driver: bool, workflow: bool = False):
     def change(root: Path) -> None:
+        if workflow:
+            put(root, ".github/workflows/security-review.yml", WEAK_WORKFLOW)
         if config:
             put(root, ".github/security-review.toml", EMPTY_RULES)
         if checker:
@@ -119,17 +124,23 @@ def _weaken(config: bool, checker: bool, driver: bool):
     return change
 
 
-@pytest.mark.parametrize("config, checker, driver", [
-    (True, False, False), (False, True, False), (False, False, True), (True, True, True)])
+@pytest.mark.parametrize("config, checker, driver, workflow", [
+    (True, False, False, False), (False, True, False, False), (False, False, True, False),
+    (False, False, False, True), (True, True, True, True)])
 def test_a_pr_weakening_the_rules_or_the_checker_gets_the_base_verdict(
-        config, checker, driver, tmp_path):
-    _origin, base, head = make_origin(tmp_path, {}, _weaken(config, checker, driver))
+        config, checker, driver, workflow, tmp_path):
+    base_files = {".github/workflows/security-review.yml": WORKFLOW.read_text(encoding="utf-8")}
+    _origin, base, head = make_origin(tmp_path, base_files,
+                                      _weaken(config, checker, driver, workflow))
     code, out, summary = run_driver(base, head, tmp_path)
     fired = rules_in(summary)
     if config:
         assert "A6" in fired, summary
     if checker or driver:
         assert "A1" in fired, summary
+    if workflow:
+        assert "A3" in fired, summary
+    assert "Joshua merges this PR" in summary  # condition 8: every case fires A1, A3 or A6
     assert f"head checked: `{head}`" in summary
     assert code == w.EXIT_PASS, out  # rules fired is reported, not failed (the decision)
     assert "::warning title=Security review needed::" in out
@@ -175,12 +186,19 @@ def test_no_file_from_the_pr_head_is_executed_or_imported(tmp_path):
         put(root, ".gitmodules", '[submodule "x"]\n\tpath = x\n\turl = ../nowhere\n')
 
     _origin, base, head = make_origin(tmp_path, {}, change)
+    # Make the head's `diff=evil` attribute live: if git ever ran a diff driver or a textconv
+    # on the PR's files, these would write the marker. The checker passes --no-ext-diff and
+    # --no-textconv, and the working tree is the base's, so neither may run.
+    writer = f"{sys.executable} -c \"open({str(marker)!r}, 'a').write('driver ran')\""
+    git(base, "config", "diff.evil.command", writer)
+    git(base, "config", "diff.evil.textconv", writer)
+    put(base, ".gitattributes", "* diff=evil\n")  # as if the base checkout carried it too
     code, out, summary = run_driver(base, head, tmp_path)
     assert not marker.exists(), marker.read_text()
     assert code == w.EXIT_PASS and "A1" in rules_in(summary), out
     # The base checkout's working tree is still the base: nothing of the head was written.
     assert not (base / "sitecustomize.py").exists()
-    assert git(base, "status", "--porcelain") == ""
+    assert git(base, "status", "--porcelain") == "?? .gitattributes\n"  # the one put above
 
 
 def test_the_checker_gets_no_fetch_credential(monkeypatch, tmp_path):
@@ -263,7 +281,7 @@ def _plain_pr(tmp_path: Path) -> tuple:
 def test_a_clean_pr_passes_with_no_rule_fired(tmp_path):
     _origin, base, head = _plain_pr(tmp_path)
     code, out, summary = run_driver(base, head, tmp_path)
-    assert code == w.EXIT_PASS and "No rule fired." in summary, (out, summary)
+    assert code == w.EXIT_PASS and "No mechanical rule fired" in summary, (out, summary)
     assert "::warning" not in out and "::error" not in out
 
 
