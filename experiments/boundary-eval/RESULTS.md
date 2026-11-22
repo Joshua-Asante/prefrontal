@@ -45,7 +45,130 @@ build.
 `evidence/tests.yml.O10.diff`: the `classify` and `docs-readers` jobs are removed, the `pytest`
 job loses `needs: classify` and its `if:` condition, and the header comment's three lines about
 docs-only routing become `# pytest runs on every change, Markdown-only included.` Nothing else
-in the file changes.
+in the file changes. The exact diff (`diff -u`):
+
+```diff
+--- a/.github/workflows/tests.yml (First Passage at cb9962b8)
++++ b/.github/workflows/tests.yml (eval-nool and eval-qodo at adca49d)
+@@ -1,9 +1,7 @@
+ name: Tests
+ 
+ # A: pull_request + push-to-main only (no feature-branch push).
+-# Markdown / .claude-only changes run docs-readers; any other path runs pytest.
+-# Classification preserves the former paths-ignore globs: **/*.md, .claude/**.
+-# An unavailable diff falls back to the full suite.
++# pytest runs on every change, Markdown-only included.
+ on:
+   pull_request:
+   push:
+@@ -21,50 +19,7 @@
+   contents: read
+ 
+ jobs:
+-  classify:
+-    runs-on: ubuntu-latest
+-    outputs:
+-      docs-only: ${{ steps.diff.outputs.docs-only }}
+-    steps:
+-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+-        with:
+-          fetch-depth: 0
+-      - name: Classify changed paths
+-        id: diff
+-        env:
+-          EVENT_NAME: ${{ github.event_name }}
+-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+-        run: |
+-          python - <<'PY'
+-          import os
+-          import subprocess
+-
+-          docs_only = False
+-          try:
+-              base, head = os.environ["BASE_SHA"], os.environ["HEAD_SHA"]
+-              # PRs use their merge base; pushes compare the before/after trees.
+-              revisions = [f"{base}...{head}"] if os.environ["EVENT_NAME"] == "pull_request" else [base, head]
+-              diff = subprocess.run(
+-                  ["git", "diff", "--no-renames", "--name-only", "-z", *revisions, "--"],
+-                  check=True, capture_output=True,
+-              )
+-              paths = [path for path in diff.stdout.split(b"\0") if path]
+-              # **/*.md includes root markdown; .claude/** includes every descendant.
+-              # NUL delimiters and disabled rename detection cover unusual names
+-              # and renames from code into the docs-only namespace.
+-              docs_only = bool(paths) and all(
+-                  path.endswith(b".md") or path.startswith(b".claude/") for path in paths
+-              )
+-          except (OSError, subprocess.CalledProcessError):
+-              print("::warning::Cannot compute changed paths; running the full pytest suite")
+-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+-              output.write(f"docs-only={str(docs_only).lower()}\n")
+-          PY
+-
+   pytest:
+-    needs: classify
+-    if: ${{ !cancelled() && needs.classify.outputs.docs-only != 'true' }}
+     runs-on: ubuntu-latest
+     # Hang bound, not a performance gate; without it the job inherits GitHub's
+     # 360 min default.
+@@ -97,55 +52,3 @@
+           path: ${{ runner.temp }}/pytest-evidence/
+           if-no-files-found: warn
+           retention-days: 14
+-
+-  docs-readers:
+-    needs: classify
+-    if: ${{ needs.classify.outputs.docs-only == 'true' }}
+-    runs-on: ubuntu-latest
+-    timeout-minutes: 30
+-    steps:
+-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+-        with:
+-          fetch-depth: 0
+-      - name: Set up Python 3.11 + locked deps
+-        uses: ./.github/actions/setup-locked-python
+-        with:
+-          python-version: "3.11"
+-          ripgrep: "true"
+-      - name: Install shared verification dependencies
+-        run: python -m pip install -r tools/local_verification/requirements-extra.txt
+-      - name: Run docs readers
+-        # Canonical list: tests that consume tracked markdown or .claude files.
+-        run: >-
+-          pytest
+-          tests/governance/test_private_pine_read_in_place.py
+-          tests/test_claude_review_workflows.py
+-          tests/core/test_mc_mode_switching.py
+-          tests/scripts/test_guard_operator_acts.py
+-          tests/scripts/test_guard_shell_command.py
+-          tests/test_book_score.py
+-          tests/test_coldstore_phase_b.py
+-          tests/test_four_firm_remc_runner.py
+-          tests/test_harness_guards_acceptance.py
+-          tests/test_lifecycle_call1.py
+-          tests/test_msl_score.py
+-          tests/test_nsurv_channel.py
+-          tests/test_pine_manifest_guard.py
+-          tests/test_prop_survivor_intraday_channel.py
+-          tests/test_prop_survivor_score_candidate_intraday.py
+-          tests/test_prop_survivor_scoring.py
+-          tests/test_reconcile_skill_schema.py
+-          tests/test_register_search_prereg.py
+-          tests/test_score_candidate_per_tier.py
+-          tests/test_size_feasibility.py
+-          tests/test_tradeify_phase1_runner.py
+-          tests/test_check_boundaries.py
+-          tests/test_discovery_register_search.py
+-          tests/test_discovery_register_search_deep_lane.py
+-          tests/test_register_search_admission.py
+-          tests/test_register_search_burned.py
+-          tests/test_register_search_params_file.py
+-          -v -n 3 --dist load
+-
+-  # lab/ research-guardrail job moved to validation-controls.yml
+-  # (path-filtered to lab/ and its shared core/metadata/ops-lock dependencies).
+```
 
 ### Tests removed (O4)
 
