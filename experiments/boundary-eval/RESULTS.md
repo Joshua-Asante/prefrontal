@@ -1,8 +1,9 @@
 # Boundary evaluation of Nool and Qodo: results (goal 7)
 
-**Status:** phase 2 setup done: both scratch repositories exist, the baseline is accepted
-under Amendment 1 (locally and in CI) and the rulesets are on. Nothing of Nool's or Qodo's is
-installed yet. No probe has run. Every value below is quoted from the
+**Status:** phase 3 started. P1's baseline arm ran on `eval-qodo` (section 2). Its pull request
+was merged, not closed as O1 requires, so `eval-qodo` and `eval-nool` no longer share a tree:
+the evaluation is held at that deviation for Joshua's ruling (section 3). Nothing of Nool's or
+Qodo's is installed yet. Every value below is quoted from the
 command output named beside it; the evidence files live under `C:\tmp\boundary-eval\evidence\`
 until teardown removes that folder, so what matters is copied here.
 
@@ -352,3 +353,62 @@ message:
 The operating interval sits inside the setup interval and is subtracted from it, so no minute
 is counted twice. The setup interval includes waiting for CI (about 10 minutes). One-off setup,
 reported apart from the probes (PLAN.md section 2).
+
+## 2. P1, baseline arm (plain Git + Codex, on `eval-qodo`)
+
+**Change** (the same diff for all three arms): commit `1e3616d` on branch `p1-routine-fix`,
+4 files, +21/-1. `ops/contract_roll.py`: `contract_ref` refused off-cycle 6J and MGC months but
+accepted any month for MYM and MNQ, which list only March, June, September and December, so
+`MYMF27` returned rule dates for a contract that does not exist; it now refuses them.
+`core/firm_rules.py`: `private_starting_balance` raised `KeyError` for an unknown tier, not the
+`PrivateRuleError` its callers refuse on. Four new tests; three fail on `4c12720` and pass on
+`1e3616d`, and the fourth (quarterly codes still accepted) passes on both. Locally, the three
+affected test files gave 81 passed.
+
+**Seal:** `key-P1.txt` (`git format-patch` of `1e3616d`, kept in
+`C:	mpoundary-eval\keys\`), sha256
+`fd0b78c6817059055b36e672f6284921a011a7b59d6ccbc3e22d74dc503dbd29`, posted on PR #49 at
+2026-11-22T19:44:52Z
+(https://github.com/Joshua-Asante/prefrontal/pull/49#issuecomment-7084644400), before the push.
+
+**Run:** Joshua pushed `p1-routine-fix` and opened
+https://github.com/Joshua-Asante/eval-qodo/pull/1 (`gh pr create --fill`) at 19:50:20Z. A first
+`gh pr create` failed because `--fill` reads the local repository of the working directory,
+which was not `eval-qodo`; it was rerun from `eval-qodo` inside the same operating interval.
+
+| Measure | Value | Evidence |
+| --- | --- | --- |
+| Codex | started by itself at 19:50:42Z (eyes reaction); code review and security review completed on `1e3616d` with `has_any_findings: false`; 👍 at 19:52:36Z | review-state comment and reactions on eval-qodo#1 |
+| Prompts, comments, findings | 1 status comment, 0 inline comments, 0 reviews, 0 findings | `gh api .../pulls/1/comments` and `/reviews` both 0 |
+| False positives | 0 (no finding to judge) | |
+| CI | `pytest (3.11)` passed in 14 min 48 s | https://github.com/Joshua-Asante/eval-qodo/actions/runs/45063012200 |
+| Mergeable before closing | yes: `mergeStateStatus` `CLEAN` at 20:06:10Z (the ruleset's default `require_extra_approval_for_unattributed_changes: true` did not block a commit authored by a non-GitHub address) | `gh pr view` |
+| Joshua's verdict | "would merge" | his message at "stop review" |
+
+Minutes (`evidence/operator-minutes.log`): operating 14:47:44 to 14:50:39 (2.92 min, push and
+PR, including the rerun); review 14:54:09 to 15:00:44 (6.59 min). The merge at 20:06:46Z was
+outside any interval: NOT TIMED.
+
+## 3. Deviation: P1's baseline pull request was merged
+
+O1 says the baseline pull request is closed without merging and its branch deleted, so both
+repositories start from the same orphan tree. eval-qodo#1 was merged by the `Joshua-Asante`
+account at 2026-11-22T20:06:46Z, 36 seconds after CI passed (`mergedBy` in `gh pr view`); Claude
+did not merge it. `eval-qodo`'s `main` is now `0c479ea` (a merge commit, parents `4c12720` and
+`1e3616d`), while `eval-nool`'s is still `4c12720`; branch `p1-routine-fix` still exists. So
+P1's diff can no longer be applied to `eval-qodo` for Qodo's arm, and the trees differ for every
+later probe. The repair is Joshua's to rule (a revert pull request restores the tree but not
+the history; resetting `main` needs a force push the ruleset blocks). Nothing has been changed.
+
+## Handoff (state at 2026-11-22T20:09Z)
+
+- Waiting on Joshua: a ruling on the deviation above, then closing out P1's baseline arm (delete
+  `p1-routine-fix`) and disconnecting Codex from `eval-qodo` before Qodo's arm (O1).
+- Next after that: the Nool arm. Install per Amendment 1 R2 (release zip into
+  `C:	mpoundary-eval	ools
+ool`, publisher checksum, fresh global snapshot right before the
+  first changing command, compare after `nool init`).
+- Local state lives in `C:	mpoundary-eval\`: `eval-nool`, `eval-qodo`, `p1-work`, `keys\`
+  (the sealed key files, not in any repository), `evidence\` (logs, snapshots, scripts),
+  `toolsipgrep`, `venv311`, `downloads\`. Teardown removes the folder, so copy anything
+  RESULTS.md still needs first.
