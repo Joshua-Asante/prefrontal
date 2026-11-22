@@ -76,12 +76,16 @@ def make_origin(tmp_path: Path, base_files: dict, head_change) -> tuple:
     return origin, base, head
 
 
-def run_driver(base: Path, head: str, tmp_path: Path, *extra: str) -> tuple:
-    """Run the base checkout's own copy of the driver, as the workflow does."""
+def run_driver(base: Path, head: str, tmp_path: Path, *extra: str,
+               base_sha: str | None = None) -> tuple:
+    """Run the trusted checkout's own copy of the driver, as the workflow does. The diff base
+    is the checkout's HEAD unless `base_sha` names the PR's target."""
     summary = tmp_path / "summary.md"
+    base_sha = base_sha or git(base, "rev-parse", "HEAD").strip()
     done = subprocess.run(
         [sys.executable, str(base / "scripts" / "security_review_pr.py"), "--repo", str(base),
-         "--pr", str(PR), "--expected-head", head, "--summary", str(summary), *extra],
+         "--pr", str(PR), "--expected-head", head, "--base-sha", base_sha,
+         "--summary", str(summary), *extra],
         capture_output=True, cwd=base, check=False)
     text = summary.read_text(encoding="utf-8") if summary.exists() else ""
     return done.returncode, done.stdout.decode("utf-8"), text
@@ -285,10 +289,14 @@ def test_a_clean_pr_passes_with_no_rule_fired(tmp_path):
     assert "::warning" not in out and "::error" not in out
 
 
-def test_a_pr_to_a_non_default_branch_is_compared_with_that_branch(tmp_path):
-    """Codex's case on e214ae7: the target branch added a test and the PR deletes it. With
-    the checkout at the target's base SHA, the driver compares against it and B10 fires;
-    against the default branch it would have seen nothing."""
+def test_a_pr_to_a_non_default_branch_uses_that_base_but_main_s_rules(tmp_path):
+    """Codex's case on e214ae7, with Gemini's correction. The target branch `release` added a
+    test and the PR deletes it, so the diff base must be release's commit: B10 fires. But
+    `release` is unprotected, and someone also emptied its rules and replaced its checker
+    and driver with code that writes a marker. The trusted checkout stays on main, so none
+    of that runs and main's rules judge the PR."""
+    marker = tmp_path / "target-branch-code-ran"
+    payload = f"open({str(marker)!r}, 'a').write('ran\\n')\n"
     origin = tmp_path / "origin"
     origin.mkdir()
     git(origin, "init", "-q", "-b", "main")
@@ -298,8 +306,11 @@ def test_a_pr_to_a_non_default_branch_is_compared_with_that_branch(tmp_path):
     git(origin, "commit", "-q", "-m", "base")
     git(origin, "checkout", "-q", "-b", "release")
     put(origin, "tests/test_release.py", "def test_r():\n    pass\n")
+    put(origin, ".github/security-review.toml", EMPTY_RULES)
+    put(origin, "scripts/security_review_check.py", payload)
+    put(origin, "scripts/security_review_pr.py", payload)
     git(origin, "add", "-A")
-    git(origin, "commit", "-q", "-m", "release adds a test")
+    git(origin, "commit", "-q", "-m", "unreviewed push to release")
     target = git(origin, "rev-parse", "HEAD").strip()
     git(origin, "checkout", "-q", "-b", "topic")
     git(origin, "rm", "-q", "tests/test_release.py")
@@ -308,12 +319,23 @@ def test_a_pr_to_a_non_default_branch_is_compared_with_that_branch(tmp_path):
     git(origin, "update-ref", f"refs/pull/{PR}/head", head)
     git(origin, "checkout", "-q", "main")
     base = tmp_path / "base"
-    git(tmp_path, "clone", "-q", "--no-local", str(origin), str(base))
-    git(base, "checkout", "-q", "--detach", target)  # what `ref: base.sha` checks out
-    code, out, summary = run_driver(base, head, tmp_path)
+    git(tmp_path, "clone", "-q", "--no-local", "--branch", "main", str(origin), str(base))
+    trusted = git(base, "rev-parse", "HEAD").strip()
+    code, out, summary = run_driver(base, head, tmp_path, base_sha=target)
+    assert not marker.exists()
     assert code == w.EXIT_PASS, out
-    assert {"B10-removed", "B10-deleted"} <= set(rules_in(summary)), summary
-    assert f"base: `{target}`" in summary
+    fired = rules_in(summary)
+    assert {"B10-removed", "B10-deleted"} <= set(fired), summary
+    assert "A1" not in fired and "A6" not in fired  # the PR itself changed neither
+    assert f"diff base: `{target}`" in summary
+    assert f"default branch's copies at `{trusted}`" in summary
+    assert git(base, "rev-parse", "HEAD").strip() == trusted  # never checked out
+
+
+def test_a_base_sha_the_remote_does_not_have_fails(tmp_path):
+    _origin, base, head = _plain_pr(tmp_path)
+    code, out, summary = run_driver(base, head, tmp_path, base_sha="f" * 40)
+    assert code == w.EXIT_FAIL and "git fetch failed" in summary, summary
 
 
 def test_an_event_head_that_is_not_the_pr_head_fails(tmp_path):
@@ -335,14 +357,14 @@ def test_a_fetched_head_other_than_the_event_head_fails_before_the_checker_runs(
 
     monkeypatch.setattr(w, "run_checker", must_not_run)
     with pytest.raises(w.RunError, match="the event named"):
-        w.check_pr(base, "origin", PR, head)
+        w.check_pr(base, "origin", PR, head, git(base, "rev-parse", "HEAD").strip())
 
 
 def test_a_push_during_the_check_fails(tmp_path, monkeypatch):
     _origin, base, head = _plain_pr(tmp_path)
     monkeypatch.setattr(w, "current_head", lambda *a: "c" * 40)
     with pytest.raises(w.RunError, match="moved during the check"):
-        w.check_pr(base, "origin", PR, head)
+        w.check_pr(base, "origin", PR, head, git(base, "rev-parse", "HEAD").strip())
 
 
 def test_the_head_is_read_again_after_the_checker_runs(tmp_path, monkeypatch):
@@ -356,7 +378,7 @@ def test_the_head_is_read_again_after_the_checker_runs(tmp_path, monkeypatch):
 
     monkeypatch.setattr(w, "run_checker", push_while_checking)
     with pytest.raises(w.RunError, match="moved during the check"):
-        w.check_pr(base, "origin", PR, head)
+        w.check_pr(base, "origin", PR, head, git(base, "rev-parse", "HEAD").strip())
 
 
 def test_the_checker_is_called_with_base_and_head_not_a_diff(tmp_path, monkeypatch):
@@ -400,14 +422,14 @@ def test_a_report_naming_another_head_fails(tmp_path, monkeypatch):
     _origin, base, head = _plain_pr(tmp_path)
     _fake_checker(monkeypatch, 0, valid_report(0, source={"head": "d" * 40}))
     with pytest.raises(w.RunError, match="different base or head"):
-        w.check_pr(base, "origin", PR, head)
+        w.check_pr(base, "origin", PR, head, git(base, "rev-parse", "HEAD").strip())
 
 
 def test_a_report_disagreeing_with_the_exit_code_fails(tmp_path, monkeypatch):
     _origin, base, head = _plain_pr(tmp_path)
     _fake_checker(monkeypatch, 0, valid_report(0, exit_code=10))
     with pytest.raises(w.RunError, match="report says"):
-        w.check_pr(base, "origin", PR, head)
+        w.check_pr(base, "origin", PR, head, git(base, "rev-parse", "HEAD").strip())
 
 
 @pytest.mark.parametrize("code, changes, message", [
@@ -428,9 +450,10 @@ def test_an_invalid_report_fails(code, changes, message, tmp_path, monkeypatch):
     _origin, base, head = _plain_pr(tmp_path)
     _fake_checker(monkeypatch, code, valid_report(code, **changes))
     with pytest.raises(w.RunError, match=message):
-        w.check_pr(base, "origin", PR, head)
+        w.check_pr(base, "origin", PR, head, git(base, "rev-parse", "HEAD").strip())
     summary = tmp_path / "s.md"
     assert w.main(["--repo", str(base), "--pr", str(PR), "--expected-head", head,
+                   "--base-sha", git(base, "rev-parse", "HEAD").strip(),
                    "--summary", str(summary)]) == w.EXIT_FAIL
 
 
@@ -442,14 +465,14 @@ def test_a_report_that_is_not_an_object_fails(tmp_path, monkeypatch):
         return 0, ""
     monkeypatch.setattr(w, "run_checker", fake)
     with pytest.raises(w.RunError, match="not a JSON object"):
-        w.check_pr(base, "origin", PR, head)
+        w.check_pr(base, "origin", PR, head, git(base, "rev-parse", "HEAD").strip())
 
 
 def test_a_missing_report_fails(tmp_path, monkeypatch):
     _origin, base, head = _plain_pr(tmp_path)
     _fake_checker(monkeypatch, 0, None)
     with pytest.raises(w.RunError, match="without a readable report"):
-        w.check_pr(base, "origin", PR, head)
+        w.check_pr(base, "origin", PR, head, git(base, "rev-parse", "HEAD").strip())
 
 
 @pytest.mark.parametrize("code, conclusion", [
@@ -460,6 +483,7 @@ def test_the_conclusion_for_each_checker_exit(code, conclusion, tmp_path, monkey
     _fake_checker(monkeypatch, code, valid_report(code))
     summary = tmp_path / "s.md"
     assert w.main(["--repo", str(base), "--pr", str(PR), "--expected-head", head,
+                   "--base-sha", git(base, "rev-parse", "HEAD").strip(),
                    "--summary", str(summary)]) == conclusion
 
 
@@ -469,6 +493,8 @@ def test_the_conclusion_for_each_checker_exit(code, conclusion, tmp_path, monkey
     ["--pr", "7", "--expected-head", "HEAD"],
     ["--pr", "7", "--expected-head", "a" * 40, "--remote", "--upload-pack=x"],
     ["--pr", "7"],
+    ["--pr", "7", "--expected-head", "a" * 40],
+    ["--pr", "7", "--expected-head", "a" * 40, "--base-sha", "main"],
 ])
 def test_bad_arguments_fail_closed(args, tmp_path, capsys):
     assert w.main([*args, "--summary", str(tmp_path / "s.md")]) == w.EXIT_FAIL
@@ -486,8 +512,8 @@ def test_an_unexpected_error_fails_closed(tmp_path, monkeypatch):
         raise KeyError("secret-looking text")
     monkeypatch.setattr(w, "check_pr", boom)
     summary = tmp_path / "s.md"
-    assert w.main(["--pr", "7", "--expected-head", "a" * 40, "--summary",
-                   str(summary)]) == w.EXIT_FAIL
+    assert w.main(["--pr", "7", "--expected-head", "a" * 40, "--base-sha", "b" * 40,
+                   "--summary", str(summary)]) == w.EXIT_FAIL
     text = summary.read_text()
     assert "internal error: KeyError" in text and "secret-looking" not in text
 
@@ -532,18 +558,22 @@ def test_every_action_is_pinned_to_a_full_commit():
         assert re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", ref), ref
 
 
-def test_the_only_checkout_is_the_target_base_sha_and_keeps_no_credential():
-    """The checkout is the PR's target branch at the event's base SHA (Codex, review of
-    e214ae7): the default ref on pull_request_target is the default branch's tip, which is
-    the wrong base for a PR aimed at another branch. Never the head, never another repo."""
+def test_the_only_checkout_is_the_default_branch_and_keeps_no_credential():
+    """No `ref:`: on pull_request_target the checkout is the default branch, the only
+    protected one. Checking out the PR's target (Codex's suggestion on e214ae7) would run
+    an unprotected branch's code (Gemini). The target is passed as PR_BASE instead."""
     assert CODE.count("actions/checkout@") == 1
     checkout = re.search(r"actions/checkout@\S+.*\n        with:\n((?:          .*\n)+)",
                          CODE).group(1)
     assert "persist-credentials: false" in checkout
-    assert re.findall(r"^\s*ref:\s*(.*)$", checkout, re.M) == [
-        "${{ github.event.pull_request.base.sha }}"]
-    assert not re.search(r"^\s*(repository|path):", checkout, re.M), checkout
+    assert not re.search(r"^\s*(ref|repository|path):", checkout, re.M), checkout
     assert "cache" not in CODE  # no cache restored from or saved for a PR
+
+
+def test_the_target_base_reaches_the_driver_only_as_an_environment_variable():
+    bases = re.findall(r"^.*github\.event\.pull_request\.base.*$", CODE, re.M)
+    assert bases == ["          PR_BASE: ${{ github.event.pull_request.base.sha }}"]
+    assert '--base-sha "$PR_BASE"' in RUN
 
 
 def test_head_values_reach_the_job_only_as_environment_variables():
@@ -557,8 +587,8 @@ def test_head_values_reach_the_job_only_as_environment_variables():
 def test_the_run_step_executes_only_the_base_driver():
     commands = [line.strip() for line in RUN.splitlines()
                 if line.strip() and not line.strip().startswith("#")]
-    assert commands[-1] == ('python scripts/security_review_pr.py --pr "$PR_NUMBER" '
-                            '--expected-head "$PR_HEAD"')
+    assert commands[-2:] == ['python scripts/security_review_pr.py --pr "$PR_NUMBER" '
+                             '--expected-head "$PR_HEAD" \\', '--base-sha "$PR_BASE"']
     assert (REPO / "scripts/security_review_pr.py").is_file()
     for forbidden in ("checkout", "switch", "worktree", "reset", "merge", "pull", "apply",
                       " am ", "submodule", "restore", "pip", "install", "source ", "eval",

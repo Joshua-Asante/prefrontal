@@ -4,14 +4,20 @@
 This is next step 2 of docs/security-review.md: the workflow that runs
 `scripts/security_review_check.py` on every pull request. The workflow
 (`.github/workflows/security-review.yml`) runs on `pull_request_target`, so GitHub takes the
-workflow file from the default branch, and the workflow checks out the PR's target branch
-at the event's base SHA. That checkout's HEAD is the base this script compares against. This script is the part
-of it that does the work. It must be the base branch's copy, and so must everything it runs:
+workflow file from the default branch, and the workflow checks out the default branch. This
+script is the part of it that does the work. It must be the default branch's copy, and so
+must everything it runs:
 
   * Rules from the trusted base. The checker and its rules file are the copies beside this
-    script, in the base checkout, never the PR head's (step 2's first requirement). A PR
-    that weakens the rules or the checker is judged by the base's rules, and A1 or A6 fires
-    on it.
+    script, in the default-branch checkout: never the PR head's (step 2's first requirement),
+    and never the PR's target branch's either. Only `main` is protected; any other branch can
+    be pushed to without review, so a PR aimed at such a branch must not run that branch's
+    code (Gemini's reading of Codex's review of e214ae7). A PR that weakens the rules or the
+    checker is judged by the default branch's rules, and A1 or A6 fires on it.
+  * The diff base is the PR's target. The event's base SHA is fetched as git objects into a
+    private ref and passed to the checker as --base, so a PR aimed at another branch is
+    classified against that branch (Codex's review of e214ae7). It is only read by `git
+    diff`, never checked out or run.
   * No head code runs. The head is fetched as git objects into a private ref and read with
     `git diff` by the checker. Nothing from the head is checked out, imported or executed.
   * The head is pinned. The fetched head must equal the head the event named, the checker's
@@ -23,10 +29,11 @@ of it that does the work. It must be the base branch's copy, and so must everyth
 
 Usage (the workflow's one run step):
 
-    python scripts/security_review_pr.py --pr N --expected-head SHA
+    python scripts/security_review_pr.py --pr N --expected-head SHA --base-sha SHA
         [--repo DIR] [--remote NAME] [--summary FILE]
 
-  --repo           the base checkout (default: the repository this script is in)
+  --base-sha       the PR's target commit (the event's pull_request.base.sha): the diff base
+  --repo           the default-branch checkout (default: the repository this script is in)
   --remote         where the PR ref is fetched from (default: origin)
   --summary        markdown file to append the summary to (default: $GITHUB_STEP_SUMMARY)
 
@@ -58,6 +65,7 @@ CHECKER = TRUSTED_ROOT / "scripts" / "security_review_check.py"
 CONFIG = TRUSTED_ROOT / ".github" / "security-review.toml"
 
 PR_REF = "refs/prefrontal/security-review/pr-head"
+BASE_REF = "refs/prefrontal/security-review/pr-base"
 CHECKER_TIMEOUT = 300  # seconds; the job has its own limit above this
 GIT_TIMEOUT = 120
 
@@ -151,6 +159,18 @@ def fetch_head(repo: Path, remote: str, pr: int) -> str:
                 "the fetched PR head")
 
 
+def fetch_base(repo: Path, remote: str, base_sha: str) -> str:
+    """Fetch the PR's target commit into a private ref, as objects only. It is a diff base,
+    never checked out: the target branch may be unprotected, so its code is not trusted."""
+    _git(repo, "fetch", "--quiet", "--no-tags", "--no-recurse-submodules",
+         "--no-write-fetch-head", remote, f"+{base_sha}:{BASE_REF}")
+    fetched = _sha(_git(repo, "rev-parse", "--verify", "--quiet", f"{BASE_REF}^{{commit}}"),
+                   "the fetched PR base")
+    if fetched != base_sha:
+        raise RunError("the fetched PR base is not the commit the event named")
+    return fetched
+
+
 def current_head(repo: Path, remote: str, pr: int) -> str:
     """Ask the remote for the PR's head now, without fetching anything."""
     out = _git(repo, "ls-remote", "--refs", remote, f"refs/pull/{pr}/head").splitlines()
@@ -213,10 +233,14 @@ def validate_report(report: object, code: int, base: str, head: str) -> None:
         raise RunError("the checker's report names a different base or head than was asked")
 
 
-def check_pr(repo: Path, remote: str, pr: int, expected_head: str) -> dict:
-    """Do the whole check. Returns a result dict; raises RunError when there is none."""
-    base = _sha(_git(repo, "rev-parse", "--verify", "--quiet", "HEAD^{commit}"),
-                "the base checkout")
+def check_pr(repo: Path, remote: str, pr: int, expected_head: str, base_sha: str) -> dict:
+    """Do the whole check. Returns a result dict; raises RunError when there is none.
+
+    The checker and rules are the ones beside this script (the trusted checkout, whose HEAD
+    is recorded as `trusted`); `base_sha` is only the diff base."""
+    trusted = _sha(_git(repo, "rev-parse", "--verify", "--quiet", "HEAD^{commit}"),
+                   "the trusted checkout")
+    base = fetch_base(repo, remote, base_sha)
     fetched = fetch_head(repo, remote, pr)
     if fetched != expected_head:
         raise RunError(f"the PR head moved: the event named {expected_head}, the remote has "
@@ -233,7 +257,7 @@ def check_pr(repo: Path, remote: str, pr: int, expected_head: str) -> dict:
     if now != expected_head:
         raise RunError(f"the PR head moved during the check: checked {expected_head}, the PR "
                        f"is now at {now}. A newer run checks the new head")
-    return {"code": code, "text": text, "report": report, "base": base,
+    return {"code": code, "text": text, "report": report, "base": base, "trusted": trusted,
             "head": expected_head, "conclusion": CONCLUSION_BY_CHECKER.get(code, EXIT_FAIL)}
 
 
@@ -265,7 +289,8 @@ def render_summary(result: dict | None, error: str | None) -> str:
         "",
         f"- head checked: `{result['head']}` (the PR's current head, read again after the "
         "check)",
-        f"- base: `{result['base']}`; rules and checker are the base's copies",
+        f"- diff base: `{result['base']}` (the PR's target, read as git objects only)",
+        f"- rules and checker: the default branch's copies at `{result['trusted']}`",
         "- this is not a merge decision; docs/security-review.md lists the conditions",
         "",
         "Checker output:",
@@ -302,6 +327,7 @@ def _arguments(argv: list) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="security_review_pr.py")
     parser.add_argument("--pr", required=True)
     parser.add_argument("--expected-head", required=True)
+    parser.add_argument("--base-sha", required=True)
     parser.add_argument("--repo", default=str(TRUSTED_ROOT))
     parser.add_argument("--remote", default="origin")
     parser.add_argument("--summary", default=os.environ.get("GITHUB_STEP_SUMMARY"))
@@ -325,9 +351,12 @@ def main(argv: list | None = None) -> int:
             raise RunError("--pr is not a pull request number")
         if not SHA_RE.fullmatch(args.expected_head):
             raise RunError("--expected-head is not one full commit id")
+        if not SHA_RE.fullmatch(args.base_sha):
+            raise RunError("--base-sha is not one full commit id")
         if args.remote.startswith("-"):
             raise RunError("--remote is not a remote name")
-        result = check_pr(Path(args.repo), args.remote, int(args.pr), args.expected_head)
+        result = check_pr(Path(args.repo), args.remote, int(args.pr), args.expected_head,
+                          args.base_sha)
     except SystemExit:
         error = "bad arguments"
     except RunError as exc:

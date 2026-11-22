@@ -1,24 +1,24 @@
 name: security-review
 
 # Next step 2 of docs/security-review.md: run the security-review checker on every pull
-# request, with the base branch's rules and checker. Changing this file fires rules A3 and
+# request, with the default branch's rules and checker. Changing this file fires rules A3 and
 # B9; tests/scripts/test_security_review_workflow.py pins what follows.
 #
 # Why pull_request_target. On `pull_request` GitHub runs the workflow file from the PR head,
 # so a PR could edit this file to skip the check or to run its own copy of the checker. On
-# `pull_request_target` the workflow file comes from the default branch, and this workflow
-# checks out the PR's target branch. That trigger is safe only if no code from the PR head
-# ever runs, so:
-#   - the only checkout is the PR's target branch at the event's base SHA, and it keeps no
-#     credential. Not the default ref: on this trigger that is the default branch's tip, so
-#     a PR aimed at another branch would be classified against the wrong base (Codex's
-#     review of e214ae7). The workflow file itself still comes from the default branch;
+# `pull_request_target` the workflow file comes from the default branch, and so does the
+# checkout. That trigger is safe only if no untrusted code ever runs, so:
+#   - the only checkout is the default branch (no `ref:`), and it keeps no credential. Only
+#     `main` is protected: a PR's target branch can be any branch, pushed to without review,
+#     so its code and rules are not run either (Gemini, on Codex's review of e214ae7);
+#   - the PR's target commit (base.sha) is fetched as git objects only and used as the diff
+#     base, so a PR aimed at another branch is still classified against that branch;
 #   - the head is fetched as git objects into a private ref and read with `git diff`; it is
 #     never checked out, imported or executed;
 #   - the token can only read, and the job posts nothing to the PR. It writes the job
 #     summary and annotations, which need no permission.
-# A consequence: a PR that adds or changes this file is checked by the base's copy, and a PR
-# that adds it for the first time gets no run until it is on the base branch.
+# A consequence: a PR that adds or changes this file is checked by the default branch's
+# copy, and a PR that adds it for the first time gets no run until it is on that branch.
 
 on:
   pull_request_target:
@@ -42,25 +42,26 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
-      - name: Check the PR head with the base branch's rules
+      - name: Check the PR head with the default branch's rules
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
           FETCH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           # git reads the read-only token from the environment for this step only, to fetch
-          # the PR ref; the checkout above kept none.
+          # the PR's head and base commits; the checkout above kept none.
           basic="$(printf 'x-access-token:%s' "$FETCH_TOKEN" | base64 -w0)"
           echo "::add-mask::$basic"
           export GIT_CONFIG_COUNT=1
           export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $basic"
           unset FETCH_TOKEN basic
-          python scripts/security_review_pr.py --pr "$PR_NUMBER" --expected-head "$PR_HEAD"
+          python scripts/security_review_pr.py --pr "$PR_NUMBER" --expected-head "$PR_HEAD" \
+            --base-sha "$PR_BASE"
