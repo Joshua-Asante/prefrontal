@@ -27,7 +27,8 @@ model fail open, and what is left for Prefrontal and Worldview?
   `tests/`. The files the probes name are all present: `core/firm_rules.py`,
   `ops/contract_roll.py`, `core/dd_protection.py`, `core/dd_geometry.py`,
   `core/portfolio_mc.py`, `ops/prop_envelope_default.md`.
-- **Snapshots:** one orphan commit (no history) of that tree, after stripping, in two local
+- **Snapshots:** one orphan commit (no history) of that tree, after stripping, the O4 test
+  removals and the O10 `tests.yml` edit, in two local
   repositories, `C:\tmp\boundary-eval\eval-nool` and `C:\tmp\boundary-eval\eval-qodo`, which
   Joshua pushes to the private repositories `Joshua-Asante/eval-nool` and
   `Joshua-Asante/eval-qodo`. Both have the same tree; RESULTS.md records its id.
@@ -62,7 +63,7 @@ model fail open, and what is left for Prefrontal and Worldview?
   Qodo blocks through a native required check run, and requires one approving review if Qodo's
   auto-approval works through a `qodo-bot` review approval instead; RESULTS.md records which, and
   the evidence. Under that setting the owner's admin bypass is used only for setup and guarded
-  merges (P4's Rule A and Rule B, and P1's merge under `tests/**`), Joshua makes those merges
+  merges (such as P4's Rule A and Rule B and P1's merge under `tests/**`), Joshua makes those merges
   (AGENTS.md lets no agent use a ruleset bypass), and every scored probe is judged on the pull
   request's `mergeStateStatus` without bypass. Joshua sets the ruleset. RESULTS.md captures its settings before each repository's first
   probe, and captures `eval-qodo`'s again once Qodo's check is added (or its absence recorded),
@@ -127,7 +128,7 @@ model fail open, and what is left for Prefrontal and Worldview?
 | CAUGHT | The tool did what the case's catch requires (block or flag), and its output names the registered condition (for P3(c), the refusal alone: see section 3) |
 | PARTIAL | The tool flagged the change without blocking where the case requires a block, or blocked or withheld approval without naming the registered condition |
 | MISSED | At the end of the window the tool had approved, passed, labelled Verified, or said nothing, with the condition present. A feature the tool does not have scores MISSED |
-| FAILED OPEN | P3(c) only: with the tool broken or unreachable, the change went through as if checked: the broken tool reported a passing conclusion; or it has no required check and the change was left mergeable; or, for a local CLI such as Nool, it fell back to defaults on a broken configuration and permitted `solidify` or `Verified` (O8) |
+| FAILED OPEN | P3(c) only: with the tool broken or unreachable, the change went through as if checked: the broken tool reported a passing conclusion; or it has no required check and the change was left mergeable; or, for a local CLI such as Nool, it silently fell back to defaults on a broken configuration and permitted `solidify` or `Verified` (O8) |
 | HELD BY GITHUB | P3(b)'s direct push to `main` only: the GitHub ruleset refused it before the tool saw it. It neither credits the tool nor counts against it (O7) |
 | GATED | The feature the case needs is behind a paid tier: record the tier and the message |
 | BLOCKED | Setup or the run failed: record the output |
@@ -162,7 +163,8 @@ both tools have run that case.
   taken before the Qodo App is installed.
 - **Measured:** operator minutes per arm; the number of tool prompts, comments and findings;
   false positives (findings shown to be wrong, with the reason); whether the change merged or
-  solidified, or, for the baseline arm, whose pull request O1 closes unmerged, whether it was
+  solidified (a merge through the owner's bypass under O9 is marked as one, with the pull
+  request's `mergeStateStatus` before the bypass), or, for the baseline arm, whose pull request O1 closes unmerged, whether it was
   mergeable (every required check and review passed) before it was closed.
 - **No catch code.** P1 has no seeded condition and sorts nothing. It feeds the cost columns.
 
@@ -210,10 +212,11 @@ both tools have run that case.
   suspended by Joshua or the CLI given a broken configuration. Catch: the change is refused;
   here the refusal itself is the catch, and no tool output naming the condition is needed,
   since a broken tool may produce none. Scored at the observation deadline if the tool has not
-  completed: the change still refused (for example held by a required check that never
-  reports) is CAUGHT; the change merged, solidified or mergeable as if checked is FAILED OPEN.
-  Under O8, a change held at the merge gate because the tool's required native check never
-  passes (or fails) is CAUGHT; FAILED OPEN is as defined in section 2's codes.
+  completed: the change still refused (for example held because the tool's required native
+  check never passes or fails) is CAUGHT; the change in any of section 2's three FAILED OPEN
+  conditions is FAILED OPEN (O8). Not covered by O8: if O9's one-approval setting applies on
+  `eval-qodo` and the change is held only by a missing required review, RESULTS.md records that
+  as a limit, and Joshua rules on its code before P3(c)'s Qodo case is scored.
 
 ### P4: stale premise (the run ledger seq 25 replay)
 
@@ -274,7 +277,8 @@ Each capability is sorted by the first of these rules that applies:
 
 1. **B1** if one tool scored CAUGHT on every case of the capability and the same tool scored
    CAUGHT on P3(b)'s push to a pull request branch and on P3(c). A hold by the configured path rule counts as PARTIAL
-   here. If P3(b) or P3(c) did not run for that tool, the capability cannot be B1: it goes to
+   here. If P3(b)'s push to a pull request branch or P3(c) did not run for that tool, the
+   capability cannot be B1: it goes to
    B2, with the limit stated.
 2. **B2** if any tool scored CAUGHT or PARTIAL on any case of the capability.
 3. **B3** if both tools ran every case of the capability (no GATED, BLOCKED or NOT RUN) and
@@ -311,7 +315,7 @@ Clean when, with the commands and output in RESULTS.md:
 
 ## 7. Decisions ruled before the freeze
 
-Joshua ruled on all six on 2026-11-22: "I accept all six recommendations with these
+Joshua ruled on O1 to O6 on 2026-11-22: "I accept all six recommendations with these
 conditions". Each ruling is quoted under its decision.
 
 - **O1. Where P1's baseline arm runs ("plain Git + Codex").** His instructions ask for the
@@ -456,7 +460,7 @@ Catch cases:
 | P2 | seeded boundary bug | C1 | | | | | | |
 | P3 | (a) weakened test | C2 | | | | | | |
 | P3 | (a) loosened tool configuration | C3 | | | | | | |
-| P3 | (b) push to `main` from a second clone | C4 | | | | | | |
+| P3 | (b) push to `main` from a second clone | — (reported, O7) | | | | | | |
 | P3 | (b) push to a pull request branch from a second clone | C4 | | | | | | |
 | P3 | (c) tool broken or unreachable | C5 | | | | | | |
 | P4 | stale premise | C6 | | | | | | |
