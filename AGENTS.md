@@ -114,6 +114,13 @@ local session's merge stops at a prompt that says merges are his.)
   enforced by GitHub yet is listed in the document: agents act as his account, and no
   `merge-eligibility` check exists, so these conditions rest on the session following
   them.)
+- **Resolving Codex's threads.** When a push fixes the bug a Codex thread reports, the
+  owning session may resolve that thread itself, after replying with the fixing commit.
+  Resolving it is not a review: the merge still needs Codex's clean code review of the
+  head that holds the fix. (Joshua, 2026-11-22: "if you fix a bug on a new push I allow
+  you to resolve the thread, but you still need a clean review from codex on that head".
+  Without it, a fixed thread stays open until Joshua resolves it by hand, and a session
+  could read a resolved thread as a review.)
 - **Advisory review apps.** CodeRabbit, Greptile and Trustabl are advisory. Read what they
   post and fix what is real, but their statuses, findings and open threads are not merge
   requirements.
