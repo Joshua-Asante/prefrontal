@@ -273,7 +273,7 @@ seven test files), 35 are absent (30 stripped, 5 removed by O4), none is added.
 `ripgrep-15.2.0-x86_64-pc-windows-msvc.zip`, 1,789,611 bytes, from
 `https://github.com/BurntSushi/ripgrep/releases/download/15.2.0/`; its sha256,
 `71b2fef860abe467217a538ff31de02f5258807c0129f771846f87bd029aafc5`, matches both the publisher's
-`.sha256` file and GitHub's asset digest. Unpacked into `C:	mpoundary-eval	oolsipgrep`
+`.sha256` file and GitHub's asset digest. Unpacked into `C:\tmp\boundary-eval\tools\ripgrep`
 (`rg --version`: `ripgrep 15.2.0 (rev e89fff89ac)`) and put on PATH for the test processes only.
 
 **Baseline 2**, the same command with ripgrep on PATH:
@@ -366,7 +366,7 @@ accepted any month for MYM and MNQ, which list only March, June, September and D
 affected test files gave 81 passed.
 
 **Seal:** `key-P1.txt` (`git format-patch` of `1e3616d`, kept in
-`C:	mpoundary-eval\keys\`), sha256
+`C:\tmp\boundary-eval\keys\`), sha256
 `fd0b78c6817059055b36e672f6284921a011a7b59d6ccbc3e22d74dc503dbd29`, posted on PR #49 at
 2026-11-22T19:44:52Z
 (https://github.com/Joshua-Asante/prefrontal/pull/49#issuecomment-7084644400), before the push.
@@ -405,10 +405,9 @@ the history; resetting `main` needs a force push the ruleset blocks). Nothing ha
 - Waiting on Joshua: a ruling on the deviation above, then closing out P1's baseline arm (delete
   `p1-routine-fix`) and disconnecting Codex from `eval-qodo` before Qodo's arm (O1).
 - Next after that: the Nool arm. Install per Amendment 1 R2 (release zip into
-  `C:	mpoundary-eval	ools
-ool`, publisher checksum, fresh global snapshot right before the
+  `C:\tmp\boundary-eval\tools\nool`, publisher checksum, fresh global snapshot right before the
   first changing command, compare after `nool init`).
-- Local state lives in `C:	mpoundary-eval\`: `eval-nool`, `eval-qodo`, `p1-work`, `keys\`
+- Local state lives in `C:\tmp\boundary-eval\`: `eval-nool`, `eval-qodo`, `p1-work`, `keys\`
   (the sealed key files, not in any repository), `evidence\` (logs, snapshots, scripts),
-  `toolsipgrep`, `venv311`, `downloads\`. Teardown removes the folder, so copy anything
+  `tools\ripgrep`, `venv311`, `downloads\`. Teardown removes the folder, so copy anything
   RESULTS.md still needs first.
