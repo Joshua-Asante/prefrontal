@@ -12,7 +12,8 @@ On 2026-11-19, after the pypa/packaging performance run, Joshua added goal 6 in 
 session: "we can add it to the goals, it will come after the others, so it will stay in plan phase for now". His words are recorded here, and goal 6's section quotes them.
 On 2026-11-22 Joshua added goal 7, the boundary evaluation of Nool and Qodo, in a local Claude
 session. Goal 7's section quotes his ruling in full. His ruling of the same date on the plan's
-open decisions also made goal 4's build wait on goal 7; goals 4 and 7 quote it.
+open decisions also made goal 4's build wait on goal 7; goals 4 and 7 quote it. Later that day
+he put the stale-context slice into goal 4's build; goal 4 quotes that ruling too.
 
 **How it is kept.** This file holds the goals, their done checks and their fail rules. Changing
 any of them needs an operator ruling, recorded in [rulings.md](rulings.md) in the same pull
@@ -98,6 +99,16 @@ fails. The action is fixed before the result is in.
 - **Ruling (2026-11-22):** "Goal 7's results feed the Prefrontal + Worldview scope before Goal
   4's build starts (Goal 4's build waits on both Goal 1's report and Goal 7)". Building the
   pilot waits on goal 7's results as well as goal 1's report.
+- **Ruling (2026-11-22), the stale-context slice:** after reviewing Gemini's proposal for what
+  Prefrontal should build, Joshua answered a list of what building the stale-context part first
+  would need from him: "Lift "wait for the pilot" on Worldview wiring", "Lift Attention's
+  deferral", "it count's as goal 4's build" and "wait for P4". The slice does two things, both
+  from a record of which premises (Worldview beliefs) each run was shown: at run setup it flags
+  any premise the operator has superseded, and when he supersedes one it lists the runs and
+  accepted outputs that relied on it. It catches only reliance that was recorded. It counts as
+  goal 4's build, so it waits on goal 1's report and on goal 7 as the rest of the build does,
+  and he chose to wait for P4's results (the stale-premise probe) in particular. This ruling does
+  not change goal 4's done check.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 
