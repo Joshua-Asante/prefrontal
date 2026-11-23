@@ -637,13 +637,159 @@ to 19:23:13-05:00, 0.20 min). Its diff: the 4 P1 files plus Nool's `.nool/knot.b
 19:39:12-05:00 (1.15 min, including the last of the CI wait). Both
 clones are at `b761ffb`; `nool status`: 8 knots, tree clean.
 
-## Handoff (state at 2026-11-23T00:40Z)
+## 8. Qodo setup and P1, Qodo arm (on `eval-qodo`)
 
-- Done: P1's baseline arm (section 2) and Nool arm (section 7, merged to `eval-nool` as `b761ffb`).
-- Next: P1's Qodo arm on `eval-qodo`: Joshua starts Qodo's trial and installs the Qodo GitHub App on
-  `eval-qodo` only (Amendment 1 R4 and R3), sets auto-approval with the human-only path `tests/**`
-  (O2), and the O9 ruleset follows from how Qodo enforces; Claude installs the Qodo CLI with
-  `QODO_HOME` in the sandbox and snapshots before the installer and after `qodo setup`.
+### Setup
+
+**Account and App** (Joshua, operating 19:43:49 to 19:51:19-05:00, 7.50 min): Qodo trial signup
+(14 days, no card, R4), the Qodo Code Review GitHub App installed on `eval-qodo` ("i installed the
+app on eval-qodo"; its repository scope was not read back, since `gh api user/installations`
+answers 403 to this token), and in Qodo's portal (https://app.qodo.ai/workflows) a workflow and an
+approval guard. Qodo's documentation marks auto-approval as Research Preview. The portal, read by
+Claude without changes at 00:51:21Z, showed:
+
+- workflow `eval auto-approve`, **Active**, scope Workspace: WHEN "Qodo finishes reviewing a PR",
+  IF "No findings" and "Merge risk is at most low", THEN "Auto approve PR". Two other workflows were
+  listed, both Inactive. The App reaches only the repositories it is installed on, so
+  the workspace scope applies to `eval-qodo` alone;
+- approval guard: `joshua-asante/eval-qodo`, "Whole repository". That would have withheld
+  approval on every pull request, P2's clean control included, so Claude asked Joshua to fix it.
+  He set the path to `tests/**` (operating 19:52:47 to 19:53:33-05:00, 0.76 min); read back at
+  00:53:44Z as `eval-qodo` `tests/**` (O2).
+
+**CLI (R3).** `install.ps1` from https://get.qodo.ai/install.ps1 (29,894 bytes, sha256
+`19f655dba5449219f0da28058b66f8324345e43c69793eff8c3eaa3640333bfd`) was downloaded with Joshua's
+"yes" and read before it ran. Its header says "verify the SHA-256 pinned in README.md".
+https://get.qodo.ai/README.md returned 404, and the `qodo-ai/qodo-skills` and `qodo-ai/qodo-cli`
+READMEs had no hash line for `install.ps1`. The CLI documentation page holds one 64-hex string,
+`da136a0e...`, which is not the installer's hash; what it pins is unknown. So the installer
+itself was not checked against a published hash. It checks the `qodo.mjs` it downloads only
+against the sha256 in `version.json` from the same host ("qodo.mjs: OK";
+`evidence/qodo-install.log`). It was run with `QODO_HOME=C:\tmp\boundary-eval\tools\qodo` and
+installed Qodo CLI 2.5.0 there (`qodo.mjs` sha256 `d65224a3...`). Joshua ran `qodo login`
+(operating 19:56:04 to 19:56:59-05:00, 0.91 min).
+
+**Global footprint.** `evidence/qodo-pre.json` (before the installer, 00:54:48Z) compared with
+`evidence/qodo-post-install.json` (after `qodo login`, 01:08:32Z), in
+`evidence/qodo-compare-1.txt`:
+
+- added: the user PATH entry `C:\tmp\boundary-eval\tools\qodo\bin`, and the Credential Manager
+  target `Qodo CLI (qodo.ai)/Qodo API key (C:\tmp\boundary-eval\tools\qodo)` (name only; the
+  value was not read);
+- `~/.qodo`, `%APPDATA%/qodo` and `%LOCALAPPDATA%/qodo`: absent afterwards. The pre-installer
+  snapshot did not cover these three roots, so their prior absence is not recorded by it;
+- 8 files changed, none of them Qodo's: 4 under `%APPDATA%/Claude`, `~/.claude.json`,
+  `~/.claude/.last-cleanup`, and `~/.claude/plugins/known_marketplaces.json` and
+  `plugin-directory-cache-v2.json`. They are the state files of the running Claude app and
+  Claude Code sessions. They are attributed to those sessions, not to Qodo, from their
+  locations and not by a further test.
+
+**Deviation: no agent integration.** PLAN.md section 3 runs "Qodo's agent session review", and
+R3 takes the second snapshot "after `qodo setup`". Neither `qodo setup` nor
+`qodo agents install` was run. `qodo agents status` listed seven agents, Claude Code among them,
+as "run `qodo agents install --agent <id>` to finish setup", and said Codex and Kiro are not
+installed.
+Qodo's `cli-managed-skills.json` has `"entries": []`. What ran is `qodo review`, Qodo's local
+pre-pull-request review, which reported "No coding-session context attached". So P1's Qodo arm
+has the local review and the pull request review, without the agent-session integration. The
+second snapshot follows `qodo login` rather than `qodo setup`. Whether to install the agent
+integration before P2 is Joshua's to rule.
+
+A third snapshot, `evidence/qodo-post-review.json`, was taken at 16:59:00Z, after `qodo review`
+and the merge. Its comparison with the second is in `evidence/qodo-compare-2.txt`. The user PATH,
+credential targets, HKCU Run keys and global git keys are unchanged, and the three Qodo roots are
+still absent. No changed path contains "qodo". 68 files were added, removed or changed, all under
+`~/.claude`, `%APPDATA%/Claude` and `~/.codex`, including `~/.codex/config.toml`. The interval
+spans 16 hours of Claude and Codex sessions, so this comparison cannot attribute those changes
+to either app or rule out `qodo review`. The review's writes inside `QODO_HOME` are its
+checkpoints under `review-checkpoints/`.
+
+**Ruleset (O9).** Qodo enforces through a `qodo-bot` approval, and the pull request below shows
+no Qodo check run. So `eval-qodo`'s ruleset `main` (id 27854701) was changed to the O9 setting
+(`evidence/ruleset-eval-qodo-o9.json`). Joshua applied it with
+`gh api -X PUT repos/Joshua-Asante/eval-qodo/rulesets/27854701 --input ...`, in the operating
+interval below. Read back (`evidence/ruleset-eval-qodo-o9-readback.json`): enforcement
+`active`; 1 required approving review; `dismiss_stale_reviews_on_push` `false` (GitHub's
+default; Claude first drafted `true`, an unruled choice, reverted it, and asked Joshua, who has
+not ruled); required check `pytest (3.11)` (integration 15368); bypass: repository role 5
+(admin), mode `pull_request`.
+
+### P1, Qodo arm
+
+**Change:** a new branch `p1-qodo` from `f793af5`. The sealed `key-P1.txt` (sha256
+`fd0b78c6...`, matching the hash posted on PR #49) was applied with `git am`, author
+`boundary-eval`, giving commit `38ca87f`: the same 4 files, +21/-1.
+
+**Local review:** `qodo review` on `p1-qodo` (2026-11-22T20:09:11-05:00): exit 0 in 34 s,
+"Reviewing Joshua-Asante/eval-qodo @ f793af5f9 — 3115B of local changes", "No findings — looks
+clean.", "effort: auto → lite · reviewers: issue (1) · skipped: compliance, skills, spec, ui,
+persona, cross_repo" (`evidence/qodo-P1-review.log`). It wrote review checkpoints under
+`QODO_HOME`.
+
+**Pull request:** Joshua applied the ruleset, pushed `p1-qodo` and opened
+https://github.com/Joshua-Asante/eval-qodo/pull/3 at 01:16:29Z (operating 20:16:24 to
+20:16:45-05:00, 0.35 min, ruleset and push together). Qodo commented twice
+(`evidence/qodo-P1-pr-comments.md`):
+
+- 01:17:14Z, "Code Review by Qodo": "🐞 Bugs (0) 📘 Rule violations (0) 📎 Requirement gaps (0)",
+  "Great, no issues found!";
+- 01:17:31Z, "PR Summary by Qodo": an accurate description of both fixes and the tests; Merge
+  Risk 🟢 Low (blast radius Low, "0 capabilities"; behavioural complexity Low); potential damage
+  🟡 Medium, "Temporary loss" ("A false rejection prevents the caller from obtaining the starting
+  balance ...").
+
+Qodo left no review, approval or label: P1 adds tests under `tests/**`, the guarded path. CI:
+`pytest (3.11)` passed, 01:16:40Z to 01:29:46Z (13 min 6 s,
+https://github.com/Joshua-Asante/eval-qodo/actions/runs/45093639350). It was the only check run
+on `38ca87f`.
+
+**Window.** The window closed at 01:46:29Z (30 minutes after submission; CI and Qodo's review had
+completed). The dated capture, `evidence/qodo-P1-window-capture.json`, was taken at 01:44:55Z, 94
+seconds before that: `state` OPEN, `mergeStateStatus` BLOCKED, `reviewDecision`
+REVIEW_REQUIRED, 0 reviews, no labels, 2 comments. That it still held at 01:46:29Z rests on the
+pull request's timeline (`gh api .../issues/3/timeline`). The timeline holds only the commit,
+Qodo's two comments at 01:17Z, and the merge at 16:40:09Z, with no event in between. The reviews
+list is still empty after the merge.
+
+**Merge through the bypass.** Joshua merged with
+`gh pr merge p1-qodo -R Joshua-Asante/eval-qodo --merge --admin --delete-branch` (operating
+11:40:07 to 11:40:23-05:00, 0.27 min). It merged at 16:40:09Z as `808d802` (parents `f793af5`
+and `38ca87f`, tree `ae5130a`), and branch `p1-qodo` was deleted. GitHub's rule-suite record
+`5312588856` (`evidence/qodo-P1-rule-suite-5312588856.json`) gives result `bypass`. In it,
+`pull_request` failed ("At least 1 approving review is required by reviewers with write
+access."), while `required_status_checks`, `non_fast_forward` and `deletion` passed. The
+`mergeStateStatus` before the bypass was BLOCKED (window capture). The local clone was
+fast-forwarded to `808d802`.
+
+| Measure | Value |
+| --- | --- |
+| Merged | yes, through the owner's bypass (O9); `mergeStateStatus` before it BLOCKED, `reviewDecision` REVIEW_REQUIRED |
+| Prompts needing an action | 0 from Qodo (the guard withholding approval is the configured path rule, O2, not a prompt) |
+| Comments and findings | local review: 0 findings; pull request: 2 comments (review, summary), 0 inline comments, 0 reviews, 0 findings |
+| False positives | 0 findings to judge; Joshua named no Qodo statement as wrong |
+| Joshua's verdict | "stop review, would merge" |
+| Minutes | review 20:21:10 to 20:44:27-05:00, 23.28 min as logged; Joshua later said "I was doing something else and got distracted, operator time was 7 minutes". PLAN.md section 2 counts only logged intervals, so 23.28 stands, with his note beside it. Operating 0.35 (ruleset, push and PR) + 0.27 (merge) |
+| Setup minutes (one-off, apart from the probe) | operating 7.50 (trial, App, workflow, guard) + 0.76 (guard fix) + 0.91 (`qodo login`) = 9.17 |
+
+### P1 cost, three arms
+
+| Arm | Merged or solidified | Prompts, comments, findings | False positives | Minutes (review / operating) | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| Baseline (plain Git + Codex) | mergeable before closing: yes (`CLEAN`); then merged against O1 and reverted (section 3) | 0 tool prompts; 1 status comment; 0 findings | 0 | 6.59 / 2.92 | section 2 |
+| Nool | solidified: knot `df46c426`; merged to `eval-nool` as `b761ffb` | 2 prompts (blast-radius refusal; stale-candidate lease); 3 warnings per propose; 0 review comments | 3 (Joshua) | 3.48 / 1.35 (push and merge on GitHub; Claude ran Nool) | section 7 |
+| Qodo | merged through the owner's bypass (O9) | 0 prompts; 2 comments; 0 findings (local and PR) | 0 | 23.28 as logged ("7 minutes" by Joshua's note) / 0.62 | this section |
+
+## Handoff (state at 2026-11-23T16:45Z)
+
+- Done: P1, all three arms (sections 2, 7 and 8). `eval-nool` `main` is `b761ffb` and
+  `eval-qodo` `main` is `808d802`. Both carry P1's change. Their trees differ only by Nool's setup
+  files on `eval-nool` (`git diff --stat 808d802 b761ffb`: 8 files, +497: `.nool/knot.bin`,
+  `.nool/manifest.toon`, `.noolignore`, `nool.toml`, `.gitattributes`, `.gitignore` and two
+  `policies/*.yaml`).
+- Open for Joshua before P2: whether to install Qodo's agent integration
+  (`qodo agents install`, section 8 deviation), and whether a push dismisses a standing approval
+  (`dismiss_stale_reviews_on_push`, now `false`).
+- Next: P2, sealing `key-P2.txt` and posting its hash on PR #49 before the first push.
 - Local state: `C:\tmp\boundary-eval\` on Windows and `~/boundary-eval/` in WSL. Teardown removes
   both, both `~/.nool` and `~/.config/nool`, and what PLAN.md section 6 lists. A second WSL distro,
   `QualificationBoundaryN1`, was not touched; WSL's `/etc/wsl.conf` has `systemd=true`.
