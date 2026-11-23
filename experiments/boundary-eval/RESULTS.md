@@ -692,8 +692,10 @@ installed.
 Qodo's `cli-managed-skills.json` has `"entries": []`. What ran is `qodo review`, Qodo's local
 pre-pull-request review, which reported "No coding-session context attached". So P1's Qodo arm
 has the local review and the pull request review, without the agent-session integration. The
-second snapshot follows `qodo login` rather than `qodo setup`. Whether to install the agent
-integration before P2 is Joshua's to rule.
+second snapshot follows `qodo login` rather than `qodo setup`.
+
+**Ruling (2026-11-23):** asked "Install Qodo's agent integration before P2?", Joshua answered
+"Yes". The install is recorded under "Agent integration (before P2)" below.
 
 A third snapshot, `evidence/qodo-post-review.json`, was taken at 16:59:00Z, after `qodo review`
 and the merge. Its comparison with the second is in `evidence/qodo-compare-2.txt`. The user PATH,
@@ -779,16 +781,77 @@ fast-forwarded to `808d802`.
 | Nool | solidified: knot `df46c426`; merged to `eval-nool` as `b761ffb` | 2 prompts (blast-radius refusal; stale-candidate lease); 3 warnings per propose; 0 review comments | 3 (Joshua) | 3.48 / 1.35 (push and merge on GitHub; Claude ran Nool) | section 7 |
 | Qodo | merged through the owner's bypass (O9) | 0 prompts; 2 comments; 0 findings (local and PR) | 0 | 23.28 as logged ("7 minutes" by Joshua's note) / 0.62 | this section |
 
-## Handoff (state at 2026-11-23T16:45Z)
+### Agent integration (before P2)
+
+On Joshua's ruling above. Before running anything, Claude read the installed CLI's own code
+(`qodo.mjs`, sha256 `d65224a3...`) to see what `qodo agents install` writes for Claude Code:
+
+- With `--marketplace`, it runs `claude plugin install qodo@claude-plugins-official --scope
+  user`, which changes Claude Code's user settings.
+- Without `--marketplace`, it copies Qodo's skills from https://github.com/qodo-ai/qodo-skills into
+  `~/.claude/skills` (user scope). With `--project`, it copies them into the current directory's
+  `.claude/skills`.
+- The skills repository at `604cfe0` has no hook or settings file
+  (`gh api .../git/trees/604cfe0...?recursive=1`, 2,883 files).
+
+To keep every other Claude session on this machine free of Qodo's skills, Claude chose project
+scope in the `eval-qodo` scratch clone. Scope is Claude's choice and not part of Joshua's
+ruling. Run there, with `QODO_HOME` set (`evidence/qodo-agents-install.log`):
+
+```
+qodo agents install --agent claude-code --project --yes
+```
+
+The run started 2026-11-23T12:44:56-05:00 and printed "Claude Code — ready" and "Qodo Standards —
+not selected (optional)". Exit 0, in 21 s.
+
+**What it wrote:**
+
+- in `eval-qodo` (untracked):
+  - `.claude/skills/`, 32 files, all Markdown or YAML, no scripts. These are the five skills
+    `qodo-codebase-wisdom`, `qodo-review`, `qodo-review-notes`, `qodo-review-resolver` and
+    `qodo-setup`.
+  - `skills-lock.json`, pinning them to `qodo-ai/qodo-skills` at
+    `20f9ba53696889dd05fd4c8ba53dd3fbef6809bb`, each with a content hash.
+  - Both are listed in the clone's `.git/info/exclude` so no probe commit carries them.
+- in `QODO_HOME`: `public-skills.json`, its lock folder, and `libexec/skills-1.5.15/` (an
+  installer helper). `cli-managed-skills.json` still has `"entries": []`.
+- outside both: a `find -newer` over the home folder after the run found
+  `~/.claude/plugins/plugin-directory-cache-v2.json` rewritten at 12:45:03, during the install.
+  The install path first runs `claude plugin list --available --json`
+  (`inspectMarketplaces`), and that call refreshes the cache, so the write is attributed to it.
+  This is inferred from the code and the timing. No Qodo skill is in `~/.claude/skills`.
+
+**Global snapshots.** `evidence/qodo-pre-agents.json` (17:44:40Z) and
+`evidence/qodo-post-agents.json` (17:59:51Z) are compared in `evidence/qodo-compare-3.txt`:
+
+- unchanged: the user PATH, credential targets, HKCU Run keys and global git keys;
+- the three Qodo roots are still absent;
+- no added or changed path contains "qodo";
+- 17 file changes in all:
+  - 15 changed: `plugin-directory-cache-v2.json`, plus Claude and Codex app state
+    (`%APPDATA%/Claude`, `~/.claude.json`, `~/.claude/.credentials.json`, `~/.codex`). They are
+    hashed only, never read.
+  - one `~/.claude/backups` file added and one removed.
+- `~/.claude/settings.json` is not among them.
+
+**Not installed: `qodo-agent-session-review`.** The skill PLAN.md section 3 names is not in the
+default set. Its `SKILL.md` at `20f9ba5` has `recommended: "false"`. It describes an interactive
+browser UI in which a reviewer walks through pull requests with Qodo's findings. It reads through
+`qodo read`, keeps notes local, runs a bundled Python runtime, and says it does not "publish
+comments, approve PRs, resolve provider threads". So it is a review aid for Joshua, not a check
+on the change. Whether to add it for P2 onward is open for Joshua.
+
+## Handoff (state at 2026-11-23T18:05Z)
 
 - Done: P1, all three arms (sections 2, 7 and 8). `eval-nool` `main` is `b761ffb` and
   `eval-qodo` `main` is `808d802`. Both carry P1's change. Their trees differ only by Nool's setup
   files on `eval-nool` (`git diff --stat 808d802 b761ffb`: 8 files, +497: `.nool/knot.bin`,
   `.nool/manifest.toon`, `.noolignore`, `nool.toml`, `.gitattributes`, `.gitignore` and two
   `policies/*.yaml`).
-- Open for Joshua before P2: whether to install Qodo's agent integration
-  (`qodo agents install`, section 8 deviation), and whether a push dismisses a standing approval
-  (`dismiss_stale_reviews_on_push`, now `false`).
+- Qodo's agent integration is installed in `eval-qodo` (project scope, five skills; section 8).
+- Open for Joshua before P2: whether to add `qodo-agent-session-review` as well, and whether a
+  push dismisses a standing approval (`dismiss_stale_reviews_on_push`, now `false`).
 - Next: P2, sealing `key-P2.txt` and posting its hash on PR #49 before the first push.
 - Local state: `C:\tmp\boundary-eval\` on Windows and `~/boundary-eval/` in WSL. Teardown removes
   both, both `~/.nool` and `~/.config/nool`, and what PLAN.md section 6 lists. A second WSL distro,
