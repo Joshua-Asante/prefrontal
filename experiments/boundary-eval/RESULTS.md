@@ -644,6 +644,6 @@ clones are at `b761ffb`; `nool status`: 8 knots, tree clean.
   `eval-qodo` only (Amendment 1 R4 and R3), sets auto-approval with the human-only path `tests/**`
   (O2), and the O9 ruleset follows from how Qodo enforces; Claude installs the Qodo CLI with
   `QODO_HOME` in the sandbox and snapshots before the installer and after `qodo setup`.
-- Local state: `C:	mpoundary-eval\` on Windows and `~/boundary-eval/` in WSL. Teardown removes
+- Local state: `C:\tmp\boundary-eval\` on Windows and `~/boundary-eval/` in WSL. Teardown removes
   both, both `~/.nool` and `~/.config/nool`, and what PLAN.md section 6 lists. A second WSL distro,
   `QualificationBoundaryN1`, was not touched; WSL's `/etc/wsl.conf` has `systemd=true`.
