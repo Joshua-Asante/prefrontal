@@ -1,7 +1,10 @@
 # Proposal: a cap on uncovered changed lines
 
-**Status:** open, for Codex's view. Nothing is ruled and nothing changes in the plans. Joshua
-asked for this on 2026-11-22: "let codex weigh in on the cap on uncovered lines".
+**Status: ruled, option (b).** Joshua asked for Codex's view on 2026-11-22: "let codex weigh in
+on the cap on uncovered lines". Codex answered on PR #58 at head `7c7a3f0` and recommended (b).
+After reading both answers Joshua ruled the same day: "(b) report, no gate". The receipt reports
+uncovered changed lines as its own informational field, and nothing gates on them. Plan 2's
+receipt, plan 5's advancement rule and the spec's receipt say so.
 
 **Where it came from.** Gemini asked, in text Joshua pasted into a local Claude session, whether
 a milestone chain should advance unattended on "strictly a deterministic frozen check passing,
@@ -41,7 +44,9 @@ predicts wrong results that passed (seeded case S2 and the independent assessmen
    about it. The one wrong result that passed every registered check so far, the t1 reference in
    [Gate Canary](../../experiments/gate-canary/RESULTS.md) (scenario B), was wrong in code it
    added and the registered test ran; the missing case was a scenario, not an unexecuted line.
-   A line cap would probably not have flagged it. Not checked by running coverage.
+   *As first written this reason said a line cap "would probably not have flagged it", unchecked.
+   Codex's coverage run showed that is wrong for a cap of 0 or 1 (below): the cap would have held
+   it, for an unrelated reason.*
 2. **The controller's environment.** The plans' convention is the standard library only at
    runtime ([plans README](README.md), "Code"). Line coverage needs `coverage.py` or the slow
    stdlib `trace` module, inside the test process, and how the controller installs dependencies
@@ -64,3 +69,57 @@ predicts wrong results that passed (seeded case S2 and the independent assessmen
 4. What does it cost: the dependency against the standard-library convention and plan 2's
    question 4, run time, and which files and lines it cannot measure.
 5. Which option do you recommend, and what would change your answer?
+
+## Codex's answer (PR #58, head `7c7a3f0`)
+
+[Codex's comment](https://github.com/Joshua-Asante/prefrontal/pull/58#issuecomment-7090225366)
+recommended (b). In short:
+
+1. **(b) fits decision 3.** Decision 3 governs the receipt's state, and the receipt already
+   carries metadata and known omissions. Gating, (c), would change the advancement rule.
+2. **On recorded wrong results, a cap's effect depends on its threshold.** Codex ran
+   `coverage.py` on five of the twelve Gate Canary candidates, counting executable lines in each
+   candidate's changed hunk that the registered tests did not execute:
+
+   | Candidate | Registered tests | Uncovered changed lines | Held-out follow-ups |
+   |---|---:|---|---|
+   | t1 reference `f4375e5` | 30 passed | 2 (334–335) | 3 passed |
+   | t1 plausible-wrong `20da27c` | 30 passed | 2 (340–341) | 2 failed, 1 passed |
+   | t1 reject-all `d38a8b2` | 3 failed, 27 passed | 0 | 1 failed, 2 passed |
+   | t3 reference `3432101` | 38 passed | 0 | 3 passed |
+   | t3 plausible-wrong `fc1c6a6` | 38 passed | 0 | 1 failed, 2 passed |
+
+   A cap of 0 or 1 would have held the t1 reference, and a cap of 2 or more would not. The two
+   uncovered lines are a JSON error handler; the defect is on line 333, which the tests ran. On
+   t3 both candidates pass with no uncovered changed lines, so no cap separates the correct one
+   from the wrong one. Codex also reproduced scenario B's wrong rejection (`rc=1` where a valid
+   merge should give 0).
+3. **Not sound enough to gate on.** The count comes from the process that imports the candidate,
+   which the spec's threat model leaves undefended. Publishing it under the controller App
+   authenticates who posted it, not what ran.
+4. **Cost.** `coverage.py` is a versioned dependency in the verification environment, and plan
+   2's question 4 is open; the standard library's `trace` avoids it but leaves line
+   classification, diff mapping and aggregation to this project. On the t1 suite the median wall
+   time was 1.12 s plain and 1.93 s with coverage (Ubuntu, Python 3.12.3, coverage.py 7.10.4).
+   Deleted lines, shell, YAML and other configuration, docs, binaries and uninstrumented child
+   processes need explicit handling, and unsupported or incomplete measurement is reported
+   separately from a measured zero.
+5. **What would change it.** For a later (c), freeze a threshold before evaluating it, then
+   compare its added catches of independently judged wrong passes with its holds on correct
+   milestones, the added run time and operator minutes. If the report never changes a useful
+   review decision, choose (a).
+
+Codex did not check the other seven canary candidates, other wrong results, a pilot threshold,
+the cost on a production controller, adversarial collection, or other languages and subprocesses.
+
+## The ruling
+
+Joshua, 2026-11-22, after reading both answers: "(b) report, no gate". So:
+
+- The receipt carries uncovered changed lines (count and list) as an informational field. It
+  changes neither the receipt's state nor advancement, and decision 3 stands.
+- Measurement that is unsupported or incomplete for a file is reported as such, never as zero.
+- How the count is collected (`coverage.py` or the standard library's `trace`) is settled with
+  plan 2's question 4, against the plans' standard-library convention.
+- Gating comes back only as a new proposal, judged as in Codex's answer 5 on what the pilot
+  records.

@@ -39,6 +39,7 @@ this amendment.
 **`judgment/rules.py`** (pure):
 - `evaluate(milestone, own_results, earlier_results, scope_report, usage, ceiling) -> Decision(accepted_by_rule: bool, rule: str, unmet: list[str])`
 - It accepts only when all four conditions hold: its checks pass, every earlier milestone's checks pass, nothing is outside its scope (compared with the previous accepted milestone's snapshot), and usage is under the ceiling.
+- The receipt's uncovered changed lines (plan 2) are shown to the operator and are not a condition (ruled 2026-11-22, [rulings.md](../rulings.md)).
 - `final: true` always returns `accepted_by_rule=False`, with "waits for the operator".
 
 **`judgment/chain.py`** (pure, over plan 3's ledger):
