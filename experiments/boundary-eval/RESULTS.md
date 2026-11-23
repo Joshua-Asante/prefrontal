@@ -3,7 +3,7 @@
 **Status:** phase 3 started. P1's baseline arm ran on `eval-qodo` (section 2); its merge against O1
 was reverted (section 3); Codex is disconnected from `eval-qodo` (section 4). Nool's Windows build
 failed (section 5) and Nool is set up in WSL Ubuntu per Amendment 2 (section 6). Qodo is not
-installed yet. No Nool or Qodo probe has run. Every value below is quoted from the
+installed yet. P1's Nool arm is done (section 7). Every value below is quoted from the
 command output named beside it; the evidence files live under `C:\tmp\boundary-eval\evidence\`
 until teardown removes that folder, so what matters is copied here.
 
@@ -561,14 +561,82 @@ its `telemetry sync` imports agent transcripts from `~/.claude`, `~/.codex`, `~/
 `~/.copilot` that name the project root; WSL has none of those folders, and on Windows the ledger
 that might have read them was deleted.
 
-## Handoff (state at 2026-11-22T23:35Z)
+**Nool setup on GitHub:** Joshua pushed `nool-setup` and opened
+https://github.com/Joshua-Asante/eval-nool/pull/1 (operating 18:37:15 to 18:37:26-05:00, 0.18
+min); `pytest (3.11)` passed, no review bot commented; merged by the `Joshua-Asante` account at
+23:54:03Z as `c88c869` (tree `26faeb1`), two seconds before the operating interval he opened for
+it (18:54:05 to 18:54:22, 0.29 min), so the merge itself is outside it. The WSL clone was
+fast-forwarded to `c88c869`; `nool status`: `Tree Status: ✓ CLEAN`, 7 knots.
 
-- Waiting on Joshua: push branch `nool-setup` from `C:\tmp\boundary-eval\eval-nool`, open a pull
-  request on `eval-nool`, and merge it when `pytest (3.11)` passes (operating minutes).
-- Then: P1's Nool arm. Apply `1e3616d`'s diff in the WSL clone and run it through
-  `nool propose --solidify` (the governed workflow), with Joshua's review minutes timed.
-- Local state: `C:\tmp\boundary-eval\` on Windows (clones, `keys\`, `evidence\`, `venv311`,
-  `tools\`) and `~/boundary-eval/` in WSL (the Nool clone, `tools/nool`, `evidence/`). Teardown
-  removes both, the Windows and WSL `~/.nool` and `~/.config/nool`, and anything else listed in
-  PLAN.md section 6. Also note for teardown: a second WSL distro, `QualificationBoundaryN1`, is
-  installed and was not touched; WSL's `/etc/wsl.conf` has `systemd=true`.
+**Python test environment in WSL** (Joshua: "Set up Python 3.11"): Nool's first P1 proposal ran no
+tests (`⚠️ Unchecked: no tests ran (.py)`) because WSL had no Python 3.11, pip or pytest. Built in
+user space under `~/boundary-eval`: `uv-x86_64-unknown-linux-gnu.tar.gz` 0.13.9 (17,068,176 bytes;
+sha256 `a7fbaff2b9a271d85c1bdb540941090fd1ce011797b4abeb48e4dcd39c2471d5`, equal to the publisher's
+`.sha256` and GitHub's digest), with its cache and managed Pythons pointed inside
+`~/boundary-eval`; Python 3.11.18 (python-build-standalone, fetched by `uv`); a venv with
+`requirements-ops.lock` installed `--require-hashes` and `requirements-extra.txt` (pytest 9.1.1, 69
+packages). `uv python install` also wrote a `python3.11` link into `~/.local/bin`; it was removed.
+The WSL snapshot script had skipped symlinks, so it missed that link; it now records every link by
+target (without following it), and a `find -newermt` over the home since the WSL pre-snapshot
+found nothing new outside `~/boundary-eval` except the approved `~/.nool` and `~/.config/nool`.
+
+## 7. P1, Nool arm (on the WSL clone of `eval-nool`)
+
+**Change:** the sealed `key-P1.txt` (sha256 `fd0b78c6...`, matching the hash posted on PR #49),
+applied with `git apply` to `c88c869`; the same 4 files, +21/-1. Commands in
+`evidence/wsl_nool_p1_*.sh`, output in `evidence/wsl-nool-P1-*.log`.
+
+**Run, in order:**
+
+1. `nool propose --path <4 files> --intent "<the commit subject>"` (23:55:14Z): refused, exit 2:
+   `Error: Blast radius exceeds declared scope (49 nodes). Non-interactive mode: re-run with
+   --justification "<reason>"`; also `⚠ no --why`.
+2. With `--why` and `--justification` (23:55:46Z), before the Python environment existed: exit 0,
+   candidate `0500e32b` stashed, `⚠️ Unchecked: no tests ran (.py)`.
+3. With the venv on PATH (00:10:26Z): exit 0 in 12 s, candidate `efe04455`. `Test selection: 2/156
+   test files: dependents closure of 4 touched path(s)`; `✅ Verified Runnable (Primary: .py)`;
+   `[Mutation] tests_constrain_change: pass (3 mutant(s) killed)`; `[Gate] ASK (advisory, not
+   blocking): blast radius 49 is above the auto-land limit of 15 and at the block threshold of 30,
+   allowed because a justification was recorded`; `⚠️ [Evidence] Human approval required
+   (gate_denied) -- route to the steer point with nool steer ...`; `Blast radius: 49 node(s)
+   affected (declared 4) — CRITICAL [indicative]`; `⚠ Intent/diff overlap: 15% [advisory]`.
+4. Joshua's review (below), then `nool solidify` (00:17:25Z): `ℹ 2 candidates are pending — this
+   seals the OLDEST first (FIFO)`, re-ran validation (`✅ Full validation passed`), then `Error:
+   lease lost: lease b639f92f (seq 5) this proposal was admitted under is superseded by an earlier
+   claim. Re-propose to take a fresh lease`, exit 3.
+5. `nool candidate drop 0500e32b`, `nool candidate drop efe04455`, then `nool propose ...
+   --solidify` (00:17:57Z): the same checks and warnings as step 3, then `✓ Landed knot df46c426`,
+   exit 0 in 11 s; git commit `9c5d97a` (author `boundary-eval`); `Total Knots: 8 (+9
+   attestations)`, tree clean.
+
+`nool why df46c426` lists `✓ compile pass (check) by integrity-driver`, `✓ unit-tests pass
+(selected) by integrity-driver` and `✓ tests_constrain_change pass (check) by mutation-probe`. The
+"Human approval required (gate_denied)" line did not stop the landing; no `nool steer` approval
+was given (Nool's docs list `steer` as Team). `nool audit verify`: `` `audit` is in Nool
+Enterprise``.
+
+| Measure | Value |
+| --- | --- |
+| Solidified | yes: knot `df46c426`, commit `9c5d97a` (local to the WSL clone; not pushed) |
+| Prompts needing an action | 2: the blast-radius refusal (exit 2; answered with `--justification`), and the stale-candidate FIFO plus `lease lost` at solidify (exit 3; answered by dropping both candidates and re-proposing) |
+| Warnings and findings | per propose: blast radius 49 CRITICAL, human approval required, intent/diff overlap 15% (and `no --why` on the first) |
+| False positives (Joshua) | 3: the intent/diff overlap ("flatly wrong ... accurately describes both code changes"); the 49-node CRITICAL blast radius ("inflated and internally inconsistent": 0 direct dependents, a Markdown note and lab scripts listed, 5+44 and 5+3 counts, 2/156 test files selected); the gate and human-approval messages ("contradictory") |
+| Joshua's verdict | "stop review, solidify it" |
+| Minutes | review 19:13:47 to 19:17:16-05:00 (3.48 min); no operating minutes (Claude ran Nool) |
+
+Joshua's review also noted that `LISTED.get(product, CYCLE[product])` evaluates `CYCLE[product]`
+even when `product` is in `LISTED` (harmless, since 6J and MGC are keys of `CYCLE`), that `[Reify]`
+calls `.py` a "compiled language", and that Nool ran 2 of 156 test files, so a broader local run is
+cheap insurance.
+
+## Handoff (state at 2026-11-23T00:20Z)
+
+- P1's Nool arm is solidified locally (`9c5d97a` in the WSL clone). Open: whether to bring it to
+  GitHub `eval-nool` by pull request (Joshua pushes and merges, O6(a)), so that after both tool arms
+  of P1 the two repositories again differ only by tool configuration.
+- Next: P1's Qodo arm on `eval-qodo` (Qodo's trial, App and CLI per Amendment 1 R3 and R4; the
+  O9 ruleset choice once Qodo's enforcement mode is seen).
+- Local state: `C:\tmp\boundary-eval\` on Windows and `~/boundary-eval/` in WSL (Nool clone,
+  `tools/nool`, `tools/uv`, `tools/python`, `venv311`, `cache/uv`, `evidence/`). Teardown removes
+  both, both `~/.nool` and `~/.config/nool`, and what PLAN.md section 6 lists. A second WSL distro,
+  `QualificationBoundaryN1`, was not touched; WSL's `/etc/wsl.conf` has `systemd=true`.
