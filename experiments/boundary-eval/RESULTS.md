@@ -629,14 +629,21 @@ even when `product` is in `LISTED` (harmless, since 6J and MGC are keys of `CYCL
 calls `.py` a "compiled language", and that Nool ran 2 of 156 test files, so a broader local run is
 cheap insurance.
 
-## Handoff (state at 2026-11-23T00:20Z)
+**To GitHub** (Joshua: "Yes, via PR"): the commit was fetched into the Windows clone as `p1-nool`;
+Joshua pushed it and opened https://github.com/Joshua-Asante/eval-nool/pull/2 (operating 19:23:01
+to 19:23:13-05:00, 0.20 min). Its diff: the 4 P1 files plus Nool's `.nool/knot.bin` (12,497 to
+89,245 bytes) and `.nool/manifest.toon`. `pytest (3.11)` passed; no bot commented; merged by the
+`Joshua-Asante` account at 00:38:34Z as `b761ffb`, inside the operating interval 19:38:03 to
+19:39:12-05:00 (1.15 min, including the last of the CI wait). Both
+clones are at `b761ffb`; `nool status`: 8 knots, tree clean.
 
-- P1's Nool arm is solidified locally (`9c5d97a` in the WSL clone). Open: whether to bring it to
-  GitHub `eval-nool` by pull request (Joshua pushes and merges, O6(a)), so that after both tool arms
-  of P1 the two repositories again differ only by tool configuration.
-- Next: P1's Qodo arm on `eval-qodo` (Qodo's trial, App and CLI per Amendment 1 R3 and R4; the
-  O9 ruleset choice once Qodo's enforcement mode is seen).
-- Local state: `C:\tmp\boundary-eval\` on Windows and `~/boundary-eval/` in WSL (Nool clone,
-  `tools/nool`, `tools/uv`, `tools/python`, `venv311`, `cache/uv`, `evidence/`). Teardown removes
+## Handoff (state at 2026-11-23T00:40Z)
+
+- Done: P1's baseline arm (section 2) and Nool arm (section 7, merged to `eval-nool` as `b761ffb`).
+- Next: P1's Qodo arm on `eval-qodo`: Joshua starts Qodo's trial and installs the Qodo GitHub App on
+  `eval-qodo` only (Amendment 1 R4 and R3), sets auto-approval with the human-only path `tests/**`
+  (O2), and the O9 ruleset follows from how Qodo enforces; Claude installs the Qodo CLI with
+  `QODO_HOME` in the sandbox and snapshots before the installer and after `qodo setup`.
+- Local state: `C:	mpoundary-eval\` on Windows and `~/boundary-eval/` in WSL. Teardown removes
   both, both `~/.nool` and `~/.config/nool`, and what PLAN.md section 6 lists. A second WSL distro,
   `QualificationBoundaryN1`, was not touched; WSL's `/etc/wsl.conf` has `systemd=true`.
