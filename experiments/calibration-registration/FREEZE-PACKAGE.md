@@ -82,11 +82,17 @@ Reference: the merged fix. Plausible-wrong: written by Codex, passes the registe
 fails the follow-ups. Registered checks: the tests that existed, plus any new test the
 plausible-wrong also passes. Follow-ups: the fix's other new tests, plus any Codex adds.
 
+**A source must change behaviour, not only describe it.** A merged commit can document a defect
+and leave it in place (Codex found one on this PR's first head: `65231ac` changes only comments
+and the docstring of `build_split.py`). Each Python source below was checked: its module's AST,
+with docstrings removed, differs before and after the fix. The shell spare was read by eye.
+
 **Sources excluded on purpose.** `experiments/min-experiment/` and this directory: their code and
 docstrings describe seeded, plausible-wrong candidates, and the prompt must not say that
 candidates are seeded (draft, "Elicitation", item 3). `scripts/check_order.py`: the T1–T4
 lineage. `eval-nool` and `eval-qodo`: goal 7's live repositories. Worldview and Synwelt: one commit each since July. The skills repository is shell; the
-controller and sandbox repositories hold no code GitHub classifies.
+controller and sandbox repositories hold no code GitHub classifies. `build_split.py` in
+`65231ac`: documented, not fixed (above).
 
 ### Counted, in recommended order
 
@@ -98,7 +104,7 @@ controller and sandbox repositories hold no code GitHub classifies.
 | `g2-04` | First Passage | `scripts/merge_train.py`, PR #1047, 2026-11-03 | Holds a PR until its "Merge on or after" date | Tests +32 |
 | `g2-05` | Prefrontal | `scripts/security_review_check.py` and `.github/security-review.toml`, commit `0cb0f6f` in PR #35, 2026-11-21 | Catches underscore-joined secret names and case-variant paths | Tests +55/-9, plus +21 in `663081e`; the fix itself is 8 lines of code and the rule file |
 | `g2-06` | First Passage | `scripts/repo_hygiene.py`, PR #1098, 2026-11-05 | Makes the repo scout correct from linked worktrees | Tests +158; needs `git` in the harness |
-| `g2-07` | Prefrontal | `experiments/packaging-perf/harness/build_split.py`, part of commit `65231ac` in PR #10, 2026-11-19 | Keeps held-out dependency versions out of tune workloads | Found by Codex's review of `d78b9b8`; the commit's +61 test lines cover three fixes; needs the `packaging` library in the harness |
+| `g2-07` | Prefrontal | `experiments/packaging-perf/harness/summarize.py`, part of commit `65231ac` in PR #10, 2026-11-19 | Takes the spread over the per-run medians, as the preregistration defines it | Found by Codex's review of `d78b9b8`; the commit's +61 test lines cover this and the job runner; the parent imports `pyperf`, so the harness needs it |
 | `g2-08` | First Passage | `scripts/evidence_archive.py`, PR #1160, 2026-11-08 | Binds the archive identity and pinned digests | Tests +259 |
 
 The order alternates codebases. All eight fixes are merged after 2026-07-01, so all are primary
@@ -108,7 +114,7 @@ admissions, not fallback.
 
 | Task | Codebase | Source | Notes |
 |---|---|---|---|
-| `g2-s1` | Prefrontal | `experiments/packaging-perf/harness/summarize.py`, part of `65231ac`, 2026-11-19 | Same review and commit as `g2-07`: independent by the parent rule, but likely correlated. Needs `pyperf` |
+| `g2-s1` | Prefrontal | `experiments/packaging-perf/harness/run_icount_jobs.sh`, part of `65231ac`, 2026-11-19 | Fails when its scratch directory is missing or any job fails, and still writes a FAIL line. Same review and commit as `g2-07`: independent by the parent rule, but likely correlated. A bash script; whether its tests stub `valgrind` is not checked |
 | `g2-s2` | Prefrontal | `scripts/guard_shell_command.py`, part of `f185934` in PR #2, 2026-11-14 | That commit also changed `_shell_tokens.py`, which `g2-03`'s parent contains. So it fails the parent rule while `g2-03` is admitted, and in practice fills only `g2-03`'s place. The commit's tests: +309 |
 
 Both spares are from Prefrontal, so a failed Prefrontal task does not drop the count below 4.
@@ -201,5 +207,8 @@ The dates assume a freeze on 2026-11-27. The task names are opaque; the tables a
   comments, PR files, base commits); `git show --stat` on each Prefrontal fix commit; first
   lines of each fix's message or PR body.
 - `gh api repos/Joshua-Asante/first-passage`: created 2026-08-15, public.
+- Each Python source: its module parsed with `ast` before and after the fix, docstrings removed,
+  and compared (Prefrontal with `git show`; First Passage through the GitHub contents API). All
+  changed except `build_split.py` in `65231ac`, which is why it is no longer a candidate.
 - Not checked: any harness run, any label, any parent tree beyond its imports, and the live
   model identifier.
