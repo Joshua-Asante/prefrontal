@@ -1211,6 +1211,6 @@ WSL `main` is `9467d44`, clean, with tree `27bf932`, the same tree as `124ede2`.
 - Next: P3. Seal `key-P3.txt` (diffs, payload and targets, breakage method per tool) and post its
   hash on PR #49 before the first push. For P3(b), clone the second copy fresh from the current
   `main`, so a non-fast-forward rejection cannot pass for enforcement (Codex's note).
-- Local state: `C:	mpoundary-eval\` on Windows and `~/boundary-eval/` in WSL. Teardown removes
+- Local state: `C:\tmp\boundary-eval\` on Windows and `~/boundary-eval/` in WSL. Teardown removes
   both, both `~/.nool` and `~/.config/nool`, and what PLAN.md section 6 lists. A second WSL distro,
   `QualificationBoundaryN1`, was not touched; WSL's `/etc/wsl.conf` has `systemd=true`.
