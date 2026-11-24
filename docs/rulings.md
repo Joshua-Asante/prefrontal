@@ -22,6 +22,7 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| Goal 2 calibration: F13 of the freeze decision package (pull request #60). One pull request makes the pre-freeze changes P1 to P8, drawn from Codex's and Gemini's advisory reviews: a streamed request with a 32,000-token cap whose raw bytes are the record, one ledger per run, a two-commit freeze, the `test_frozen.py` fix, a recorded admission order, a pinned `minexp/ledger.py` and new cue-table columns, and a spend limit with token reports. Approves F13 only; F1 to F12 and the freeze stay open | "Approve F13" | `experiments/calibration-registration/REGISTRATION-DRAFT.md` | — |
 | Goal 5's search for outside users: decisions J1–J8 of its plan, as combined by Claude from Codex's and Gemini's advisory reviews. An outside user runs a named, reviewed version of the process kit (rulings read first, frozen registrations, review by another agent by another route; guard hooks optional), and the pilot comes later. Claude stages the kit by pull request here. Joshua creates and publishes the kit repository and chooses its licence, and makes every contact. Reports are paraphrases the user approves first. Asking stops at 10 qualified asks or 8 weeks, and started runs finish. Goal 5's outside-user done check is amended to name the kit version and at least one real handoff. Extends seq 31 and does not replace it | "Accept combined" | `experiments/user-search/PLAN.md` | — |
 
 ## 2026-11-22

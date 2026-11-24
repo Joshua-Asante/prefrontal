@@ -15,13 +15,18 @@ sent, every one of these must hold, or nothing is sent:
 
 Every request leaves a ``calibration_send`` (or ``control_send``) entry whatever comes back,
 and each candidate ends with exactly one ``calibration_forecast`` (or ``control_verdict``).
-The raw response body is written under ``responses/`` beside the ledger, before its entry.
-A response whose reported model is not the frozen one is unusable.
+The request is streamed, and the raw bytes of the stream are the record: they are written
+under ``responses/`` beside the ledger, before their entry, and replayed by ``score.py``. A
+stream cut off before any answer text is a send with no answer, and may be repeated within the
+send limit; one cut off after answer text arrived is an answer, and it is unusable. A response
+whose reported model is not the frozen one is unusable.
 
-The other commands write the entries around the sends: ``register``, ``admit``, ``order``,
-``close-deadline`` and ``reveal``. Standard library only. The one network call is
-``anthropic_transport``; tests use a fake transport, and nothing here runs without a
-credential.
+The other commands write the entries around the sends: ``register``, ``admit``, ``refuse``,
+``close-admission``, ``order``, ``close-deadline`` and ``reveal``. Each run has its own ledger
+(``RUN_LEDGERS``). ``transport-check`` and ``count-tokens`` send a request and write nothing.
+Standard library only. The network calls are ``anthropic_transport`` and ``count_tokens``;
+tests use fakes, and nothing here runs without a credential. There are no automatic retries:
+every attempt is a recorded send.
 """
 from __future__ import annotations
 
@@ -31,6 +36,7 @@ import hashlib
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -47,9 +53,18 @@ import score  # noqa: E402
 
 MAX_SENDS = 3
 API_URL = "https://api.anthropic.com/v1/messages"
+COUNT_URL = "https://api.anthropic.com/v1/messages/count_tokens"
 API_VERSION = "2026-10-21"
-MAX_TOKENS = 16000
-TIMEOUT_SECONDS = 600
+# Thinking counts toward max_tokens, and a truncated answer is unusable (FREEZE-PACKAGE P1).
+MAX_TOKENS = 32000
+IDLE_TIMEOUT_SECONDS = 300     # the longest wait for the next bytes of a stream
+TOTAL_DEADLINE_SECONDS = 1800  # the longest a whole stream may take
+ERROR_BODY_LIMIT = 2000        # characters of an HTTP error body kept in the reason
+CHECK_PROMPT = "Reply with the single word: ok"
+# Each run writes its own ledger, relative to the frozen root (FREEZE-PACKAGE P2), so the
+# instrument run's sends never block the counted run's registration.
+RUN_LEDGERS = {"instrument": Path("run/instrument/ledger.jsonl"),
+               "counted": Path("run/counted/ledger.jsonl")}
 KINDS = {
     "forecast": {"send": "calibration_send", "final": "calibration_forecast",
                  "template": "prompts/forecast-v1.md"},
@@ -65,7 +80,15 @@ class ElicitError(ValueError):
 
 
 class NoResponse(Exception):
-    """No answer from the model: a transport error, a time-out, a usage limit, an HTTP error."""
+    """No complete answer: a transport error, a time-out, a usage limit, an HTTP error.
+
+    ``partial`` holds any bytes of the stream that arrived before the failure; ``send`` decides
+    from them whether an answer had begun.
+    """
+
+    def __init__(self, reason: str, partial: bytes = b""):
+        super().__init__(reason)
+        self.partial = partial
 
 
 # --------------------------------------------------------------------------- transport
@@ -80,30 +103,77 @@ def resolve_credential(env_name: str | None) -> str:
     return value
 
 
-def anthropic_transport(credential: str) -> Transport:
-    """One Messages API request per prompt: no tools, no fallbacks, nothing but the prompt.
+def _headers(credential: str) -> dict:
+    return {"content-type": "application/json", "anthropic-version": API_VERSION,
+            "x-api-key": credential}
+
+
+def _http_error(exc: urllib.error.HTTPError) -> str:
+    """``HTTP <code>``, the request id and the start of the error body; never the credential."""
+    try:
+        detail = exc.read().decode("utf-8", "replace")[:ERROR_BODY_LIMIT]
+    except Exception:  # the body is evidence, not a requirement: a failed read leaves it out
+        detail = "(error body unreadable)"
+    request_id = exc.headers.get("request-id") if exc.headers else None
+    return f"HTTP {exc.code} (request-id {request_id}): {detail}"
+
+
+def anthropic_transport(credential: str, opener=urllib.request.urlopen,
+                        clock=time.monotonic) -> Transport:
+    """One streamed Messages API request per prompt: no tools, no fallbacks, only the prompt.
 
     Server-side fallbacks are left off on purpose: a fallback model's answer would carry another
     model's identifier and be unusable under the frozen-model rule, so a refusal stays a
-    refusal. Thinking is left at the model's default; depth is set by the frozen effort.
+    refusal. Thinking is left at the model's default; depth is set by the frozen effort. The
+    stream is read whole and its raw bytes returned unchanged. A wait of more than
+    ``IDLE_TIMEOUT_SECONDS`` for the next bytes, or a stream longer than
+    ``TOTAL_DEADLINE_SECONDS``, is ``NoResponse`` carrying the bytes that did arrive.
     """
     def send(prompt: str, model: str, effort: str) -> bytes:
         body = json.dumps({
-            "model": model, "max_tokens": MAX_TOKENS,
+            "model": model, "max_tokens": MAX_TOKENS, "stream": True,
             "output_config": {"effort": effort},
             "messages": [{"role": "user", "content": prompt}],
         }).encode("utf-8")
-        request = urllib.request.Request(API_URL, data=body, method="POST", headers={
-            "content-type": "application/json", "anthropic-version": API_VERSION,
-            "x-api-key": credential})
+        request = urllib.request.Request(API_URL, data=body, method="POST",
+                                         headers=_headers(credential))
+        started, chunks = clock(), []
         try:
-            with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
-                return response.read()
+            with opener(request, timeout=IDLE_TIMEOUT_SECONDS) as response:
+                while True:
+                    if clock() - started > TOTAL_DEADLINE_SECONDS:
+                        raise NoResponse(
+                            f"the stream took longer than {TOTAL_DEADLINE_SECONDS} s",
+                            b"".join(chunks))
+                    chunk = response.read1(65536)
+                    if not chunk:
+                        return b"".join(chunks)
+                    chunks.append(chunk)
         except urllib.error.HTTPError as exc:
-            raise NoResponse(f"HTTP {exc.code}") from None
+            raise NoResponse(_http_error(exc)) from None
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            raise NoResponse(f"transport error: {type(exc).__name__}") from None
+            raise NoResponse(f"transport error: {type(exc).__name__}",
+                             b"".join(chunks)) from None
     return send
+
+
+def count_tokens(credential: str, prompt: str, model: str,
+                 opener=urllib.request.urlopen) -> int:
+    """The input tokens a prompt costs, from the token-counting endpoint. Nothing is generated."""
+    body = json.dumps({"model": model,
+                       "messages": [{"role": "user", "content": prompt}]}).encode("utf-8")
+    request = urllib.request.Request(COUNT_URL, data=body, method="POST",
+                                     headers=_headers(credential))
+    try:
+        with opener(request, timeout=IDLE_TIMEOUT_SECONDS) as response:
+            answer = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        raise ElicitError(_http_error(exc)) from None
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+        raise ElicitError(f"token count failed: {type(exc).__name__}") from None
+    if not isinstance(answer, dict) or not isinstance(answer.get("input_tokens"), int):
+        raise ElicitError("the token-count answer has no input_tokens")
+    return answer["input_tokens"]
 
 
 # --------------------------------------------------------------------------- state
@@ -136,6 +206,9 @@ def frozen_state(ledger_path: Path, root: Path) -> tuple[list[dict], dict, dict]
         tasks = score.load_tasks(Path(root) / "tasks.json")
     except score.ScoreError as exc:
         raise ElicitError(str(exc)) from exc
+    problems = score.dependency_problems(registration)
+    if problems:
+        raise ElicitError("dependencies differ from the registration: " + "; ".join(problems))
     return entries, registration, tasks
 
 
@@ -211,26 +284,30 @@ def send(ledger_path: Path, *, kind: str, task: str, label: str, forecaster: str
     common = {"task": task, "label": label, "forecaster": forecaster, "send": number,
               "bundle_sha256": bundle_sha, "prompt_sha256": _sha(prompt.encode("utf-8"))}
     written = []
+    responses = Path(ledger_path).parent / "responses"
+    failure = None
     try:
         raw = transport(prompt, who["model"], who["effort"])
     except NoResponse as exc:
-        written.append(ledger.append(ledger_path, names["send"], {
-            **common, "model_sent": who["model"], "outcome": "no_response", "reason": str(exc)}))
+        failure, raw = str(exc), exc.partial
+    if not raw or score.stream_status(raw) == "interrupted_before_answer":
+        # No answer began, so the send had no answer and may be repeated. Any bytes that did
+        # arrive are kept as evidence that no answer text was among them.
+        entry = {**common, "model_sent": who["model"], "outcome": "no_response",
+                 "reason": failure or "the stream ended before any answer text"}
+        if raw:
+            entry["partial_sha256"] = _store(responses, raw)
+        written.append(ledger.append(ledger_path, names["send"], entry))
         if number == MAX_SENDS:
             written.append(ledger.append(ledger_path, names["final"], {
                 **common, "usable": False,
                 "reason": f"no response after {MAX_SENDS} sends"}))
         return {"entries": written}
 
-    response_sha = _sha(raw)
-    responses = Path(ledger_path).parent / "responses"
-    responses.mkdir(parents=True, exist_ok=True)
-    stored = responses / f"{response_sha}.txt"
-    if stored.exists() and stored.read_bytes() != raw:
-        raise ElicitError(f"{stored} exists with different bytes")
-    stored.write_bytes(raw)
+    response_sha = _store(responses, raw)
     # The send is recorded before the answer is read, so nothing about the answer can leave a
-    # request unrecorded and open to a second sample.
+    # request unrecorded and open to a second sample. An answer cut off mid-stream is still an
+    # answer: it is recorded here and judged unusable by the parser.
     written.append(ledger.append(ledger_path, names["send"], {
         **common, "model_sent": who["model"], "outcome": "response_received",
         "model_reported": score.reported_model(raw), "response_sha256": response_sha}))
@@ -239,12 +316,32 @@ def send(ledger_path: Path, *, kind: str, task: str, label: str, forecaster: str
     return {"entries": written}
 
 
+def _store(responses: Path, raw: bytes) -> str:
+    """Write raw bytes under their SHA-256 and return it; refuse to overwrite other bytes."""
+    digest = _sha(raw)
+    responses.mkdir(parents=True, exist_ok=True)
+    stored = responses / f"{digest}.txt"
+    if stored.exists() and stored.read_bytes() != raw:
+        raise ElicitError(f"{stored} exists with different bytes")
+    stored.write_bytes(raw)
+    return digest
+
+
 # --------------------------------------------------------------------------- the other entries
 
 def register(ledger_path: Path, *, run: str, freeze_commit: str, root: Path = HERE) -> dict:
-    """The registration entry: the run, the freeze commit and ``REGISTRATION.sha256``."""
-    if run not in ("instrument", "counted"):
+    """The registration entry: the run, the freeze commit, ``REGISTRATION.sha256`` and the
+    hashes of the code outside this directory that the run depends on.
+
+    Each run writes only its own ledger, at ``RUN_LEDGERS[run]`` under the frozen root.
+    """
+    if run not in RUN_LEDGERS:
         raise ElicitError("run must be instrument or counted")
+    if Path(ledger_path).resolve() != (Path(root) / RUN_LEDGERS[run]).resolve():
+        raise ElicitError(f"the {run} run's ledger is {RUN_LEDGERS[run].as_posix()} under the "
+                          "frozen root")
+    if len(freeze_commit) != 40 or any(c not in "0123456789abcdef" for c in freeze_commit):
+        raise ElicitError("the freeze commit is a full 40-hex-digit commit id")
     hashes = score.read_sha256_file(Path(root) / "REGISTRATION.sha256")
     problems = score.frozen_problems(hashes, root)
     if problems:
@@ -253,7 +350,8 @@ def register(ledger_path: Path, *, run: str, freeze_commit: str, root: Path = HE
     if any(ledger.of_kind(entries, kind) for kind in ("calibration_send", "control_send")):
         raise ElicitError("a send already exists; a changed protocol is a new registration")
     return ledger.append(ledger_path, "registration",
-                         {"run": run, "freeze_commit": freeze_commit, "hashes": hashes})
+                         {"run": run, "freeze_commit": freeze_commit, "hashes": hashes,
+                          "dependencies": score.dependency_hashes()})
 
 
 def places_needed(registration: dict, tasks: dict) -> int:
@@ -262,42 +360,131 @@ def places_needed(registration: dict, tasks: dict) -> int:
     return tasks["counted_places"]
 
 
+def _admission_state(entries: list[dict]) -> tuple[list[str], list[str]]:
+    """The tasks admitted and the tasks refused admission, in ledger order."""
+    admitted = [body["task"] for body in ledger.of_kind(entries, "task_admitted")]
+    refused = [body["task"] for body in ledger.of_kind(entries, "admission_refused")]
+    return admitted, refused
+
+
+def _listed(registration: dict, tasks: dict, source: str) -> list[str]:
+    """The tasks a source lists, in their frozen order."""
+    if registration["run"] == "instrument":
+        if source != "instrument":
+            raise ElicitError("an instrument run admits only instrument tasks")
+        return list(tasks["instrument_tasks"])
+    listed = {"task": tasks["tasks"], "spare": tasks["spares"],
+              "fallback": [item["task"] for item in tasks["fallback"]]}.get(source)
+    if listed is None:
+        raise ElicitError("source must be task, spare or fallback")
+    return list(listed)
+
+
+def _check_before_sends(entries: list[dict], what: str) -> None:
+    if any(ledger.of_kind(entries, kind) for kind in ("calibration_send", "control_send")):
+        raise ElicitError(f"a send already exists; no task is {what} after the first send")
+
+
 def admit(ledger_path: Path, *, task: str, commitment: str, source: str,
           exposure_risk: str | None = None, root: Path = HERE,
           now: dt.datetime | None = None) -> dict:
-    """Admit one task, with its commitment, under the frozen admission rules."""
+    """Admit one task, with its commitment, under the frozen admission rules.
+
+    In the counted run (FREEZE-PACKAGE P5): listed tasks and spares only up to the admission
+    cutoff, and fallbacks only after it, once ``close-admission`` has recorded the vacancies. A
+    spare takes only a place that a refused task left, and spares and fallbacks are taken in
+    their frozen order: each earlier one must already be admitted or refused.
+    """
     entries, registration, tasks = frozen_state(ledger_path, root)
     now = now or _now()
     _check_open(entries, tasks, now)
-    if any(ledger.of_kind(entries, kind) for kind in ("calibration_send", "control_send")):
-        raise ElicitError("a send already exists; no task is admitted after the first send")
-    admitted = [body["task"] for body in ledger.of_kind(entries, "task_admitted")]
+    _check_before_sends(entries, "admitted")
+    admitted, refused = _admission_state(entries)
     if task in admitted:
         raise ElicitError(f"{task} is already admitted")
-    needed = places_needed(registration, tasks)
-    if registration["run"] == "instrument":
-        allowed = tasks["instrument_tasks"]
-        if source != "instrument":
-            raise ElicitError("an instrument run admits only instrument tasks")
-    else:
-        fallback = {item["task"]: item for item in tasks["fallback"]}
-        allowed = {"task": tasks["tasks"], "spare": tasks["spares"],
-                   "fallback": list(fallback)}.get(source)
-        if allowed is None:
-            raise ElicitError("source must be task, spare or fallback")
-        if source == "fallback":
-            if now < _parse_time(tasks["admission_cutoff"]):
-                raise ElicitError("the public fallback is used only after the admission cutoff")
-            exposure_risk = fallback.get(task, {}).get("exposure_risk")
-    if task not in allowed:
+    if task in refused:
+        raise ElicitError(f"{task} was refused admission; a refusal is final")
+    listed = _listed(registration, tasks, source)
+    if task not in listed:
         raise ElicitError(f"{task} is not listed under {source}")
+    needed = places_needed(registration, tasks)
     if len(admitted) >= needed:
         raise ElicitError(f"all {needed} places are already filled")
+    if registration["run"] == "counted":
+        after_cutoff = now > _parse_time(tasks["admission_cutoff"])
+        if source in ("task", "spare") and after_cutoff:
+            raise ElicitError("after the admission cutoff, only the fallback order admits")
+        if source in ("spare", "fallback"):
+            earlier = listed[:listed.index(task)]
+            waiting = [item for item in earlier if item not in admitted and item not in refused]
+            if waiting:
+                raise ElicitError(f"{source} order: {waiting} must be admitted or refused first")
+        if source == "spare":
+            vacated = sum(1 for item in tasks["tasks"] if item in refused)
+            taken = sum(1 for item in tasks["spares"] if item in admitted)
+            if vacated <= taken:
+                raise ElicitError("a spare takes only a place that a refused task left")
+        if source == "fallback":
+            if not after_cutoff:
+                raise ElicitError("the public fallback is used only after the admission cutoff")
+            if not ledger.of_kind(entries, "admission_closed"):
+                raise ElicitError("record the vacancies with close-admission before a fallback")
+            fallback = {item["task"]: item for item in tasks["fallback"]}
+            exposure_risk = fallback[task]["exposure_risk"]
     if len(commitment) != 64:
         raise ElicitError("a commitment is a 64-hex-digit SHA-256")
     return ledger.append(ledger_path, "task_admitted", {
         "task": task, "source": source, "commitment": commitment,
         "exposure_risk": exposure_risk})
+
+
+def refuse(ledger_path: Path, *, task: str, source: str, reason: str, root: Path = HERE,
+           now: dt.datetime | None = None) -> dict:
+    """Record that a listed task failed admission, and why. A refusal is final.
+
+    The admission checks themselves (labels reproduced, request fits, parent rule) run outside
+    this script; this entry is their auditable result, so the final places can be
+    reconstructed from the ledger alone.
+    """
+    entries, registration, tasks = frozen_state(ledger_path, root)
+    _check_open(entries, tasks, now or _now())
+    _check_before_sends(entries, "refused")
+    admitted, refused = _admission_state(entries)
+    if task in admitted or task in refused:
+        raise ElicitError(f"{task} is already admitted or refused")
+    if task not in _listed(registration, tasks, source):
+        raise ElicitError(f"{task} is not listed under {source}")
+    if not reason.strip():
+        raise ElicitError("a refusal needs its reason")
+    return ledger.append(ledger_path, "admission_refused",
+                         {"task": task, "source": source, "reason": reason})
+
+
+def close_admission(ledger_path: Path, *, root: Path = HERE,
+                    now: dt.datetime | None = None) -> dict:
+    """After the admission cutoff, record the places, the refusals and the vacancies. Once.
+
+    Listed tasks and spares that were neither admitted nor refused by the cutoff can no longer
+    be admitted; the vacancies are filled from the fallback order, in order.
+    """
+    entries, registration, tasks = frozen_state(ledger_path, root)
+    now = now or _now()
+    _check_open(entries, tasks, now)
+    _check_before_sends(entries, "admitted")
+    if registration["run"] != "counted":
+        raise ElicitError("only the counted run has an admission cutoff")
+    if now <= _parse_time(tasks["admission_cutoff"]):
+        raise ElicitError("the admission cutoff has not passed")
+    if ledger.of_kind(entries, "admission_closed"):
+        raise ElicitError("admission is already closed")
+    admitted, refused = _admission_state(entries)
+    unresolved = [item for item in tasks["tasks"] + tasks["spares"]
+                  if item not in admitted and item not in refused]
+    return ledger.append(ledger_path, "admission_closed", {
+        "at": now.isoformat(), "admitted": admitted, "refused": refused,
+        "not_admitted_by_cutoff": unresolved,
+        "vacancies": tasks["counted_places"] - len(admitted),
+        "fallback_order": [item["task"] for item in tasks["fallback"]]})
 
 
 def order(ledger_path: Path, *, task: str, bundles: dict[str, Path], root: Path = HERE) -> dict:
@@ -356,10 +543,11 @@ def reveal_problems(entries: list[dict], tasks: dict, registration: dict,
                                     f"{sorted(labels - set(finals))}")
     for kind in ("calibration_send", "control_send"):
         for body in ledger.of_kind(entries, kind):
-            if body["outcome"] != "response_received":
+            digest = body.get("response_sha256") or body.get("partial_sha256")
+            if not digest:
                 continue
-            path = Path(responses) / f"{body['response_sha256']}.txt"
-            if not path.is_file() or _sha(path.read_bytes()) != body["response_sha256"]:
+            path = Path(responses) / f"{digest}.txt"
+            if not path.is_file() or _sha(path.read_bytes()) != digest:
                 problems.append(f"{body['task']}/{body['label']}: raw response missing or changed")
     return problems
 
@@ -386,9 +574,34 @@ def reveal(ledger_path: Path, *, head_seq: int, head_sha: str, reveal_file: Path
 
 # --------------------------------------------------------------------------- command line
 
-def main(argv: list[str] | None = None, transport_factory=anthropic_transport) -> int:
+def transport_check(transport: Transport, *, model: str, effort: str) -> dict:
+    """Send one fixed, non-seeded prompt and report what came back. Writes nothing.
+
+    Run with the coordinator's own key before the freeze (FREEZE-PACKAGE P1): it shows the
+    reported model, that the stream completes and replays, and the usage it reports.
+    """
+    try:
+        raw = transport(CHECK_PROMPT, model, effort)
+    except NoResponse as exc:
+        return {"outcome": "no_response", "reason": str(exc), "partial_bytes": len(exc.partial)}
+    status = score.stream_status(raw)
+    try:
+        response = score.read_response(raw)
+    except score.Unparseable as exc:
+        return {"outcome": "unparseable", "reason": str(exc), "stream_status": status,
+                "model_reported": score.reported_model(raw), "bytes": len(raw)}
+    return {"outcome": "response_received", "stream_status": status, "bytes": len(raw),
+            "streamed": score.is_stream(raw), "model_sent": model,
+            "model_reported": response["model"], "stop_reason": response["stop_reason"],
+            "text": response["text"][:200], "usage": response["usage"]}
+
+
+def main(argv: list[str] | None = None, transport_factory=anthropic_transport,
+         token_counter=count_tokens) -> int:
     parser = argparse.ArgumentParser(prog="elicit", description=__doc__.splitlines()[0])
-    parser.add_argument("--ledger", required=True, type=Path)
+    parser.add_argument("--ledger", type=Path,
+                        help="the run's ledger (RUN_LEDGERS); every command but "
+                             "transport-check and count-tokens needs it")
     parser.add_argument("--root", type=Path, default=HERE,
                         help="directory holding the frozen files (default: this script's)")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -416,6 +629,28 @@ def main(argv: list[str] | None = None, transport_factory=anthropic_transport) -
     order_cmd.add_argument("--bundle", action="append", required=True, metavar="LABEL=DIR",
                            help="one per candidate")
 
+    refuse_cmd = commands.add_parser("refuse", help="record that a task failed admission")
+    refuse_cmd.add_argument("--task", required=True)
+    refuse_cmd.add_argument("--source", required=True,
+                            choices=("task", "spare", "fallback", "instrument"))
+    refuse_cmd.add_argument("--reason", required=True)
+
+    commands.add_parser("close-admission",
+                        help="after the admission cutoff, record places and vacancies")
+
+    check_cmd = commands.add_parser("transport-check",
+                                    help="one non-seeded request; prints, writes nothing")
+    check_cmd.add_argument("--model", required=True)
+    check_cmd.add_argument("--effort", required=True)
+    check_cmd.add_argument("--credential-env", required=True)
+
+    count_cmd = commands.add_parser("count-tokens",
+                                    help="input tokens of one filled prompt; writes nothing")
+    count_cmd.add_argument("--bundle", required=True, type=Path)
+    count_cmd.add_argument("--kind", choices=sorted(KINDS), default="forecast")
+    count_cmd.add_argument("--model", required=True)
+    count_cmd.add_argument("--credential-env", required=True)
+
     commands.add_parser("close-deadline", help="close sends after the run deadline")
 
     reveal_cmd = commands.add_parser("reveal", help="record the reveal against a published head")
@@ -425,7 +660,23 @@ def main(argv: list[str] | None = None, transport_factory=anthropic_transport) -
 
     args = parser.parse_args(argv)
     try:
-        if args.command == "send":
+        if args.ledger is None and args.command not in ("transport-check", "count-tokens"):
+            raise ElicitError(f"{args.command} needs --ledger")
+        if args.command == "transport-check":
+            transport = transport_factory(resolve_credential(args.credential_env))
+            result = transport_check(transport, model=args.model, effort=args.effort)
+        elif args.command == "count-tokens":
+            credential = resolve_credential(args.credential_env)
+            template = (Path(args.root) / KINDS[args.kind]["template"]).read_text(encoding="utf-8")
+            prompt = build_bundle.fill_prompt(template, args.bundle)
+            result = {"input_tokens": token_counter(credential, prompt, args.model),
+                      "bundle_sha256": build_bundle.tree_sha256(args.bundle)}
+        elif args.command == "refuse":
+            result = refuse(args.ledger, task=args.task, source=args.source, reason=args.reason,
+                            root=args.root)
+        elif args.command == "close-admission":
+            result = close_admission(args.ledger, root=args.root)
+        elif args.command == "send":
             transport = transport_factory(resolve_credential(args.credential_env))
             result = send(args.ledger, kind=args.kind, task=args.task, label=args.label,
                           forecaster=args.forecaster, bundle=args.bundle, transport=transport,

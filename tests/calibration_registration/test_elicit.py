@@ -230,6 +230,7 @@ def test_the_public_fallback_waits_for_the_admission_cutoff(tmp_path):
     counted = Run(tmp_path)
     with pytest.raises(elicit.ElicitError, match="only after the admission cutoff"):
         counted.admit_and_order("public-1", source="fallback", now=BEFORE_CUTOFF)
+    elicit.close_admission(counted.ledger, root=counted.root, now=AFTER_CUTOFF)
     counted.admit_and_order("public-1", source="fallback", now=AFTER_CUTOFF)
     admitted = ledger.of_kind(ledger.read(counted.ledger), "task_admitted")
     assert admitted[-1]["exposure_risk"] == "fix is public since 2024"

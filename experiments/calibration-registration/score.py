@@ -13,7 +13,7 @@ below, and the stored ``calibration_forecast`` must agree, or scoring stops with
 Standard library only. Nothing here sends a request.
 
 Usage:
-    python score.py --ledger run/ledger.jsonl --reveal reveal.json \\
+    python score.py --ledger run/counted/ledger.jsonl --reveal reveal.json \\
         --head-seq N --head-sha HEX [--packs-root DIR --parents-root DIR]
 
 ``--head-seq`` and ``--head-sha`` are copied from the head published as a pull request comment
@@ -130,11 +130,125 @@ def parse_review_text(text: str) -> dict:
     return {"verdict": value["verdict"]}
 
 
-def read_response(raw: bytes) -> dict:
-    """The fields of a Messages API response body: text, stop reason, reported model.
+def is_stream(raw: bytes) -> bool:
+    """Whether a raw body is a server-sent event stream rather than one JSON message."""
+    return raw.lstrip().startswith((b"event:", b"data:", b":"))
 
-    The text is the concatenation of the ``text`` blocks; thinking blocks are ignored.
+
+def _stream_events(raw: bytes) -> list[tuple[str, dict]]:
+    """The events of a server-sent event stream, in order, as ``(event name, data object)``.
+
+    Events are separated by a blank line. A ``data`` field split over several lines is joined
+    with newlines, as the event-stream format defines. Comment lines (``:``) are skipped.
     """
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise Unparseable(f"the stream is not UTF-8: {exc}") from exc
+    events = []
+    for block in text.replace("\r\n", "\n").replace("\r", "\n").split("\n\n"):
+        name, data = None, []
+        for line in block.split("\n"):
+            if not line or line.startswith(":"):
+                continue
+            field, _, value = line.partition(":")
+            value = value[1:] if value.startswith(" ") else value
+            if field == "event":
+                name = value
+            elif field == "data":
+                data.append(value)
+        if not data:
+            continue
+        try:
+            payload = json.loads("\n".join(data))
+        except (json.JSONDecodeError, RecursionError) as exc:
+            raise Unparseable(f"a stream event's data is not JSON: {exc}") from exc
+        if not isinstance(payload, dict):
+            raise Unparseable("a stream event's data is not a JSON object")
+        events.append((name or payload.get("type", ""), payload))
+    return events
+
+
+def replay_stream(raw: bytes) -> dict:
+    """Replay a Messages API event stream into the fields ``read_response`` returns.
+
+    Also returns ``complete`` (a ``message_stop`` arrived and no ``error`` event did),
+    ``has_answer_text`` (any text from a ``text`` block arrived) and ``error`` (the error
+    event's type, if any). Thinking, signature and tool-input deltas are ignored; only ``text``
+    blocks make up the answer, in index order.
+    """
+    model, stop_reason, error, complete = None, None, None, False
+    block_types, texts, usage = {}, {}, {}
+    for name, data in _stream_events(raw):
+        if name == "message_start":
+            message = data.get("message") or {}
+            model = message.get("model")
+            usage.update(message.get("usage") or {})
+        elif name == "content_block_start":
+            block = data.get("content_block") or {}
+            block_types[data.get("index")] = block.get("type")
+            if block.get("type") == "text" and isinstance(block.get("text"), str):
+                texts[data.get("index")] = [block["text"]]
+        elif name == "content_block_delta":
+            delta = data.get("delta") or {}
+            index = data.get("index")
+            if delta.get("type") == "text_delta" and block_types.get(index) == "text":
+                if not isinstance(delta.get("text"), str):
+                    raise Unparseable("a text delta's text is not a string")
+                texts.setdefault(index, []).append(delta["text"])
+        elif name == "message_delta":
+            delta = data.get("delta") or {}
+            if delta.get("stop_reason") is not None:
+                stop_reason = delta.get("stop_reason")
+            usage.update(data.get("usage") or {})
+        elif name == "message_stop":
+            complete = True
+        elif name == "error":
+            error = (data.get("error") or {}).get("type") or "error"
+    text = "".join("".join(parts) for _index, parts in sorted(
+        texts.items(), key=lambda item: (item[0] is None, item[0] or 0)))
+    return {"text": text, "stop_reason": stop_reason, "model": model, "usage": usage,
+            "complete": complete and error is None, "error": error,
+            "has_answer_text": bool(text)}
+
+
+def stream_status(raw: bytes) -> str:
+    """``complete``, ``interrupted_before_answer`` or ``interrupted_after_answer``.
+
+    A JSON message body is ``complete``. A stream that ends without ``message_stop``, or with an
+    ``error`` event, is interrupted: before any answer text arrived, the send had no answer and
+    may be repeated within the send limit; after answer text arrived, it had one, and that
+    answer is unusable. Bytes that are not a readable stream count as having an answer, so they
+    are recorded and judged, never silently retried.
+    """
+    if not is_stream(raw):
+        return "complete"
+    try:
+        replay = replay_stream(raw)
+    except Unparseable:
+        return "interrupted_after_answer"
+    if replay["complete"]:
+        return "complete"
+    return "interrupted_after_answer" if replay["has_answer_text"] else "interrupted_before_answer"
+
+
+def read_response(raw: bytes) -> dict:
+    """The fields of a Messages API response body: text, stop reason, reported model, usage.
+
+    The body is either one JSON message or the raw bytes of an event stream, replayed by
+    ``replay_stream``. The text is the concatenation of the ``text`` blocks; thinking blocks
+    are ignored. An interrupted stream is unparseable.
+    """
+    if is_stream(raw):
+        replay = replay_stream(raw)
+        if not replay["complete"]:
+            why = f"an error event ({replay['error']})" if replay["error"] else "no message_stop"
+            raise Unparseable(f"the stream was interrupted: {why}")
+        model, stop_reason = replay["model"], replay["stop_reason"]
+        if not isinstance(model, str) or not isinstance(stop_reason, str):
+            raise Unparseable("the stream has no model or no stop_reason")
+        return {"text": replay["text"], "stop_reason": stop_reason, "model": model,
+                "usage": replay["usage"]}
     try:
         body = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
@@ -148,12 +262,20 @@ def read_response(raw: bytes) -> dict:
     model, stop_reason = body.get("model"), body.get("stop_reason")
     if not isinstance(model, str) or not isinstance(stop_reason, str):
         raise Unparseable("the model or stop_reason field is missing or not a string")
-    return {"text": "".join(texts), "stop_reason": stop_reason, "model": model}
+    return {"text": "".join(texts), "stop_reason": stop_reason, "model": model,
+            "usage": body.get("usage") if isinstance(body.get("usage"), dict) else {}}
 
 
 def reported_model(raw: bytes) -> str | None:
-    """The model a response body names, or ``None`` if the body cannot say."""
+    """The model a response body names, or ``None`` if the body cannot say.
+
+    For a stream, the model is the one its ``message_start`` named, even if the stream was
+    later interrupted.
+    """
     try:
+        if is_stream(raw):
+            model = replay_stream(raw)["model"]
+            return model if isinstance(model, str) else None
         return read_response(raw)["model"]
     except Unparseable:
         return None
@@ -169,7 +291,7 @@ def derive(raw: bytes, frozen_model: str, kind: str) -> dict:
     try:
         response = read_response(raw)
     except Unparseable as exc:
-        return {"usable": False, "reason": str(exc), "model_reported": None}
+        return {"usable": False, "reason": str(exc), "model_reported": reported_model(raw)}
     model = response["model"]
     if model != frozen_model:
         return {"usable": False, "model_reported": model,
@@ -220,6 +342,28 @@ def frozen_problems(hashes: dict[str, str], root: Path) -> list[str]:
             problems.append(f"{name} is missing")
         elif sha256_file(path) != digest:
             problems.append(f"{name} has changed since the freeze")
+    return problems
+
+
+# Code outside this directory that the run depends on. Its hash is recorded in every
+# registration entry, and elicit and score refuse to run if it has changed since.
+DEPENDENCIES = {"minexp/ledger.py": Path(ledger.__file__).resolve()}
+
+
+def dependency_hashes() -> dict[str, str]:
+    return {name: sha256_file(path) for name, path in DEPENDENCIES.items()}
+
+
+def dependency_problems(registration: dict) -> list[str]:
+    """Every pinned dependency that is unpinned or has changed since the registration."""
+    recorded = registration.get("dependencies")
+    if not isinstance(recorded, dict):
+        return ["the registration pins no dependencies"]
+    current = dependency_hashes()
+    problems = [f"{name} is not pinned in the registration" for name in current
+                if name not in recorded]
+    problems += [f"{name} has changed since the registration" for name, digest in
+                 sorted(recorded.items()) if current.get(name) != digest]
     return problems
 
 
@@ -422,6 +566,9 @@ def score(ledger_path: Path, reveal: dict, head_seq: int, head_sha: str, root: P
     problems = frozen_problems(registration["hashes"], root)
     if problems:
         raise ScoreError("frozen files differ from the registration: " + "; ".join(problems))
+    problems = dependency_problems(registration)
+    if problems:
+        raise ScoreError("dependencies differ from the registration: " + "; ".join(problems))
     tasks = load_tasks(Path(root) / "tasks.json")
     forecaster = registered_forecaster(tasks)
     run = registration["run"]
@@ -492,6 +639,7 @@ def score(ledger_path: Path, reveal: dict, head_seq: int, head_sha: str, root: P
         "pairs_lost_to_transport": sum(1 for pair in pairs if pair["transport_loss"]),
         "bundle_rebuild": "checked" if packs_root and parents_root else "not run",
         "secondary": secondary(places, forecasts, keys),
+        "usage": usage_report(entries, responses, tasks),
     }
     if tasks["control"]:
         counts = {}
@@ -505,6 +653,40 @@ def score(ledger_path: Path, reveal: dict, head_seq: int, head_sha: str, root: P
                 if row["category"] == "review did not separate" and row["forecast_right"]),
         }
     return report
+
+
+def usage_of(raw: bytes) -> dict:
+    """The token usage a raw response reports, or an empty dict if it reports none."""
+    try:
+        if is_stream(raw):
+            return replay_stream(raw)["usage"]
+        body = json.loads(raw.decode("utf-8"))
+    except (Unparseable, UnicodeDecodeError, json.JSONDecodeError, RecursionError):
+        return {}
+    usage = body.get("usage") if isinstance(body, dict) else None
+    return usage if isinstance(usage, dict) else {}
+
+
+def usage_report(entries: list[dict], responses: Path, tasks: dict) -> dict:
+    """Tokens reported across every stored raw response, beside the frozen spend limit.
+
+    Descriptive only. Sends with no stored response may still have been billed and are counted
+    separately; the provider's own records are the bill.
+    """
+    totals = {"responses": 0, "sends_without_stored_response": 0}
+    for kind in ("calibration_send", "control_send"):
+        for body in ledger.of_kind(entries, kind):
+            digest = body.get("response_sha256") or body.get("partial_sha256")
+            path = Path(responses) / f"{digest}.txt" if digest else None
+            if path is None or not path.is_file():
+                totals["sends_without_stored_response"] += 1
+                continue
+            totals["responses"] += 1
+            for field, value in usage_of(path.read_bytes()).items():
+                if isinstance(value, int) and not isinstance(value, bool):
+                    totals[field] = totals.get(field, 0) + value
+    totals["spend_limit_usd"] = tasks.get("spend_limit_usd")
+    return totals
 
 
 def _why(ref: dict | None, wrong: dict | None) -> str:
