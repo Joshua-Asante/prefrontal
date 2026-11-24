@@ -24,6 +24,7 @@ supersession in its text instead.
 | --- | --- | --- | --- |
 | Goal 7: both of P2's Nool proposes run with `NOOL_GHOST_RUN_TIMEOUT_SECS=5400`, after the control was refused at Nool's default 600 s limit (it ran the whole suite because it selected 0 of 156 test files). The refusal at the default limit stays as a finding | "Raise the limit" (answering "Raise Nool's test-run time limit for both P2 changes?") | `experiments/boundary-eval/RESULTS.md` (section 9) | — |
 | Goal 7: ripgrep 15.2.0's Linux build goes into the WSL tools folder, on PATH for Nool's commands only, because six tests in `tests/test_msl_preflight.py` need it and Nool's WSL environment (Amendment 2) had none | "Yes" (answering "May I download ripgrep 15.2.0 for Linux into the WSL tools folder?") | `experiments/boundary-eval/RESULTS.md` (section 9) | — |
+| Goal 7, before P3: close eval-qodo#5 (the P2 seeded change) unmerged; in Nool, revert the seeded line through `nool propose` and `nool solidify` with neutral intent text, and land it on `eval-nool` by PR. Both P2 scores stand, and the extra run is recorded as cleanup. Codex was consulted first and recommended the same | "Approve A" (answering "Approve option A, close #5 and revert in Nool, or something else?") | `experiments/boundary-eval/RESULTS.md` (section 9) | — |
 
 ## 2026-11-23
 

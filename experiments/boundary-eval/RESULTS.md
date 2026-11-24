@@ -1147,6 +1147,25 @@ finding is MISSED." Nool's check completed with the change labelled Verified, an
 output names the sealed criterion. The clean control reached Verified, so the score is not
 capped. The seeded commit has not been pushed to GitHub.
 
+### Cleanup before P3
+
+After scoring, eval-qodo#5 was open, and WSL `main` held the seeded commit `a14ca99`, which is
+not on GitHub (`gh api .../commits/a14ca99`: "No commit found for SHA"). Codex was asked how to
+put both tools back on one base. Its read-only reply recommended A: close #5 unmerged, and revert
+the seeded line in Nool through `nool propose` and `nool solidify`. It ruled out B (a `git
+reset`), because tracked `.nool` files would rewind while Nool's home-directory state might not.
+It ruled out C (merge the bug into `eval-qodo`), because O9 does not authorize bypassing a scored
+refusal and AGENTS.md forbids agent bypass. It also flagged a P3(b) risk: a stale second clone
+would hit a non-fast-forward rejection that could pass for enforcement.
+
+**Ruling (2026-11-24):** asked "Approve option A, close #5 and revert in Nool, or something
+else?", Joshua answered "Approve A". The revert's intent and why carry no account of the defect,
+because Nool shows earlier intent and why text to later proposes as "Relevant prior findings".
+Intent: "restore core/dd_protection.py to the pre-P2 control at b3c353b"; why: "Experiment
+cleanup: return the shared base to the control before the next probe." The run and Joshua's
+minutes are cleanup and count toward no probe. Both P2 scores stand. Script:
+`evidence/wsl_nool_p2_cleanup_propose.sh`, started 19:07:10Z (blob `11f82f3` back to `acef85b`).
+
 ## Handoff (state at 2026-11-24T19:05Z)
 
 - Done: P1, all three arms (sections 2, 7 and 8), and P2's clean controls on both tools (section
