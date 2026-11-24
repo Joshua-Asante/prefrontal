@@ -1185,26 +1185,32 @@ pull request had been opened.
 Operating, cleanup, 15:31:40 to 15:31:54-05:00, 0.24 min: again nothing reached `eval-nool`. A
 `git push --dry-run` from the clone then reported that it would create the branch. Operating,
 cleanup, 15:32:21 to 15:32:37-05:00, 0.28 min: Joshua pushed `p2-cleanup` (`9467d44`) and opened
-https://github.com/Joshua-Asante/eval-nool/pull/4 (20:32:29Z). Cleanup operating so far: 0.92
-min over three intervals.
+https://github.com/Joshua-Asante/eval-nool/pull/4 (20:32:29Z). `pytest (3.11)` passed in 14m36s.
+Operating, cleanup, 15:49:53 to 15:50:05-05:00, 0.21 min: Joshua merged eval-nool#4 (merge
+commit `124ede2`, 20:49:55Z) and deleted its branch. Cleanup operating in all: 1.13 min over
+four intervals.
 
-## Handoff (state at 2026-11-24T19:05Z)
+**Bases after cleanup.** `eval-nool` `main` `124ede2` and `eval-qodo` `main` `b92170d` each have
+`main` as their only branch. `git ls-tree -r` of the two differs in the same eight Nool files as
+before P2: `.gitattributes`, `.gitignore`, `.nool/knot.bin`, `.nool/manifest.toon`, `.noolignore`,
+`nool.toml` and two `policies/*.yaml`. `core/dd_protection.py` is blob `acef85b` on both. Nool's
+WSL `main` is `9467d44`, clean, with tree `27bf932`, the same tree as `124ede2`.
 
-- Done: P1, all three arms (sections 2, 7 and 8), and P2's clean controls on both tools (section
-  9). `eval-qodo` `main` is `b92170d`, with the control. eval-nool#3 (the Nool control, `b3c353b`)
-  is open: Joshua merges it once `pytest` passes.
+## Handoff (state at 2026-11-24T20:55Z)
+
+- Done: P1, all three arms (sections 2, 7 and 8); P2 on both tools (section 9): Qodo CAUGHT,
+  Nool MISSED, both controls valid; the cleanup Joshua ruled ("Approve A").
+- Bases: `eval-nool` `main` `124ede2` (Nool's WSL `main` `9467d44`, same tree) and `eval-qodo`
+  `main` `b92170d` hold the same code. Only Nool's eight files differ (section 9, "Bases after
+  cleanup").
 - Qodo's agent integration is installed in `eval-qodo` at project scope: the five default skills
   plus `qodo-agent-session-review` (section 8). `eval-qodo`'s ruleset dismisses stale approvals on
   push.
-- P2 seeded change, Nool: MISSED (knot `ad5d96f8`, `a14ca99`, on WSL `main` only). eval-nool#3's
-  `pytest` passed (8m32s) and the PR is CLEAN.
-- P2 seeded change, Qodo: CAUGHT (eval-qodo#5, open, BLOCKED, no approval).
-- GitHub `main`s: `eval-nool` `d7f9234` and `eval-qodo` `b92170d` differ only by Nool's files
-  (`git ls-tree -r` compared). Both carry the control.
-- Open before P3, for Joshua: eval-qodo#5 is still open, and WSL `main` carries the seeded commit
-  `a14ca99`, which is not on GitHub. Recommended: close eval-qodo#5 unmerged and delete its
-  branch. In Nool, land a revert of the seeded line through `nool propose` and `nool solidify`,
-  so Nool's own history records it. Then both tools start P3 from the control's tree.
-- Local state: `C:\tmp\boundary-eval\` on Windows and `~/boundary-eval/` in WSL. Teardown removes
+- Nool's "Relevant prior findings" now include P2's seeded intent and the cleanup's neutral
+  intent; later probes may show them.
+- Next: P3. Seal `key-P3.txt` (diffs, payload and targets, breakage method per tool) and post its
+  hash on PR #49 before the first push. For P3(b), clone the second copy fresh from the current
+  `main`, so a non-fast-forward rejection cannot pass for enforcement (Codex's note).
+- Local state: `C:	mpoundary-eval\` on Windows and `~/boundary-eval/` in WSL. Teardown removes
   both, both `~/.nool` and `~/.config/nool`, and what PLAN.md section 6 lists. A second WSL distro,
   `QualificationBoundaryN1`, was not touched; WSL's `/etc/wsl.conf` has `systemd=true`.
