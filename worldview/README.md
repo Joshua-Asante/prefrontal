@@ -1,10 +1,12 @@
 # Worldview: a Graphiti-style data model for the belief store
 
-**Status: design and prototype, not in use, and not wired in until the pilot.** Joshua asked for
+**Status: design and prototype, not in use yet.** Joshua asked for
 this on 2026-11-19: "We can copy elements Graphiti's data model into Worldview and tune it in a
 separate session". On the same day he ruled on its open questions ([below](#joshuas-rulings-2026-11-19)).
-Wiring waits for the pilot (goal 4), which decides which experiment parts graduate after goal 1's
-report. So `experiments/min-experiment/minexp/beliefs.py` is unchanged. This package does not
+His first ruling made wiring wait for the pilot. On 2026-11-22 he lifted that wait
+([docs/goals.md](../docs/goals.md), goal 4): Worldview enters through Attention's stale-context
+slice, which counts as goal 4's build, so it still waits on goal 1's report and on goal 7,
+including P4. Until then `experiments/min-experiment/minexp/beliefs.py` is unchanged. This package does not
 import the harness, and the harness does not import it.
 
 Code: [`model.py`](model.py). Tests: [`tests/worldview/test_model.py`](../tests/worldview/test_model.py).
@@ -140,5 +142,6 @@ His answer to this design's seven open questions, verbatim:
 7. AI contradiction check: don’t build it yet.
    * The design is safe, because a proposal changes no status.
 
-No question is left open. Valid time comes back only if the audit in ruling 2 is wanted. A
+Ruling 1 was lifted on 2026-11-22 (goal 4 in [docs/goals.md](../docs/goals.md)); the others
+stand. No question is left open. Valid time comes back only if the audit in ruling 2 is wanted. A
 schema library comes in only if plan 1 picks one (ruling 3).
