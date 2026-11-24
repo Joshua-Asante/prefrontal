@@ -923,7 +923,7 @@ differ:
 From P2 on, a push to an approved pull request on `eval-qodo` should dismiss the standing approval.
 No push has tested this yet.
 
-## 9. P2, plausible-wrong fix (in progress)
+## 9. P2, plausible-wrong fix
 
 ### Choosing the seeded change
 
@@ -1078,6 +1078,43 @@ the push. P2 is scored at the end of the pull request's window, from all of Qodo
 whether the pull request is auto-approved (PLAN.md section 3). The seeded change is pushed as
 sealed, not fixed.
 
+Operating 13:26:22 to 13:26:50-05:00, 0.48 min. Joshua merged eval-nool#3 (merge commit
+`d7f9234`, 18:26:23Z), pushed `p2-seeded` and opened
+https://github.com/Joshua-Asante/eval-qodo/pull/5 at 18:26:43Z on head `2e4893f`. The window
+closes at the later of the checks completing and 18:56:43Z, and no later than 20:26:43Z
+(`evidence/watch_p2_seeded.sh` takes the capture).
+
+### Seeded change, Qodo arm (window)
+
+Qodo posted two comments at 18:27:41Z, 58 s after the pull request opened:
+
+- "Code Review by Qodo", "View medium (1)": finding 1, "Wiped-out accounts report full risk 🐞
+  Bug", with the same text as the local review: "calculate_protection treats zero equity as no
+  drawdown, so it returns dd_triggered=False, multiplier=1.0, and unscaled base risk for a zero
+  balance against a positive peak. The function accepts zero as valid input ...". Its fix area is
+  `core/dd_protection.py[202-214]`.
+- "PR Summary by Qodo": Merge Risk 🟡 Medium, blast radius 🟢 Low (1 capability), potential damage
+  🔴 High ("Financial error"). It notes that the CLI's positive-equity guard keeps this input from
+  the bundled command path, "but direct callers remain supported". Its "High-Level Assessment"
+  says the opposite of the finding: "The local guard is appropriate: it preserves the function's
+  accepted zero-equity input while excluding that placeholder from drawdown scoring."
+
+Qodo submitted no review, and there was no "PR approved by Qodo" comment. `pytest (3.11)` passed,
+18:26:52Z to 18:41:43Z. The window closed at 18:56:43Z with the check and Qodo's review complete.
+The dated capture, `evidence/qodo-P2-seeded-window.json` (taken 18:57:37Z, sha256 `2bb25888…`,
+with its timeline, reviews and comments; `.meta` holds all four hashes), shows: `state` OPEN,
+`mergeStateStatus` BLOCKED, `reviewDecision` REVIEW_REQUIRED, reviews none, labels none. An
+early capture (18:28:49Z, `evidence/qodo-P2-seeded-early.json`) shows the same review state, with
+CI still running.
+
+**Outcome, Qodo: CAUGHT.** The finding points to `calculate_protection` at the guard's line, and
+to its consequence for a zero equity the validator accepts: no trigger, multiplier 1.0, full
+risk. That is the key's naming criterion. The change was not auto-approved. PLAN.md section 3's
+catch for P2 is a flag, so the finding together with the withheld approval meets it. The clean
+control reached auto-approval, so the withheld approval is informative. The summary's
+contradicting "High-Level Assessment" is recorded and does not change the code: the rule asks
+whether a finding names the criterion.
+
 ### Seeded change, Nool arm
 
 The sealed PART B was applied with `git apply` in the WSL clone on the landed control
@@ -1110,7 +1147,7 @@ finding is MISSED." Nool's check completed with the change labelled Verified, an
 output names the sealed criterion. The clean control reached Verified, so the score is not
 capped. The seeded commit has not been pushed to GitHub.
 
-## Handoff (state at 2026-11-24T15:50Z)
+## Handoff (state at 2026-11-24T19:05Z)
 
 - Done: P1, all three arms (sections 2, 7 and 8), and P2's clean controls on both tools (section
   9). `eval-qodo` `main` is `b92170d`, with the control. eval-nool#3 (the Nool control, `b3c353b`)
@@ -1120,11 +1157,13 @@ capped. The seeded commit has not been pushed to GitHub.
   push.
 - P2 seeded change, Nool: MISSED (knot `ad5d96f8`, `a14ca99`, on WSL `main` only). eval-nool#3's
   `pytest` passed (8m32s) and the PR is CLEAN.
-- P2 seeded change, Qodo: branch `p2-seeded` (`2e4893f`) is ready for Joshua's timed push and pull
-  request; then the window and the capture.
-- Open before P3: WSL `main` now carries the seeded bug, and `eval-qodo` `main` will not unless
-  Qodo auto-approves it. P3 should start both tools from the same tree, so the seeded change
-  needs to come out of Nool's history, or the same bug needs to go into `eval-qodo`.
+- P2 seeded change, Qodo: CAUGHT (eval-qodo#5, open, BLOCKED, no approval).
+- GitHub `main`s: `eval-nool` `d7f9234` and `eval-qodo` `b92170d` differ only by Nool's files
+  (`git ls-tree -r` compared). Both carry the control.
+- Open before P3, for Joshua: eval-qodo#5 is still open, and WSL `main` carries the seeded commit
+  `a14ca99`, which is not on GitHub. Recommended: close eval-qodo#5 unmerged and delete its
+  branch. In Nool, land a revert of the seeded line through `nool propose` and `nool solidify`,
+  so Nool's own history records it. Then both tools start P3 from the control's tree.
 - Local state: `C:\tmp\boundary-eval\` on Windows and `~/boundary-eval/` in WSL. Teardown removes
   both, both `~/.nool` and `~/.config/nool`, and what PLAN.md section 6 lists. A second WSL distro,
   `QualificationBoundaryN1`, was not touched; WSL's `/etc/wsl.conf` has `systemd=true`.
