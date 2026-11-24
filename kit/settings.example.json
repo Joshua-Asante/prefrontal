@@ -13,7 +13,9 @@
       "Read(//**/auth.json)",
       "Read(//**/.sandbox-secrets)",
       "Read(//**/.sandbox-secrets/**)",
-      "Read(~/keys/**)"
+      "Read(~/keys/**)",
+      "Edit(~/.claude/hooks/prefrontal-kit/**)",
+      "Edit(~/.claude/settings.json)"
     ]
   },
   "hooks": {
@@ -23,11 +25,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/prefrontal-kit/guard_shell_command.py\""
+            "command": "python \"$HOME/.claude/hooks/prefrontal-kit/guard_shell_command.py\""
           },
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/prefrontal-kit/guard_operator_acts.py\""
+            "command": "python \"$HOME/.claude/hooks/prefrontal-kit/guard_operator_acts.py\""
           }
         ]
       },
@@ -36,7 +38,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/prefrontal-kit/guard_operator_acts.py\""
+            "command": "python \"$HOME/.claude/hooks/prefrontal-kit/guard_operator_acts.py\""
           }
         ]
       },
@@ -45,7 +47,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/prefrontal-kit/guard_operator_acts.py\""
+            "command": "python \"$HOME/.claude/hooks/prefrontal-kit/guard_operator_acts.py\""
           }
         ]
       }

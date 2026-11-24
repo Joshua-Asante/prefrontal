@@ -96,13 +96,32 @@ def test_settings_example_wires_only_kit_hooks_and_keeps_the_deny_list():
     # path this repository denies.
     example = json.loads((KIT / "settings.example.json").read_text(encoding="utf-8"))
     repo = json.loads((REPO / ".claude/settings.json").read_text(encoding="utf-8"))
-    assert example["permissions"]["deny"] == repo["permissions"]["deny"]
+    deny = example["permissions"]["deny"]
+    assert deny[:len(repo["permissions"]["deny"])] == repo["permissions"]["deny"]
     commands = [hook["command"] for entry in example["hooks"]["PreToolUse"]
                 for hook in entry["hooks"]]
     assert commands
     for command in commands:
         name = re.search(r"prefrontal-kit/([\w.]+\.py)", command).group(1)
         assert (KIT_HOOKS / name).is_file(), command
+
+
+def test_hooks_are_wired_outside_the_project_and_denied_to_edit_tools():
+    # Fails if the example runs a hook from inside the project, where the agent can rewrite
+    # it before Claude Code runs it (Codex's security review of PR #62 at 4ffe715), or if
+    # the agent's edit tools may change the hooks or the user settings that wire them.
+    example = json.loads((KIT / "settings.example.json").read_text(encoding="utf-8"))
+    commands = [hook["command"] for entry in example["hooks"]["PreToolUse"]
+                for hook in entry["hooks"]]
+    for command in commands:
+        assert "CLAUDE_PROJECT_DIR" not in command, command
+        assert '"$HOME/.claude/hooks/prefrontal-kit/' in command, command
+    deny = example["permissions"]["deny"]
+    assert "Edit(~/.claude/hooks/prefrontal-kit/**)" in deny
+    assert "Edit(~/.claude/settings.json)" in deny
+    readme = (KIT / "README.md").read_text(encoding="utf-8")
+    assert "`~/.claude/hooks/prefrontal-kit/`" in readme
+    assert "`.claude/hooks/prefrontal-kit/`" not in readme.replace("`~/.claude", "")
 
 
 def test_hooks_run_from_a_folder_outside_this_repository(tmp_path):

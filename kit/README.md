@@ -33,7 +33,7 @@ cost in your attention.
 | [templates/goals.md](templates/goals.md), [templates/rulings.md](templates/rulings.md) | The two files every session reads first | Yes |
 | `skills/handoff-verify`, `skills/verify-source`, `skills/fable-method` | Agent skills: check a handoff's claims before acting on it; check a value's source before quoting it; a checked loop for a repo task | Recommended |
 | `hooks/` | `guard_shell_command.py` asks before hook bypasses and destructive git or file commands. `guard_operator_acts.py` asks before merges, and refuses auto-merge, unpinned merges and pushes to `main`. Both use `_shell_tokens.py` | Optional |
-| [settings.example.json](settings.example.json) | The hook wiring and a list of credential paths agents may not read | Optional |
+| [settings.example.json](settings.example.json) | For your user settings: the hook wiring, credential paths agents may not read, and edit denials for the hooks and those settings | Optional |
 | [REPORT.md](REPORT.md) | What to send back after a trial | For a trial |
 
 The hooks and skills are copies of Prefrontal's reviewed files, made by
@@ -52,9 +52,14 @@ untested. Standard library only.
    read them first), and fill in your current goals.
 3. Optional: copy `skills/*` to `.claude/skills/`.
 4. Optional, Claude Code only: read both hook files first, because hooks run local code with
-   your permissions. Then copy `hooks/*` to `.claude/hooks/prefrontal-kit/` and merge
-   `settings.example.json` into `.claude/settings.json`. Restart the session: hooks load at
-   start.
+   your permissions. Then copy `hooks/*` to `~/.claude/hooks/prefrontal-kit/` in your home
+   folder and merge `settings.example.json` into your user settings, `~/.claude/settings.json`.
+   Restart the session: hooks load at start. The hooks then apply in every project.
+
+   Keep them out of the repository. Claude Code runs a hook before it decides whether to allow
+   the tool call, so a hook file inside the project is code your agent can rewrite and then
+   have run with your permissions. The example's `Edit(...)` denials stop Claude Code's edit
+   tools from changing the hook folder or your user settings.
 
 The operator-acts hook assumes your default branch is `main`.
 
@@ -73,13 +78,15 @@ The operator-acts hook assumes your default branch is `main`.
 - **The hooks are accident guards, not boundaries.** They read command text, so an unusual form
   gets past them. Both return nothing on input they cannot parse, which defers to Claude Code's
   normal permission rules. The shell guard reads Bash commands only; the operator-acts guard
-  also reads PowerShell and GitHub's MCP merge tools. They do not stop an agent editing the
-  hooks or your settings.
+  also reads PowerShell and GitHub's MCP merge tools.
+- **The edit denials cover Claude Code's edit tools only.** A shell command runs as you and can
+  still change the hooks or your settings, and a project's own `.claude/settings.json` can add
+  hooks of its own.
 - **Only Claude Code is hooked.** Other agents get the practice and the skills, not the hooks.
 - **The practice works only if both agents follow it.** Nothing here forces a review to happen.
 
 ## Turning it off
 
-Remove the kit's entries from `.claude/settings.json`, delete `.claude/hooks/prefrontal-kit/`
-and restart the session. Remove the skills from `.claude/skills/`, and the practice from your
+Remove the kit's entries from `~/.claude/settings.json`, delete `~/.claude/hooks/prefrontal-kit/`
+and restart the session. Do this by hand: the kit denies your agent's edit tools both paths. Remove the skills from `.claude/skills/`, and the practice from your
 instruction file, if you no longer want them.

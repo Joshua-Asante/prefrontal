@@ -105,11 +105,11 @@ sweep it up while this hook's own message recommends it as the safe
 alternative — a warn-class gate that fires on its own recommended path teaches
 the operator to click through. Plain ``--force`` and ``-f`` still ask.
 
-**Wiring.** Registered as a `PreToolUse` Bash hook in `.claude/settings.json`:
+**Wiring.** Registered as a `PreToolUse` Bash hook in `~/.claude/settings.json`:
 
     {"matcher": "Bash",
      "hooks": [{"type": "command",
-                "command": "python \\"$CLAUDE_PROJECT_DIR/.claude/hooks/prefrontal-kit/guard_shell_command.py\\""}]}
+                "command": "python \\"$HOME/.claude/hooks/prefrontal-kit/guard_shell_command.py\\""}]}
 
 Output contract: Claude Code's PreToolUse shape
 (`hookSpecificOutput.permissionDecision`) — see `_emit`. Stdin carries the

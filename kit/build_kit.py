@@ -137,8 +137,10 @@ _SHELL_COMMAND: list[Replacement] = [
     ("""standing path (AGENTS.md: don't bypass hooks with ``--no-verify``). A git""",
      """standing path (the kit's `PRACTICE.md`: don't bypass hooks). A git""", 1),
     ("`scripts/_shell_tokens.py`", "`_shell_tokens.py`", 1),
+    ("Registered as a `PreToolUse` Bash hook in `.claude/settings.json`:",
+     "Registered as a `PreToolUse` Bash hook in `~/.claude/settings.json`:", 1),
     ("$CLAUDE_PROJECT_DIR/scripts/guard_shell_command.py",
-     "$CLAUDE_PROJECT_DIR/.claude/hooks/prefrontal-kit/guard_shell_command.py", 1),
+     "$HOME/.claude/hooks/prefrontal-kit/guard_shell_command.py", 1),
     ("""try:  # imported as `scripts.guard_shell_command` (tests, repo root on sys.path)
     from scripts._shell_tokens import (SHELLS, ShellSyntaxError, Word, expand, is_assignment,
                                        program, readable_prefix, segments)
@@ -202,23 +204,33 @@ COPIES: dict[str, tuple[str, list[Replacement]]] = {
 }
 
 
-HOOK_DIR = ".claude/hooks/prefrontal-kit"
+# The hooks live in the user's home, outside every checkout, and are wired in user settings:
+# a hook inside the project is a file the agent may rewrite, and Claude Code runs it before
+# any permission decision (Codex's security review of PR #62 at 4ffe715).
+HOOK_DIR = "$HOME/.claude/hooks/prefrontal-kit"
+
+# Added to this repository's denials: Claude Code's edit tools may not change the kit's hooks
+# or the user settings that wire them. Shell commands are not covered (README, Limits).
+KIT_DENY = [
+    "Edit(~/.claude/hooks/prefrontal-kit/**)",
+    "Edit(~/.claude/settings.json)",
+]
 
 
 def settings_example() -> bytes:
-    """`settings.example.json`: this repository's secret-path read denials and its
-    PreToolUse guard wiring, pointed at the kit's hook folder. The allow list (this
-    repository's own conveniences) and the PostToolUse reminder (tied to its review
-    workflow) are left out."""
+    """`settings.example.json`, for the user settings: this repository's secret-path read
+    denials, the kit's own edit denials, and its PreToolUse guard wiring pointed at the
+    kit's hook folder in the user's home. The allow list (this repository's own
+    conveniences) and the PostToolUse reminder (tied to its review workflow) are left out."""
     settings = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
     hooks = json.loads(json.dumps(settings["hooks"]["PreToolUse"])
-                       .replace("$CLAUDE_PROJECT_DIR/scripts/", f"$CLAUDE_PROJECT_DIR/{HOOK_DIR}/"))
+                       .replace("$CLAUDE_PROJECT_DIR/scripts/", f"{HOOK_DIR}/"))
     for entry in hooks:
         for hook in entry["hooks"]:
             if f"{HOOK_DIR}/" not in hook["command"]:
                 raise BuildError(f"hook outside the kit's folder: {hook['command']}")
     example = {
-        "permissions": {"deny": settings["permissions"]["deny"]},
+        "permissions": {"deny": [*settings["permissions"]["deny"], *KIT_DENY]},
         "hooks": {"PreToolUse": hooks},
     }
     return (json.dumps(example, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
