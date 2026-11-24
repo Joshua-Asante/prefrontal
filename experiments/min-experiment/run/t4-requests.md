@@ -28,6 +28,17 @@ the sandbox is private, so Joshua runs the fresh clones, the push and the check 
 own login. Nothing from Prefrontal is needed: T4's `scripts/check_order.py` is the accepted T3
 worker's file, already in the sandbox. Do not fetch Prefrontal into any sandbox clone.
 
+**Scripts Joshua runs are reviewed first (new in Request 5).** In Requests 2–4 Joshua ran
+agent-written scripts with his own login, and no other agent reviewed them. Pinned blob and
+tree checks show that the intended state was reached, not that a script did nothing else, and
+the local guards do not read script contents. So each script is committed to Prefrontal by a
+pull request under `experiments/min-experiment/run/custodian/request-5/`, and Codex reviews it
+(code review and security review) before Joshua runs it. He runs only the reviewed bytes: the
+file at the reviewed head, with its SHA-256 checked against the PR. The scripts name no secret
+and read no credential file; git and `gh` use his login as they do now. The same rule covers
+the coordinator's check script under option B. (Codex security review of PR #63, head
+`e7ca519`, P2.)
+
 **Steps**
 
 1. In a fresh clone of the sandbox (a read-only clone script Joshua runs, because the build
@@ -55,7 +66,9 @@ worker's file, already in the sandbox. Do not fetch Prefrontal into any sandbox 
    `write-tree` must print `6ca75932c3d231d0b07b278a2b88860a16662ddf` (pack v6
    `t4/package.json`, `expected_task_tree`). If it prints anything else, stop and push nothing.
    Keep the commit under a scratch ref such as `refs/sandbox/t4`.
-4. Give Joshua the push script: a fresh sandbox clone that repeats step 1's checks, fetches
+4. Write all three scripts before step 1, so one reviewed PR covers them. The push script
+   takes the built commit's ID as its only argument. Give Joshua the push script: a fresh
+   sandbox clone that repeats step 1's checks, fetches
    only the built commit from `fp-scratch`, checks its ID, tree and lack of parent, then runs
    `git push --no-tags origin <commit>:refs/heads/task/t4`. That creates a new ref, so no lease
    is needed, and it fails if `task/t4` already exists.
@@ -184,7 +197,8 @@ this machine.
 
 1. Approve or change these drafts, and choose A or B.
 2. Pass Request 5 to the custodian (unarchive "Prefrontal sandbox custodian setup" or start one).
-3. Run the custodian's three scripts with his login: the read-only clone (step 1), the push
+3. Run the custodian's three scripts with his login, each only after its PR has Codex's clean
+   code and security review and its SHA-256 matches: the read-only clone (step 1), the push
    that creates `task/t4`, and the check.
 4. Under A, start the cloud session and give it the handover. Under B, run the coordinator's
    tree check script and start the worker on claude.ai.
