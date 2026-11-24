@@ -14,6 +14,8 @@ On 2026-11-22 Joshua added goal 7, the boundary evaluation of Nool and Qodo, in 
 session. Goal 7's section quotes his ruling in full. His ruling of the same date on the plan's
 open decisions also made goal 4's build wait on goal 7; goals 4 and 7 quote it. Later that day
 he put the stale-context slice into goal 4's build; goal 4 quotes that ruling too.
+On 2026-11-24, in a local Claude session, he ruled on the plan for goal 5's search for outside
+users, which amended that search's done check; goal 5 quotes the ruling.
 
 **How it is kept.** This file holds the goals, their done checks and their fail rules. Changing
 any of them needs an operator ruling, recorded in [rulings.md](rulings.md) in the same pull
@@ -133,8 +135,16 @@ fails. The action is fixed before the result is in.
   - It looks for operators who run several agents and already lose time to those failures.
   - Twelve buyer candidates failed on demand. This search asks a different question: would
     someone run it on their own work?
-  - **Done when:** at least one outside user has run Prefrontal on their own work and reported
-    what it caught and what it cost them, or the search is closed with what it found.
+  - **Ruling (2026-11-24):** "Accept combined", on the combined proposal for the search's plan
+    ([experiments/user-search/PLAN.md](../experiments/user-search/PLAN.md), decisions J1–J8).
+    What an outside user runs is the process kit: one named, reviewed version of the practice
+    that made the catches (rulings read first, frozen registrations, review by another agent by
+    another route), with the guard hooks optional. The pilot comes later. Joshua does every
+    outward step.
+  - **Done when:** at least one outside user has run a named, reviewed version of the process
+    kit on their own work, through at least one real handoff, and reported what it caught (zero
+    catches included) and what it cost them; or the search is closed with what it found. The
+    first report meets the minimum: it shows use of that version, not demand.
 
 ## 6. Performance pipeline: plan a second open-source performance run
 

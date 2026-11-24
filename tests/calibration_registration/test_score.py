@@ -68,6 +68,12 @@ def test_the_review_parser_takes_exactly_one_verdict():
     ("[" * 100000).encode(),
     ('{"content": [], "model": "claude-opus-5-5", "stop_reason": "end_turn", "x": '
      + "[" * 100000 + "]" * 100000 + "}").encode(),
+], ids=[
+    # Short ids: pytest puts the test id in PYTEST_CURRENT_TEST, and Windows refuses an
+    # environment variable longer than 32,767 characters, so the default ids (the 100,000-byte
+    # bodies themselves) errored every case on Windows (pytest-windows on PR #52).
+    "text-not-a-string", "model-not-a-string", "no-stop-reason",
+    "deep-nesting", "deep-nesting-in-an-extra-field",
 ])
 def test_a_malformed_body_is_unusable_and_never_raises(raw):
     for kind in ("forecast", "control"):

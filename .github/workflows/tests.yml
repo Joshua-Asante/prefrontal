@@ -21,3 +21,22 @@ jobs:
           python-version: "3.14"
       - run: python -m pip install pytest==9.0.3
       - run: python -m pytest tests -q
+
+  # Windows-only failures recurred with nothing to catch them: CI ran on Ubuntu only, and Codex
+  # reviews in its own environment. This job runs the same suite on Windows. It is not a required
+  # check at first and has no continue-on-error, so a failure shows red without blocking merges
+  # or reading as a pass. Joshua adds it to the `main` ruleset once it is green.
+  # Joshua, 2026-11-22, on the proposal in closed PR #51 and Codex's review on PR #50:
+  # "Accept amended" (answering "Accept the combined proposal with the review's amendments?")
+  pytest-windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: python -m pip install pytest==9.0.3
+      - run: python -m pytest tests -q
