@@ -29,6 +29,24 @@ agent reviews its own work, and a subagent's review doesn't count as the other a
 - Relaying a recommendation or approval request does not approve it.
 - An acknowledgement, a "running" status or an unchanged status is not completion.
 
+## Operator attention
+
+- **Attention economy (350-word default cap).** Operator attention is the scarcest resource
+  in this repository. Every PR description, session handoff, and decision request stays at or
+  under **350 words visible by default** (outside any `<details>` block)—roughly one full
+  page, never more.
+  - **Structure:** (1) Action or decision needed (first line, or `None`); (2) Why and what
+    changed (concise bullets covering behavior, invariants, and key trade-offs—not a
+    line-by-line diff narration); (3) Checks on the exact head SHA; (4) Not covered / open
+    decisions (one line per decision with recommendation and brief rationale).
+  - **Use `<details>` for depth.** Put long test/mutation lists, raw command output, option
+    breakdowns, and session history inside `<details>` blocks so the default view stays
+    scannable without dropping underlying proof.
+  - **Avoid:** session chronology ("first I tried X, then Y"), re-quoting standing rules
+    already linked, or duplicate comments that repeat the PR body.
+  *(Joshua, 2026-11-22. Without a clear word ceiling, thoroughness produces walls of text
+  that waste operator attention—the exact cost Prefrontal exists to cut.)*
+
 ## Secrets (hard rules)
 
 Secrets are tokens, passwords, keys, auth files and `.env`. Classify by meaning, not
