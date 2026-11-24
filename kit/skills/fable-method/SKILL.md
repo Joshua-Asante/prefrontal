@@ -8,7 +8,7 @@ argument-hint: "[plan|audit|report]"
 
 Adapted from `Sahir619/fable-method@88b5cf3`.
 
-**Lane gate.** Before executing a handoff you did not write this session after reading the files, run `handoff-verify` first. For a code defect, `superpowers:systematic-debugging` governs diagnosis and the fix; the `INTENT:`, `AUTH:` and `TWINS:` lines, the standing prohibitions, Step 5 and Step 6 still apply.
+**Lane gate.** Before executing a handoff you did not write this session after reading the files, run `handoff-verify` first. For a code defect, find the root cause before changing code: reproduce it, read the evidence, test one hypothesis at a time, and fix the cause, not the symptom; the `INTENT:`, `AUTH:` and `TWINS:` lines, the standing prohibitions, Step 5 and Step 6 still apply.
 
 **Triviality gate.** A task is trivial only if all hold: one file, under ~10 changed lines, no new behavior, and you already know exactly what to change without searching. If trivial: make the change, run the one obvious check, report in two sentences. Everything else, and anything you are unsure about, gets the full loop.
 
@@ -32,7 +32,7 @@ One or two sentences: what done looks like and which check will show it. Name th
 
 1. **Orient first.** Enumerate before reading: list what exists before searching it. An empty search over ignored paths does not mean "nothing there"; use `rg --no-ignore` or read the exact path.
 2. **Read the code, not the doc or your memory.** Where a doc and the code disagree about what the system does, the code wins and the mismatch is flagged. Before quoting a figure from a file, doc or note, run `verify-source`.
-3. **Oversize input.** If the input will not fit one context, or the answer needs reasoning across scattered sources, use the input-shaped protocol in `work-decomposition`.
+3. **Oversize input.** If the input will not fit one context, or the answer needs reasoning across scattered sources, split it into disjoint parts, each read or done with its own check, and spot-check each part's sources before combining them.
 4. **Time-box mechanically.** Stop gathering when two consecutive lookups told you nothing new; a third round needs a stated reason.
 5. **Surprises route the loop.** Anything contradicting your expectation is your most important finding; state it. If it changes what done means, update Step 1; if it changes what is being asked, return to Step 0; otherwise report and continue.
 
@@ -59,7 +59,7 @@ Name the scope: the files or surfaces the change will touch. Needing something o
 - **(b)** The surrounding system still works: the touched area's tests and the repo-wide gates. A green targeted check with a broken gate is a failed check.
 - **(c) Twin check, whenever you fixed a defect.** A defect found at one site is presumed to recur wherever the construct was copied. Example: a missing `None` guard before a division, copied into four modules, is fixed as a class only if all four are found. Name the wrong construct, search the whole repo, and write verbatim: `TWINS: searched <pattern> — found <N> other sites: <files|none>`. Fix them or list them.
 
-On failure: a mechanical mistake goes back to Step 4; a surprise goes back to Step 2 (for a code defect, back into `superpowers:systematic-debugging`). Hard bound: 3 failed fix-and-check cycles on the same issue, or a blocker outside your control, means stop, report what was tried with actual output and your hypothesis, and hand back.
+On failure: a mechanical mistake goes back to Step 4; a surprise goes back to Step 2 (for a code defect, back to finding the root cause). Hard bound: 3 failed fix-and-check cycles on the same issue, or a blocker outside your control, means stop, report what was tried with actual output and your hypothesis, and hand back.
 
 ## Step 6: Report outcome-first
 

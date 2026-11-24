@@ -80,6 +80,17 @@ def test_installed_files_name_no_prefrontal_specifics():
     assert found == []
 
 
+def test_shipped_skills_name_only_skills_the_kit_ships():
+    # Fails if a shipped skill sends the agent to a skill the user was never given
+    # (Codex's review of PR #62 at fdc7650 found four).
+    shipped = {path.name for path in (KIT / "skills").iterdir()}
+    others = {path.name for path in (REPO / ".claude/skills").iterdir()} - shipped
+    pattern = re.compile(r"superpowers:|\b(?:" + "|".join(map(re.escape, sorted(others))) + r")\b")
+    found = [f"{path.relative_to(KIT)}:{m.group()}" for path in (KIT / "skills").rglob("*.*")
+             for m in pattern.finditer(path.read_text(encoding="utf-8"))]
+    assert found == []
+
+
 def test_settings_example_wires_only_kit_hooks_and_keeps_the_deny_list():
     # Fails if the example points at a hook the kit does not ship, or drops a credential
     # path this repository denies.

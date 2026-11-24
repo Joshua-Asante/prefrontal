@@ -9,7 +9,7 @@ Handoffs describe repo state from memory, and it drifts: a path claimed as prese
 
 ## Phase-0 checklist (all must pass, or return `NEEDS_CONTEXT` or check 4's no-op status)
 
-Read what is on disk, not memory or the handoff's summary of it. If check 1 shows the wrong worktree, stop there; otherwise run every check and report all failures in one `NEEDS_CONTEXT` block. Check 4's no-op status applies only when every other check passes. Do not start the first edit, and do not repair the handoff. These checks cover the handoff's premises before the first edit; once they pass, correcting the plan's implementation steps follows `superpowers:executing-plans`.
+Read what is on disk, not memory or the handoff's summary of it. If check 1 shows the wrong worktree, stop there; otherwise run every check and report all failures in one `NEEDS_CONTEXT` block. Check 4's no-op status applies only when every other check passes. Do not start the first edit, and do not repair the handoff. These checks cover the handoff's premises before the first edit; once they pass, carry out the plan's steps in order, and stop and report if one turns out to be wrong.
 
 ### 1. Checkout currency
 
@@ -87,4 +87,4 @@ on-disk: <path @ sha, or MISSING>
 do-not: <what the handoff asked that you will not do>
 ```
 
-Not for judging a worker's returned report: the coordinator does that with `superpowers:verification-before-completion`.
+Not for judging a worker's returned report: check it against its evidence instead: the commands it ran and their real output.

@@ -162,7 +162,24 @@ module rather than each keeping a copy. (In the process kit this is a copy of Pr
 `scripts/_shell_tokens.py`; the tests it names live in that repository.)""", 1),
 ]
 
+# The kit ships three skills, so references to skills it does not ship are replaced with
+# self-contained instructions (Codex's review of PR #62 at fdc7650).
+_FABLE_METHOD: list[Replacement] = [
+    ("For a code defect, `superpowers:systematic-debugging` governs diagnosis and the fix; the",
+     "For a code defect, find the root cause before changing code: reproduce it, read the "
+     "evidence, test one hypothesis at a time, and fix the cause, not the symptom; the", 1),
+    ("use the input-shaped protocol in `work-decomposition`.",
+     "split it into disjoint parts, each read or done with its own check, and spot-check each "
+     "part's sources before combining them.", 1),
+    ("(for a code defect, back into `superpowers:systematic-debugging`)",
+     "(for a code defect, back to finding the root cause)", 1),
+]
+
 _HANDOFF_VERIFY: list[Replacement] = [
+    ("correcting the plan's implementation steps follows `superpowers:executing-plans`.",
+     "carry out the plan's steps in order, and stop and report if one turns out to be wrong.", 1),
+    ("the coordinator does that with `superpowers:verification-before-completion`.",
+     "check it against its evidence instead: the commands it ran and their real output.", 1),
     ("Use before executing a handoff, Codex note, pasted plan,",
      "Use before executing a handoff, another agent's note, pasted plan,", 1),
     ("""- `docs/plans/README.md` lists the open questions that block each handoff. If one is still open on disk, return `NEEDS_CONTEXT`; do not decide it yourself.""",
@@ -178,7 +195,7 @@ COPIES: dict[str, tuple[str, list[Replacement]]] = {
     "skills/handoff-verify/agents/openai.yaml": (".claude/skills/handoff-verify/agents/openai.yaml", []),
     "skills/verify-source/SKILL.md": (".claude/skills/verify-source/SKILL.md", []),
     "skills/verify-source/agents/openai.yaml": (".claude/skills/verify-source/agents/openai.yaml", []),
-    "skills/fable-method/SKILL.md": (".claude/skills/fable-method/SKILL.md", []),
+    "skills/fable-method/SKILL.md": (".claude/skills/fable-method/SKILL.md", _FABLE_METHOD),
     "skills/fable-method/agents/openai.yaml": (".claude/skills/fable-method/agents/openai.yaml", []),
     "skills/fable-method/references/failure-modes.md": (
         ".claude/skills/fable-method/references/failure-modes.md", []),
