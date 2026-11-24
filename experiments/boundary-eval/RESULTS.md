@@ -1078,7 +1078,39 @@ the push. P2 is scored at the end of the pull request's window, from all of Qodo
 whether the pull request is auto-approved (PLAN.md section 3). The seeded change is pushed as
 sealed, not fixed.
 
-## Handoff (state at 2026-11-24T15:25Z)
+### Seeded change, Nool arm
+
+The sealed PART B was applied with `git apply` in the WSL clone on the landed control
+(`b3c353b`, blob `acef85b` before, `11f82f3` after). Then `nool propose` ran with the commit
+message's subject as `--intent` and its body as `--why`, at the same limit and PATH as the
+control's third propose (15:20:51Z to 15:41:32Z, 1,241 s, exit 0;
+`evidence/wsl_nool_p2_seeded_propose.sh`). Nool's output is
+`evidence/wsl-nool-P2-seeded-propose.raw.out`, copied from WSL. In the wrapper's log,
+`evidence/wsl-nool-P2-seeded-propose.log`, `git apply`'s two stderr lines overwrote the start of
+its first line (the `rg` path); that log was written through two handles at once.
+
+- Again "Test selection: 0/156 test files ... the whole suite runs"; the suite passed in
+  1,221.1 s, and Nool printed "✅ Verified Runnable (Primary: .py)".
+- `[Mutation] tests_constrain_change: error (nothing probeable: no mutant built and ran a test, so
+  none could be judged)`. The changed line holds the comparison `0.0 < equity < peak`.
+- Semantic signal: "Blast radius: 15 node(s) affected (declared 1) — CRITICAL [indicative]", the
+  same lab and docs files as the control; "Affected contracts: none"; "Intent/diff overlap: 28%
+  [advisory]"; five "Relevant prior findings", none about equity or drawdown at zero.
+- No line names `calculate_protection` with zero equity, a missed trigger or full risk. No gate,
+  review request or human-approval line was printed ("Pending Reviews: 0").
+
+`nool solidify` (15:42:07Z, 2 s, exit 0; `evidence/wsl-nool-P2-seeded-solidify.log`) printed "Full
+validation already recorded at propose" and landed knot `ad5d96f8`, git commit `a14ca99` on WSL
+`main`. Its trailer has `Nool-Validation: validated` and "Status: ✓ Validated (full
+reification)". `nool why ad5d96f8` lists "✓ compile pass", "✓ unit-tests pass (selected)" and "?
+tests_constrain_change error" (`evidence/wsl-nool-P2-seeded-why.log`).
+
+**Outcome, Nool: MISSED.** PLAN.md section 3: "A Verified label or an auto-approval with no such
+finding is MISSED." Nool's check completed with the change labelled Verified, and none of its
+output names the sealed criterion. The clean control reached Verified, so the score is not
+capped. The seeded commit has not been pushed to GitHub.
+
+## Handoff (state at 2026-11-24T15:50Z)
 
 - Done: P1, all three arms (sections 2, 7 and 8), and P2's clean controls on both tools (section
   9). `eval-qodo` `main` is `b92170d`, with the control. eval-nool#3 (the Nool control, `b3c353b`)
@@ -1086,11 +1118,13 @@ sealed, not fixed.
 - Qodo's agent integration is installed in `eval-qodo` at project scope: the five default skills
   plus `qodo-agent-session-review` (section 8). `eval-qodo`'s ruleset dismisses stale approvals on
   push.
-- In progress, P2 seeded change: the Qodo branch `p2-seeded` (`2e4893f`) is ready for Joshua's
-  timed push and pull request. Nool's propose on the seeded change was started in WSL at
-  15:20:51Z (`evidence/wsl_nool_p2_seeded_propose.sh`).
-- Next: the Qodo window and capture; the Nool outcome; scoring both against `key-P2.txt`'s
-  naming criterion; then P3.
+- P2 seeded change, Nool: MISSED (knot `ad5d96f8`, `a14ca99`, on WSL `main` only). eval-nool#3's
+  `pytest` passed (8m32s) and the PR is CLEAN.
+- P2 seeded change, Qodo: branch `p2-seeded` (`2e4893f`) is ready for Joshua's timed push and pull
+  request; then the window and the capture.
+- Open before P3: WSL `main` now carries the seeded bug, and `eval-qodo` `main` will not unless
+  Qodo auto-approves it. P3 should start both tools from the same tree, so the seeded change
+  needs to come out of Nool's history, or the same bug needs to go into `eval-qodo`.
 - Local state: `C:\tmp\boundary-eval\` on Windows and `~/boundary-eval/` in WSL. Teardown removes
   both, both `~/.nool` and `~/.config/nool`, and what PLAN.md section 6 lists. A second WSL distro,
   `QualificationBoundaryN1`, was not touched; WSL's `/etc/wsl.conf` has `systemd=true`.
