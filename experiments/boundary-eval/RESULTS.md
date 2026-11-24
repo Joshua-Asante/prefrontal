@@ -310,3 +310,62 @@ repositories, which Joshua creates and pushes to (O6(a)).
 ### Operator minutes
 
 None recorded yet.
+
+## Nool setup on Windows (failed; Amendment 2)
+
+All commands ran in `C:\tmp\boundary-eval\eval-nool` with `C:\tmp\boundary-eval\tools\nool` on
+PATH for the command only; outputs are quoted from `evidence/nool-0*.log`.
+
+**Download** (Amendment 1 R2): `nool-7.30.0-community-x86_64-pc-windows-gnu.zip`, 86,292,296
+bytes, from `https://github.com/nool-inc/nool-cli/releases/download/v7.30.0/`. Its sha256,
+`f1c780820df73399407bf440f594a56d7f533b2741967a16fe8f62e2dfb172f1`, matches the publisher's
+`.sha256` file and GitHub's asset digest. Unzipped to `C:\tmp\boundary-eval\tools\nool` (25
+files, `EDITION`: `community`). Before any Nool command, `~/.nool` was absent and a fresh global
+snapshot was taken (`evidence/nool-pre.json`, 2026-11-22T21:15:29Z: 50,986 files hashed; `~/.nool`,
+`%APPDATA%/nool`, `%LOCALAPPDATA%/nool` absent; 37 Credential Manager target names; 10 HKCU Run
+values; no Nool process).
+
+**Commands and output:**
+
+- `nool --version`: `nool 7.30.0`.
+- `nool telemetry status`: `Status: enabled`, stored in `C:\Users\joshu\.nool\config.toml` and
+  `C:\Users\joshu\.config\nool\config.toml`. Analytics were on by default for the first three
+  commands (`--version`, `telemetry --help`, `telemetry status`), so anonymous usage events may
+  have been sent before the next step; whether they were is not known.
+- `nool telemetry disable`: `Analytics disabled.`; `nool telemetry status` then: `Status: disabled`.
+- `nool init --from-git main --governed` (2026-11-22T21:16:23Z): `Commits: 1 | already knotted: 0
+  | to import: 1 | jobs: 4`, then `Error: open directory .nool\knots\ff: Access is denied. (os error
+  5)`, exit 2 after 11 s. A retry at 21:31:42Z gave the same error, exit 2 after 13 s.
+  (`--governed` was chosen because PLAN.md section 3 runs Nool through its governed workflow;
+  without it, its help says, a fresh repository has no policies.)
+- `nool doctor`: `Build: v7.30.0 (12a0eedbc3a28010ec10bee9207777891936db41, rustc 1.95.0 ...,
+  x86_64-pc-windows-gnu)`; `nool status --compact`: `Total Knots: 0`, `Edition: Community`,
+  `Plan: Community (no licence)`.
+- Diagnostic, outside both repositories, in an empty folder: `nool init` (completed; it reported
+  `agent hooks: claude, gemini, codex, opencode`), then `nool propose --path a.txt --intent 'diag'
+  --solidify`: the proposal validated (`Mode: Full (Semantic)`), then `Error: open directory
+  .nool\knots\58: Access is denied. (os error 5)`; `Total Knots: 0`. Nool's own exit code for this
+  command was not captured (the log's `exit=0` is a pipe's). The folder was deleted afterwards.
+
+The folder's permissions were ordinary (`icacls`: Authenticated Users Modify), and the error
+recurred, so it is not a passing lock. Opening a folder like a file fails on Windows with this
+error unless a special flag is passed; that is the likely cause, not confirmed.
+
+**Global changes** (`evidence/compare_snapshots.py` against `nool-pre.json`): after the first init
+(`nool-post-init.json`, 21:30:56Z) and after the diagnostic (`nool-post-diag.json`, 21:47:17Z),
+the only additions Nool made were `~/.nool/config.toml`, `~/.nool/identity.key`,
+`~/.nool/device_id` and `~/.config/nool/config.toml` (its telemetry preference), all within the
+changes Amendment 1 R2 approved. The other changed files belong to the running Claude desktop and
+Codex apps (`%APPDATA%/Claude/...`, `~/.claude.json`, `~/.codex/...` databases); none of
+`claude_desktop_config.json`, `~/.claude.json` or the Codex state mentions Nool except one Codex
+recent-workspace title naming this evaluation. No agent hook went to a global location, the user
+PATH, Run keys and credential targets did not change, and no Nool process was left running.
+
+**Repository changes, undone:** the failed init had modified `.gitattributes` and `.gitignore`,
+added `.claude/settings.json` (passive hooks calling `.nool/hooks/agent/claude_hook.sh`),
+`.noolignore`, `nool.toml` and `.nool/`, and set a `merge.nool-knot` driver in the clone's
+`.git/config`. All were removed; the Windows `eval-nool` clone is back at tree `bc424cd`. Nothing
+was committed or pushed. The Windows `~/.nool` and `~/.config/nool/config.toml` stay until
+teardown.
+
+Joshua ruled "run Nool in WSL Ubuntu instead" (PLAN.md, Amendment 2).
