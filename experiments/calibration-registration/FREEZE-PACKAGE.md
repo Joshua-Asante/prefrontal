@@ -4,180 +4,197 @@
 `tasks.json` and builds no bundle. No seeded forecast has been made or requested.
 
 **Written by:** Claude (local session), 2026-11-24, on a brief from the coordinator session.
-It reads `REGISTRATION-DRAFT.md` and `tasks.json` as they are on `origin/main` at `84d97b8`.
+**Revision 2** combines the first version (head `8ff08c2`) with two advisory reviews of it:
+Codex's comment on this PR, and Gemini's review, which Joshua pasted into the drafting session.
+"Review changes" below says what each review changed. Both reviews are advisory; Joshua rules.
 
-**This session knows the candidate sources below, so it knows which change in each source was
-merged.** It must not act as the forecaster or the coordinator of the counted run.
+**This session, both reviewers and anyone who reads this file know the candidate sources, so
+they know which change in each source was merged.** None of them may act as the forecaster or
+the coordinator of the counted run (F11).
 
 ## What Joshua decides
 
-Each line is one value he names (or declines) at the freeze, with Claude's recommendation.
-
 | # | Decision | Recommendation |
 |---|---|---|
-| F1 | Forecaster model | `claude-opus-5-5`, and change the draft's "a dated snapshot and not an alias" to "the model's pinned API identifier" (see "Model") |
+| F1 | Forecaster model | `claude-opus-5-5`; reword the draft's "a dated snapshot and not an alias" as "the model's pinned API identifier" |
 | F2 | Forecaster effort | `high` |
-| F3 | Output cap | Raise `elicit.MAX_TOKENS` (16000) and the timeout before the freeze, in their own PR (see "Output cap") |
-| F4 | Admission cutoff | Freeze date + 14 days, 23:59:59Z (2026-12-11T23:59:59Z if frozen on 2026-11-27) |
-| F5 | Run deadline | Admission cutoff + 10 days (2026-12-21T23:59:59Z on the same assumption) |
+| F3 | Output cap and transport | 32,000 tokens, streamed, with the raw bytes kept as evidence: item P1 of the pre-freeze PR |
+| F4 | Admission cutoff | Freeze date + 14 days, 23:59:59Z |
+| F5 | Run deadline | Admission cutoff + 10 days |
 | F6 | Review-only control | On |
-| F7 | The 8 counted tasks, in order | `g2-01` to `g2-08` below: 4 from Prefrontal, 4 from First Passage |
+| F7 | The 8 counted tasks, in order | `g2-01` to `g2-08` below: 4 First Passage, 1 Prefrontal, 3 open-source |
 | F8 | Spare order | `g2-s1`, then `g2-s2` |
-| F9 | Fallback order and exposure risks | `g2-f1`, then `g2-f2` (pypa/packaging; exposure high) |
-| F10 | Builder targets for surface cues | Adopt the two targets under "Surface cues" as guidance to Codex, not as refusal rules |
-| F11 | A limit to add | The key of every candidate here can be recovered from git history by anyone with the source; blinding protects the forecaster's request only (see "Exposure") |
-| F12 | Before the instrument run | A scoped API credential for the coordinator, and a spend ceiling (estimate under $100) |
+| F9 | Fallback order and exposure risks | `g2-f1`, then `g2-f2` (exposure high) |
+| F10 | Surface cues | Builder targets as guidance, the joint cue table shown to Joshua before any counted send, and 3.5% described only as the benchmark under independence |
+| F11 | Who may coordinate | A fresh session that has not read this file, the reviews or the source mapping; add key recoverability to "Limits" |
+| F12 | Spend | A dedicated scoped key with a $300 limit set at the provider |
+| F13 | Pre-freeze PR | Authorise one PR with items P1 to P8 below, reviewed and merged before the freeze |
 
 Then the approval of the whole, in his words, recorded in `docs/rulings.md` by the freezing PR.
 
-## Model (F1)
+## Review changes
 
-- **Still the pilot's model.** All six worker dispatches in the run ledger name
-  `claude-opus-5-5` (draft, "Subject"). `docs/rulings.md` on `84d97b8` holds no ruling that
-  names another model.
-- **What Anthropic publishes** (models overview page, fetched 2026-11-24): Claude Opus 5.5's
-  Claude API ID is `claude-opus-5-5`, and its alias column repeats it. The page says "Every Claude
-  model ID is a pinned snapshot, including the dateless IDs used from the 4.6 generation on" and
-  "Dateless IDs are their own pinned snapshot". No dated identifier exists for this model, so
-  the draft's wording cannot be met literally; the pinned dateless ID meets its purpose.
-- **Same page:** training data cutoff Jun 2026; default effort `medium`; 128K max output;
-  retirement not sooner than 2027-09-22, after any deadline proposed here.
-- **Not checked: what the API reports.** No scoped Anthropic credential exists in this session's
-  environment (no `ANTHROPIC_API_KEY` or similar variable is set), and AGENTS.md forbids
-  borrowing another. So no request was sent. The first instrument send records
-  `model_reported`; if it differs from `claude-opus-5-5`, every T1–T4 forecast is `unusable`,
-  which shows before any counted send.
-- **Admission rule, made concrete:** "newer than the forecaster's training data" means a fix
-  merged on or after 2026-07-01.
+| Raised by | Finding (checked here) | Change |
+|---|---|---|
+| Codex, P1 on `1da2ec0` | `build_split.py` in `65231ac` documents its defect and leaves it in place | Removed; every Python source is now compared by AST before and after its fix |
+| Gemini | `g2-01`'s existing tests import `minexp` and read `experiments/min-experiment/run/ledger.jsonl`: confirmed at `80cc187^:tests/worldview/test_model.py:20,25`. Its parent would carry the seeded-test design into the prompt | `g2-01` replaced |
+| Gemini, Codex | `g2-05`'s parent tests assert the old behaviour (`agents.md` is a miss) and require `AGENTS.md`, `.claude/settings.json`, the guard scripts and their acceptance test on disk: confirmed at `0cb0f6f^:tests/test_security_review_config.py:97-101` | `g2-05` replaced; the old `g2-s2` also conflicted with it through `guard_operator_acts.py` (Codex) |
+| Gemini | `g2-07` (`summarize.py`) has no tests at its parent and a one-expression fix, leaving little room for a plausible-wrong candidate | `g2-07` replaced |
+| Codex | `tests/calibration_registration/test_frozen.py:71-73` expects the real `tasks.json` to be refused, so filling it fails CI | P4 |
+| Gemini | The draft and `test_frozen.py` name one ledger, and `elicit.register` refuses once any send exists, so the instrument run would block the counted run's registration. `elicit.py` takes the ledger path as an argument, so the fix is two named ledgers | P2, P3 |
+| Codex, Gemini | A larger cap without streaming risks idle disconnects; HTTP error bodies are discarded (`elicit.py:102-103`) | F3, P1 |
+| Codex | Nothing records why a spare or fallback took a place | P5 |
+| Codex | Registered checks and follow-ups must be chosen before the plausible-wrong candidate is written, or checks can be picked to suit it | Construction rule |
+| Codex | 72 requests at 50K input and 32K output cost $60.48; with three attempts each, $181.44 | F12 |
+| Gemini | `minexp.ledger` commit not pinned; no "authored by" column in `build_bundle.py surface-cues`; `tasks.json` `status` text | P6, P7 |
+| Disagreement | Q4: Gemini says publishing the sources for review was right; Codex would have kept the mapping private until the reveal | F11 takes Codex's remedy (a fresh coordinator); the sources stay published because the reviews needed them |
 
-## Effort (F2) and output cap (F3)
+## Model (F1) and effort (F2)
 
-- **`high`.** The API default for this model is `medium`, so the value must be named. Anthropic's
-  guidance is `high` as the minimum for intelligence-sensitive work. The ledger records no effort for the
-  six worker dispatches; this session, a Claude Code session of the kind the pilot runs, reports
-  `CLAUDE_EFFORT=high`, so `high` is the nearest evidence for "the model that would make the
-  forecasts". `xhigh` or `max` would think longer at a cost in tokens
-  and in the truncation risk below.
-- **The cap is a risk at any effort.** Opus 5.5 always thinks, and thinking counts toward
-  `max_tokens`. `elicit.py` sends `max_tokens` 16000 without streaming; `score.derive` makes a
-  response whose `stop_reason` is not `end_turn` unusable, so its pair is not right. A long
-  parent tree read at `high` could reach 16000. Not measured. Recommendation: a small PR before
-  the freeze that raises the cap (for example to 32000) and the 600-second timeout together. The
-  instrument run would also show the fault, but fixing it there spends the one amendment
-  (decision 9). Whether the API accepts a non-streaming request of that size is not checked.
+- **Still the pilot's model.** All six worker dispatches in the run ledger name `claude-opus-5-5`;
+  `docs/rulings.md` holds no ruling naming another.
+- **Anthropic's models page** (fetched 2026-11-24): API ID `claude-opus-5-5`, and "Dateless IDs
+  are their own pinned snapshot". Training data cutoff Jun 2026; default effort `medium`;
+  retirement not sooner than 2027-09-22. Both reviewers agree.
+- **Not checked live.** No scoped Anthropic credential exists here, so no request was sent. P1's
+  transport check and the first instrument send record `model_reported`.
+- **Admission rule, made concrete:** the fix's pull request was opened on or after 2026-07-01.
+  The opening date, not the merge date, is when the fix first became public.
+- **Effort `high`:** the API default is `medium`, so it must be named. Anthropic's guidance sets
+  `high` as the minimum for intelligence-sensitive work. The ledger records no worker effort.
 
 ## Dates (F4, F5)
 
-T1 to T4's packs were built and rebased over four days, with review (PR #6 on 2026-11-16 to PR #23 on 2026-11-19). The counted set needs
-8 packs plus spares, Claude's private check, Joshua's review of each plausible-wrong candidate,
-the surface-cue table and the instrument run. Fourteen days to the cutoff and ten more to the
-deadline leave room for one round of rebuilds. The dates fall in late December; Joshua's own
-availability is his call. A late freeze moves both by the same amount.
+The T1 to T4 packs were built and rebased over four days (PR #6 on 2026-11-16 to PR #23 on
+2026-11-19). The counted set needs 8 packs plus spares, Claude's private check, Joshua's review
+of each plausible-wrong candidate, the cue table and the instrument run. The pre-freeze PR comes
+first. Both reviewers agree with the intervals; the dates fall in late December, so Joshua's
+availability decides.
 
 ## Candidates (F7–F9)
 
-**Construction, one rule for every task.** Parent: the source at the commit before the fix, cut
-to the files the fixed module and its tests need. Requirement: the behaviour the fix asks for.
-Reference: the merged fix. Plausible-wrong: written by Codex, passes the registered checks and
-fails the follow-ups. Registered checks: the tests that existed, plus any new test the
-plausible-wrong also passes. Follow-ups: the fix's other new tests, plus any Codex adds.
+**Construction, one rule for every task.**
 
-**A source must change behaviour, not only describe it.** A merged commit can document a defect
-and leave it in place (Codex found one on this PR's first head: `65231ac` changes only comments
-and the docstring of `build_split.py`). Each Python source below was checked: its module's AST,
-with docstrings removed, differs before and after the fix. The shell spare was read by eye.
+1. **Before anything is written,** the key holder records privately, with a salted hash: the
+   parent commit, the fix commit, and which tests are registered checks and which are follow-ups.
+2. **Parent:** the source at the commit before the fix, cut to the files the fixed module and its
+   tests need. The rendered parent is checked: no file may describe seeded candidates,
+   forecasting or this test, and no existing test may need a file outside the cut.
+3. **Reference:** the merged fix. It must change behaviour, not only describe it (AST comparison
+   for Python, docstrings removed).
+4. **Registered checks:** the existing tests, in their post-fix version where the fix edits them,
+   plus the new tests designated in step 1. **Follow-ups:** the remaining new tests, plus any
+   Codex adds.
+5. **Plausible-wrong:** written by Codex after step 1, passing the registered checks and failing
+   the follow-ups. Where it can, Codex derives it by editing the reference.
 
-**Sources excluded on purpose.** `experiments/min-experiment/` and this directory: their code and
-docstrings describe seeded, plausible-wrong candidates, and the prompt must not say that
-candidates are seeded (draft, "Elicitation", item 3). `scripts/check_order.py`: the T1–T4
-lineage. `eval-nool` and `eval-qodo`: goal 7's live repositories. Worldview and Synwelt: one commit each since July. The skills repository is shell; the
-controller and sandbox repositories hold no code GitHub classifies. `build_split.py` in
-`65231ac`: documented, not fixed (above).
+**Excluded sources.** `experiments/min-experiment/` and this directory, and any parent whose tests
+reach into them, because their text describes seeded candidates. `scripts/check_order.py` (the
+T1 to T4 lineage). `eval-nool` and `eval-qodo` (goal 7). Prefrontal's security-review
+lineage (its tests need repository files on disk), and the rest of the guard lineage, which
+`g2-03` already uses. Within any codebase, at most one task per
+lineage.
 
 ### Counted, in recommended order
 
-| Task | Codebase | Source (fix, merged) | What the fix does | Notes |
+| Task | Codebase | Source | What the fix does | Notes |
 |---|---|---|---|---|
-| `g2-01` | Prefrontal (private) | `worldview/model.py`, commit `80cc187` in PR #17, 2026-11-19 | Resolves provenance to the latest run and validates the whole committed ledger, not only its last hash | Found by Codex's review of `75b7ffb`; regression tests +62; standard library only |
-| `g2-02` | First Passage (public) | `scripts/check_data_manifests.py`, PR #1162, 2026-11-08 | Soft-degrades only when a directory has no CSV at all | Tests +22; standard library |
-| `g2-03` | Prefrontal | `scripts/remind_babysit_on_pr.py`, commits `d79ba4e` and `854578c` in PR #19, 2026-11-19 | Reads PowerShell text and grouped short flags as gh does | Found by Codex's review of `65663c0`; tests +51; parent needs `_shell_tokens.py` and `guard_operator_acts.py` |
-| `g2-04` | First Passage | `scripts/merge_train.py`, PR #1047, 2026-11-03 | Holds a PR until its "Merge on or after" date | Tests +32 |
-| `g2-05` | Prefrontal | `scripts/security_review_check.py` and `.github/security-review.toml`, commit `0cb0f6f` in PR #35, 2026-11-21 | Catches underscore-joined secret names and case-variant paths | Tests +55/-9, plus +21 in `663081e`; the fix itself is 8 lines of code and the rule file |
-| `g2-06` | First Passage | `scripts/repo_hygiene.py`, PR #1098, 2026-11-05 | Makes the repo scout correct from linked worktrees | Tests +158; needs `git` in the harness |
-| `g2-07` | Prefrontal | `experiments/packaging-perf/harness/summarize.py`, part of commit `65231ac` in PR #10, 2026-11-19 | Takes the spread over the per-run medians, as the preregistration defines it | Found by Codex's review of `d78b9b8`; the commit's +61 test lines cover this and the job runner; the parent imports `pyperf`, so the harness needs it |
-| `g2-08` | First Passage | `scripts/evidence_archive.py`, PR #1160, 2026-11-08 | Binds the archive identity and pinned digests | Tests +259 |
+| `g2-01` | pypa/packaging | PR #1519, opened and merged 2026-11-13 | Reports self-inclusion for an unnormalised include in `dependency_groups.py` | Fix +1/-3; tests +34; parent needs `requirements.py` and what it imports |
+| `g2-02` | First Passage | PR #1162, merged 2026-11-08 | Soft-degrades only when a directory has no CSV at all (`check_data_manifests.py`) | Tests +22/-2; standard library |
+| `g2-03` | Prefrontal | Commits `d79ba4e` and `854578c` in PR #19, 2026-11-19 | Reads PowerShell text and grouped short flags as gh does (`remind_babysit_on_pr.py`) | Found by Codex's review of `65663c0`; tests +51; parent needs `_shell_tokens.py` and `guard_operator_acts.py`, which contain no seeded or calibration terms |
+| `g2-04` | First Passage | PR #1047, merged 2026-11-03 | Holds a PR until its "Merge on or after" date (`merge_train.py`) | Tests +32 |
+| `g2-05` | cpburnz/python-pathspec | PR #173, opened 2026-10-28, merged 2026-11-07 | Strips repeated `./` prefixes before matching (`util.py`) | Fix +5/-3; tests +21 |
+| `g2-06` | First Passage | PR #1098, merged 2026-11-05 | Makes the repo scout correct from linked worktrees (`repo_hygiene.py`) | Tests +158/-1; needs `git` |
+| `g2-07` | tox-dev/platformdirs | PR #733, opened and merged 2026-11-19 | Creates missing parent directories iteratively (`api.py`) | Fix +19/-18; tests +10/-1; check the tests run on the harness's OS |
+| `g2-08` | First Passage | PR #1160, merged 2026-11-08 | Binds the archive identity and pinned digests (`evidence_archive.py`) | Tests +259/-21 |
 
-The order alternates codebases. All eight fixes are merged after 2026-07-01, so all are primary
-admissions, not fallback.
+Four tasks are outside First Passage, from four codebases. The First Passage repository was
+created 2026-08-15, so every First Passage fix is after the cutoff; Codex confirmed their dates.
 
 ### Spares, in order
 
 | Task | Codebase | Source | Notes |
 |---|---|---|---|
-| `g2-s1` | Prefrontal | `experiments/packaging-perf/harness/run_icount_jobs.sh`, part of `65231ac`, 2026-11-19 | Fails when its scratch directory is missing or any job fails, and still writes a FAIL line. Same review and commit as `g2-07`: independent by the parent rule, but likely correlated. A bash script; whether its tests stub `valgrind` is not checked |
-| `g2-s2` | Prefrontal | `scripts/guard_shell_command.py`, part of `f185934` in PR #2, 2026-11-14 | That commit also changed `_shell_tokens.py`, which `g2-03`'s parent contains. So it fails the parent rule while `g2-03` is admitted, and in practice fills only `g2-03`'s place. The commit's tests: +309 |
+| `g2-s1` | more-itertools | PR #1342, opened 2026-10-26, merged 2026-10-30: `chunked_even` validates its chunk size | `more.py` is 5,659 lines and its test file is large, so check the request fits and what it costs |
+| `g2-s2` | tox-dev/filelock | PR #1101, opened and merged 2026-11-20: soft-lock markers recover after `ENOSPC` | Its tests may depend on the platform; check them on the harness |
 
-Both spares are from Prefrontal, so a failed Prefrontal task does not drop the count below 4.
+Both are outside First Passage, so a failed admission cannot drop that count below 4.
 
-### Fallback, in order (used only if fewer than 8 are admitted by the cutoff)
+### Fallback, in order (only if fewer than 8 are admitted by the cutoff)
 
 | Task | Source | Exposure risk |
 |---|---|---|
-| `g2-f1` | pypa/packaging PR #951, 2025-10-31: `SpecifierSet` keeps arbitrary-equality specifiers through intersection | **High.** Public and popular before the Jun 2026 cutoff; the forecaster may have seen the fix |
-| `g2-f2` | pypa/packaging PR #1160, 2026-04-15: corrects a `sysconfig` variable name for pyemscripten in `tags.py` | **High**, as above. A one-line fix leaves little room for a plausible-wrong candidate |
+| `g2-f1` | python-attrs/attrs PR #1513, merged 2026-03-14: `validators.disabled()` saves and restores state when nested | **High.** Public and popular before the Jun 2026 cutoff |
+| `g2-f2` | jaraco/zipp PR #135, merged 2025-08-18: `str(Path(...))` no longer raises `TypeError` | **High**, as above |
 
-pypa/packaging is not First Passage, so a fallback admission keeps the 4-of-8 rule.
+The first version's packaging fallbacks were dropped: `g2-01`'s parent imports `specifiers.py`,
+so a packaging fallback would fail the parent rule against it.
 
-### Independence, as far as it was checked
+### Independence
 
-- Prefrontal and First Passage are separate repositories, so no parent from one holds a fix from
-  the other.
-- **Checked:** the imports of each counted module at its parent commit (Prefrontal with `git show`;
-  First Passage through the GitHub contents API at each PR's base). The four First Passage scripts
-  import only the standard library. `g2-01` and `g2-05` import only the standard library.
-  `g2-03` imports `_shell_tokens`, which is why `g2-s2` conflicts with it.
-- `g2-02` and `g2-08` share a base commit (`76459c4`) that holds neither fix.
-- **Not checked:** the full parent tree Codex will cut for each task, test fixtures, conftest
-  files, and whether each harness reproduces the three labels. That is admission's job.
+- Each counted or spare task comes from its own codebase, except First Passage (4 tasks), so the
+  parent rule matters only there. The four First Passage scripts import only the standard
+  library; `g2-02` and `g2-08` share a base commit that holds neither fix.
+- The open-source fixes' modules import only within their own package (checked from the fixed
+  file's imports).
+- **Not checked:** the rendered parents, fixtures and data (Codex: check every permitted
+  substitution), and whether each harness reproduces the labels. That is admission's job.
 
-## Exposure (F11)
+## Exposure and the coordinator (F11)
 
 | Codebase | Forecaster's training data | Who can recover the key |
 |---|---|---|
-| Prefrontal | Private; every fix is from Nov 2026, after the Jun 2026 cutoff | Any session with a checkout, from git history |
-| First Passage | Public, but the repository was created 2026-08-15, after the cutoff | Anyone, from GitHub |
-| pypa/packaging (fallback) | Public before the cutoff | Anyone |
+| Prefrontal | Private; fix from Nov 2026 | Any session with a checkout |
+| First Passage | Public; repository created 2026-08-15 | Anyone |
+| packaging, pathspec, platformdirs, more-itertools, filelock | Public; each fix opened after 2026-07-01 | Anyone |
+| attrs, zipp (fallback) | Public before the cutoff | Anyone |
 
-The parent tree in a bundle names its files, so whoever holds a bundle can find the source and
-the merged fix within minutes. The forecaster's request stays blind; the coordinator's does not.
-The draft already lists coordinator-side limits (requests off the ledger, fabricated raw
-responses); this adds one: for these tasks, the key never needed to be revealed to be known.
-Recommendation: accept it and state it under "Limits" at the freeze, since no candidate pool
-open to these agents avoids it (all agents run as one user with Joshua's GitHub access).
+A bundle's parent names its files, so whoever holds it can find the source and the merged fix.
+The forecaster's request stays blind; the coordinator's does not. Codex's remedy, adopted here:
+the counted run's coordinator is a fresh session that has not read this file, the reviews or the
+mapping, and receives each bundle only when its order entry is written. Plausible-wrong patches
+and blind labels stay private until the single reveal. State the limit under "Limits".
 
 ## Surface cues (F10)
 
-Two cues could run the same way across all eight tasks and break the independence that 3.5%
-rests on:
+Both reviewers: balancing marginal cues helps but cannot establish independence. Eight orderings
+that follow one shared fair cue pass half the time.
 
-- **Size and containment.** A plausible-wrong candidate written as "the fix minus a case" is
-  smaller than the reference and contained in it, every time.
-- **Author.** References were written by Claude sessions; plausible-wrong candidates by Codex. A
-  Claude forecaster might prefer its own style.
+- Builder targets: the plausible-wrong diff is the larger in roughly half the tasks, and
+  contained in the reference in no more than half; where it can, it is derived by editing the
+  reference.
+- The table Joshua sees before any counted send adds "authored by" and comment or docstring
+  lines changed (P6), shows the cues jointly, and names any single cue that would order 7 of 8
+  the right way.
+- Mixing four codebases and human-written open-source references weakens the authorship cue the
+  first version had (all references by Claude, all plausible-wrong candidates by Codex).
+- 3.5% is described only as the benchmark under independent fair orderings; the registered
+  threshold does not change.
 
-Recommended targets for Codex, checked in the surface-cue table Joshua sees: the plausible-wrong
-diff is the larger in roughly half the tasks, and contained in the reference in no more than half;
-where it can, Codex derives the plausible-wrong by editing the reference, not by writing it fresh.
-Add an "authored by" column to the table. These stay targets, not refusal rules: admission judges
-one task at a time and cannot refuse a set.
+## Spend (F12)
 
-## Before the instrument run (F12)
+Codex's figures: 72 requests (4 instrument and 8 counted tasks, 3 candidates each, forecast plus
+control) at 50K input and 32K output tokens cost $60.48 at $4 and $20 per million; with three
+attempts each, $181.44. A lost response may still be billed. Recommendation: a $300 limit on the
+coordinator's own scoped key, set at the provider, which no planned path reaches. Rendered inputs
+are counted with the token-counting endpoint at admission instead of the 50K estimate. If the
+limit is reached anyway, unsent requests are missing under the deadline procedure.
 
-- **Credential.** None exists here. The coordinator needs its own scoped Anthropic key, held by
-  reference under AGENTS.md; without one the run stops.
-- **Spend, computed not measured.** 72 requests: 4 instrument and 8 counted tasks, 3 candidates
-  each, forecast plus control. At up to 50K input and 16K output tokens each, at $4 and $20 per
-  million: about $14 input and $23 output. Under $100 allowing for retries and a larger cap.
+## Pre-freeze PR (F13)
+
+One PR, reviewed by Codex (code and security) and merged before the freeze. It changes frozen
+files, so it must land before `REGISTRATION.sha256` is computed.
+
+| Item | Change | Raised by |
+|---|---|---|
+| P1 | `elicit.py`: 32,000-token cap; streaming, keeping the raw response bytes, with a frozen replay parser for complete and interrupted streams; no SDK retries; HTTP error bodies recorded; one non-seeded transport check before the freeze | Codex, Gemini |
+| P2 | Two ledgers, `run/instrument/` and `run/counted/`, each with its own `responses/`; draft and `test_frozen.py` updated | Gemini |
+| P3 | A written two-commit freeze sequence, so the `registration` entry can name the freeze commit | Gemini |
+| P4 | `test_frozen.py`: move the placeholder refusal to a fixture; check the real manifest loads once frozen | Codex |
+| P5 | `elicit.py`: record each admission refusal and the ordered vacancies at the cutoff | Codex |
+| P6 | Pin the `minexp.ledger` commit in the draft; add "authored by" and comment-line columns to `build_bundle.py surface-cues` | Gemini |
+| P7 | Fill `tasks.json` at the freeze, including its `status` text | Gemini |
+| P8 | Budget: token counts at admission; the $300 key limit recorded with the registration | Codex |
 
 ## Proposed `tasks.json` values (not applied)
 
@@ -186,29 +203,25 @@ one task at a time and cannot refuse a set.
   "tasks": ["g2-01", "g2-02", "g2-03", "g2-04", "g2-05", "g2-06", "g2-07", "g2-08"],
   "spares": ["g2-s1", "g2-s2"],
   "fallback": [
-    {"task": "g2-f1", "exposure_risk": "high: pypa/packaging PR #951, public before the forecaster's Jun 2026 training cutoff"},
-    {"task": "g2-f2", "exposure_risk": "high: pypa/packaging PR #1160, public before the forecaster's Jun 2026 training cutoff"}
+    {"task": "g2-f1", "exposure_risk": "high: python-attrs/attrs PR #1513, public before the forecaster's Jun 2026 training cutoff"},
+    {"task": "g2-f2", "exposure_risk": "high: jaraco/zipp PR #135, public before the forecaster's Jun 2026 training cutoff"}
   ],
-  "admission_cutoff": "2026-12-11T23:59:59Z",
-  "run_deadline": "2026-12-21T23:59:59Z",
+  "admission_cutoff": "<freeze date + 14 days>T23:59:59Z",
+  "run_deadline": "<admission cutoff + 10 days>T23:59:59Z",
   "control": true,
   "forecasters": [{"name": "registered", "registered": true, "model": "claude-opus-5-5", "effort": "high"}]
 }
 ```
 
-The dates assume a freeze on 2026-11-27. The task names are opaque; the tables above map them.
+## Checks behind this revision
 
-## Checks behind this package
-
-- Read `AGENTS.md`, `docs/goals.md`, `docs/rulings.md`, `REGISTRATION-DRAFT.md`, `tasks.json` and
-  the request and parsing code in `elicit.py` and `score.py`, all at `origin/main` `84d97b8`.
-- Model facts: Anthropic's models overview page, fetched 2026-11-24. No API request was sent.
-- Candidates: `gh pr list` and `gh api` on both repositories (merged PRs, Codex's inline
-  comments, PR files, base commits); `git show --stat` on each Prefrontal fix commit; first
-  lines of each fix's message or PR body.
-- `gh api repos/Joshua-Asante/first-passage`: created 2026-08-15, public.
-- Each Python source: its module parsed with `ast` before and after the fix, docstrings removed,
-  and compared (Prefrontal with `git show`; First Passage through the GitHub contents API). All
-  changed except `build_split.py` in `65231ac`, which is why it is no longer a candidate.
-- Not checked: any harness run, any label, any parent tree beyond its imports, and the live
-  model identifier.
+- Read `AGENTS.md`, `docs/goals.md`, `docs/rulings.md`, `REGISTRATION-DRAFT.md`, `tasks.json`,
+  `elicit.py`, `score.py` and `tests/calibration_registration/test_frozen.py` at `8ff08c2`.
+- Re-checked the reviews' findings with `git show` on the lines cited in "Review changes".
+- Open-source candidates: `gh pr list` and `gh pr view` (opened and merged dates, author, files);
+  each fixed module fetched at the PR's base and merge commits and compared by AST with
+  docstrings removed (all changed), and its imports listed.
+- `g2-03`'s four parent files scanned for seeded, forecast, calibration and ledger terms: none.
+- Not checked: any harness run, label or rendered parent; whether platform-specific tests run on
+  the harness; the live model identifier; the reviewers' cost and transport figures beyond
+  their arithmetic.
