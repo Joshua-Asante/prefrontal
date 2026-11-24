@@ -73,7 +73,9 @@ GitHub Pro and activated it ("i have activated the ruleset on main"). A local se
 read its settings, without changing anything. It:
 - blocks force pushes and deletion of `main`;
 - requires a pull request, with no approvals required;
-- requires the `pytest` check from GitHub Actions, on a branch that is up to date with `main`.
+- requires the `pytest` and `pytest-windows` checks from GitHub Actions, on a branch that is up
+  to date with `main`. Joshua added `pytest-windows` on 2026-11-24, after it went green on
+  `main` ("done, check it"); a local session read the ruleset back without changing anything.
 
 Its bypass list is the repository admin role, for pull requests only. So a direct push to
 `main` is refused, but an admin can still merge a pull request without its checks. Agents
@@ -101,12 +103,15 @@ local session's merge stops at a prompt that says merges are his.)
 - **Every PR, doc-only included:** merge only at a head the other agent has reviewed
   clean (Codex reviews Claude's work, Claude reviews Codex's), with CI green. The review
   evidence identifies that exact head.
-- **CI green:** the `pytest` check (job `pytest` in `.github/workflows/tests.yml`,
-  shown as "tests / pytest") finished successfully on the reviewed head. The `main` ruleset
-  requires that check; statuses from other apps (CodeRabbit
+- **CI green:** the `pytest` and `pytest-windows` checks (jobs of those names in
+  `.github/workflows/tests.yml`, shown as "tests / pytest" and "tests / pytest-windows")
+  both finished successfully on the reviewed head. The `main` ruleset requires both;
+  statuses from other apps (CodeRabbit
   posts "success" even when it skips review) do not count, and pending, failed or
   cancelled runs do not count. Explain intentional path-based skips. (Joshua,
-  2026-11-14.)
+  2026-11-14; `pytest-windows` since he made it required on 2026-11-24. Without it a
+  session reads Ubuntu alone as green, and Windows-only failures reach `main` unseen: PR
+  #52's first Windows run found one failure and four errors already on `main`.)
 - **Codex reviews.** Every head gets Codex's code review, and its security review when
   any rule in [docs/security-review.md](docs/security-review.md) fires. Codex starts both
   by itself on every push (seen on PR #29, 2026-11-21), so the owning session waits for
