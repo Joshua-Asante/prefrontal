@@ -157,7 +157,7 @@ The worker writes the implementation. What it must not be able to do is forge an
 - *Amended 2026-11-19* (operator ruling, [rulings.md](../rulings.md); setup in [docs/setup/controller-app.md](../setup/controller-app.md)). Before this, the controller was a `workflow_dispatch` workflow on the work repository's main and posted as `github-actions[bot]`. Any workflow in that repository posts as the same identity, and any token with push access can create a commit status.
 - **A local check is unattested.** It gives fast feedback and accepts nothing.
 
-**The receipt** names the registration hash, the pinned base revision, the snapshot's tree hash, the verifier version, the check package with its locked dependencies, the environment, each check's outcome, and the known omissions. The controller checks out that exact tree. A changed tree needs a new receipt, and the old one remains history.
+**The receipt** names the registration hash, the pinned base revision, the snapshot's tree hash, the verifier version, the check package with its locked dependencies, the environment, each check's outcome, and the known omissions. It also lists, for information only, the changed lines no check executed; they decide nothing (operator ruling, 2026-11-22). The controller checks out that exact tree. A changed tree needs a new receipt, and the old one remains history.
 
 **Three records are kept apart**
 
