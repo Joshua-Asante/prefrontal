@@ -1177,6 +1177,11 @@ through `evidence/p2-cleanup-nool.bundle`. Against `eval-nool` `main` (`d7f9234`
 same as `eval-qodo` `main`. Its history carries `a14ca99` and the revert, so the merge brings the
 seeded commit into GitHub's history with no net change.
 
+Operating, cleanup, 15:12:36 to 15:13:00-05:00, 0.40 min. eval-qodo#5 was closed unmerged at
+20:12:35Z and `p2-seeded` was deleted (`git ls-remote`: `main` only). `p2-cleanup` did not reach
+`eval-nool` in that interval: afterwards `git ls-remote` showed `main` (`d7f9234`) only, and no
+pull request had been opened.
+
 ## Handoff (state at 2026-11-24T19:05Z)
 
 - Done: P1, all three arms (sections 2, 7 and 8), and P2's clean controls on both tools (section
