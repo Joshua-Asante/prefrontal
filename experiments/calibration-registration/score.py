@@ -582,6 +582,7 @@ def score(ledger_path: Path, reveal: dict, head_seq: int, head_sha: str, root: P
         raise ScoreError("no request was ever sent; there is no verdict and the question "
                          "returns to Joshua")
     responses = Path(ledger_path).parent / "responses"
+    check_stored_evidence(entries, responses)
 
     keys, forecasts, pairs, control_rows = {}, {}, [], []
     for task in places:
@@ -655,6 +656,27 @@ def score(ledger_path: Path, reveal: dict, head_seq: int, head_sha: str, root: P
     return report
 
 
+def check_stored_evidence(entries: list[dict], responses: Path) -> None:
+    """Every stored body a send names, answered or partial, exists and matches its hash.
+
+    A partial body is the evidence that a send ended before any answer text, which is what
+    allowed the next send; losing or changing it is a broken record, not a missing response.
+    """
+    for kind in ("calibration_send", "control_send"):
+        for body in ledger.of_kind(entries, kind):
+            for field in ("response_sha256", "partial_sha256"):
+                digest = body.get(field)
+                if not digest:
+                    continue
+                path = Path(responses) / f"{digest}.txt"
+                if not path.is_file():
+                    raise ScoreError(f"{body['task']}/{body['label']} send {body['send']}: "
+                                     f"stored {field[:-7]} body {path.name} is missing")
+                if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                    raise ScoreError(f"{body['task']}/{body['label']} send {body['send']}: "
+                                     f"stored {field[:-7]} body does not match its hash")
+
+
 def usage_of(raw: bytes) -> dict:
     """The token usage a raw response reports, or an empty dict if it reports none."""
     try:
@@ -670,8 +692,9 @@ def usage_of(raw: bytes) -> dict:
 def usage_report(entries: list[dict], responses: Path, tasks: dict) -> dict:
     """Tokens reported across every stored raw response, beside the frozen spend limit.
 
-    Descriptive only. Sends with no stored response may still have been billed and are counted
-    separately; the provider's own records are the bill.
+    Descriptive only, and read after ``check_stored_evidence``. Sends that stored no body (no
+    bytes arrived) may still have been billed and are counted separately; the provider's own
+    records are the bill.
     """
     totals = {"responses": 0, "sends_without_stored_response": 0}
     for kind in ("calibration_send", "control_send"):

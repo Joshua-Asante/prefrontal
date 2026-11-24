@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import hashlib
+import http.client
 import json
 import os
 import sys
@@ -151,7 +152,10 @@ def anthropic_transport(credential: str, opener=urllib.request.urlopen,
                     chunks.append(chunk)
         except urllib.error.HTTPError as exc:
             raise NoResponse(_http_error(exc)) from None
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError,
+                OSError) as exc:
+            # http.client.HTTPException covers IncompleteRead, raised when a chunked stream
+            # stops without its last chunk: the bytes that did arrive decide the outcome.
             raise NoResponse(f"transport error: {type(exc).__name__}",
                              b"".join(chunks)) from None
     return send
@@ -169,7 +173,8 @@ def count_tokens(credential: str, prompt: str, model: str,
             answer = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         raise ElicitError(_http_error(exc)) from None
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+    except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError,
+            ValueError) as exc:
         raise ElicitError(f"token count failed: {type(exc).__name__}") from None
     if not isinstance(answer, dict) or not isinstance(answer.get("input_tokens"), int):
         raise ElicitError("the token-count answer has no input_tokens")
@@ -290,6 +295,14 @@ def send(ledger_path: Path, *, kind: str, task: str, label: str, forecaster: str
         raw = transport(prompt, who["model"], who["effort"])
     except NoResponse as exc:
         failure, raw = str(exc), exc.partial
+    except Exception as exc:
+        # A failure the transport does not classify is still a request that may have been
+        # answered. It is recorded as a send, so it counts toward the send limit, and then
+        # raised, so the fault is seen and not hidden. Its bytes, if any, were lost.
+        written.append(ledger.append(ledger_path, names["send"], {
+            **common, "model_sent": who["model"], "outcome": "no_response",
+            "reason": f"unclassified transport failure: {type(exc).__name__}"}))
+        raise
     if not raw or score.stream_status(raw) == "interrupted_before_answer":
         # No answer began, so the send had no answer and may be repeated. Any bytes that did
         # arrive are kept as evidence that no answer text was among them.

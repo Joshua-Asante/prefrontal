@@ -8,6 +8,7 @@ reports commentary lines and authors. No test calls a model.
 """
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import urllib.error
@@ -444,3 +445,76 @@ def test_the_score_reports_usage_beside_the_spend_limit(tmp_path):
     assert report["input_tokens"] == 1210 and report["output_tokens"] == 345
     assert report["spend_limit_usd"] == 300
     assert report["sends_without_stored_response"] == 0
+
+
+# ------------------------------------------------------------------ review of 65aa17d (Codex)
+
+def test_a_chunked_stream_that_stops_mid_answer_is_an_answer(run):
+    # http.client.IncompleteRead is what read1 raises when a chunked stream loses its last chunk.
+    raw = stream(forecast_answer(70), complete=False)
+    send = elicit.anthropic_transport("k", opener=lambda request, timeout: FakeHTTP(
+        [raw], fail=http.client.IncompleteRead(b"")))
+    run.send("task-1", "reference", send)
+    sent = _sends(run)[-1]
+    assert sent["outcome"] == "response_received"
+    final = ledger.of_kind(ledger.read(run.ledger), "calibration_forecast")[-1]
+    assert final["usable"] is False and "interrupted" in final["reason"]
+
+
+def test_a_chunked_stream_that_stops_before_the_answer_is_recorded_and_retryable(run):
+    raw = stream_before_answer(error=None)
+    send = elicit.anthropic_transport("k", opener=lambda request, timeout: FakeHTTP(
+        [raw], fail=http.client.IncompleteRead(b"")))
+    run.send("task-1", "reference", send)
+    sent = _sends(run)[-1]
+    assert sent["outcome"] == "no_response" and "IncompleteRead" in sent["reason"]
+    assert "partial_sha256" in sent
+
+
+def test_an_unclassified_transport_failure_is_recorded_as_a_send_then_raised(run):
+    def broken(prompt, model, effort):
+        raise RuntimeError("bug in the transport")
+
+    for number in (1, 2, 3):
+        with pytest.raises(RuntimeError):
+            run.send("task-1", "reference", broken)
+        assert len(_sends(run)) == number
+    assert _sends(run)[-1]["reason"] == "unclassified transport failure: RuntimeError"
+    with pytest.raises(elicit.ElicitError, match="3 sends already made"):
+        run.send("task-1", "reference", FakeTransport(stream(forecast_answer(70))))
+
+
+def _with_partial_evidence(tmp_path):
+    counted = Run(tmp_path)
+    for task in COUNTED:
+        counted.admit_and_order(task)
+    counted.send("task-1", "reference", FakeTransport(stream_before_answer()))
+    for task in COUNTED:
+        counted.forecast_task(task, 80, 20)
+    partial = _sends(counted)[0]["partial_sha256"]
+    return counted, counted.ledger.parent / "responses" / f"{partial}.txt"
+
+
+def _score_run(counted):
+    seq, sha = counted.head()
+    return score.score(counted.ledger, counted.keys, seq, sha, root=counted.root)
+
+
+def test_intact_partial_evidence_scores(tmp_path):
+    counted, _path = _with_partial_evidence(tmp_path)
+    report = _score_run(counted)
+    assert report["verdict"] == "H1 holds" and report["usage"]["responses"] == 49
+
+
+def test_a_changed_partial_response_stops_scoring(tmp_path):
+    counted, path = _with_partial_evidence(tmp_path)
+    path.write_bytes(stream_before_answer(error="api_error"))
+    with pytest.raises(score.ScoreError, match="partial body does not match its hash"):
+        _score_run(counted)
+
+
+def test_a_missing_partial_response_stops_scoring(tmp_path):
+    counted, path = _with_partial_evidence(tmp_path)
+    path.unlink()
+    with pytest.raises(score.ScoreError, match="partial body .* is missing"):
+        _score_run(counted)
