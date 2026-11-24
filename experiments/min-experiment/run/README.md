@@ -8,7 +8,7 @@ cloud session's scratch space and can be cleared.
 | --- | --- | --- | --- | --- |
 | first | 1–31 | 2026-11-18 | "open the pr" (seq 30) | the working copy could be lost |
 | second | 32–68 | 2026-11-19 | "yes, open the snapshot PR" (seq 68) | Codex could not check entries 66–67, cited by handoff 5, from the repository |
-| third | 69 | 2026-11-24 | none yet: the drafts await his approval | the cloud coordinator's copy is unreachable; a local session took over T4 from seq 68 and recorded its drafts (`t4-requests.md`) |
+| third | 69–70 | 2026-11-24 | none for seq 69 (the drafts await his approval); "The T4 session, after T4" (seq 70) | the cloud coordinator's copy is unreachable; a local session took over T4 from seq 68 and recorded its drafts (`t4-requests.md`) and his owner ruling for the duration rehearsal |
 
 The second snapshot covers T2 (closed at seq 55) and T3 (closed at seq 67).
 

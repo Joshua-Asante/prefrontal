@@ -22,6 +22,7 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| Goal 1's duration rehearsal is owned by the session coordinating T4, and runs after T4 closes. His answer to "Who should own the duration rehearsal?", asked by the PR-priority session | "The T4 session, after T4" | ledger seq 70 | — |
 | Goal 5's search for outside users: decisions J1–J8 of its plan, as combined by Claude from Codex's and Gemini's advisory reviews. An outside user runs a named, reviewed version of the process kit (rulings read first, frozen registrations, review by another agent by another route; guard hooks optional), and the pilot comes later. Claude stages the kit by pull request here. Joshua creates and publishes the kit repository and chooses its licence, and makes every contact. Reports are paraphrases the user approves first. Asking stops at 10 qualified asks or 8 weeks, and started runs finish. Goal 5's outside-user done check is amended to name the kit version and at least one real handoff. Extends seq 31 and does not replace it | "Accept combined" | `experiments/user-search/PLAN.md` | — |
 
 ## 2026-11-22
