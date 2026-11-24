@@ -268,7 +268,8 @@ Codex's own PRs are different: Joshua merges them.
 A Claude session may merge the PR it owns only when **all** of these hold for the PR's
 exact current head SHA, and the merge is pinned to that SHA:
 
-1. `tests / pytest` finished successfully on that SHA.
+1. `tests / pytest` and `tests / pytest-windows` both finished successfully on that SHA.
+   (Joshua made `pytest-windows` a required check on 2026-11-24.)
 2. **Codex's code review is clean on that SHA.** The `codex-review-state:v1` marker in the
    summary comment written by the Codex app (`chatgpt-codex-connector[bot]`, not any other
    author) shows `code_review` with that `commit_sha`, `status` "completed" and
@@ -296,9 +297,9 @@ exact current head SHA, and the merge is pinned to that SHA:
 8. **The PR does not change the controls themselves.** If the PR touches guards and hooks
    (rule A1), guard tests (A2), CI and test configuration (A3), the rules for agents (A4) or the gate itself (A6),
    the session does not merge it, however clean its reviews: Joshua does (his ruling of
-   2026-11-21, above). A3 includes the workflow that defines the required `pytest` check
-   and the security-review rules file. Use the checker's path hits to decide: any A1, A2,
-   A3, A4 or A6 hit keeps the PR with him. Otherwise a session could merge a change that
+   2026-11-21, above). A3 includes the workflow that defines the required `pytest` and
+   `pytest-windows` checks and the security-review rules file. Use the checker's path hits
+   to decide: any A1, A2, A3, A4 or A6 hit keeps the PR with him. Otherwise a session could merge a change that
    loosens the very rules it is merging under. A5 (trust and identity setup) is not in
    this list; such a PR still needs a clean security review. PR #32, which put agent
    merges in force, was the first PR this condition applied to.
@@ -325,7 +326,8 @@ and a merge call reached GitHub on 2026-11-19 (PR #18, refused only for a confli
   `merge-eligibility`. It logs every hit as section B requires, with secret matches
   redacted.
 - **Branch protection or a ruleset on `main`.** It requires that status and
-  `tests / pytest`, and turns on GitHub's "Require conversation resolution before merging".
+  `tests / pytest` and `tests / pytest-windows`, and turns on GitHub's "Require conversation
+  resolution before merging".
   GitHub itself then refuses non-compliant merges, whoever asks.
 - **The local guard** (`scripts/guard_operator_acts.py`) stays as an accident guard. It
   would allow a pinned merge only when the same check passes.
@@ -343,8 +345,9 @@ something the conditions above rest on that GitHub does not check, so a session'
 discipline is the only control.
 
 1. **Branch protection or rulesets.** **Holds since 2026-11-21.** Joshua activated a ruleset
-   named `main` on GitHub Pro. It requires a pull request and the `pytest` check, and blocks
-   force pushes and deletion; AGENTS.md's Guards section has the details. The eligibility
+   named `main` on GitHub Pro. It requires a pull request and the `pytest` and
+   `pytest-windows` checks (`pytest-windows` since 2026-11-24), and blocks force pushes and
+   deletion; AGENTS.md's Guards section has the details. The eligibility
    status from next step 2 must still be added to it as a required check. Its admin bypass,
    for pull requests only, is reachable by agents while prerequisite 2 is open.
 2. **Separate agent identities.** Today agents act on GitHub as Joshua's account. Every
