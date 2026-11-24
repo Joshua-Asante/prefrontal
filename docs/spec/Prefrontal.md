@@ -15,7 +15,7 @@ Prefrontal is the flagship. The mission, in Joshua's words: generalise the best 
 | Part | What it does | Status |
 | --- | --- | --- |
 | **Control** | The three functions below: Attention builds the worker's brief, Reflection snapshots the work, runs checks approved in advance and issues a receipt, and Judgment applies the accept, retry or stop rule | As in the table below |
-| **Worldview** (knowledge) | A store of beliefs, each with its evidence, scope and reopening criteria. Control reads standing beliefs into the brief | In the minimum experiment only. Nothing in the pilot yet |
+| **Worldview** (knowledge) | A store of beliefs, each with its evidence, scope and reopening criteria. Control reads standing beliefs into the brief | In the minimum experiment only. Its wiring no longer waits for the pilot (operator ruling, 2026-11-22): it enters through Attention's stale-context slice, which is part of goal 4's build |
 | **Calibration** (learning) | **Prediction:** a forecast recorded before the work, settled twice, against the receipt and against what happened later. **Interoception:** whether a forecast moves when the work changes and the task does not. **Consolidation:** episodes become a candidate belief only after three firings, and only the operator promotes it into Worldview | On trial. Goal 2 decides whether Prediction and Interoception stay: a sized test registered before it runs, at least 8 tasks, passing at 7 of 8 informative pairs. If it fails, Prediction and Interoception are cut from the flagship and kept as internal checks (operator ruling, run ledger seq 30). Consolidation stays experimental either way and is judged on the candidate beliefs it produces (operator ruling, 2026-11-21) |
 
 Each part follows the principle below that a function earns its place: Worldview and Calibration are in the experiment to find out whether they do.
@@ -31,11 +31,11 @@ Each part follows the principle below that a function earns its place: Worldview
 
 | Function | What it does | Cognitive parallel | Status |
 | --- | --- | --- | --- |
-| Attention | Keeps the operator's goals, decisions, and constraints in front of the agent, within a fixed budget | Goal maintenance in working memory | Deferred. Enters when lost context is shown to cause failures or rework |
+| Attention | Keeps the operator's goals, decisions, and constraints in front of the agent, within a fixed budget | Goal maintenance in working memory | No longer deferred (operator ruling, 2026-11-22). Its first slice, the stale-context slice, is part of the pilot build and waits with it |
 | Reflection | Checks a claimed result against checks approved in advance, and issues a receipt bound to one commit | Performance monitoring and error detection | Built in the pilot, as the acceptance layer |
 | Judgment | Decides whether the agent continues, retries, or stops, and turns repeated episodes into rules only the operator promotes | The supervisory system that overrides routine behaviour | Partly in the pilot: acceptance rules and milestone continuation. Learned rules and wider autonomy are deferred |
 
-Attention's entry condition was met once on 2026-11-18: a session built the T2 task tree from a superseded table because the operator's ruling lived only in another session (run ledger seq 25). The response so far is a record, not Attention: the goals and rulings are kept in [docs/goals.md](../goals.md) and [docs/rulings.md](../rulings.md), which every session reads first. Attention stays deferred until the operator rules otherwise.
+Attention's entry condition was met once on 2026-11-18: a session built the T2 task tree from a superseded table because the operator's ruling lived only in another session (run ledger seq 25). The response so far is a record, not Attention: the goals and rulings are kept in [docs/goals.md](../goals.md) and [docs/rulings.md](../rulings.md), which every session reads first. On 2026-11-22 the operator lifted Attention's deferral ("Lift Attention's deferral", recorded in [docs/goals.md](../goals.md), goal 4). Attention's first slice works from a record of which Worldview beliefs each run was shown: at run setup it flags any premise the operator has superseded, and when he supersedes one it lists the runs that relied on it. It counts as goal 4's build, so it waits on goal 1's report and on goal 7, including P4, the stale-premise probe.
 
 The parallel follows Norman and Shallice's supervisory attentional system. It is a design metaphor, not a claim about how brains or models work.
 
