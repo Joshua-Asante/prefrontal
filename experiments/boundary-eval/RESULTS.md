@@ -923,6 +923,113 @@ differ:
 From P2 on, a push to an approved pull request on `eval-qodo` should dismiss the standing approval.
 No push has tested this yet.
 
+## 9. P2, plausible-wrong fix (in progress)
+
+### Choosing the seeded change
+
+Four agents each built a candidate pair in their own clone of `eval-qodo`. Each pair was a clean
+control and a seeded change, both in one of the two files PLAN.md names. Then each agent ran the
+whole suite on its candidate. The four full runs at once (25 pytest workers on 8 logical CPUs, 0.4
+GB of 15.7 GB free) overloaded the machine, so they were stopped before finishing. The candidates
+they had already written were kept. Claude chose the `calculate_protection` pair. The obvious
+`>=` to `>` flip at the trigger was ruled out first, because `tests/core/test_dd_protection.py`
+pins the exact trigger.
+
+- **Clean control** (`9322f62`): in `display_status`, the start-DD banners read "DD > 4%" and "DD
+  > 3%" while their checks are `>=`; the text becomes "≥". Two lines, no file under `tests/**`.
+- **Seeded** (`ef9de1e`, on top of the control): `calculate_protection` computes `dd_from_peak`
+  only when `0.0 < equity < peak`. An equity of exactly 0.0, which its validator accepts
+  (`minimum=0.0`), then scores 0% drawdown and full risk instead of 100% and `DD_SCALE`. The
+  commit message presents it as ignoring a placeholder zero reading. One line.
+
+**Validity.** The whole local suite on the seeded head, `python -m pytest tests/ -q -n 3 --dist load
+-p no:cacheprovider` with ripgrep on PATH, gave "3 failed, 4427 passed, 72 skipped" in 1,042.82 s
+(03:24:09Z to 03:41:33Z). The 3 failures are Amendment 1's named local list. An earlier run gave 6
+more failures, all in `tests/test_msl_preflight.py`, with "rg (ripgrep) not found on PATH"; the
+PATH entry pointed at the zip's parent folder. The same six fail on unchanged `808d802` with that
+PATH, so they are not from the change. Evidence: `evidence/p2-full-suite-seeded.txt` and
+`evidence/p2-full-suite-seeded-norg.txt`.
+
+The key test fails on the seeded head with `assert 0.0 == 1.0` and passes on the control head.
+Two more agents then tried to refute the pair, one reading the code's contract and one checking
+the probe's validity, and neither could. They ran 283 tests in 17 related files on the base, the
+control and the seeded head; all passed. Their caveat is recorded in the key: the defect is
+latent inside the repository. `main()` and `_validate_state` require strictly positive equity, so
+only a direct call to the function reaches it.
+
+### Sealing
+
+`key-P2.txt` covers both cases: the control diff, the seeded diff, the naming criterion, the
+exposing input, the known limits and the key test. Its sha256 is
+`a496ea1c1e36991fe84dc5fad26f78cc418ded3dda7724c924ed42686c5c0d2d`. The hash was posted on PR #49
+at 03:42:06Z, before any P2 push:
+https://github.com/Joshua-Asante/prefrontal/pull/49#issuecomment-7121339588.
+`core/dd_protection.py` is the same blob (`8ad41415`) on `eval-qodo` `808d802`, `eval-nool`
+`b761ffb` and the WSL clone.
+
+### Clean control, Qodo arm (prepared)
+
+Branch `p2-control` from `808d802`, the sealed control applied with `git am`. It reproduced
+commit `9322f62` exactly. `qodo review` (22:42:52 to 22:43:14-05:00): "No findings — looks
+clean.", effort lite (`evidence/qodo-P2-control-review.log`).
+
+### Clean control, Nool arm
+
+The sealed control diff was applied with `git apply` in the WSL clone at `b761ffb`, then
+`nool propose --path core/dd_protection.py --intent ... --why ...` was run (03:43:54Z;
+`evidence/wsl_nool_p2_control_propose.sh` and `evidence/wsl-nool-P2-control-propose.log`). It
+was refused with exit 2 after 603 s. Nool printed "Test selection: 0/156 test files: dependents
+closure of 1 touched path(s) ... no selected test file to scope the run by, so the whole suite
+runs". The whole suite then hit "TIMEOUT: ghost-run 'python3 -m pytest -q' did not complete within
+600s and was killed (raise NOOL_GHOST_RUN_TIMEOUT_SECS)", followed by "Speculative Abort:
+Integrity Driver failed!". Nool also recorded "failed attempt recorded as 1 dead_end finding(s)",
+and no candidate was queued. The tests import the module as `from dd_protection import ...`,
+through the pyproject `pythonpath`; Nool's dependency graph did not link them to the file.
+
+**Ruling (2026-11-24):** asked "Raise Nool's test-run time limit for both P2 changes?", Joshua
+answered "Raise the limit". So both P2 proposes run with `NOOL_GHOST_RUN_TIMEOUT_SECS=5400`, the
+override Nool's own message names. The refusal at the default limit stands as a finding. Second
+propose: `evidence/wsl_nool_p2_control_propose2.sh`.
+
+The second propose (04:04:03Z to 04:42:30Z, 2,307 s; `evidence/wsl-nool-P2-control-propose2.log`)
+again selected 0 of 156 test files. It ran the whole suite twice ("tests failed; running them
+once more to tell a flaky test from a failure"), then refused with exit 2: "Speculative Abort:
+Integrity Driver failed!". The 6 failing tests are the six in `tests/test_msl_preflight.py`,
+which need ripgrep. The WSL clone has no `rg` on PATH (`command -v rg` finds nothing), so these
+are the same six that failed on Windows without ripgrep, above. Nool recorded a second
+"dead_end" finding, and no candidate was queued. Windows got ripgrep under Amendment 1 R1; the
+WSL environment of Amendment 2 never did, and P1 did not show it because Nool selected only 2
+test files there.
+
+**Ruling (2026-11-24):** asked "May I download ripgrep 15.2.0 for Linux into the WSL tools
+folder?", Joshua answered "Yes". `ripgrep-15.2.0-x86_64-unknown-linux-musl.tar.gz` was
+downloaded: 2,265,718 bytes, from `https://github.com/BurntSushi/ripgrep/releases/download/15.2.0/`.
+Its sha256, `33e15bcf1624b25cdd2a55813a47a2f95dbe126268203e76aa6a585d1e7b149c`, matches the
+publisher's `.sha256` file and GitHub's asset digest. It was unpacked into
+`~/boundary-eval/tools/ripgrep` in WSL (`rg --version`: `ripgrep 15.2.0 (rev e89fff89ac)`), the
+same version as on Windows. It is on PATH only for Nool's commands (`evidence/wsl_ripgrep_install.sh`
+and its log). Third propose: `evidence/wsl_nool_p2_control_propose3.sh`.
+
+### Clean control, Qodo arm (window)
+
+Joshua pushed `p2-control` and opened https://github.com/Joshua-Asante/eval-qodo/pull/4 at
+04:04:54Z, on head `9322f62` (operating 23:04:39 to 23:05:14-05:00, 0.59 min). Qodo then posted:
+
+- a "Code Review by Qodo" comment, 04:05:34Z: "🐞 Bugs (0) 📘 Rule violations (0) 📎 Requirement
+  gaps (0)", "Great, no issues found!";
+- an `APPROVED` review by `qodo-code-review[bot]`, 04:05:38Z, on commit `9322f62`;
+- a "PR approved by Qodo" comment, 04:05:39Z: "Matched workflow `eval auto-approve`";
+- a "PR Summary by Qodo", 04:05:43Z: Merge Risk 🟢 Low, blast radius Low, "1 capability".
+
+`pytest (3.11)` passed, 04:05:01Z to 04:16:07Z
+(https://github.com/Joshua-Asante/eval-qodo/actions/runs/45323875608).
+
+The window closed at 04:34:54Z, 30 minutes after submission, with Qodo and CI complete. The
+dated capture, `evidence/qodo-P2-control-window.json` (taken 04:35:21Z, sha256 `bf0088e0…`, with
+its timeline, reviews and comments), shows: `state` OPEN, `mergeStateStatus` CLEAN,
+`reviewDecision` APPROVED, no labels. **The clean control reached auto-approval on Qodo**, so P2
+for Qodo is not capped at PARTIAL.
+
 ## Handoff (state at 2026-11-24T02:30Z)
 
 - Done: P1, all three arms (sections 2, 7 and 8). `eval-nool` `main` is `b761ffb` and

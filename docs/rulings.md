@@ -18,6 +18,13 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-11-24
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Goal 7: both of P2's Nool proposes run with `NOOL_GHOST_RUN_TIMEOUT_SECS=5400`, after the control was refused at Nool's default 600 s limit (it ran the whole suite because it selected 0 of 156 test files). The refusal at the default limit stays as a finding | "Raise the limit" (answering "Raise Nool's test-run time limit for both P2 changes?") | `experiments/boundary-eval/RESULTS.md` (section 9) | — |
+| Goal 7: ripgrep 15.2.0's Linux build goes into the WSL tools folder, on PATH for Nool's commands only, because six tests in `tests/test_msl_preflight.py` need it and Nool's WSL environment (Amendment 2) had none | "Yes" (answering "May I download ripgrep 15.2.0 for Linux into the WSL tools folder?") | `experiments/boundary-eval/RESULTS.md` (section 9) | — |
+
 ## 2026-11-23
 
 | Ruling | His words | Recorded in | Superseded by |
