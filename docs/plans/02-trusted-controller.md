@@ -190,6 +190,7 @@ When a submission is admitted, `admit` outputs `timeout_minutes`, the smaller of
 - the submission id, registration hash, milestone, tree, carrier commit, run id and run attempt
 - the pinned base, the verifier version (`github.sha`), the lock-file hash, and the environment
 - each check's outcome, the known omissions, and the scope report
+- uncovered changed lines: the count and list of executable lines changed since the base that no registered check executed, with files it could not measure listed as unmeasured, never as zero. It is informational and changes neither the receipt's state nor any status (ruled 2026-11-22, [rulings.md](../rulings.md)). How it is collected is settled with open question 4
 
 `status_description` (140 characters at most) carries the submission id, attempt, and run attempt. The ledger cross-checks these against the run's `receipt.json` (plan 3).
 
