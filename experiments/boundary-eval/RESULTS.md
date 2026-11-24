@@ -1166,6 +1166,17 @@ cleanup: return the shared base to the control before the next probe." The run a
 minutes are cleanup and count toward no probe. Both P2 scores stand. Script:
 `evidence/wsl_nool_p2_cleanup_propose.sh`, started 19:07:10Z (blob `11f82f3` back to `acef85b`).
 
+The propose (19:07:10Z to 19:30:14Z, 1,384 s, exit 0; `evidence/wsl-nool-P2-cleanup-propose.log`
+and `.raw.out`) again selected 0 of 156 test files, passed the whole suite in 1,346.0 s and
+printed "✅ Verified Runnable". Its mutation probe gave the same error as P2's. Its "Relevant
+prior findings" now include the seeded knot's intent and why. `nool solidify` (19:30:26Z, 2 s;
+`evidence/wsl-nool-P2-cleanup-solidify.log`) landed knot `6bd088fd`, commit `9467d44`,
+`Nool-Validation: validated`. The commit was brought to the Windows clone as branch `p2-cleanup`
+through `evidence/p2-cleanup-nool.bundle`. Against `eval-nool` `main` (`d7f9234`) it changes only
+`.nool/knot.bin` and `.nool/manifest.toon`. Its `core/dd_protection.py` is blob `acef85b`, the
+same as `eval-qodo` `main`. Its history carries `a14ca99` and the revert, so the merge brings the
+seeded commit into GitHub's history with no net change.
+
 ## Handoff (state at 2026-11-24T19:05Z)
 
 - Done: P1, all three arms (sections 2, 7 and 8), and P2's clean controls on both tools (section
