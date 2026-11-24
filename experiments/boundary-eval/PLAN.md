@@ -521,3 +521,15 @@ changes section 1 and the meaning of "Verified" as follows.
   or self-attested landing does not count.
 - **R5, who pushes.** Decision O6(a): Joshua runs every push and merge in the scratch
   repositories, timed as operating minutes. No token is created.
+
+**Amendment 2 (ruled 2026-11-22, before any Nool probe).** Nool's Windows build (v7.30.0,
+`x86_64-pc-windows-gnu`) could not record a change on this machine: `nool init --from-git main
+--governed` in `eval-nool` failed twice, and a one-file `nool propose --solidify` in an empty
+folder failed the same way, each with `open directory .nool\knots\<xx>: Access is denied.
+(os error 5)`, leaving 0 knots (RESULTS.md, Nool setup). Joshua ruled: "run Nool in WSL Ubuntu
+instead". So Nool runs on this machine inside WSL 2, distro `Ubuntu`, using the same release's
+`x86_64-unknown-linux-gnu` build, checked against the publisher's checksum, on a clone of
+`eval-nool` in the WSL home; Joshua still runs every push and merge (O6(a)). Guardrail 2's
+snapshots cover the WSL home as well as Windows, and teardown removes Nool from both (the
+Windows install left `~/.nool` and `~/.config/nool/config.toml`, both approved under R2). Nothing
+else in the plan changes; `tests.yml` in CI stays the required check.
