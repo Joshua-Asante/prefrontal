@@ -61,7 +61,8 @@ def test_the_skill_merges_only_pinned_and_only_claude_owned_prs():
 def test_the_document_lists_the_conditions_the_skill_points_at():
     assert "## Agent merge eligibility (in force for Claude's own PRs" in (
         ROOT / "docs/security-review.md").read_text(encoding="utf-8")
-    for phrase in ("`tests / pytest` finished successfully on that SHA",
+    for phrase in ("`tests / pytest` and `tests / pytest-windows` both finished successfully "
+                   "on that SHA",
                    "Codex's code review is clean on that SHA",
                    "Codex's security review is clean on that SHA, when one is needed",
                    "Nothing was pushed after the reviewed SHA",
