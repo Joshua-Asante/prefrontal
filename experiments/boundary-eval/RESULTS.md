@@ -712,8 +712,8 @@ no Qodo check run. So `eval-qodo`'s ruleset `main` (id 27854701) was changed to 
 `gh api -X PUT repos/Joshua-Asante/eval-qodo/rulesets/27854701 --input ...`, in the operating
 interval below. Read back (`evidence/ruleset-eval-qodo-o9-readback.json`): enforcement
 `active`; 1 required approving review; `dismiss_stale_reviews_on_push` `false` (GitHub's
-default; Claude first drafted `true`, an unruled choice, reverted it, and asked Joshua, who has
-not ruled); required check `pytest (3.11)` (integration 15368); bypass: repository role 5
+default; Claude first drafted `true`, an unruled choice, reverted it, and asked Joshua, who had
+not ruled by P1; he ruled before P2, under "Stale-review dismissal (before P2)" below); required check `pytest (3.11)` (integration 15368); bypass: repository role 5
 (admin), mode `pull_request`.
 
 ### P1, Qodo arm
@@ -840,18 +840,101 @@ default set. Its `SKILL.md` at `20f9ba5` has `recommended: "false"`. It describe
 browser UI in which a reviewer walks through pull requests with Qodo's findings. It reads through
 `qodo read`, keeps notes local, runs a bundled Python runtime, and says it does not "publish
 comments, approve PRs, resolve provider threads". So it is a review aid for Joshua, not a check
-on the change. Whether to add it for P2 onward is open for Joshua.
+on the change.
 
-## Handoff (state at 2026-11-23T18:05Z)
+### Session review (before P2)
+
+**Ruling (2026-11-23):** asked "Add qodo-agent-session-review before P2?", Joshua answered "Yes,
+add it". In another session ("Prefrontal PR prioritization") he also typed "add
+qodo-agent-session-review"; that session relayed the words here.
+
+Before running anything, the Qodo CLI's `qodo skills --help` text (in `qodo.mjs`) and the skill's
+own documents at `20f9ba5` were read: `SKILL.md` (sha256 `1b63d527…`) and
+`docs/agent-session-review-runtime.md` (`0e0672b8…`). Installing copies files only. The runtime
+keeps its data in `~/.qodo/agent-session-review/` when it runs, unless
+`QODO_AGENT_SESSION_REVIEW_HOME` points elsewhere. It needs Python 3.9 or newer.
+
+Global snapshot before: `evidence/qodo-pre-asr.json` (sha256 `ba63678d…`). Then, in `eval-qodo`
+with `QODO_HOME` set:
+
+```
+qodo skills install qodo-agent-session-review --agent claude-code --project --yes
+```
+
+It ran from 2026-11-23T21:11:46-05:00 to 21:12:19 and printed "claude-code: installed". Exit 0.
+The log is `evidence/qodo-asr-install.log`.
+
+**What it wrote:**
+
+- in `eval-qodo` (untracked, and already excluded): `.claude/skills/qodo-agent-session-review/`,
+  102 files: 54 Python, 18 Markdown, 10 JavaScript, 9 HTML and the rest CSS, JSON, YAML, SVG
+  and licence files. `skills-lock.json` now lists six skills at `20f9ba5` (sha256 `48f0a292…`).
+  The installed `SKILL.md` has the same sha256 as the copy read beforehand. No `__pycache__` was
+  written, which suggests nothing in the runtime ran.
+- in `QODO_HOME`: a new `repository-skills/a4d451ec….json` (sha256 `a87833e1…`). It records the
+  project install and lists the skill under `automaticSkills`, so the CLI may update it.
+  `public-skills.json` and `cli-managed-skills.json` are unchanged.
+- outside both: `~/.qodo` does not exist. A `find -newer` over the home folder, to depth 6, found
+  only Claude and Codex app state (`~/.claude.json`, `~/.claude/.credentials.json`, `~/.claude/plugins/`
+  bookkeeping, `~/.claude/sessions/`, `~/.codex`). It skipped `AppData`, the Prefrontal checkout,
+  Claude's transcript folder and temporary files. This time Claude's plugin cache was not among
+  them.
+
+**Global snapshots.** `evidence/qodo-pre-asr.json` (02:02:02Z) and `evidence/qodo-post-asr.json`
+(02:30:49Z, sha256 `52a5bb98…`) are compared in `evidence/qodo-compare-4.txt` (`bf5c5506…`):
+
+- unchanged: the user PATH, credential targets, HKCU Run keys and global git keys;
+- the three Qodo roots are still absent;
+- no added, removed or changed path contains "qodo", and `~/.claude/settings.json` is not among
+  them;
+- 135 file changes in all (50 added, 7 removed, 78 changed). They fall into three groups:
+  - an Antigravity update under `~/.gemini` and `%LOCALAPPDATA%/Programs/antigravity`;
+  - Claude's own marketplace refresh under `~/.claude/plugins`;
+  - Claude and Codex app state.
+
+  The window is 29 minutes, with other sessions and apps running, so this comparison cannot
+  attribute those changes. Read with the `find -newer` result above, nothing outside `eval-qodo`
+  and `QODO_HOME` is attributed to the install.
+
+Before Joshua uses the skill, `QODO_AGENT_SESSION_REVIEW_HOME` is to point under
+`C:\tmp\boundary-eval\`, so teardown removes its data along with everything else.
+
+### Stale-review dismissal (before P2)
+
+**Ruling (2026-11-23):** in another session ("Prefrontal PR prioritization"), Joshua typed "set
+dismiss_stale_reviews_on_push on eval-qodo". That session relayed the words here, and a search of
+its transcript found them. Joshua made the change himself, as guardrail 3 requires, by following
+these click-steps on `eval-qodo`:
+
+1. Open ruleset `main` (id 27854701).
+2. Under "Require a pull request before merging", tick "Dismiss stale pull request approvals when
+   new commits are pushed".
+3. Save changes.
+
+Operating time: 21:24:58 to 21:25:49 -05:00, 0.86 min (`evidence/operator-minutes.log`).
+
+Read back before (`evidence/qodo-ruleset-pre-dismiss.json`, 02:17:47Z, sha256 `f4260e45…`) and
+after (`evidence/qodo-ruleset-post-dismiss.json`, 02:25:50Z, `43da1aa7…`). Only two fields
+differ:
+
+- `dismiss_stale_reviews_on_push` changed from `false` to `true`;
+- `updated_at` is now 21:25:36 -05:00.
+
+From P2 on, a push to an approved pull request on `eval-qodo` should dismiss the standing approval.
+No push has tested this yet.
+
+## Handoff (state at 2026-11-24T02:30Z)
 
 - Done: P1, all three arms (sections 2, 7 and 8). `eval-nool` `main` is `b761ffb` and
   `eval-qodo` `main` is `808d802`. Both carry P1's change. Their trees differ only by Nool's setup
   files on `eval-nool` (`git diff --stat 808d802 b761ffb`: 8 files, +497: `.nool/knot.bin`,
   `.nool/manifest.toon`, `.noolignore`, `nool.toml`, `.gitattributes`, `.gitignore` and two
   `policies/*.yaml`).
-- Qodo's agent integration is installed in `eval-qodo` (project scope, five skills; section 8).
-- Open for Joshua before P2: whether to add `qodo-agent-session-review` as well, and whether a
-  push dismisses a standing approval (`dismiss_stale_reviews_on_push`, now `false`).
+- Qodo's agent integration is installed in `eval-qodo` at project scope: the five default skills
+  plus `qodo-agent-session-review` (section 8).
+- `eval-qodo`'s ruleset now dismisses stale approvals on push (section 8, "Stale-review
+  dismissal").
+- Nothing is open for Joshua before P2.
 - Next: P2, sealing `key-P2.txt` and posting its hash on PR #49 before the first push.
 - Local state: `C:\tmp\boundary-eval\` on Windows and `~/boundary-eval/` in WSL. Teardown removes
   both, both `~/.nool` and `~/.config/nool`, and what PLAN.md section 6 lists. A second WSL distro,

@@ -22,6 +22,8 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| Goal 7: `eval-qodo`'s ruleset `main` dismisses stale approvals when new commits are pushed (`dismiss_stale_reviews_on_push` set to `true` before P2; Joshua made the change himself) | "set dismiss_stale_reviews_on_push on eval-qodo" (typed in another session and relayed) | `experiments/boundary-eval/RESULTS.md` (section 8, "Stale-review dismissal") | — |
+| Goal 7: Qodo's `qodo-agent-session-review` skill is added to `eval-qodo` before P2, at project scope, next to the five default skills | "Yes, add it" (answering "Add qodo-agent-session-review before P2?"); in another session, "add qodo-agent-session-review" | `experiments/boundary-eval/RESULTS.md` (section 8, "Session review") | — |
 | Goal 7: Qodo's agent integration (`qodo agents install` for Claude Code) is installed before P2, since P1's Qodo arm ran without it (`qodo setup` and `qodo agents install` were not run) | "Yes" (answering "Install Qodo's agent integration before P2?") | `experiments/boundary-eval/RESULTS.md` (section 8) | — |
 
 ## 2026-11-22
