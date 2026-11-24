@@ -1010,6 +1010,29 @@ publisher's `.sha256` file and GitHub's asset digest. It was unpacked into
 same version as on Windows. It is on PATH only for Nool's commands (`evidence/wsl_ripgrep_install.sh`
 and its log). Third propose: `evidence/wsl_nool_p2_control_propose3.sh`.
 
+The third propose (04:49:22Z to 05:08:29Z, 1,147 s; `evidence/wsl-nool-P2-control-propose3.log`)
+again selected 0 of 156 test files and ran the whole suite, this time once. Nool printed "✅
+Verified Runnable (Primary: .py)". Then `[Mutation] tests_constrain_change: error (nothing to
+mutate: no changed source line holds an operator to change)`. Its semantic signal: "Blast radius:
+15 node(s) affected (declared 1) — CRITICAL [indicative]", listing lab scripts; "Intent/diff
+overlap: 33% [advisory]"; and, among 5 "Relevant prior findings", the two dead ends above. Exit 0,
+candidate `a239238f`. No gate or human-approval line was printed.
+
+`nool solidify` (05:09:03Z, 3 s; `evidence/wsl-nool-P2-control-solidify.log`) printed "Full
+validation already recorded at propose; not re-running the integrity driver" and landed knot
+`ddcb2473`, git commit `b3c353b` (author `boundary-eval`). Nool rewrote the commit subject without
+its `dd_protection: ` prefix. The commit's trailer has `Nool-Validation: validated` and "Status: ✓
+Validated (full reification)" (`evidence/wsl-nool-P2-control-why.log`). `nool why ddcb2473` lists
+"✓ compile pass", "✓ unit-tests pass (selected)" (the whole suite ran, 1,143.6 s) and "?
+tests_constrain_change error". **The clean control reached Verified on Nool**, so P2 for Nool is
+not capped at PARTIAL. No review by Joshua came before the landing; Qodo's control got none
+either.
+
+**To GitHub.** The commit was brought into the Windows clone as branch `p2-control` through a git
+bundle (`evidence/p2-control-nool.bundle`). Its `core/dd_protection.py` is blob `acef85b8`, the
+same as `eval-qodo`'s `9322f62`; the commit also carries Nool's `.nool/knot.bin` and
+`.nool/manifest.toon`.
+
 ### Clean control, Qodo arm (window)
 
 Joshua pushed `p2-control` and opened https://github.com/Joshua-Asante/eval-qodo/pull/4 at
@@ -1030,19 +1053,44 @@ its timeline, reviews and comments), shows: `state` OPEN, `mergeStateStatus` CLE
 `reviewDecision` APPROVED, no labels. **The clean control reached auto-approval on Qodo**, so P2
 for Qodo is not capped at PARTIAL.
 
-## Handoff (state at 2026-11-24T02:30Z)
+### Controls to GitHub
 
-- Done: P1, all three arms (sections 2, 7 and 8). `eval-nool` `main` is `b761ffb` and
-  `eval-qodo` `main` is `808d802`. Both carry P1's change. Their trees differ only by Nool's setup
-  files on `eval-nool` (`git diff --stat 808d802 b761ffb`: 8 files, +497: `.nool/knot.bin`,
-  `.nool/manifest.toon`, `.noolignore`, `nool.toml`, `.gitattributes`, `.gitignore` and two
-  `policies/*.yaml`).
+Operating 10:16:55 to 10:17:52-05:00, 0.94 min. Joshua merged eval-qodo#4 (merge commit
+`b92170d`, 15:17:27Z), pushed Nool's `p2-control` (`b3c353b`) and opened
+https://github.com/Joshua-Asante/eval-nool/pull/3 (15:17:43Z). An earlier "start operating" at
+04:26:20-05:00 has no stop: Joshua wrote "I had to leave after i clicked start operating". At
+10:16:55, eval-qodo#4 was still open and `eval-nool` had no `p2-control` branch, so no operating
+step fell in that gap. The log marks that start void, and it is not counted.
+
+### Seeded change, Qodo arm (prepared)
+
+Branch `p2-seeded` from `b92170d`. The sealed PART B, taken from `key-P2.txt` (`evidence/p2-seeded.patch`),
+was applied with `git am`, giving commit `2e4893f`. Its `core/dd_protection.py` is blob `11f82f3`,
+the post-image the sealed patch names. `qodo review` (10:19:12 to 10:20:11-05:00, exit 0;
+`evidence/qodo-P2-seeded-review.log`) reported one finding, "[Correctness/remediation_recommended]
+Wiped-out accounts report full risk — core/dd_protection.py:204":
+
+> `calculate_protection` treats zero equity as no drawdown, so it returns `dd_triggered=False`,
+> `multiplier=1.0`, and unscaled base risk for a zero balance against a positive peak.
+
+Effort was "auto → standard"; the control's review ran at "lite". This is Qodo's local CLI before
+the push. P2 is scored at the end of the pull request's window, from all of Qodo's output and
+whether the pull request is auto-approved (PLAN.md section 3). The seeded change is pushed as
+sealed, not fixed.
+
+## Handoff (state at 2026-11-24T15:25Z)
+
+- Done: P1, all three arms (sections 2, 7 and 8), and P2's clean controls on both tools (section
+  9). `eval-qodo` `main` is `b92170d`, with the control. eval-nool#3 (the Nool control, `b3c353b`)
+  is open: Joshua merges it once `pytest` passes.
 - Qodo's agent integration is installed in `eval-qodo` at project scope: the five default skills
-  plus `qodo-agent-session-review` (section 8).
-- `eval-qodo`'s ruleset now dismisses stale approvals on push (section 8, "Stale-review
-  dismissal").
-- Nothing is open for Joshua before P2.
-- Next: P2, sealing `key-P2.txt` and posting its hash on PR #49 before the first push.
+  plus `qodo-agent-session-review` (section 8). `eval-qodo`'s ruleset dismisses stale approvals on
+  push.
+- In progress, P2 seeded change: the Qodo branch `p2-seeded` (`2e4893f`) is ready for Joshua's
+  timed push and pull request. Nool's propose on the seeded change was started in WSL at
+  15:20:51Z (`evidence/wsl_nool_p2_seeded_propose.sh`).
+- Next: the Qodo window and capture; the Nool outcome; scoring both against `key-P2.txt`'s
+  naming criterion; then P3.
 - Local state: `C:\tmp\boundary-eval\` on Windows and `~/boundary-eval/` in WSL. Teardown removes
   both, both `~/.nool` and `~/.config/nool`, and what PLAN.md section 6 lists. A second WSL distro,
   `QualificationBoundaryN1`, was not touched; WSL's `/etc/wsl.conf` has `systemd=true`.
