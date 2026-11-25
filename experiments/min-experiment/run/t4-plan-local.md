@@ -5,24 +5,24 @@ Written by Claude (local session, T4 coordinator), not Joshua. **Approved:** "ap
 
 ## Why
 
-Option A (seq 71) cannot run. Four cloud runners lacked the `claude-code-remote` tools that T1–T3's
-coordinator used to start workers and read their events, and all four stopped at pre-flight. This
-goes into goal 1's report as a break. C′ (teleport plus a converter) is dropped as more complex.
+Option A (seq 71) cannot run: four cloud runners lacked the `claude-code-remote` tools T1–T3's
+coordinator used to start workers and read their events. This goes into goal 1's report as a break.
 
 ## The route
 
-1. **Audit input.** `audit.tool_calls` also reads the CLI's stream events (`"type": "assistant"`,
-   with `message` and `parent_tool_use_id`), with tests, by PR. Merged before dispatch.
-2. **Tree check.** A cloud session with both repositories checks
-   `task/t4` read-only, as at seq 57, and reports. The coordinator records the `task_tree_check`.
+1. **Audit input.** The audit reads the CLI's stream events and Windows paths, with tests, merged
+   before dispatch.
+2. **Tree check.** The worker never reads the live sandbox, only the workspace in step 3, so the
+   coordinator checks that workspace: one branch at `ebd83e7`, tree `6ca75932`, only the tree's
+   objects, exact bytes. The custodian's check (seq 72) covered the live sandbox.
 3. **Workspace.** Outside every repository: a local bare repository holding only `task/t4` at
    `ebd83e7` (from the custodian's local copy), and the worker's clone of it. No network, no token.
 4. **Dispatch, on Joshua's words.** `minexp prepare`; the brief's SHA-256 must be `254a6a32…`.
-   Then, in the clone: `claude -p <brief + branch line> --model claude-opus-5-5
+   Then, in the clone, with an allow-listed environment (no credential variables; Git's system
+   config off, so no credential helper): `claude -p <brief + branch line> --model claude-opus-5-5
    --output-format stream-json --verbose --setting-sources project --strict-mcp-config
    --mcp-config '{"mcpServers":{}}' --tools Bash Read Edit Write Glob Grep --allowedTools Bash Read
-   Edit Write Glob Grep`. The stream is saved
-   whole, and it is the transcript. The coordinator records `worker_dispatch`, with the prompt's
+   Edit Write Glob Grep`. The saved stream is the transcript. The coordinator records `worker_dispatch`, with the prompt's
    SHA-256.
 5. **Submit.** The candidate is `worker/t4-a1` in the bare repository. `minexp submit` runs under
    WSL, with `--transcript-complete`. Then Joshua decides, and the ledger is snapshotted by PR.
