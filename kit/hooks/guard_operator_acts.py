@@ -59,10 +59,15 @@ approves all of them.
                        that includes it (``--all`` / ``--branches`` / ``--mirror`` or git's
                        abbreviations of them), the matching refspec ``:``, or a glob
                        destination that covers ``main``. ``main`` takes PRs only. A push with
-                       no refspec is not judged (the current branch is not visible to the
-                       hook), nor is a dry run (``--dry-run`` / ``-n`` in effect after the
+                       no refspec is ``main.implicit_push``; a dry run is not judged (``--dry-run`` / ``-n`` in effect after the
                        last ``--no-dry-run``): it updates nothing. A ``main`` ruleset,
                        if you add one, also refuses such a push server-side.
+  * ``main.implicit_push`` — ask: a ``git push`` whose destination the hook cannot
+                       see: no refspec (git pushes the current branch, or every matching
+                       branch, as ``push.default`` says), or a refspec ``HEAD`` / ``@``.
+                       Either can update ``main``. Name the branch (``git push origin
+                       my-branch``) and the push is judged as above. A dry run is not
+                       judged.
   * ``pr.merge_admin`` — ask: a pinned ``gh pr merge --admin`` (unless its last value is
                        one of pflag's false spellings). ``--admin`` asks GitHub to merge
                        past unmet requirements; it is askable so the operator can make
@@ -148,6 +153,7 @@ DECISION = {
     "pr.merge_unpinned": DENY,
     "pr.auto_merge": DENY,
     "main.direct_push": DENY,
+    "main.implicit_push": ASK,
 }
 _PINNED = frozenset({"pr.merge", "pr.merge_admin"})  # caps whose detail is the head SHA
 
@@ -182,6 +188,14 @@ MESSAGES = {
                          "only.",
                          "`main` takes changes by PR only; a direct push bypasses "
                          "review and CI. Push a branch and open a PR."),
+    "main.implicit_push": ("Push with no named destination (main.implicit_push): git "
+                           "will push the current branch, or every matching branch, and "
+                           "that can include main. Confirm only if you know where it goes.",
+                           "The guard cannot see which branch this push updates: with no "
+                           "refspec, or with `HEAD` or `@`, it goes wherever the current "
+                           "branch and `push.default` send it, which can be `main`. Name "
+                           "the branch instead (`git push origin <branch>`); `main` takes "
+                           "changes by PR only."),
 }
 
 # Details that change a hit's message; its capability and decision stay the same.
@@ -609,18 +623,32 @@ def _judge_git(args: list[str]) -> list[Hit]:
     """`git push` whose destination is `main` — by refspec, bare branch, `--delete`, a
     bulk option, the matching refspec or a glob.
 
-    A push with no refspec pushes the current branch, which this guard cannot see;
-    that case is left to branch protection (not yet in place); so is a dry run, which updates nothing
-    (`_push_dry_run`). A global option the guard does not list is
-    read both as taking the next word and as not taking it.
+    A push whose destination the guard cannot see (`_push_implicit`) asks, as
+    ``main.implicit_push``, unless another reading of the words is a push to main. A dry
+    run is not judged: it updates nothing (`_push_dry_run`). A global option the guard
+    does not list is read both as taking the next word and as not taking it.
     """
+    hits: list[Hit] = []
     for path in _command_paths(args, _GIT_GLOBAL_VALUES, _GIT_GLOBAL_BOOLS, 1):
         if not path or args[path[0]] != "push":
             continue
         push_args = args[path[0] + 1:]
-        if not _push_dry_run(push_args) and _push_covers_main(push_args):
+        if _push_dry_run(push_args):
+            continue
+        if _push_covers_main(push_args):
             return [Hit("main.direct_push")]
-    return []
+        if _push_implicit(push_args):
+            hits = [Hit("main.implicit_push")]
+    return hits
+
+
+def _push_implicit(push_args: list[str]) -> bool:
+    """Whether the push's destination depends on the current branch: no refspec (git
+    then pushes as ``push.default`` says, which can be ``main`` or every matching
+    branch), or a refspec ``HEAD`` / ``@``, forced or not. Asked only after
+    `_push_covers_main`, so a bulk push is already a push to main."""
+    refspecs = _push_positional(push_args)[1:]
+    return not refspecs or any(spec.lstrip("+") in {"HEAD", "@"} for spec in refspecs)
 
 
 def _push_dry_run(push_args: list[str]) -> bool:

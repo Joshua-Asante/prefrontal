@@ -3,9 +3,9 @@
 The kit's hooks and skills are copies of this repository's reviewed files, made by
 `kit/build_kit.py`. These tests fail if a copy drifts from its source, if Prefrontal-only
 names or rules leak into what a stranger installs, if the hooks stop working outside this
-repository, or if the kit's hooks behave differently from Prefrontal's anywhere but the one
-ruled change: a pinned merge asks instead of passing (`experiments/user-search/PLAN.md`,
-section 2).
+repository, or if the kit's hooks behave differently from Prefrontal's anywhere but two
+changes: a pinned merge asks instead of passing, as ruled (`experiments/user-search/PLAN.md`,
+section 2), and a push with no named branch asks, after Codex's security review.
 
 Command words are built by concatenation so no test source line is itself a command a shell
 guard would stop on.
@@ -148,6 +148,38 @@ def test_pinned_merge_asks_in_the_kit_and_passes_in_prefrontal():
         assert "permissionDecision" not in source
 
 
+@pytest.mark.parametrize("command", [
+    PUSH,                                       # no refspec: git pushes by push.default
+    f"{PUSH} origin",
+    f"{PUSH} -u origin HEAD",                   # HEAD is main when main is checked out
+    f"{PUSH} origin +@",
+    "git -C . " + "push",
+])
+def test_push_with_no_named_branch_asks_in_the_kit_and_passes_in_prefrontal(command):
+    # Fails if a push that can update main from a checked-out main goes unasked in the kit
+    # (Codex's security review of PR #62 at cefe9bd). Prefrontal's own guard leaves it to
+    # its `main` ruleset, and this pins that it is unchanged.
+    for tool in ("Bash", "PowerShell"):
+        payload = {"tool_name": tool, "tool_input": {"command": command}}
+        kit = _run(KIT_HOOKS / "guard_operator_acts.py", payload)
+        assert kit["permissionDecision"] == "ask", (tool, command)
+        assert "main.implicit_push" in kit["permissionDecisionReason"]
+        assert (_run(SRC_HOOKS / "guard_operator_acts.py", payload) or {}).get(
+            "permissionDecision") is None
+
+
+@pytest.mark.parametrize(("command", "decision"), [
+    (f"{PUSH} -n", None),                       # a dry run updates nothing
+    (f"{PUSH} origin feature", None),           # a named branch is judged by name
+    (f"{PUSH} origin HEAD:feature", None),
+    (f"{PUSH} origin main", "deny"),            # a push to main is still refused
+    (f"{PUSH} --all", "deny"),
+])
+def test_named_pushes_are_judged_by_name_in_the_kit(command, decision):
+    kit = _run(KIT_HOOKS / "guard_operator_acts.py", _bash(command))
+    assert (kit or {}).get("permissionDecision") == decision, command
+
+
 @pytest.mark.parametrize("payload", [
     _bash(f"{MERGE} 7"),                                      # unpinned merge
     _bash(f"{MERGE} 7 --auto --match-head-commit {SHA}"),     # auto-merge
@@ -162,7 +194,7 @@ def test_pinned_merge_asks_in_the_kit_and_passes_in_prefrontal():
 ])
 def test_operator_guard_decides_as_prefrontal_does_elsewhere(payload):
     # Fails if the kit's copy decides differently from the reviewed source on anything
-    # but a pinned merge.
+    # but a pinned merge or a push with no named branch.
     kit = _run(KIT_HOOKS / "guard_operator_acts.py", payload)
     source = _run(SRC_HOOKS / "guard_operator_acts.py", payload)
     assert (kit or {}).get("permissionDecision") == (source or {}).get("permissionDecision")

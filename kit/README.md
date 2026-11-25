@@ -32,14 +32,15 @@ cost in your attention.
 | [PRACTICE.md](PRACTICE.md) | The practice, written to paste into your agents' instruction file | Yes |
 | [templates/goals.md](templates/goals.md), [templates/rulings.md](templates/rulings.md) | The two files every session reads first | Yes |
 | `skills/handoff-verify`, `skills/verify-source`, `skills/fable-method` | Agent skills: check a handoff's claims before acting on it; check a value's source before quoting it; a checked loop for a repo task | Recommended |
-| `hooks/` | `guard_shell_command.py` asks before hook bypasses and destructive git or file commands. `guard_operator_acts.py` asks before merges, and refuses auto-merge, unpinned merges and pushes to `main`. Both use `_shell_tokens.py` | Optional |
+| `hooks/` | `guard_shell_command.py` asks before hook bypasses and destructive git or file commands. `guard_operator_acts.py` asks before merges and before a push whose branch it cannot see (no refspec, or `HEAD`), and refuses auto-merge, unpinned merges and pushes to `main`. Both use `_shell_tokens.py` | Optional |
 | [settings.example.json](settings.example.json) | For your user settings: the hook wiring, credential paths agents may not read, and edit denials for the hooks and those settings | Optional |
 | [REPORT.md](REPORT.md) | What to send back after a trial | For a trial |
 
 The hooks and skills are copies of Prefrontal's reviewed files, made by
-[build_kit.py](build_kit.py). Prefrontal-specific names and rules are replaced, and one
-behaviour is changed: Prefrontal lets an agent's pinned merge through under its operator's
-standing ruling, while this kit asks you each time.
+[build_kit.py](build_kit.py). Prefrontal-specific names and rules are replaced, and two
+behaviours are changed. Prefrontal lets an agent's pinned merge through under its operator's
+standing ruling, while this kit asks you each time. Prefrontal leaves a push with no named
+branch to a server rule on `main`, while this kit asks, since you may have no such rule.
 
 ## Install
 
