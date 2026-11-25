@@ -1,0 +1,53 @@
+# T4 plan L: a headless local worker
+
+Written by Claude (local session, T4 coordinator), not Joshua. **Draft for Joshua's ruling.** He
+asked for a simpler route than C′ ("Draft local worker", 2026-11-24). Nothing here has been run
+for T4.
+
+**Decision needed:** approve L, change it, or pause T4. Codex reviews this file first.
+
+## Why
+
+Option A (seq 71) cannot run. Four cloud runners lacked the `claude-code-remote` tools that T1–T3's
+coordinator used to start workers and read their events, and all four stopped at pre-flight. This
+goes into goal 1's report as a break. C′ (teleport plus a converter) is dropped as more complex.
+
+## The route
+
+1. **Audit input.** `audit.tool_calls` also reads the CLI's stream events (`"type": "assistant"`,
+   with `message` and `parent_tool_use_id`), with tests, by PR. Merged before dispatch.
+2. **Tree check.** A cloud session with both repositories (Joshua's last runner can do it) checks
+   `task/t4` read-only, as at seq 57, and reports. The coordinator records the `task_tree_check`.
+3. **Workspace.** Outside every repository: a local bare repository holding only `task/t4` at
+   `ebd83e7` (from the custodian's local copy), and the worker's clone of it. No network, no token.
+4. **Dispatch, on Joshua's words.** `minexp prepare`; the brief's SHA-256 must be `254a6a32…`.
+   Then, in the clone: `claude -p <brief + branch line> --model claude-opus-5-5
+   --output-format stream-json --verbose --setting-sources project --strict-mcp-config
+   --mcp-config '{"mcpServers":{}}' --tools Bash Read Edit Write Glob Grep`. The stream is saved
+   whole, and it is the transcript. The coordinator records `worker_dispatch`, with the prompt's
+   SHA-256.
+5. **Submit.** The candidate is `worker/t4-a1` in the bare repository. `minexp submit` runs under
+   WSL, with `--transcript-complete`. Then Joshua decides, and the ledger is snapshotted by PR.
+
+The coordinator dispatches, as in T1–T3, and stays the ledger's only writer.
+
+## Differences from T1–T3, for the report
+
+- The worker runs on Joshua's machine as his user, on Windows, not in an isolated Linux container.
+  It could read the pack; the audit's path checks are the only guard.
+- The transcript is the CLI's stream, not the cloud event listing.
+- Receipts run on WSL Python 3.12.3 and pytest 9.0.3, not Python 3.13.18 and pytest 9.2.0.
+
+<details><summary>Checks behind this draft (two headless test runs, 2026-11-25)</summary>
+
+- **Default flags.** `claude -p` loaded all of Joshua's user setup: his connectors (Gmail, Drive,
+  Slack, Notion, Calendar, Todoist), the goals tool, `RemoteTrigger`, `SendMessage` and his hooks.
+  That is why step 4 has the isolation flags.
+- **With step 4's flags.** The session started with tools Bash, Edit, Glob, Grep, Read and Write
+  only, no MCP servers and no hooks. Built-in skills and agent types were listed, but without the
+  Skill or Task tools they can't be used.
+- **Audit.** Wrapping each stream event of type `assistant` as `{"assistant": {"message": …,
+  "parent_tool_use_id": …}}` gave the run's one Bash call to `audit.tool_calls`.
+- **Not checked:** a run as long as a real task; whether Bash can still reach outside the clone
+  (it can, as for any local agent).
+</details>
