@@ -22,6 +22,7 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| Duration rehearsal plan approved as recommended: R1, three fresh headless workers, one per milestone, each handed only the coordinator's record, with acceptance by cumulative public checks, scope and audit; R2, no independent reference checks, as a stated limit; R3, a labelled `minutes_regression` injection before worker 2; R4, one attempt per milestone, 15 minutes per worker, a $5 cap | "Approve R1–R4" | ledger seq 89 | — |
 | Goal 1's duration rehearsal starts now, run by the session he assigned it to (ledger seq 70), after T4. Its plan, with decisions R1 to R4, goes to him before anything runs | "Start the rehearsal" | `experiments/min-experiment/run/duration-rehearsal-plan.md` | — |
 
 ## 2026-11-24
