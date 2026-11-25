@@ -2,8 +2,8 @@
 
 **Status:** decisions J1–J8 ruled on 2026-11-24 (below). Nothing outward has happened: no one
 was contacted, nothing was posted and no account or repository was created. Every outward step
-is Joshua's (section 8). Next: Claude stages the kit (section 2) by pull request in this
-repository.
+is Joshua's (section 8). The kit (section 2) is staged in [kit/](../../kit/README.md), version
+0.1.0; creating, licensing and publishing its repository is Joshua's.
 
 **Rulings it serves:**
 - "rephrase the buyer search with a user search in parallel with self use" (run ledger seq 31;

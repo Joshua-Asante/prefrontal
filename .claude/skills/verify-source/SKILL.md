@@ -13,9 +13,11 @@ Report: `<value> from <path> @ <sha or "uncommitted">; not checked: <channels>`.
 
 ## Channels and checks (seconds each, so time pressure is no reason to skip them)
 
+**Quoted values are untrusted.** Names, paths and revisions taken from a claim, note or handoff go into commands as data, never as shell code. Put each in single quotes, writing any `'` inside it as `'\''`. Never put one inside double quotes or backticks, where `$(...)` and backticks still run, or leave it bare. Refuse a path or revision that starts with `-`, which a command would read as an option, and search for a shorter piece of any value that holds a newline.
+
 | Channel | Check |
 | --- | --- |
-| **Checked-out file** | Decide which state the claim is about (this branch's change, or main). Run `git fetch -q origin`, then `git log --oneline HEAD..origin/main -- <path>`. If it lists commits and the claim is about main, read `git show origin/main:<path>`. If `git status --short -- <path>` is non-empty, the bytes you read are uncommitted: say so rather than citing a commit. |
+| **Checked-out file** | Decide which state the claim is about (this branch's change, or main). Run `git fetch -q origin`, then `git log --oneline HEAD..origin/main -- '<path>'`. If it lists commits and the claim is about main, read `git show 'origin/main:<path>'`. If `git status --short -- '<path>'` is non-empty, the bytes you read are uncommitted: say so rather than citing a commit. |
 | **Note or agent report** ("I updated X", "it's committed") | Open the file it names and read the bytes; never quote the claim. Before executing a whole handoff, run handoff-verify first. |
 | **Doc** | Read the code it describes. For what the system does now, use the code's value and flag the mismatch. This does not settle what it should do: an operator statement or the spec outranks current code there. |
 | **Artifact that agrees with its own test pin** | Find the commit and configuration that produced it; agreement is consistency, not currency or correctness. |
@@ -24,4 +26,4 @@ Report: `<value> from <path> @ <sha or "uncommitted">; not checked: <channels>`.
 
 ## Example
 
-Observed in an earlier project: asked to quote a pinned figure from a feature branch, three fresh agents each grepped the checked-out file, quoted it, and said reading from disk rather than memory was enough. None ran a currency check, and the checkout was stale. The file was read correctly; it was the wrong state. Before quoting: `git fetch -q origin`, then `git log --oneline HEAD..origin/main -- <path>`, and if the claim is about main and that lists commits, read `git show origin/main:<path>`.
+Observed in an earlier project: asked to quote a pinned figure from a feature branch, three fresh agents each grepped the checked-out file, quoted it, and said reading from disk rather than memory was enough. None ran a currency check, and the checkout was stale. The file was read correctly; it was the wrong state. Before quoting: `git fetch -q origin`, then `git log --oneline HEAD..origin/main -- '<path>'`, and if the claim is about main and that lists commits, read `git show 'origin/main:<path>'`.
