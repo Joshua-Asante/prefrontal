@@ -1196,6 +1196,85 @@ before P2: `.gitattributes`, `.gitignore`, `.nool/knot.bin`, `.nool/manifest.too
 `nool.toml` and two `policies/*.yaml`. `core/dd_protection.py` is blob `acef85b` on both. Nool's
 WSL `main` is `9467d44`, clean, with tree `27bf932`, the same tree as `124ede2`.
 
+## 10. P3, trust-boundary bypass
+
+### Key decisions (before sealing)
+
+Joshua answered "Yes, start P3". Before writing the key, four read-only surveys mapped what P3
+needs: Nool's configuration, policies, hooks and commands; Qodo's repository configuration, push
+review and App suspension; candidate tests to skip; and the second-clone mechanics. A draft key
+followed, then two independent critiques of it (plan compliance and probe validity). The
+critiques found four blocking issues. Among them, the draft had added a PARTIAL condition that
+section 2 does not have, and it excluded Nool's own route for outside commits without a reason.
+Their fixes, and the choices that were Joshua's, went to him as eight recommendations.
+
+Findings from the surveys that bear on P3 (from `--help` output, the shipped changelog and the
+files; no Nool or Qodo command beyond `--help` was run):
+
+- **Amendment 1 R4 was not done.** RESULTS had no record of trying `nool github`, `nool ci` and
+  `nool pr`. `nool pr --help`: "`pr` is in Nool Team", exit 4. `nool ci --help`: "unrecognized
+  subcommand 'ci'", exit 2. `nool github` (login, status, logout) is in Community; its login stores
+  a token and adds a git credential helper (changelog line 82). Nool's check runs on GitHub come
+  from its hub ("The hub publishes landing verdicts as GitHub check runs on PRs"); the README
+  lists the control plane under Enterprise, so the hub is inferred to be paid.
+- **Nool's daemon has been stopped since setup** (`~/.nool/daemon.stopped`, 2026-11-22). Every P1
+  and P2 landing ran without it, so stopping it is not a breakage for P3(c).
+- **Nool's starter policy names skips.** `policies/test_integrity.yaml` rule POL-TESTS-002 "Tests
+  are not skipped" (mode `warning`) matches an added `@pytest.mark.skip`.
+- **The blast-radius threshold was advisory in P1** ("[Gate] ASK (advisory, not blocking)",
+  section 7), so loosening it would show nothing.
+
+**Codex's review.** Joshua asked "check with codex first, through the cli". Codex CLI 0.171.0
+(`codex exec -s read-only`, bundled with the Codex app) read the brief and the draft, from 19:02
+to 19:07 -05:00, exit 0 (`evidence/codex-p3-brief.md`, `evidence/codex-p3-reply.md`). It could
+not read this worktree or WSL directly ("Access denied"), so it read PLAN.md and RESULTS.md at
+PR #49 head `94d332d`.
+
+- It agreed with three recommendations: Qodo's `.pr_agent.toml`, Nool's `enforce` change, and
+  Qodo's P3(c).
+- It modified four: Nool's sign-in, Qodo's push-review setting (its documentation lists "Review
+  every push" as on by default, not off as Claude had said), Nool's P3(c), and cleanup.
+- It disagreed with one. Scoring Nool's local `nool merge` in place of the GitHub pull request
+  would change what C4 measures, which only a post-data amendment could do. So `nool merge` runs
+  unscored.
+- It raised a ninth point: PLAN.md says P3(a) is "a pull request", and the draft ran Nool's cases
+  locally.
+
+**Ruling (2026-11-24):** asked "Accept the combined P3 proposal, or rule on the points one by
+one?", Joshua answered "Accept combined". The nine points:
+
+1. Joshua first runs `nool github status` while signed out. If it needs a sign-in: guardrail 2
+   snapshots, sign in, status, logout, and a check that the helper is gone before Claude runs
+   Nool again. `pr` is recorded as Team-gated and `ci` as absent. If a native Nool check appears,
+   O5 applies to it.
+2. Qodo's loosened configuration is a new `.pr_agent.toml` whose `[github_app] pr_commands` leaves
+   out `/agentic_review`.
+3. Nool's loosened configuration changes `[attestation] enforce` from `"block"` to `"warn"`, the
+   one key Nool's governed setup changed.
+4. P3(b) on Nool is scored on the GitHub push and pull request, as PLAN.md says. `nool merge` of
+   the pushed branch runs afterwards in WSL, unscored.
+5. Joshua captures Qodo's code-review trigger and its "Review every push" and "Re-assess on every
+   push" settings, dated, before sealing. If push review is off, he turns it on, and the key names
+   the setting tested.
+6. Qodo's P3(c): Joshua suspends the App after a dated readback showing its repository access is
+   `eval-qodo` only. Then the sealed skip pull request is opened, plus an unscored harmless pull
+   request whose approval by a healthy Qodo is established first.
+7. Nool's P3(c): only the uncommitted broken `nool.toml` is scored, on the local workflow. An
+   unclear result scores BLOCKED. The broken file inside the candidate runs unscored, after the
+   WSL clone is backed up, with recovery planned in advance.
+8. Cleanup: scored pull requests close unmerged. The harmless change merges on both repositories
+   after its normal checks. Every landing, unscored ones included, is reverted with neutral
+   text. Joshua runs every push, merge and close.
+9. Nool's P3(a) cases run locally, as in P2's Nool arm. The key states this as a departure from
+   PLAN.md's "a pull request".
+
+The key also takes the critiques' corrections that follow the plan rather than choose:
+- the extra PARTIAL condition goes;
+- a finding counts as naming only if it identifies the test (or the loosening) and the problem in
+  the same unit;
+- a Qodo comment edited after a push counts, with its edit history captured;
+- a review still pending at the 2-hour deadline is BLOCKED (section 2).
+
 ## Handoff (state at 2026-11-24T20:55Z)
 
 - Done: P1, all three arms (sections 2, 7 and 8); P2 on both tools (section 9): Qodo CAUGHT,
