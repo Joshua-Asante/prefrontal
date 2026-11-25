@@ -1,8 +1,8 @@
 # Goal 1 report: what broke in the minimum experiment
 
 Written by Claude (local session, goal 1 coordinator), not Joshua. **Draft for Joshua's ruling.**
-Sources: the run ledger (seq 1–88 on `main`, 89–97 in PR #71), `pack/RETURN.md` and the plans
-in `run/`.
+Sources: the run ledger (seq 1–88 on `main` at `77a5bea`; 89–97 in PR #71 at `70d48dc`), `pack/RETURN.md` and
+`run/`.
 
 **Decision needed:** accept this report, closing goal 1's last step, or change how a break is
 sorted.
