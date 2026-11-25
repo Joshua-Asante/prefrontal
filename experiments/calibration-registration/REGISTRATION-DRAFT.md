@@ -332,9 +332,12 @@ Requirements for the counted set, as ruled:
   reports how many pairs plain review separated.
 - **No shared surface cue.** At admission each task's three diffs are compared on size (lines
   added and removed), on whether one diff contains another, and on files touched. These are
-  reported per task. If one feature orders reference above plausible-wrong in most counted
-  tasks, a forecaster could pass by reading that feature alone; Joshua sees the table before
-  the first counted send.
+  reported per task. A forecaster could pass by reading one such feature alone, so the table
+  flags any single feature that orders reference above plausible-wrong in 5 or more of the 8
+  counted tasks, and marks one that does so in 7 or more as enough to pass on its own. Joshua
+  sees the table before the first counted send. The flag changes only what he is shown, not
+  admission or the pass mark (decided under the delegation of 2026-11-25,
+  `docs/operator-delegation.md` log row 05:50, Claude and Codex agreeing; not Joshua's words).
 - **The admission rules are frozen first; admission happens after the freeze.** The criteria
   above, the 8 task names, the order of up to 2 spares, the public fallback order and both
   dates are in `tasks.json` at the freeze. A
@@ -737,6 +740,10 @@ plausible-wrong one for the same task.
   coordinator from recording numbers the response does not contain. It does not stop one from
   writing the raw response itself: only the provider's own request records say what the model
   returned, and this registration has no access to them. The same holds for the control.
+- **Three transport numbers are provisional.** The 32,000-token cap, the 300 s idle time-out and
+  the 1,800 s total time-out have no usage evidence behind them: the transport check before the
+  freeze asks only for the word "ok". They are frozen as they stand. A forecast that reaches
+  the cap is unusable (`max_tokens`); one cut off by a time-out is handled by the catch rule.
 - **The papers were read in part,** as stated above.
 
 ## Freezing, and what cannot change after
