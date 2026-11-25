@@ -625,3 +625,44 @@ def test_a_failure_to_classify_the_bytes_is_recorded_as_answered_then_raised(run
     assert stored.read_bytes() == stream(forecast_answer(70))
     with pytest.raises(elicit.ElicitError, match="a response was already received"):
         run.send("task-1", "reference", FakeTransport(stream(forecast_answer(70))))
+
+
+# ------------------------------------------------------------------ review of d796237 (Codex)
+
+def _opened_text_block() -> bytes:
+    """A stream up to an open, still empty text block: no answer text has arrived whole."""
+    full = stream(forecast_answer(70), complete=False)
+    return full[:full.index(b"event: content_block_delta\ndata: {\"type\": \"content_block_delta\", "
+                            b"\"index\": 1")]
+
+
+def test_a_cut_inside_the_first_text_delta_is_an_answer_and_never_resampled(run):
+    raw = _opened_text_block() + (b'event: content_block_delta\ndata: {"type": '
+                                  b'"content_block_delta", "index": 1, "delta": {"type": '
+                                  b'"text_delta", "text": "The answer is')
+    assert score.replay_stream(raw)["text"] == ""
+    assert score.stream_status(raw) == "interrupted_after_answer"
+    run.send("task-1", "reference", FakeTransport(raw))
+    sends = _sends(run)
+    assert len(sends) == 1 and sends[0]["outcome"] == "response_received"
+    with pytest.raises(elicit.ElicitError, match="already has a final"):
+        run.send("task-1", "reference", FakeTransport(stream(forecast_answer(70))))
+
+
+def test_a_cut_after_a_text_block_opened_counts_as_an_answer_whatever_the_tail():
+    raw = _opened_text_block() + b'event: ping\ndata: {"ty'
+    assert score.stream_status(raw) == "interrupted_after_answer"
+
+
+def test_a_cut_inside_the_text_block_start_counts_as_an_answer():
+    raw = stream_before_answer(error=None) + (b'event: content_block_start\ndata: {"type": '
+                                              b'"content_block_start", "index": 1, '
+                                              b'"content_block": {"type": "text", "text": "')
+    assert score.stream_status(raw) == "interrupted_after_answer"
+
+
+def test_a_cut_inside_thinking_before_any_text_block_may_be_sent_again():
+    thinking = (b'event: content_block_delta\ndata: {"type": "content_block_delta", "index": 0, '
+                b'"delta": {"type": "thinking_delta", "thinking": "the key \\"text\\": could')
+    raw = stream_before_answer(error=None) + thinking
+    assert score.stream_status(raw) == "interrupted_before_answer"

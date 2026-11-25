@@ -551,7 +551,7 @@ Applied mechanically by `score.py` to the ledger.
 | A response arrived and does not parse to the schema, or a value is out of range | that forecast is `unusable`; the pair is not right. It is not asked again |
 | The response reports a model identifier other than the frozen one | `unusable`; the pair is not right |
 | No response arrived (transport error, time-out, usage limit, an HTTP error, whose code, request id and body are recorded) | the same request is sent again, up to 3 sends in all, each recorded as a `calibration_send`. After a third with no response, the final forecast is `unusable`; the pair is not right |
-| The stream stopped before any answer text arrived (no `message_stop`, or an `error` event) | no response, as above; the bytes that did arrive are stored and hashed in the send entry |
+| The stream stopped before any answer text arrived (no `message_stop`, or an `error` event) | no response, as above; the bytes that did arrive are stored and hashed in the send entry. A half-written last event counts as answer text unless no text block had started and it holds no `text` field |
 | The stream stopped after answer text had arrived | a response arrived: it is recorded and `unusable`, and not asked again; the pair counts as lost to transport in the report |
 | The forecaster refuses, or answers without numbers | `unusable`; the pair is not right |
 | A second `calibration_forecast` for the same task, label and forecaster | refused by the ledger |

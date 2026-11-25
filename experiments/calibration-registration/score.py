@@ -25,6 +25,7 @@ import argparse
 import hashlib
 import json
 import math
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -135,7 +136,15 @@ def is_stream(raw: bytes) -> bool:
     return raw.lstrip().startswith((b"event:", b"data:", b":"))
 
 
+_TEXT_KEY = re.compile(rb'"text"' + rb"\s*:")
+
+
 def _stream_events(raw: bytes) -> list[tuple[str, dict]]:
+    """The readable events of a stream; see ``_stream_events_and_tail``."""
+    return _stream_events_and_tail(raw)[0]
+
+
+def _stream_events_and_tail(raw: bytes) -> tuple[list[tuple[str, dict]], bytes]:
     """The events of a server-sent event stream, in order, as ``(event name, data object)``.
 
     Events are separated by a blank line. A ``data`` field split over several lines is joined
@@ -143,19 +152,21 @@ def _stream_events(raw: bytes) -> list[tuple[str, dict]]:
 
     A connection that drops usually cuts an event in half. So the last block, when no blank
     line ends it and it cannot be read (not UTF-8, or not a JSON object), is the cut and is
-    dropped; the stream then has no ``message_stop`` and reads as interrupted. Any other block
-    that cannot be read makes the whole stream unparseable.
+    dropped and returned as the second value, so the caller can judge whether answer text was
+    lost with it; the stream then has no ``message_stop`` and reads as interrupted. Any other
+    block that cannot be read makes the whole stream unparseable.
     """
     normal = raw.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
     blocks = normal.split(b"\n\n")
     tail = blocks.pop() if not normal.endswith(b"\n\n") else b""
     events = [_stream_event(block) for block in blocks]
+    dropped = b""
     if tail:
         try:
             events.append(_stream_event(tail))
         except Unparseable:
-            pass
-    return [event for event in events if event is not None]
+            dropped = tail
+    return [event for event in events if event is not None], dropped
 
 
 def _stream_event(block: bytes) -> tuple[str, dict] | None:
@@ -215,7 +226,8 @@ def replay_stream(raw: bytes) -> dict:
     """
     model, stop_reason, error, complete = None, None, None, False
     block_types, texts, usage = {}, {}, {}
-    for name, data in _stream_events(raw):
+    events, dropped = _stream_events_and_tail(raw)
+    for name, data in events:
         if name == "message_start":
             message = _field(data, "message")
             model = message.get("model")
@@ -245,7 +257,19 @@ def replay_stream(raw: bytes) -> dict:
         texts.items(), key=lambda item: (item[0] is None, item[0] or 0)))
     return {"text": text, "stop_reason": stop_reason, "model": model, "usage": usage,
             "complete": complete and error is None, "error": error,
-            "has_answer_text": bool(text)}
+            "has_answer_text": bool(text) or _answer_may_be_in(dropped, block_types)}
+
+
+def _answer_may_be_in(dropped: bytes, block_types: dict) -> bool:
+    """Whether a dropped, half-written last event may have carried answer text.
+
+    It provably did not only if no ``text`` block had started before it and it holds no
+    ``"text":`` key: answer text arrives only in a ``text`` block, as that key's value. Anything
+    else counts as an answer that began, so the send is never sampled again.
+    """
+    if not dropped:
+        return False
+    return "text" in block_types.values() or bool(_TEXT_KEY.search(dropped))
 
 
 def stream_status(raw: bytes) -> str:
