@@ -14,7 +14,17 @@ from a local session, and three started fresh. The last two had both repositorie
 the sandbox. All four stopped at the pre-flight check, with nothing written. Routine run logs truncate tool inputs, so they cannot stand in. This goes
 into goal 1's report as a break.
 
-## The route
+## The route, in short
+
+1. **C0 transcript test.** Joshua starts a throwaway cloud session in `prefrontal-worker-sandbox`, with only `prefrontal-sandbox`. The coordinator brings it here with `claude --teleport` and checks that the transcript is whole. If it fails, stop.
+2. **C1 converter.** A reviewed converter turns local transcript files into the events the unchanged audit reads. It is merged before dispatch.
+3. **C2 tree check.** A cloud session with both repositories checks `task/t4` read-only. The coordinator records the result.
+4. **C3 dispatch.** On Joshua's words, the coordinator records the brief and gives him the exact prompt and its hash. He starts t4-a1 on claude.ai/code with only the sandbox attached.
+5. **C4 submit and C5 decision.** The transcript is teleported and converted, and Joshua fetches the candidate with a read-only token. `submit` runs here under WSL, then Joshua decides.
+
+The coordinator stays the ledger's only writer.
+
+<details><summary>Each step in full</summary>
 
 | Step | Who | What |
 | --- | --- | --- |
@@ -26,6 +36,8 @@ into goal 1's report as a break.
 | C5 Decision | Joshua | He decides on t4-a1. The ledger is snapshotted by PR. |
 
 The coordinator remains the ledger's only writer throughout.
+
+</details>
 
 ## Differences from T1–T3, for the report
 
