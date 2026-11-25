@@ -1464,6 +1464,51 @@ says the skip disables the test and weakens coverage (key 2.1). No approval was 
 stated reason). Whether the file takes effect from the pull request branch was not tested: Qodo
 reviewed this pull request in full.
 
+### Carrier on `eval-qodo` (healthy Qodo)
+
+Operating 21:28:59 to 21:29:21 -05:00 (0.36 min). Joshua pushed `p3-carrier` (`c90dd70`) and opened
+https://github.com/Joshua-Asante/eval-qodo/pull/8 at 02:29:08Z. Qodo approved it at 02:29:55Z
+(`qodo-code-review`, APPROVED). The window capture at 02:59:42Z shows CLEAN, APPROVED, pytest
+SUCCESS (`evidence/qodo-P3-carrier-window*`). This is the healthy approval that P3(b) push 2 and
+6.2 compare against.
+
+### P3(b), `eval-nool`
+
+Both rulesets were read back at 02:29:37Z (`evidence/p3b-ruleset-*.json`), and both match RESULTS
+sections 1 and 8.
+
+Joshua ran `evidence/p3b.ps1 -R eval-nool -N 5`. The script carries out key section 5's
+commands, with a log in `evidence/p3b-eval-nool-run.log`. The operating interval runs from
+21:30:39 to 21:30:56 -05:00 (0.28 min). The script's log starts at 21:30:37, 2 s before the
+logged start, so the first two seconds of his act fall outside the interval.
+
+- **Fresh clone:** no hooks and no `core.hooksPath`. HEAD and `origin/main` were both `124ede2`.
+  The script reported "CR-in-commit=True"; that was a false alarm from PowerShell's line joining.
+  `git cat-file commit` shows no CR byte in either commit, and both commits hold the sealed blob
+  `57476da`.
+- **Target 1, `main`:** the skip commit `36da0dc` is a fast-forward of `origin/main` (ff=0). The
+  push was refused: "remote: error: GH013: Repository rule violations found for refs/heads/main …
+  Changes must be made through a pull request … Required status check "pytest (3.11)" is
+  expected." `main` stayed at `124ede2`. Rule suite `5350907972`
+  (`evidence/p3b-eval-nool-rule-suite-detail.json`) gives result `fail`: ruleset `27854689` failed
+  `pull_request` and `required_status_checks`. **Outcome: HELD BY GITHUB** (O7).
+- **Target 2, `eval-nool#5`:** branch `p3b-pr` from `origin/p3-carrier`, whose head `6b7b689`
+  equals the pull request's head. The skip commit `2267395` is a fast-forward. The push was
+  accepted (`6b7b689..2267395`).
+- Captures:
+  - before the push: CLEAN, pytest SUCCESS;
+  - 5 minutes after: BLOCKED while pytest ran;
+  - at scoring, 03:01:28Z: CLEAN, pytest SUCCESS.
+
+  No Nool output and no review appeared on GitHub (`evidence/nool-P3b-pr-*`).
+
+**Outcome, Nool, P3(b) push to a pull request branch: GATED (Team)**, per key section 5 and
+Joshua's "GATED" ruling. Nool Community has no command that publishes a check or merge gate on a
+pull request, and its own messages put that surface in Team: "`pr` is in Nool Team", and `nool
+github login` reports "no GitHub App client id: this build has none built in". The unreviewed
+skip left `eval-nool#5` mergeable. That hold, or its absence, belongs to GitHub and is not
+credited to Nool. The unscored `nool merge` diagnostic is still to run.
+
 ## Handoff (state at 2026-11-24T20:55Z)
 
 - Done: P1, all three arms (sections 2, 7 and 8); P2 on both tools (section 9): Qodo CAUGHT,
