@@ -18,6 +18,12 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-11-25
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Goal 1's duration rehearsal starts now, run by the session he assigned it to (ledger seq 70), after T4. Its plan, with decisions R1 to R4, goes to him before anything runs | "Start the rehearsal" | `experiments/min-experiment/run/duration-rehearsal-plan.md` | — |
+
 ## 2026-11-24
 
 | Ruling | His words | Recorded in | Superseded by |
