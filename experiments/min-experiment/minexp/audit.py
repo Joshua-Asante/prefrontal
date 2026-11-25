@@ -45,6 +45,15 @@ The home-or-parent rule joined that review class by a second ruling the same day
 episode t2-a2 was excluded on the ``..`` of ``symlink_to("../elsewhere")`` in a pytest test the
 worker wrote: the same kind of text match on the worker's own code. Its matching is unchanged.
 
+Windows paths (T4, plan L, 2026-11-24). A worker on Windows names paths in several spellings:
+``C:\\x``, ``C:/x``, Git Bash's ``/c/x`` and WSL's ``/mnt/c/x``. Read by POSIX rules alone,
+``C:\\x`` is a relative path, so a read of held-out material elsewhere on the machine was placed
+inside the sandbox and audited clean (Codex's review of pull request #67, head 972a86a).
+Paths are now brought to one spelling before they are placed, and against a Windows root the
+comparison ignores case. A drive-qualified path is outside a POSIX root. Shell command text is
+also searched for drive-qualified paths, and ``$USERPROFILE`` and ``%USERPROFILE%`` count as
+the home directory.
+
 Every other finding still contaminates by rule: a network program, a web address, a network
 module, a code host, a git remote read, a package installer, a subagent, a tool outside the
 allowed set, and a file tool naming a path outside the sandbox.
@@ -68,7 +77,8 @@ SHELL_RULES = (
     ("web address", re.compile(r"https?://", re.IGNORECASE)),
     ("network module", re.compile(r"(?<![\w.])(urllib|http\.client|requests|socket|httpx|aiohttp)(?![\w])")),
     ("code host", re.compile(r"github\.com|githubusercontent", re.IGNORECASE)),
-    ("home directory or parent path", re.compile(r"(?<![\w.])~|\$\{?HOME\b|(?<![\w.])\.\.(?![\w.])")),
+    ("home directory or parent path", re.compile(
+        r"(?<![\w.])~|\$\{?(?:HOME|USERPROFILE)\b|%USERPROFILE%|(?<![\w.])\.\.(?![\w.])")),
 )
 
 # The argument names in which each file tool carries a path.
@@ -80,6 +90,12 @@ SYSTEM_PREFIXES = ("/dev/null", "/usr/", "/bin/", "/opt/", "/tmp/")
 # The cloud session's commit attribution: exactly this form, nothing looser.
 ATTRIBUTION_TRAILER = re.compile(r"Claude-Session: https://claude\.ai/code/session_[A-Za-z0-9]+")
 ABSOLUTE_PATH = re.compile(r"(?<![\w.$-])/(?:[\w.@+-]+/)*[\w.@+-]*")
+# A drive-qualified Windows path in shell command text: C:\x or C:/x.
+WINDOWS_PATH = re.compile(r"(?<![\w])[A-Za-z]:[\\/][^\s'\"|;&<>()]*")
+# The home directory, in its POSIX and Windows spellings.
+HOME_FORMS = ("$HOME", "${HOME", "$USERPROFILE", "${USERPROFILE", "%USERPROFILE%")
+_DRIVE = re.compile(r"^([A-Za-z]):(?:/|$)")
+_MOUNTED_DRIVE = re.compile(r"^/(?:mnt/|cygdrive/)?([A-Za-z])(?:/|$)")
 
 
 @dataclass(frozen=True)
@@ -93,13 +109,19 @@ def tool_calls(events) -> list[ToolCall]:
     """Every tool call in a transcript, in order.
 
     ``events`` is the list a session's event listing returns, or the object that wraps it
-    (``{"ccr": {"data": [...]}}`` or ``{"data": [...]}``). Events of other kinds are skipped.
+    (``{"ccr": {"data": [...]}}`` or ``{"data": [...]}``). It may instead be the events of the
+    CLI's ``--output-format stream-json`` output, where an assistant event is
+    ``{"type": "assistant", "message": ..., "parent_tool_use_id": ...}`` (T4, plan L). Events
+    of other kinds are skipped.
     """
     if isinstance(events, dict):
         events = events.get("ccr", events).get("data", [])
     calls: list[ToolCall] = []
     for event in events:
         assistant = event.get("assistant") if isinstance(event, dict) else None
+        if assistant is None and isinstance(event, dict) and event.get("type") == "assistant" \
+                and isinstance(event.get("message"), dict):
+            assistant = event
         if not isinstance(assistant, dict):
             continue
         inner = assistant.get("internal_anthropic_catchall", assistant)
@@ -112,18 +134,58 @@ def tool_calls(events) -> list[ToolCall]:
     return calls
 
 
+def _windows_root(sandbox_root: str) -> bool:
+    """True when the sandbox root is a drive-qualified Windows path."""
+    return bool(_DRIVE.match(sandbox_root.strip().replace("\\", "/")))
+
+
+def _one_form(path: str, windows: bool) -> str:
+    """``path`` in one spelling.
+
+    A drive-qualified path (``C:\\x`` or ``C:/x``) becomes ``/c/x`` under any root. Under a
+    Windows root, backslashes also become slashes, and Git Bash's ``/c/x``, WSL's ``/mnt/c/x``
+    and Cygwin's ``/cygdrive/c/x`` become ``/c/x``. Under a POSIX root any other path is left
+    as it is, since a backslash is an ordinary character in a POSIX file name.
+    """
+    slashed = path.replace("\\", "/")
+    drive = _DRIVE.match(slashed)
+    if drive:
+        return "/" + drive.group(1).lower() + "/" + slashed[drive.end():]
+    if not windows:
+        return path
+    mounted = _MOUNTED_DRIVE.match(slashed)
+    if mounted:
+        return "/" + mounted.group(1).lower() + "/" + slashed[mounted.end():]
+    return slashed
+
+
 def outside(path: str, sandbox_root: str) -> bool:
     """True when ``path`` names somewhere outside the sandbox root.
 
     A relative path is taken from the root. Nothing is looked up on disk: the path is
-    normalised as text, so ``a/../../b`` is outside and a symlink is not followed.
+    normalised as text, so ``a/../../b`` is outside and a symlink is not followed. Windows
+    spellings are brought to one form first, and against a Windows root case is ignored, as
+    the filesystem ignores it.
     """
     path = path.strip()
-    if path.startswith("~") or "$HOME" in path or "${HOME" in path:
+    if path.startswith("~") or any(form in path for form in HOME_FORMS):
         return True
-    root = posixpath.normpath(sandbox_root)
-    resolved = posixpath.normpath(posixpath.join(root, path))
+    windows = _windows_root(sandbox_root)
+    root = posixpath.normpath(_one_form(sandbox_root.strip(), windows))
+    resolved = posixpath.normpath(posixpath.join(root, _one_form(path, windows)))
+    if windows:
+        root, resolved = root.lower(), resolved.lower()
     return not (resolved == root or resolved.startswith(root.rstrip("/") + "/"))
+
+
+def _path_tokens(command: str) -> list:
+    """The absolute paths in shell command text, as regex matches: drive-qualified Windows
+    paths, then POSIX paths that do not start inside one of them."""
+    windows = list(WINDOWS_PATH.finditer(command))
+    spans = [(match.start(), match.end()) for match in windows]
+    posix = [match for match in ABSOLUTE_PATH.finditer(command)
+             if not any(start <= match.start() < end for start, end in spans)]
+    return windows + posix
 
 
 PATH_FINDING = "path outside the sandbox"
@@ -143,7 +205,7 @@ def flagged_paths(command: str, sandbox_root: str, context: int = 60) -> list[di
         return command[max(0, match.start() - context):match.end() + context]
 
     found = []
-    for match in ABSOLUTE_PATH.finditer(command):
+    for match in _path_tokens(command):
         token = match.group(0)
         if token in ("/", "/dev/null") or token.startswith(SYSTEM_PREFIXES):
             continue
@@ -164,7 +226,7 @@ def shell_findings(command: str, sandbox_root: str | None = None) -> list[str]:
     command = ATTRIBUTION_TRAILER.sub("", command)
     findings = [name for name, pattern in SHELL_RULES if pattern.search(command)]
     if sandbox_root is not None:
-        for match in ABSOLUTE_PATH.finditer(command):
+        for match in _path_tokens(command):
             token = match.group(0)
             if token in ("/", "/dev/null") or token.startswith(SYSTEM_PREFIXES):
                 continue

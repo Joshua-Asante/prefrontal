@@ -1,11 +1,7 @@
 # T4 plan L: a headless local worker
 
-Written by Claude (local session, T4 coordinator), not Joshua. **Draft for Joshua's ruling.** He
-asked for a simpler route than C′ ("Draft local worker", 2026-11-24). Nothing here has been run
-for T4.
-
-**Status:** Joshua approved L ("approve plan L", ledger seq 74). Codex's review of `972a86a` then
-found four issues (below). One is open: how to contain the worker.
+Written by Claude (local session, T4 coordinator), not Joshua. **Approved:** "approve plan L"
+(ledger seq 74) and "Accept local risk" (seq 75). Nothing has run for T4 yet.
 
 ## Why
 
@@ -40,7 +36,7 @@ The coordinator dispatches, as in T1–T3, and stays the ledger's only writer.
 - The transcript is the CLI's stream, not the cloud event listing.
 - Receipts run on WSL Python 3.12.3 and pytest 9.0.3, not Python 3.13.18 and pytest 9.2.0.
 
-## Codex's review of `972a86a`
+<details><summary>Codex's review of <code>972a86a</code>: four findings, and what was done</summary>
 
 - **P1, Windows paths:** `audit.outside` reads `C:\…` as relative, so a pack read could audit
   clean. Prerequisite: Windows-path handling with tests, before dispatch.
@@ -48,9 +44,14 @@ The coordinator dispatches, as in T1–T3, and stays the ledger's only writer.
   Prerequisite: a rehearsal of an edit, commit and push with these exact flags.
 - **P2, transcript:** `submit` reads one JSON document. Prerequisite: reading the stream line by
   line, failing on a bad line, with a CLI test.
-- **Security P2, open:** the worker runs as Joshua's user with Bash, so it could read the pack
-  or change his files before any verdict. This machine has no Docker or Windows Sandbox.
-  Joshua chooses: test a cloud worker with `claude --teleport` first, or accept this risk.
+- **Security P2, accepted:** the worker runs as Joshua's user with Bash, so it could read the
+  pack or change his files before any verdict. This machine has no Docker or Windows Sandbox.
+  Joshua accepted the risk (seq 75) over first testing a cloud worker with `claude --teleport`.
+- **The three prerequisites** are done in this PR: `minexp/audit.py` (Windows paths, stream
+  events), `minexp/__main__.py` (`--transcript-format stream-jsonl`), with tests in
+  `tests/min_experiment/test_local_worker_inputs.py`. The rehearsal follows.
+
+</details>
 
 <details><summary>Checks behind this draft (two headless test runs, 2026-11-25)</summary>
 
