@@ -39,6 +39,7 @@ docs/spec/           the specification; "Pilot acceptance layer.md" is authorita
 docs/plans/          implementation plans, numbered in build order
 docs/pilot/          handoffs and returns for the minimum experiment
 experiments/         the minimum experiment (T1–T4) with its run ledger, and Gate Canary
+kit/                 the process kit for outside users (goal 5): practice, templates, skills, optional hooks
 reflection/          the pilot acceptance layer (scaffolding only)
 judgment/            the pilot's acceptance rules and milestone continuation (scaffolding only)
 attention/           deferred

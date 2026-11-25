@@ -1,0 +1,4 @@
+interface:
+  display_name: "Check Source"
+  short_description: "Check a value's source is current and in scope before quoting it"
+  default_prompt: "Use $verify-source before quoting this value: check it came from the right source at the commit the claim is about, and state which file and commit you read it from."
