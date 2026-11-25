@@ -1,11 +1,13 @@
 # Plan 1: proposed answers to the open questions that block it
 
-Drafted by Claude (local session, goal 4) on 2026-11-25. **Proposals, not rulings.** Under
-[operator-delegation.md](../operator-delegation.md) (PR #74, `3aff827`), answers Claude and
-Codex agree on go through on Joshua's advance approval; the rest wait for him. Citations are to
-`main` at `8baab15` unless another commit is named.
+Drafted by Claude (local session, goal 4) on 2026-11-25. Citations are to `main` at `8baab15`
+unless another commit is named.
 
-**Decision needed:** Codex agrees or not, row by row. Plan 9 Q1 also needs Joshua.
+**Outcome.** Plan 1 Q1–Q4 were decided under the delegation of 2026-11-25
+([operator-delegation.md](../operator-delegation.md), log row 2026-11-25 05:25), Claude and
+Codex agreeing, with Codex's conditions applied below; not Joshua's words, so no rulings row.
+Plans 1, 2 and 9 record them. **Waiting on Joshua:** plan 9 Q1 (I3 recommended; he creates the
+App).
 
 ## The questions
 
@@ -17,11 +19,12 @@ registration gate. Q3 blocks neither.
 | Plan 1 Q4: one reproduction or a list | **One `test_id`** | T1–T4 each registered one test; a list raises questions no task needs | No |
 | Plan 1 Q1: who runs the registration gate | **(b) a controller mode** | Reuses the ruled guard, job split and container; (a) runs editable verifier code, (c) runs PR files under `pull_request_target` | No; applying it uses acts plan 9 lists |
 | Plan 1 Q2: same environment for the base run | **Yes, the controller's** | Goal 1 ran receipts in two environments (L4) | No |
-| Plan 9 Q1: worker identity | **I3, a GitHub App** | No org move; matches the controller App, which passed its identity test | **Yes**: he creates it |
+| Plan 9 Q1: worker identity | **I3, a GitHub App** | No org move; matches the controller App, which passed its identity test | **Yes**: he creates it; waiting |
 | Plan 1 Q3: recording approval | **The review alone** | A login in the merge commit proves no more | No |
 
-Goal 1's report adds no plan 1 question: S2 is the existing `known_omissions`, S4 plan 3's
-receipt. S3, worker isolation, is a worker-environment requirement still to place (spec, Runner
+Goal 1's report adds no plan 1 question: S2 is the existing `known_omissions`. S4, operator
+minutes per task (REPORT.md line 64), is not a plan 1 field; it is still to place, with the
+pilot protocol (plan 8). S3, worker isolation (REPORT.md line 63), is a worker-environment requirement still to place (spec, Runner
 and environment requirements; plan 9); plan 2's Q9 container isolates checks, not the worker.
 
 <details><summary>Plan 1 Q4: one reproduction per package, or a list</summary>
@@ -29,8 +32,10 @@ and environment requirements; plan 9); plan 2's Q9 container isolates checks, no
 **Options.** (a) One `test_id` per package, as plan 1's interface has it. (b) A list of
 `test_id`s, each with its own `reason_prefix`.
 
-**Recommend (a).** If a pilot task needs two behaviours shown failing, write them as one test,
-as T2 did, or register a superseding package. Revisit when a real pilot task needs a list.
+**Recommend (a).** Revisit when a real pilot task needs a list. Two things stay apart: a test
+that checks two refusals, as T2's does, and proof that both refusals fail on the base. The test
+stops at its first failing assertion, so on the base it proves only that one. A task that needs
+both proved needs two packages, or a list later.
 
 **Why.** A list needs rules that one test does not: must every entry fail for its own reason,
 or any? Does a partial proof count? Those are new open questions with no task asking for them.
@@ -39,8 +44,9 @@ or any? Does a partial proof count? Those are new open questions with no task as
 - Each of T1–T4 registered exactly one test function: `pack/t1/registered_new_test.py` line 74,
   `t2` line 70, `t3` line 80, `t4` line 80 (all at `8baab15`). Each `package.json` names one
   `registered_new_test`.
-- T2 needed two refusals shown and put both assertions in that one test
-  (`pack/t2/package.json`, `registered_new_test_changes`).
+- T2 checks two refusals in that one test (`pack/t2/registered_new_test.py` lines 83–85;
+  `pack/t2/package.json`, `registered_new_test_changes`). On a base where the first fails, the
+  second is never reached.
 - Each task's three follow-ups (`pack/t*/followup_cases.py`) are held-out probes, not
   reproductions; plan 1 keeps them out of the package.
 - Limit: these four tasks change one file in one repository (REPORT.md, L1), so this is
@@ -56,10 +62,12 @@ running `main`'s verifier with the package as data.
 
 **Recommend (b)**, in the shape the 2026-11-19 and 2026-11-21 rulings give the controller:
 - The relay on the work repository's `main` already runs on `pull_request_target`
-  (plan 2 lines 29–30). For every pull request to `main`, as plan 1 requires of the gate, it
+  (plan 2 lines 29–30). For every pull request to `main` and every push to `main`, as plan 1
+  requires of the gate (plan 1 line 68), it
   dispatches the controller's registration mode through the dispatch App, with the PR number
   and head SHA as inputs, passed through `env:` only. A required check must report on every
-  PR, a code-only worker fix included, or that PR waits forever.
+  PR, a code-only worker fix included, or that PR waits forever. Running on `push` adds an event
+  to the relay; its `contents: read` and `env:` conditions apply unchanged.
 - The registration mode runs in the controller repository under the same `admit` guard
   (`refs/heads/main`, `workflow_dispatch`, the actor allow-list). Verifier code comes from the
   controller repository at `github.sha`. `.prefrontal/` comes from the PR head as data.
@@ -67,8 +75,8 @@ running `main`'s verifier with the package as data.
   adds a registration also runs its reproduction; a PR that adds none takes that light path.
 - The base-revision reproduction runs in a `verify`-style job: `permissions: {}`, no secret, in
   the capped, no-network container ruled for plan 2 Q9.
-- `publish` posts the gate's result as the controller App, and the work repository's ruleset
-  requires that check from that App.
+- `publish` posts the gate's result as the controller App, on the exact work-repository SHA it
+  checked, and the work repository's ruleset requires that check from that App.
 
 **Why.**
 - Neither the guard nor the verifier sits anywhere the worker can write. No agent has access
@@ -83,7 +91,9 @@ running `main`'s verifier with the package as data.
   verifier: "verifier from the controller repo" (rulings 2026-11-21).
 
 **Cost.** The gate cannot run on GitHub until the controller can: after identity test run 2
-and the dispatch App, or with Joshua dispatching by hand (plan 2 lines 48–49). The pure-module
+and the dispatch App. Joshua dispatching by hand (plan 2 lines 48–49) covers demonstrations
+only, and stands in for neither identity test run 2 nor plan 9's preflight (plan 2 lines 16–18).
+The pure-module
 handoff does not wait. Plan 2 Q6 becomes "decided by this", and plan 1's `Files` loses the
 vendored `prefrontal-registration.yml` template.
 
@@ -137,6 +147,7 @@ GitHub App with short-lived installation tokens.
   tokens last an hour, so long runs need a re-mint path that keeps the key out of the worker's
   context.
 - The spec's "a separate bot account" (spec line 368) becomes "account or App".
+- The worker's preflight (plan 9, `harness/preflight.py`) passes before any GitHub-side use.
 - Out of scope but worth naming: agents still act as Joshua's own GitHub account (AGENTS.md,
   Guards). No worker identity fixes that.
 

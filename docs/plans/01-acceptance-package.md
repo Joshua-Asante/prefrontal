@@ -14,6 +14,24 @@ reason, for every package; a chain's first milestone is proved at registration; 
 milestones are frozen here and proved by the controller (plan 5). The change envelope
 (`must_change`) is parked and is not part of this plan.
 
+## Amendment: open questions 1 to 4 (2026-11-25, delegated)
+
+Open questions 1 to 4 below were decided under the delegation of 2026-11-25 ([operator-delegation.md](../operator-delegation.md), log row 2026-11-25 05:25), Claude and Codex agreeing; not Joshua's words. The proposal and its evidence are in
+[plan1-decisions-proposed.md](plan1-decisions-proposed.md). In short:
+- **Q1, (b).** The registration gate is a mode of the controller, in its own repository. The
+  relay on the work repository's `main` dispatches it for every pull request to `main` and every
+  push to `main`, and the controller App posts the result on the exact work-repository SHA it
+  checked. Every run checks hashes and transitions; only a new registration also runs its
+  reproduction. The work repository holds no verifier and no registration workflow.
+- **Q2.** The base-revision run uses the same environment definition as candidate runs (plan 2,
+  open question 4) and records its identity.
+- **Q3.** The approving review of the package pull request is enough.
+- **Q4.** One reproduction `test_id` per package. A test with two assertions proves on the base
+  only the first one that fails, since the test stops there.
+
+Manual dispatch by Joshua covers demonstrations only; it stands in for neither identity test
+run 2 nor plan 9's preflight.
+
 ## Spec sections
 
 - The acceptance package (all eight parts and the rules under it)
@@ -88,7 +106,7 @@ runs behind it are in the proposal, Part B item 2.
 ## Files
 
 - `reflection/package.py`, `reflection/registry.py`, `reflection/reproduce.py`
-- `reflection/workflows/prefrontal-registration.yml` (a template, vendored into the target repo)
+- The registration mode of the controller workflow, in the controller repository (open question 1, decided (b)). No registration workflow is vendored into the target repo
 - `tests/test_package.py`, `tests/test_registry.py`, `tests/test_reproduce.py`
 
 ## Tests
@@ -113,12 +131,14 @@ None. This is the first build step. The GitHub half of the gate needs plan 9's b
 
 ## Open questions
 
-1. **Which code runs the registration gate.** A `pull_request` workflow runs the pull request's own copy of the vendored verifier, which the bot could edit on the preparation branch. Options:
+Questions 1 to 4 were decided under the delegation of 2026-11-25 ([operator-delegation.md](../operator-delegation.md), log row 2026-11-25 05:25), Claude and Codex agreeing; not Joshua's words; see the amendment above.
+
+1. **Which code runs the registration gate.** *Decided: (b).* A `pull_request` workflow runs the pull request's own copy of the vendored verifier, which the bot could edit on the preparation branch. Options:
    - (a) Accept it, relying on CODEOWNERS and the operator's approving review of the diff.
    - (b) Make registration a mode of the controller (plan 2): `workflow_dispatch` on main, with the branch guard in the YAML, trusted code pinned at `github.sha`, and the package pull request's head as data. The base-revision run happens in a job with no write permission, as plan 2's `verify` does.
    - (c) Use `pull_request_target`, run main's verifier, and check out the package only as data.
 
    (b) and (c) keep the guard and the trusted code out of anything the bot can edit, which is the defect Codex's review found in the controller. (a) does not.
-2. **Environment for the base run.** Should the reproduction run on `base_revision` use the same locked-dependency environment as the controller (plan 2)? Probably yes, so that "fails for the intended reason" and "passes on the candidate" mean the same environment.
-3. **Recording approval.** Is the approving review of the package pull request (plan 9's CODEOWNERS rule) enough by itself? The other option is for the gate to also record the approver's login in the merge commit.
-4. **Packages that need more than one reproduction.** Is one reproduction `test_id` per package enough for the pilot's bug fixes, or do some need a list?
+2. **Environment for the base run.** *Decided: yes, the controller's environment definition.* Should the reproduction run on `base_revision` use the same locked-dependency environment as the controller (plan 2)? Probably yes, so that "fails for the intended reason" and "passes on the candidate" mean the same environment.
+3. **Recording approval.** *Decided: the approving review alone.* Is the approving review of the package pull request (plan 9's CODEOWNERS rule) enough by itself? The other option is for the gate to also record the approver's login in the merge commit.
+4. **Packages that need more than one reproduction.** *Decided: one `test_id` per package.* Is one reproduction `test_id` per package enough for the pilot's bug fixes, or do some need a list?

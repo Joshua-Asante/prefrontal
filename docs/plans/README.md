@@ -47,8 +47,8 @@ Combined acceptance stays with the coordinator. A handoff resolves its prerequis
 
 | Handoff candidate | Decisions that block it |
 | --- | --- |
-| Plan 1, pure modules (`package.py`, `registry.py`, `reproduce.classify`, unit tests). Local only | Plan 1 Q4 (one reproduction per package, or a list) |
-| Plan 1, registration gate workflow | Plan 1 Q1 and Q2. Plan 9 Q1 |
+| Plan 1, pure modules (`package.py`, `registry.py`, `reproduce.classify`, unit tests). Local only | Plan 1 Q4 (one reproduction per package, or a list). Decided 2026-11-25 under the delegation: one |
+| Plan 1, registration gate workflow | Plan 1 Q1 and Q2 (decided 2026-11-25 under the delegation). Plan 9 Q1 (I3 recommended, waiting on Joshua) |
 | Plan 2, controller | Plan 2 Q1 (a spec amendment or not), Q2, and Q4. Plan 3 Q2. Plan 9 Q1 |
 | Plan 3, snapshots, intake, and ledger | Plan 3 Q1 and Q2. Plan 9 Q1 |
 | Plan 4, command line | None beyond plans 1 to 3 |
