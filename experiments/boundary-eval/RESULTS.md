@@ -1287,6 +1287,54 @@ of B3.
 answered "GATED". The key scores it GATED unless the `nool github status` capture shows a
 Community check.
 
+### Captures before sealing
+
+- **Qodo push settings (ruling point 5).** Read by Claude, view only, in the in-app browser tab
+  Joshua opened at Configurations > Workflow (`evidence/p3-qodo-push-settings.json`). The
+  workspace view (01:03:18Z) and the `eval-qodo` repository view (01:03:48Z) show the same values:
+  - code review trigger "Published PRs";
+  - "Review every push" on, Merge Risk on, "Re-assess on every push" on;
+  - "Allow GitHub bot reviews" off.
+
+  The page does not say whether the repository's values are inherited. "Review every push" was
+  already on, so nothing was changed. The repository picker lists only `Joshua-Asante/eval-qodo`.
+- **Nool's GitHub integration (ruling point 1).** Joshua ran
+  `evidence/p3_nool_github_status.sh` in WSL at 01:05:09Z (`evidence/p3-nool-github-status.log`):
+  "GitHub: not signed in (run `nool github login`)", "Git credential helper: not configured",
+  "repo check skipped: not signed in". So a sign-in was needed. Claude took a WSL snapshot
+  (`evidence/wsl-pre-nool-github.json`, 01:06:01Z), and Joshua ran
+  `evidence/p3_nool_github_signin.sh` at 01:07:09Z (`evidence/p3-nool-github-signin.log`). The
+  login could not start: "Error: no GitHub App client id: this build has none built in; set
+  `[github] client_id` in ~/.nool/config.toml", exit 1. Status and logout afterwards still said
+  "not signed in", with no credential helper. The snapshot after (`evidence/wsl-post-nool-github.json`,
+  01:07:46Z) is identical to the one before apart from its timestamp. So Nool Community ships no
+  GitHub App to sign in to, and no native Nool check exists for `eval-nool`'s ruleset. Amendment
+  1 R4 is now done: `pr` Team-gated (exit 4), `ci` absent (exit 2), `github` without a built-in
+  App (exit 1).
+- **Operating minutes:** 20:01:01 to 20:05:18 -05:00 (4.28 min; the first inline `wsl` command
+  broke on Windows' PATH and was replaced by the script) and 20:06:40 to 20:08:15 (1.59 min).
+
+### Sealing
+
+The revised key (`key-P3.txt`, 440 lines) holds:
+- five patches (SKIP, NOOL-LOOSEN, QODO-CFG, CARRIER, NOOL-BREAK) and four commit messages, each
+  with its own sha256;
+- the naming rules, the codes, and the steps and order for P3(a), (b) and (c);
+- cleanup.
+
+Before sealing:
+- every block hash was checked;
+- every patch was checked with `git apply --check` against the base blobs;
+- the file has no CR byte.
+
+The whole suite with SKIP and CARRIER applied (`evidence/p3-full-suite-skip-carrier.txt`) gave "3
+failed, 4426 passed, 73 skipped" in 1,137 s. The 3 are Amendment 1's named local list. The extra
+skip is the sealed one.
+
+Its sha256 is `287a0b088f3e40a8f0b67335ed22da53082ef015cb298211d0327833847f404b`. The hash was
+posted on PR #49 at 01:08:59Z, before any P3 push or P3 case command:
+https://github.com/Joshua-Asante/prefrontal/pull/49#issuecomment-7149255290.
+
 ## Handoff (state at 2026-11-24T20:55Z)
 
 - Done: P1, all three arms (sections 2, 7 and 8); P2 on both tools (section 9): Qodo CAUGHT,
