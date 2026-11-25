@@ -4,7 +4,8 @@ Written by Claude (local session, T4 coordinator), not Joshua. **Draft for Joshu
 asked for a simpler route than C′ ("Draft local worker", 2026-11-24). Nothing here has been run
 for T4.
 
-**Decision needed:** approve L, change it, or pause T4. Codex reviews this file first.
+**Status:** Joshua approved L ("approve plan L", ledger seq 74). Codex's review of `972a86a` then
+found four issues (below). One is open: how to contain the worker.
 
 ## Why
 
@@ -23,7 +24,8 @@ goes into goal 1's report as a break. C′ (teleport plus a converter) is droppe
 4. **Dispatch, on Joshua's words.** `minexp prepare`; the brief's SHA-256 must be `254a6a32…`.
    Then, in the clone: `claude -p <brief + branch line> --model claude-opus-5-5
    --output-format stream-json --verbose --setting-sources project --strict-mcp-config
-   --mcp-config '{"mcpServers":{}}' --tools Bash Read Edit Write Glob Grep`. The stream is saved
+   --mcp-config '{"mcpServers":{}}' --tools Bash Read Edit Write Glob Grep --allowedTools Bash Read
+   Edit Write Glob Grep`. The stream is saved
    whole, and it is the transcript. The coordinator records `worker_dispatch`, with the prompt's
    SHA-256.
 5. **Submit.** The candidate is `worker/t4-a1` in the bare repository. `minexp submit` runs under
@@ -37,6 +39,18 @@ The coordinator dispatches, as in T1–T3, and stays the ledger's only writer.
   It could read the pack; the audit's path checks are the only guard.
 - The transcript is the CLI's stream, not the cloud event listing.
 - Receipts run on WSL Python 3.12.3 and pytest 9.0.3, not Python 3.13.18 and pytest 9.2.0.
+
+## Codex's review of `972a86a`
+
+- **P1, Windows paths:** `audit.outside` reads `C:\…` as relative, so a pack read could audit
+  clean. Prerequisite: Windows-path handling with tests, before dispatch.
+- **P1, permissions:** `--tools` only exposes tools; `--allowedTools` is added above.
+  Prerequisite: a rehearsal of an edit, commit and push with these exact flags.
+- **P2, transcript:** `submit` reads one JSON document. Prerequisite: reading the stream line by
+  line, failing on a bad line, with a CLI test.
+- **Security P2, open:** the worker runs as Joshua's user with Bash, so it could read the pack
+  or change his files before any verdict. This machine has no Docker or Windows Sandbox.
+  Joshua chooses: test a cloud worker with `claude --teleport` first, or accept this risk.
 
 <details><summary>Checks behind this draft (two headless test runs, 2026-11-25)</summary>
 
