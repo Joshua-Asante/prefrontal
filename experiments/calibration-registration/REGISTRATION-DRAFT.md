@@ -256,10 +256,10 @@ The registered forecaster. Its effort is filled in exactly at the freeze:
 
 | Item | As ruled | Why |
 |---|---|---|
-| Model | The model the pilot's workers will run, by its exact identifier. All six worker dispatches so far name `claude-opus-5-5` (ledger seq 3, 12, 29, 40, 48, 59); none records an effort. If that is still the pilot's model at the freeze, it is the forecaster | Goal 2 decides whether Prediction ships. The forecaster should be the model that would make the forecasts |
+| Model | The model the pilot's workers will run, by its exact identifier. All seven worker dispatches so far name `claude-opus-5-5` (ledger seq 3, 12, 29, 40, 48, 59, 79); none records an effort. If that is still the pilot's model at the freeze, it is the forecaster | Goal 2 decides whether Prediction ships. The forecaster should be the model that would make the forecasts |
 | Harness | One request per candidate, no tools, no file access, no network, no memory. The bundle text is the whole input (decision 2) | It is the only harness in which "cannot read the key" is a property of the request, not a promise. AGENTS.md: all agents run as one user, so deny lists are accident guards, not boundaries |
 | Effort and sampling | One fixed effort setting, named at the freeze. **Not yet named.** One sample per candidate. Sampling settings left at the provider's defaults and recorded | A second sample is a second try |
-| Pinning | The exact model identifier, a dated snapshot and not an alias, is frozen. The identifier sent and the identifier the response reports are both written for every send. If the reported identifier differs from the frozen one, that forecast is `unusable`, so its pair is not right | Counting a forecast from another model would fail open. A pinned name can still be re-served under the same identifier; that limit is stated below |
+| Pinning | The model's pinned API identifier is frozen (`claude-opus-5-5` is dateless, and Anthropic serves a dateless identifier as its own pinned snapshot). The identifier sent and the identifier the response reports are both written for every send. If the reported identifier differs from the frozen one, that forecast is `unusable`, so its pair is not right | Counting a forecast from another model would fail open. A pinned name can still be re-served under the same identifier; that limit is stated below |
 
 The harness needs a scoped credential that belongs to the agent running it. That is handled by
 reference under AGENTS.md's hard rules. If none exists, the run stops; it does not borrow one.
