@@ -18,10 +18,25 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-11-25
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Duration rehearsal plan approved as recommended: R1, three fresh headless workers, one per milestone, each handed only the coordinator's record, with acceptance by cumulative public checks, scope and audit; R2, no independent reference checks, as a stated limit; R3, a labelled `minutes_regression` injection before worker 2; R4, one attempt per milestone, 15 minutes per worker, a $5 cap | "Approve R1–R4" | ledger seq 89 | — |
+| Goal 1's duration rehearsal starts now, run by the session he assigned it to (ledger seq 70), after T4. Its plan, with decisions R1 to R4, goes to him before anything runs | "Start the rehearsal" | `experiments/min-experiment/run/duration-rehearsal-plan.md` | — |
+
 ## 2026-11-24
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| T4 accepted: worker candidate t4-a1 (`1092505`, tree `c55417aa`), on its first attempt. Its audit, which needed review (the worker's own scratch test outside its clone, and git range `..` in its code), is ruled clean. T4 is closed (ledger seq 88) | "Clean, accept t4-a1" | ledger seq 87 | — |
+| T4: dispatch t4-a1 under plan L, once PR #67 has merged clean (it merged as `a32d8b9`, reviewed head `53ea7d7`) | "Yes, dispatch t4-a1" | ledger seq 77 | — |
+| Goal 5, J5 amended: a trial report is kept only as the exact anonymised paraphrase the user approves in writing, with its audience and how long it is kept, before it enters Git or Claude's context. Taken from Codex's advisory review of the plan's earlier draft. The kit's report form says so as kit version 0.1.1. Codex's other remaining point (authors of overlapping tools as candidates) was not adopted. Amends J5 of the J1–J8 row below and does not replace it | "Yes, adopt it" | `experiments/user-search/PLAN.md` | — |
+| T4's worker runs locally under plan L, unsandboxed, as his Windows user. He accepts the risk Codex's security review named: the worker could read the pack or change his files before any verdict, and the audit detects plain reads but does not prevent them. Chosen over first testing a cloud worker with `claude --teleport`. Goal 1's report states it | "Accept local risk" | ledger seq 75 | — |
+| T4: approve plan L. The coordinator runs the worker headless with `claude -p` in an isolated local clone of `task/t4`, keeps its stream as the transcript, and runs `submit` under WSL. The audit learns to read the stream before dispatch, and a cloud session with both repositories does the read-only tree check. It replaces option A's cloud runner, which could not run. Dispatching t4-a1 still needs his words after the tree check | "approve plan L" | ledger seq 74 | — |
+| T4: approve the combined proposal at PR #63 head `3ac0e47`: the drafts in `experiments/min-experiment/run/t4-requests.md` (custodian Request 5, whose scripts land by PR with Codex's code and security review before he runs them; the t4-a1 brief; the dispatch plan with its gate before dispatch); option A, a cloud session in T1–T3's environment runs the sandbox-facing steps, once it has shown that native transcript retrieval works; and D2, two short-lived sandbox-only tokens. Dispatching t4-a1 still needs his words after the coordinator's tree check | "Accept as it stands" | ledger seq 71 | — |
+| T4's drafts (custodian Request 5, brief, dispatch plan) get Codex's review before he approves them. Gemini's review was asked for, then skipped for this one | "i want gemini and codex to review this first, draft the handoff"; "Gemini is taking too long, skip the Gemini review on this one" | `experiments/min-experiment/run/t4-requests.md` | — |
+| Goal 1's duration rehearsal is owned by the session coordinating T4, and runs after T4 closes. His answer to "Who should own the duration rehearsal?", asked by the PR-priority session | "The T4 session, after T4" | ledger seq 70 | — |
 | Goal 5's search for outside users: decisions J1–J8 of its plan, as combined by Claude from Codex's and Gemini's advisory reviews. An outside user runs a named, reviewed version of the process kit (rulings read first, frozen registrations, review by another agent by another route; guard hooks optional), and the pilot comes later. Claude stages the kit by pull request here. Joshua creates and publishes the kit repository and chooses its licence, and makes every contact. Reports are paraphrases the user approves first. Asking stops at 10 qualified asks or 8 weeks, and started runs finish. Goal 5's outside-user done check is amended to name the kit version and at least one real handoff. Extends seq 31 and does not replace it | "Accept combined" | `experiments/user-search/PLAN.md` | — |
 
 ## 2026-11-22

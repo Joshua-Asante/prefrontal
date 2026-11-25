@@ -8,8 +8,13 @@ cloud session's scratch space and can be cleared.
 | --- | --- | --- | --- | --- |
 | first | 1–31 | 2026-11-18 | "open the pr" (seq 30) | the working copy could be lost |
 | second | 32–68 | 2026-11-19 | "yes, open the snapshot PR" (seq 68) | Codex could not check entries 66–67, cited by handoff 5, from the repository |
+| third | 69–71 | 2026-11-24 | "The T4 session, after T4" (seq 70); "Accept as it stands" (seq 71) | the cloud coordinator's copy is unreachable; a local session took over T4 from seq 68 and recorded its drafts (`t4-requests.md`), his owner ruling for the duration rehearsal, and his approval of the drafts |
+| fourth | 72–73 | 2026-11-24 | none: coordinator notes | records the custodian's Request 5 return (`task/t4` published) and its push output, for the T4 runner to read |
+| fifth | 74–76 | 2026-11-24 | "approve plan L" (seq 74); "Accept local risk" (seq 75) | option A could not run; T4's worker runs headless on this machine; seq 76 checks its workspace |
+| sixth | 77–88 | 2026-11-25 | "Yes, dispatch t4-a1" (seq 77); "Clean, accept t4-a1" (seq 86–87) | T4 ran and closed (seq 88) |
+| seventh | 89–97 | 2026-11-25 | "Approve R1–R4" (seq 89) | the duration rehearsal ran and closed (seq 97) |
 
-The second snapshot covers T2 (closed at seq 55) and T3 (closed at seq 67).
+The second snapshot covers T2 (closed at seq 55) and T3 (closed at seq 67). The sixth covers T4 (closed at seq 88). The seventh covers the duration rehearsal (closed at seq 97).
 
 ## What it holds
 
