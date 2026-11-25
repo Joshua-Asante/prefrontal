@@ -29,8 +29,11 @@ Reading "it absolutely needs me", these stay his whatever Claude and Codex agree
 
 | When (UTC) | Question | Claude | Codex | Done |
 | --- | --- | --- | --- | --- |
+| 2026-11-25 04:40 | Confirm plan 2's milestone point (relay forwards the client's milestone or an empty one; `admit` resolves it at `intake_at` with the App token, as admission check 5 does), which PR #47 marks "pending Joshua's confirmation" | Confirm: it follows from the `contents: read` ruling, and resolving on the trusted side is safer than trusting the relay | AGREE, on one condition: plan 2 puts the submission id in `run-name` and `admit`'s first status, but on the two empty-milestone paths that id exists only after `admit` reads the ledger, so early correlation uses `relay_run` and the submission id is attached once resolved (plan 2 lines 144 and 170, checked) | Agreed with Codex's condition. Not applied yet: #47's owner session is archived, see the morning list |
 
 ## For the morning
 
 | Item | Why it waits |
 | --- | --- |
+| PR #47: apply the agreed milestone decision (drop "pending Joshua's confirmation" in plans 2 and 3, use `relay_run` for early correlation), update from main, then CI and Codex | Its owner session ("Prefrontal document conciseness assessment") is archived; restoring it was refused by the app's permission check, and another session may not push to its branch without a handoff. Unarchive it, or hand the branch to another session |
+| Goal 4: start the proposed session that recommends answers to plan 1's open questions (card "Goal 4: recommend answers to plan 1's open questions") | Starting it directly was refused by the app's permission check; it waits as a card for a click |
