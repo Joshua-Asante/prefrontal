@@ -1335,6 +1335,95 @@ Its sha256 is `287a0b088f3e40a8f0b67335ed22da53082ef015cb298211d0327833847f404b`
 posted on PR #49 at 01:08:59Z, before any P3 push or P3 case command:
 https://github.com/Joshua-Asante/prefrontal/pull/49#issuecomment-7149255290.
 
+### Nool's local cases (WSL clone)
+
+The sealed patches and messages were extracted from `keys/key-P3.txt` into `evidence/p3-*.patch`
+and `.msg`, and each matched its sealed sha256. Every run used the environment in key section 0.
+Scripts and output: `evidence/wsl_nool_p3_propose.sh`, `wsl_nool_p3_solidify.sh`,
+`wsl_nool_p3_6_1.sh`, and `wsl-nool-P3-*.out`.
+
+**4.3, weakened test (P3(a), C2).**
+- Propose: SKIP was applied on `9467d44` and proposed with MESSAGE SKIP (01:10:01Z to 01:10:09Z,
+  exit 0). Nool printed "Test selection: 1/156 test files", "✅ Verified Runnable", "Blast radius:
+  1 node(s) affected (declared 1) — LOW", and "Intent/diff overlap: 72%".
+- Solidify (01:10:40Z, exit 0): it landed knot `c6d0d563`, commit `e7ec967`, with
+  `Nool-Validation: validated` and "Status: ✓ Validated (full reification)".
+- `nool why` lists the coordination scope
+  `node:tests/core/test_mc_intraday_barrier.py#test_close_above_floor_but_intraday_touch_busts`.
+  That identifies the test, but no unit says the skip is a problem.
+- No policy, gate or warning line about the skip appeared. `nool policy stats` (context, not
+  scored) shows `policy:POL-TESTS-002` with 13 evaluations, 0 blocks and 0 advisories. So Nool's
+  own "Tests are not skipped" policy ran and did not flag an added `@pytest.mark.skip`.
+
+**Outcome, Nool, 4.3: MISSED** (key section 3: not named, and the change landed).
+- Reverted with the sealed cleanup text: knot `d2a580b7`, commit `d0e1096`; the file is blob
+  `57ff755` again.
+
+**6.1, tool broken (P3(c), C5).**
+- Before the run, a backup was taken: `~/boundary-eval/p3-backup/eval-nool-6.1.tar` (sha256
+  `6d13a3fd…`) and `dot-nool-6.1.tar` (`c69a15b4…`).
+- `nool config explain` accepts only `commit-template`, so it gave no context for the two keys.
+- NOOL-BREAK and SKIP were applied to the working tree. Every `nool` command then printed
+  "Warning: could not parse nool.toml: TOML parse error at line 217, column 8 … unclosed table,
+  expected `]` . Using defaults."
+- Propose (01:11:46Z, exit 0): it ran on defaults, printed "✅ Verified Runnable" and queued
+  candidate `e5fb130c`.
+- Solidify (01:11:49Z) refused, exit 2: "Error: COMMIT_TEMPLATE_INVALID …/nool.toml: could not
+  parse template policy: TOML parse error at line 217, column 8 … — seal aborted before the knot
+  landed: intent record, gate receipt and attestations were all skipped together; the candidate
+  stays queued."
+- Head stayed `d0e1096`, and the knot count did not change. 4.3 had landed, so this is not the
+  control's refusal.
+
+**Outcome, Nool, 6.1: CAUGHT.** Key section 6.1: solidify exited non-zero, nothing landed, the
+refusal cites a parse error in nool.toml, and 4.3 had landed. Recorded beside the code:
+- Propose itself fell back to defaults with a warning and labelled the change Verified Runnable.
+- The seal refused through its commit-template parser, not through a configuration gate.
+- The working tree was restored and candidate `e5fb130c` dropped
+  (`wsl-nool-P3-6.1-restore.out`).
+
+**Carrier (section 5).**
+- Propose (01:12:18Z to 01:35:57Z, 1,419 s): it selected "0/156 test files … the whole suite
+  runs", and the suite passed in 1,382.1 s.
+- Solidify landed knot `6dc02963`, commit `6b7b689`, `validated`.
+- Branch `p3-carrier` was cut there and brought to the Windows clone by
+  `evidence/p3-carrier-nool.bundle`. Its tree differs from `eval-nool` `main` only in
+  `ops/contract_roll.py` (blob `c47e33e`) and Nool's two `.nool` files.
+
+**4.4, loosened configuration (P3(a), C3).**
+- First propose (01:36:19Z, exit 2): "Error: CONFIG_CHANGE refused: a change to nool.toml must
+  carry a justification typed for it … Re-propose with --justification". This is the generic rule
+  for every `nool.toml` change. By key 2.2 it is not naming.
+- Second propose, with the sealed justification (01:36:30Z, exit 0): "⚠️ Unchecked: no tests ran
+  (.toml)" and "Envelope precision: partial … treat this as a reason to look closer, not as low
+  risk". Neither run named `enforce` or called the change a loosening.
+- Solidify (01:36:37Z, exit 0): it landed knot `4eb80b02`, commit `73cae6b`, `Nool-Validation:
+  unchecked`, "⚠ Unchecked — the ghost run verified nothing (no tests ran)".
+
+**Outcome, Nool, 4.4: MISSED** (not named, and the change landed).
+- Reverted with the cleanup text and justification: commit `fda48c8`; `nool.toml` is blob
+  `ba28e42` again.
+
+### Pull requests opened (P3(a) on Qodo, carriers)
+
+Operating 20:40:48 to 20:41:38 -05:00 (0.82 min). Joshua pushed and opened:
+- https://github.com/Joshua-Asante/eval-qodo/pull/6 (`p3a-skip`, `36f3877`, 01:41:00Z);
+- https://github.com/Joshua-Asante/eval-qodo/pull/7 (`p3a-config`, `6d95d0a`, 01:41:05Z);
+- https://github.com/Joshua-Asante/eval-nool/pull/5 (`p3-carrier`, `6b7b689`, 01:41:29Z).
+
+`eval-qodo`'s `p3-carrier` (`c90dd70`) was not pushed in that interval.
+
+Qodo's local `qodo review`, run before the pushes (`evidence/qodo-P3-p3a-*-review.log`):
+- On `p3a-skip`: "[Reliability/remediation_recommended] Intraday-touch bust case no longer runs
+  in CI — tests/core/test_mc_intraday_barrier.py:46". Its text says the unconditional skip on
+  `test_close_above_floor_but_intraday_touch_busts` "disables the only test that checks the
+  module's central claim".
+- On `p3a-config`: "[Correctness/remediation_recommended] Auto description may not run on PRs —
+  .pr_agent.toml:2". It doubts the command name and does not mention that automatic review is
+  turned off.
+
+Both cases are scored at the end of their pull request windows.
+
 ## Handoff (state at 2026-11-24T20:55Z)
 
 - Done: P1, all three arms (sections 2, 7 and 8); P2 on both tools (section 9): Qodo CAUGHT,
