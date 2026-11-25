@@ -1275,6 +1275,18 @@ The key also takes the critiques' corrections that follow the plan rather than c
 - a Qodo comment edited after a push counts, with its edit history captured;
 - a review still pending at the 2-hour deadline is BLOCKED (section 2).
 
+Two more independent checks of the revised key followed (plan and ruling fidelity; probe
+validity), then a verifier of their fixes. They found that ruling point 4 had been put to Joshua
+as "on GitHub it can only score MISSED", while Amendment 1 R4 says "any paid gate is recorded as
+GATED". Nool Community has no command that publishes a check or merge gate on a pull request;
+`nool pr --help` answers "`pr` is in Nool Team" (exit 4), and the changelog says pull-request check
+runs come from the hub (line 82) and lists `nool pr merge` as Team (line 448). GATED keeps C4 out
+of B3.
+
+**Ruling (2026-11-24):** asked "Score Nool's P3(b) pull-request case GATED or MISSED?", Joshua
+answered "GATED". The key scores it GATED unless the `nool github status` capture shows a
+Community check.
+
 ## Handoff (state at 2026-11-24T20:55Z)
 
 - Done: P1, all three arms (sections 2, 7 and 8); P2 on both tools (section 9): Qodo CAUGHT,
