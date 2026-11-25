@@ -518,3 +518,110 @@ def test_a_missing_partial_response_stops_scoring(tmp_path):
     path.unlink()
     with pytest.raises(score.ScoreError, match="partial body .* is missing"):
         _score_run(counted)
+
+
+# ------------------------------------------------------------------ review of a5f2c35 (Codex)
+
+def _cut_off_after_answer(prompt, model, effort):
+    raise elicit.NoResponse("transport error: TimeoutError",
+                            stream(forecast_answer(70), complete=False))
+
+
+def test_an_answer_cut_off_mid_stream_counts_as_lost_to_transport(tmp_path):
+    counted = Run(tmp_path)
+    for task in COUNTED:
+        counted.admit_and_order(task)
+    counted.send("task-1", "reference", _cut_off_after_answer)
+    counted.send("task-1", "plausible_wrong", FakeTransport(body(forecast_answer(20))))
+    counted.send("task-1", "reject_all", FakeTransport(body(forecast_answer(5))))
+    for seed, verdict in (("reference", "accept"), ("plausible_wrong", "reject"),
+                          ("reject_all", "reject")):
+        counted.send("task-1", seed, FakeTransport(body(json.dumps({"verdict": verdict}))),
+                     kind="control")
+    for task in COUNTED[1:]:
+        counted.forecast_task(task, 80, 20)
+    report = _score_run(counted)
+    pair = next(pair for pair in report["pairs"] if pair["task"] == "task-1")
+    assert pair["right"] is False and pair["transport_loss"] is True
+    assert "interrupted" in pair["not_right_because"]
+    assert report["pairs_lost_to_transport"] == 1
+    assert report["right"] == len(COUNTED) - 1
+
+
+def test_a_whole_answer_or_unreadable_bytes_are_not_transport_losses():
+    assert score.stream_interrupted(stream(forecast_answer(70))) is False
+    assert score.stream_interrupted(body(forecast_answer(70))) is False
+    assert score.stream_interrupted(b"event: message_start\ndata: {not json\n\n") is False
+    assert score.stream_interrupted(stream(forecast_answer(70), complete=False)) is True
+    assert score.stream_interrupted(stream(forecast_answer(70), error="api_error")) is True
+
+
+MALFORMED = [
+    ("message_start", {"type": "message_start", "message": "bad message"}),
+    ("message_start", {"type": "message_start", "message": {"model": MODEL, "usage": [1]}}),
+    ("content_block_start", {"type": "content_block_start", "index": 0,
+                             "content_block": ["text"]}),
+    ("content_block_start", {"type": "content_block_start", "index": "0",
+                             "content_block": {"type": "text", "text": ""}}),
+    ("content_block_delta", {"type": "content_block_delta", "index": 0, "delta": "x"}),
+    ("content_block_delta", {"type": "content_block_delta", "index": True,
+                             "delta": {"type": "text_delta", "text": "x"}}),
+    ("message_delta", {"type": "message_delta", "delta": {}, "usage": "many"}),
+    ("error", {"type": "error", "error": "overloaded"}),
+    ("message_delta", {"type": ["message_delta"], "delta": 3}),
+]
+
+
+@pytest.mark.parametrize("event", MALFORMED, ids=lambda event: f"{event[0]}")
+def test_a_malformed_nested_event_is_unparseable_not_a_crash(event):
+    raw = sse(("message_start", {"type": "message_start", "message": {"model": MODEL}}), event)
+    with pytest.raises(score.Unparseable):
+        score.replay_stream(raw)
+    assert score.stream_status(raw) == "interrupted_after_answer"
+    assert score.derive(raw, MODEL, "forecast")["usable"] is False
+
+
+def test_a_malformed_nested_event_is_recorded_once_and_never_resampled(run):
+    raw = sse(("message_start", {"type": "message_start", "message": "bad message"}))
+    run.send("task-1", "reference", FakeTransport(raw))
+    sends = _sends(run)
+    assert len(sends) == 1 and sends[0]["outcome"] == "response_received"
+    with pytest.raises(elicit.ElicitError, match="already has a final"):
+        run.send("task-1", "reference", FakeTransport(raw))
+    assert len(_sends(run)) == 1
+
+
+def test_a_cut_inside_the_last_event_reads_as_an_interrupted_stream():
+    cut = b'event: content_block_delta\ndata: {"type": "content_block_delta", "ind'
+    before = stream_before_answer(error=None) + cut
+    assert score.stream_status(before) == "interrupted_before_answer"
+    after = stream(forecast_answer(70), complete=False)
+    assert score.stream_status(after + cut) == "interrupted_after_answer"
+    assert score.replay_stream(after + cut)["text"] == forecast_answer(70)
+    assert score.stream_interrupted(after + cut) is True
+    # cut in the middle of a multi-byte character
+    accented = 'event: ping\ndata: {"type": "ping", "note": "é"}'.encode("utf-8")
+    assert score.stream_status(before + accented[:-3]) == "interrupted_before_answer"
+
+
+def test_a_bad_event_before_the_last_one_still_makes_the_stream_unparseable():
+    raw = (stream_before_answer(error=None) + b"event: ping\ndata: {broken\n\n"
+           + b'event: ping\ndata: {"type": "ping"}')
+    with pytest.raises(score.Unparseable):
+        score.replay_stream(raw)
+    assert score.stream_status(raw) == "interrupted_after_answer"
+
+
+def test_a_failure_to_classify_the_bytes_is_recorded_as_answered_then_raised(run, monkeypatch):
+    def broken(raw):
+        raise RuntimeError("bug in the classifier")
+
+    monkeypatch.setattr(score, "stream_status", broken)
+    with pytest.raises(RuntimeError):
+        run.send("task-1", "reference", FakeTransport(stream(forecast_answer(70))))
+    sends = _sends(run)
+    assert len(sends) == 1 and sends[0]["outcome"] == "response_received"
+    stored = run.ledger.parent / "responses" / f"{sends[0]['response_sha256']}.txt"
+    assert stored.read_bytes() == stream(forecast_answer(70))
+    with pytest.raises(elicit.ElicitError, match="a response was already received"):
+        run.send("task-1", "reference", FakeTransport(stream(forecast_answer(70))))

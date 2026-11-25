@@ -303,7 +303,18 @@ def send(ledger_path: Path, *, kind: str, task: str, label: str, forecaster: str
             **common, "model_sent": who["model"], "outcome": "no_response",
             "reason": f"unclassified transport failure: {type(exc).__name__}"}))
         raise
-    if not raw or score.stream_status(raw) == "interrupted_before_answer":
+    try:
+        status = score.stream_status(raw) if raw else None
+    except Exception:
+        # Reading the bytes failed in a way the parser does not classify. They are an answer
+        # of some kind, so they are stored and the send is recorded as answered (no second
+        # sample can follow), and then the fault is raised, not hidden. No final is written.
+        written.append(ledger.append(ledger_path, names["send"], {
+            **common, "model_sent": who["model"], "outcome": "response_received",
+            "model_reported": None, "response_sha256": _store(responses, raw),
+            "reason": "the response could not be classified"}))
+        raise
+    if not raw or status == "interrupted_before_answer":
         # No answer began, so the send had no answer and may be repeated. Any bytes that did
         # arrive are kept as evidence that no answer text was among them.
         entry = {**common, "model_sent": who["model"], "outcome": "no_response",

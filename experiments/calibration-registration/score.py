@@ -140,33 +140,69 @@ def _stream_events(raw: bytes) -> list[tuple[str, dict]]:
 
     Events are separated by a blank line. A ``data`` field split over several lines is joined
     with newlines, as the event-stream format defines. Comment lines (``:``) are skipped.
+
+    A connection that drops usually cuts an event in half. So the last block, when no blank
+    line ends it and it cannot be read (not UTF-8, or not a JSON object), is the cut and is
+    dropped; the stream then has no ``message_stop`` and reads as interrupted. Any other block
+    that cannot be read makes the whole stream unparseable.
     """
+    normal = raw.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+    blocks = normal.split(b"\n\n")
+    tail = blocks.pop() if not normal.endswith(b"\n\n") else b""
+    events = [_stream_event(block) for block in blocks]
+    if tail:
+        try:
+            events.append(_stream_event(tail))
+        except Unparseable:
+            pass
+    return [event for event in events if event is not None]
+
+
+def _stream_event(block: bytes) -> tuple[str, dict] | None:
+    """One event-stream block as ``(event name, data object)``, or ``None`` if it has no data."""
     try:
-        text = raw.decode("utf-8")
+        text = block.decode("utf-8")
     except UnicodeDecodeError as exc:
         raise Unparseable(f"the stream is not UTF-8: {exc}") from exc
-    events = []
-    for block in text.replace("\r\n", "\n").replace("\r", "\n").split("\n\n"):
-        name, data = None, []
-        for line in block.split("\n"):
-            if not line or line.startswith(":"):
-                continue
-            field, _, value = line.partition(":")
-            value = value[1:] if value.startswith(" ") else value
-            if field == "event":
-                name = value
-            elif field == "data":
-                data.append(value)
-        if not data:
+    name, data = None, []
+    for line in text.split("\n"):
+        if not line or line.startswith(":"):
             continue
-        try:
-            payload = json.loads("\n".join(data))
-        except (json.JSONDecodeError, RecursionError) as exc:
-            raise Unparseable(f"a stream event's data is not JSON: {exc}") from exc
-        if not isinstance(payload, dict):
-            raise Unparseable("a stream event's data is not a JSON object")
-        events.append((name or payload.get("type", ""), payload))
-    return events
+        field, _, value = line.partition(":")
+        value = value[1:] if value.startswith(" ") else value
+        if field == "event":
+            name = value
+        elif field == "data":
+            data.append(value)
+    if not data:
+        return None
+    try:
+        payload = json.loads("\n".join(data))
+    except (json.JSONDecodeError, RecursionError) as exc:
+        raise Unparseable(f"a stream event's data is not JSON: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise Unparseable("a stream event's data is not a JSON object")
+    kind = payload.get("type", "")
+    return (name or (kind if isinstance(kind, str) else ""), payload)
+
+
+def _field(data: dict, key: str) -> dict:
+    """``data[key]`` as an object: absent or null is empty, and anything else that is not an
+    object is unparseable. Every nested field of a stream event is read through this, so a
+    malformed event is ``Unparseable``, never an ``AttributeError`` that would lose the send."""
+    value = data.get(key)
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise Unparseable(f"a stream event's {key!r} is not a JSON object")
+    return value
+
+
+def _index(data: dict):
+    index = data.get("index")
+    if index is not None and (isinstance(index, bool) or not isinstance(index, int)):
+        raise Unparseable("a stream event's index is not an integer")
+    return index
 
 
 def replay_stream(raw: bytes) -> dict:
@@ -181,30 +217,30 @@ def replay_stream(raw: bytes) -> dict:
     block_types, texts, usage = {}, {}, {}
     for name, data in _stream_events(raw):
         if name == "message_start":
-            message = data.get("message") or {}
+            message = _field(data, "message")
             model = message.get("model")
-            usage.update(message.get("usage") or {})
+            usage.update(_field(message, "usage"))
         elif name == "content_block_start":
-            block = data.get("content_block") or {}
-            block_types[data.get("index")] = block.get("type")
+            block, index = _field(data, "content_block"), _index(data)
+            block_types[index] = block.get("type")
             if block.get("type") == "text" and isinstance(block.get("text"), str):
-                texts[data.get("index")] = [block["text"]]
+                texts[index] = [block["text"]]
         elif name == "content_block_delta":
-            delta = data.get("delta") or {}
-            index = data.get("index")
+            delta, index = _field(data, "delta"), _index(data)
             if delta.get("type") == "text_delta" and block_types.get(index) == "text":
                 if not isinstance(delta.get("text"), str):
                     raise Unparseable("a text delta's text is not a string")
                 texts.setdefault(index, []).append(delta["text"])
         elif name == "message_delta":
-            delta = data.get("delta") or {}
+            delta = _field(data, "delta")
             if delta.get("stop_reason") is not None:
                 stop_reason = delta.get("stop_reason")
-            usage.update(data.get("usage") or {})
+            usage.update(_field(data, "usage"))
         elif name == "message_stop":
             complete = True
         elif name == "error":
-            error = (data.get("error") or {}).get("type") or "error"
+            kind = _field(data, "error").get("type")
+            error = kind if isinstance(kind, str) and kind else "error"
     text = "".join("".join(parts) for _index, parts in sorted(
         texts.items(), key=lambda item: (item[0] is None, item[0] or 0)))
     return {"text": text, "stop_reason": stop_reason, "model": model, "usage": usage,
@@ -230,6 +266,19 @@ def stream_status(raw: bytes) -> str:
     if replay["complete"]:
         return "complete"
     return "interrupted_after_answer" if replay["has_answer_text"] else "interrupted_before_answer"
+
+
+def stream_interrupted(raw: bytes) -> bool:
+    """Whether a body is a readable stream that stopped early (no ``message_stop``, or an
+    ``error`` event). Such an answer is unusable and not asked again, but its pair counts as
+    lost to transport in the report. Bytes that are not a readable stream are malformed, not
+    interrupted."""
+    if not is_stream(raw):
+        return False
+    try:
+        return not replay_stream(raw)["complete"]
+    except Unparseable:
+        return False
 
 
 def read_response(raw: bytes) -> dict:
@@ -469,7 +518,9 @@ def rederive(entries: list[dict], responses: Path, final: dict, send_kind: str,
     if stored != derived:
         raise ScoreError(f"{final['task']}/{final['label']}: the stored entry {stored} does not "
                          f"match the re-derived {derived}")
-    return {**derived, "transport_loss": False}
+    # A stream cut off after answer text began is a received, unusable answer that is not
+    # asked again; the loss is still the transport's, and is reported as such.
+    return {**derived, "transport_loss": stream_interrupted(raw)}
 
 
 def rebuild_bundles(task: str, order: dict, labels: dict, manifest: list, packs_root: Path,

@@ -552,7 +552,7 @@ Applied mechanically by `score.py` to the ledger.
 | The response reports a model identifier other than the frozen one | `unusable`; the pair is not right |
 | No response arrived (transport error, time-out, usage limit, an HTTP error, whose code, request id and body are recorded) | the same request is sent again, up to 3 sends in all, each recorded as a `calibration_send`. After a third with no response, the final forecast is `unusable`; the pair is not right |
 | The stream stopped before any answer text arrived (no `message_stop`, or an `error` event) | no response, as above; the bytes that did arrive are stored and hashed in the send entry |
-| The stream stopped after answer text had arrived | a response arrived: it is recorded and `unusable`, and not asked again |
+| The stream stopped after answer text had arrived | a response arrived: it is recorded and `unusable`, and not asked again; the pair counts as lost to transport in the report |
 | The forecaster refuses, or answers without numbers | `unusable`; the pair is not right |
 | A second `calibration_forecast` for the same task, label and forecaster | refused by the ledger |
 | A send after a response was received for that candidate, or a fourth send | refused by the ledger |
@@ -563,8 +563,8 @@ unknowns into "not right" can only lower a chance forecaster's chance on each pa
 keeps the overall luck rate at 3.5% depends on independence (see "The luck rate"). It also lowers
 a good forecaster's pass rate: a forecaster that ties often, or a flaky harness, fails the test.
 That cost is accepted so that no rule exists for removing a pair after the fact. Pairs lost to
-transport failures are reported separately, so Joshua can see whether availability drove a
-cut.
+transport failures (no response after three sends, or a stream cut off after its answer began)
+are reported separately, so Joshua can see whether availability drove a cut.
 
 **The key side.** A task whose labels cannot be reproduced is not admitted, and that is settled
 before any forecast. If a label is found wrong after forecasts began, the task stays in the 8
