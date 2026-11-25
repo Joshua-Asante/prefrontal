@@ -8,8 +8,10 @@ forecast has been made or requested.
   05:10, in PR #74), Claude and Codex agreeing; not Joshua's words. Codex's four conditions are
   applied: seven dispatches, no fixed date for his availability, F1's wording in the draft, and
   F6 subject to the draft's rule for turning the control off.
-- **F12 and the freeze:** await Joshua. Credentials and spending caps are his, and the
-  registration takes effect only on his approval in his own words.
+- **F12:** ruled by Joshua, 2026-11-25: "$200 limit" (relayed by the coordinator session;
+  `docs/rulings.md`). Creating the key and setting the limit at the provider are still his.
+- **The freeze:** awaits Joshua. The registration takes effect only on his approval in his
+  own words.
 
 **Written by:** Claude (local session), 2026-11-24, on a brief from the coordinator session.
 **Revision 2** combines the first version (head `8ff08c2`) with two advisory reviews of it:
@@ -35,7 +37,7 @@ the coordinator of the counted run (F11).
 | F9 | Fallback order and exposure risks | `g2-f1`, then `g2-f2` (exposure high) | Delegated, 2026-11-25 |
 | F10 | Surface cues | Builder targets as guidance, the joint cue table shown to Joshua before any counted send, and 3.5% described only as the benchmark under independence | Delegated, 2026-11-25 |
 | F11 | Who may coordinate | A fresh session that has not read this file, the reviews or the source mapping; add key recoverability to "Limits" | Delegated, 2026-11-25 |
-| F12 | Spend | A dedicated scoped key with a $300 limit set at the provider | Waits for Joshua |
+| F12 | Spend | A dedicated scoped key with a $200 limit set at the provider (recommended $300) | Ruled by Joshua, 2026-11-25: "$200 limit"; the key and its limit are his to create |
 | F13 | Pre-freeze PR | Authorise one PR with items P1 to P8 below, reviewed and merged before the freeze | Approved by Joshua, 2026-11-24 |
 
 "Delegated" means decided under the delegation of 2026-11-25 (`docs/operator-delegation.md`,
@@ -187,10 +189,16 @@ that follow one shared fair cue pass half the time.
 
 Codex's figures: 72 requests (4 instrument and 8 counted tasks, 3 candidates each, forecast plus
 control) at 50K input and 32K output tokens cost $60.48 at $4 and $20 per million; with three
-attempts each, $181.44. A lost response may still be billed. Recommendation: a $300 limit on the
-coordinator's own scoped key, set at the provider, which no planned path reaches. Rendered inputs
-are counted with the token-counting endpoint at admission instead of the 50K estimate. If the
-limit is reached anyway, unsent requests are missing under the deadline procedure.
+attempts each, $181.44. A lost response may still be billed. Recommended: a $300 limit on the
+coordinator's own scoped key, set at the provider. Rendered inputs are counted with the
+token-counting endpoint at admission instead of the 50K estimate.
+
+**Ruling, 2026-11-25.** Asked why the key needs a $300 limit, Joshua answered, in his words
+(relayed by the coordinator session): "$200 limit". So the key's limit is $200, set at the
+provider by him. The margin is small: $200 is $18.56 above the $181.44 worst planned case, and
+that case assumes 50K input tokens per request. If the input counts at admission come in
+higher, the limit can be reached; any request left unsent then is missing under the deadline
+procedure, and its pair is not right.
 
 ## Pre-freeze PR (F13)
 
@@ -206,7 +214,7 @@ files, so it must land before `REGISTRATION.sha256` is computed.
 | P5 | `elicit.py`: record each admission refusal and the ordered vacancies at the cutoff | Codex |
 | P6 | Pin the `minexp.ledger` commit in the draft; add "authored by" and comment-line columns to `build_bundle.py surface-cues` | Gemini |
 | P7 | Fill `tasks.json` at the freeze, including its `status` text | Gemini |
-| P8 | Budget: token counts at admission; the $300 key limit recorded with the registration | Codex |
+| P8 | Budget: token counts at admission; the key limit ($200, his ruling of 2026-11-25) recorded with the registration | Codex |
 
 ## Proposed `tasks.json` values (not applied)
 
