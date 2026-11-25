@@ -3,7 +3,8 @@
 **Status:** decisions J1–J8 ruled on 2026-11-24 (below). Nothing outward has happened: no one
 was contacted, nothing was posted and no account or repository was created. Every outward step
 is Joshua's (section 8). The kit (section 2) is staged in [kit/](../../kit/README.md), version
-0.1.0; creating, licensing and publishing its repository is Joshua's.
+0.1.1; creating, licensing and publishing its repository is Joshua's. J5 was amended later the
+same day (below).
 
 **Rulings it serves:**
 - "rephrase the buyer search with a user search in parallel with self use" (run ledger seq 31;
@@ -11,7 +12,7 @@ is Joshua's (section 8). The kit (section 2) is staged in [kit/](../../kit/READM
   Prefrontal on their own work, not whether they would pay. Twelve buyer candidates already
   failed on demand. Their names and reasons are not in this repository; goals.md has one line on
   them.
-- J1–J8, 2026-11-24 (next section).
+- J1–J8, 2026-11-24 (next section), with J5 amended the same day.
 
 ## Ruling of 2026-11-24
 
@@ -26,10 +27,22 @@ their claims against the repository and combined them into one proposal,
 | J2 | How the code reaches them | Claude stages the kit by pull request in this repository. Joshua creates the kit repository, picks the licence and publishes. `prefrontal` stays private |
 | J3 | Who makes contact, and where | Joshua, by individual replies or introductions. Channels are those in section 3, plus GitHub issues and Discussions of agent tools |
 | J4 | The candidate bar | Section 4 |
-| J5 | Reports | A paraphrase is enough. The user approves the summary, its audience and how long it is kept, before it enters Git or Claude's context |
+| J5 | Reports | A paraphrase is enough. The user approves in writing the exact anonymised paraphrase, its audience and how long it is kept, before it enters Git or Claude's context (amended, next section) |
 | J6 | Stop rule | Section 7 |
 | J7 | The twelve failed buyer candidates | Asked only if they meet the bar in section 4. Joshua holds the list |
 | J8 | Outreach drafts | Claude drafts, Joshua edits and sends |
+
+### J5 amended, 2026-11-24
+
+After the kit merged (PR #62, merge `4d65388`), Codex answered the review handoff on the earlier
+draft (`8ef4fe4`). Joshua pasted its reply into the session that drafted this plan. Claude
+compared it with `main`: all but two points were already covered. One was that the user should
+approve, in writing, the exact anonymised paraphrase before it is kept. Claude asked: "Adopt
+written approval of the exact anonymised paraphrase in J5 and the kit's report form?" Joshua
+answered: "Yes, adopt it". J5 above and section 5 now say so, and the kit's report form
+(`kit/REPORT.md`) does too, as kit version 0.1.1. The other point, counting authors of
+overlapping tools as candidates when they name a gap their own tool leaves, was not adopted:
+J4 stands.
 
 ## 1. What we are offering to test
 
@@ -135,8 +148,9 @@ is buying, or whose work cannot leave a regulated environment, is out.
   - false alarms: blocks or prompts that were wrong;
   - cost: setup minutes, minutes per week of their attention, any extra agent spend;
   - whether they keep using it after the run, and why.
-- **What is kept:** only the summary they approve, for the audience and the time they approve.
-  It enters Git or Claude's context only after that approval (J5).
+- **What is kept:** only the exact anonymised paraphrase they approve in writing, for the
+  audience and the time they approve. It enters Git or Claude's context only after that
+  approval (J5).
 
 ## 6. Done check (goals.md, goal 5, as amended on 2026-11-24)
 
@@ -170,6 +184,6 @@ there is demand.
 | Any contact, reply, follow-up or wrap-up message to a candidate | Joshua | Yes |
 | Support during a run, and any later push, issue reply or release | Joshua, with fixes drafted by Claude | Yes |
 | Outreach drafts for him to edit (J8) | Claude | No |
-| Get a user's approval of their summary, then pass it on (J5) | Joshua | Yes |
+| Get a user's written approval of the exact anonymised paraphrase, then pass it on (J5) | Joshua | Yes |
 | Draft `RESULTS.md` from approved summaries | Claude | No |
 | Close the search | Joshua | Only through the messages above |

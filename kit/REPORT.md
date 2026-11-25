@@ -1,8 +1,8 @@
 # Trial report
 
 Write this yourself, in your own words. A paraphrase is enough: no code, links or excerpts are
-needed. Before anything you send is kept, you will be asked to approve the exact summary, who
-may read it and how long it is kept.
+needed. Nothing you send is kept until you have approved in writing the exact anonymised
+paraphrase that will be kept, who may read it and how long it is kept.
 
 **Kit version and commit:**
 
