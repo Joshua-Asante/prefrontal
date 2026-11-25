@@ -61,7 +61,7 @@ gate. The run shows where the construction breaks. It cannot show that it genera
 | --- | --- | --- | --- |
 | S1 | T1's historical fix rejected merges T1's requirement accepts (Gate Canary), so it was a wrong reference and a wrong next parent | seq 24; pack v4 | A task's parent is the accepted candidate, and a reference is reviewed against the requirement before labelling |
 | S2 | Registered checks and follow-ups pass while inherited gaps remain: newline-delimited path reading, and a `merge-tree` branch that fails open | seq 67, 88; `pack/RETURN.md` | Follow-ups probe the inherited readers, or acceptance states that no whole-gate correctness follows |
-| S3 | The audit detects and does not prevent; three of seven episodes needed exclusion or review over text matches | seq 9, 36, 45, 85 | Worker isolation (a container) is required; the audit is the backstop |
+| S3 | The audit detects and does not prevent; four of seven episodes needed exclusion (three) or review (one) over text matches | seq 9, 36, 45, 85 | Worker isolation (a container) is required; the audit is the backstop |
 | S4 | Every episode records `operator_minutes: unknown`, while each task took several operator acts | every `episode` entry | Count operator minutes per task |
 | S5 | The duration rehearsal's milestones took each worker 4–5 turns, so the handoff was barely stressed | seq 97 | Test D13 on a non-trivial chain before relying on it |
 </details>
