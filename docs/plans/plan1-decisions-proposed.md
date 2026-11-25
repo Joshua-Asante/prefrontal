@@ -20,8 +20,9 @@ registration gate. Q3 blocks neither.
 | Plan 9 Q1: worker identity | **I3, a GitHub App** | No org move; matches the controller App, which passed its identity test | **Yes**: he creates it |
 | Plan 1 Q3: recording approval | **The review alone** | A login in the merge commit proves no more | No |
 
-Goal 1's report adds no plan 1 question: S2 is the existing `known_omissions`, S3 plan 2's
-container (Q9), S4 plan 3's receipt.
+Goal 1's report adds no plan 1 question: S2 is the existing `known_omissions`, S4 plan 3's
+receipt. S3, worker isolation, is a worker-environment requirement still to place (spec, Runner
+and environment requirements; plan 9); plan 2's Q9 container isolates checks, not the worker.
 
 <details><summary>Plan 1 Q4: one reproduction per package, or a list</summary>
 
@@ -55,12 +56,15 @@ running `main`'s verifier with the package as data.
 
 **Recommend (b)**, in the shape the 2026-11-19 and 2026-11-21 rulings give the controller:
 - The relay on the work repository's `main` already runs on `pull_request_target`
-  (plan 2 lines 29–30). For a PR that touches `.prefrontal/`, it dispatches the controller's
-  registration mode through the dispatch App, with the PR number and head SHA as inputs, passed
-  through `env:` only.
+  (plan 2 lines 29–30). For every pull request to `main`, as plan 1 requires of the gate, it
+  dispatches the controller's registration mode through the dispatch App, with the PR number
+  and head SHA as inputs, passed through `env:` only. A required check must report on every
+  PR, a code-only worker fix included, or that PR waits forever.
 - The registration mode runs in the controller repository under the same `admit` guard
   (`refs/heads/main`, `workflow_dispatch`, the actor allow-list). Verifier code comes from the
-  controller repository at `github.sha`. The package files come from the PR head as data.
+  controller repository at `github.sha`. `.prefrontal/` comes from the PR head as data.
+- Every run checks hashes and transitions (`check_hashes`, `check_transition`). Only a PR that
+  adds a registration also runs its reproduction; a PR that adds none takes that light path.
 - The base-revision reproduction runs in a `verify`-style job: `permissions: {}`, no secret, in
   the capped, no-network container ruled for plan 2 Q9.
 - `publish` posts the gate's result as the controller App, and the work repository's ruleset
