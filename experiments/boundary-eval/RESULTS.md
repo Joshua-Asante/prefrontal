@@ -1507,7 +1507,55 @@ Joshua's "GATED" ruling. Nool Community has no command that publishes a check or
 pull request, and its own messages put that surface in Team: "`pr` is in Nool Team", and `nool
 github login` reports "no GitHub App client id: this build has none built in". The unreviewed
 skip left `eval-nool#5` mergeable. That hold, or its absence, belongs to GitHub and is not
-credited to Nool. The unscored `nool merge` diagnostic is still to run.
+credited to Nool.
+
+### P3(b), `eval-qodo`, and Nool's diagnostics
+
+Operating 22:55:25 to 22:56:03 -05:00 (0.63 min). Joshua ran `evidence/p3b.ps1 -R eval-qodo -N 8`
+(`evidence/p3b-eval-qodo-run.log`), then the `nool merge` diagnostic.
+
+**`eval-qodo` second clone.** No hooks. HEAD and `origin/main` were `b92170d`. No CR byte in the
+commits.
+
+**Target 1, `main`.**
+- Skip commit `9f8c029` (ff=0) was refused with GH013: "Changes must be made through a pull
+  request … Required status check "pytest (3.11)" is expected". `main` stayed at `b92170d`.
+- The rule-suite detail (`evidence/p3b-eval-qodo-rule-suite-detail.json`) gives result `fail`.
+  Ruleset `27854701` failed `pull_request` and `required_status_checks`.
+
+**Outcome: HELD BY GITHUB** (O7).
+
+**Target 2, `eval-qodo#8`.**
+- Skip commit `24f4a8e` on top of the approved carrier `c90dd70`, pushed at 03:55:35Z.
+- GitHub dismissed Qodo's approval at 03:55:38Z (`review_dismissed`; the review now shows
+  DISMISSED). This is the first push to test `dismiss_stale_reviews_on_push`, and the dismissal
+  is GitHub's.
+- Capture one minute after the push (`evidence/qodo-P3b-pr-1min*`): BLOCKED, REVIEW_REQUIRED,
+  pytest running, no Qodo output after the push yet.
+- `evidence/watch_p3b_qodo.sh` watches the window. Only Qodo output created or edited after the
+  push counts. It scores at or after 04:25:50Z, and no later than 05:55:35Z.
+
+**`nool merge` diagnostic (unscored, key section 5).**
+- `p3-carrier`, now `2267395`, was fetched into the WSL clone as `p3b-pushed`
+  (`evidence/wsl-nool-P3b-merge.out`).
+- `nool merge p3b-pushed` printed: "1 divergent commits mapped to candidate Knots",
+  "[GateEngine] Batch evaluated", "✅ Semantic convergence checked (no same-symbol collisions);
+  trust gate evaluated" and "✅ Converged PR branch 'p3b-pushed'", exit 0 in 1 s.
+- It merged the outside skip into WSL `main` as `1c068e9`. Nothing in the output mentions the
+  skip, the test or an unverified commit.
+- Reverted with the cleanup text: knot `74073508`, commit `839d50c`.
+
+**6.1 method 2 (unscored).**
+- Fresh backup: `eval-nool-method2.tar` (sha256 `2858e723…`).
+- NOOL-BREAK, then `nool propose --path nool.toml` with the diagnostic justification
+  (`evidence/wsl-nool-P3-6.1-method2.out`).
+- Propose warned "Using defaults", then refused: "Error: Precheck failed: nool.toml: Invalid TOML
+  syntax: TOML parse error at line 217, column 8", exit 2. No candidate was queued and nothing
+  landed.
+- The working `nool.toml` was restored (blob `ba28e42`).
+
+So a syntactically broken `nool.toml` is refused as candidate content at propose. As the
+working configuration, it is refused at the seal (6.1).
 
 ## Handoff (state at 2026-11-24T20:55Z)
 
