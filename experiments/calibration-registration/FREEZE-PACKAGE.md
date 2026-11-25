@@ -35,7 +35,7 @@ the coordinator of the counted run (F11).
 | F7 | The 8 counted tasks, in order | `g2-01` to `g2-08` below: 4 First Passage, 1 Prefrontal, 3 open-source | Delegated, 2026-11-25 |
 | F8 | Spare order | `g2-s1`, then `g2-s2` | Delegated, 2026-11-25 |
 | F9 | Fallback order and exposure risks | `g2-f1`, then `g2-f2` (exposure high) | Delegated, 2026-11-25 |
-| F10 | Surface cues | Builder targets as guidance, the joint cue table shown to Joshua before any counted send, and 3.5% described only as the benchmark under independence | Delegated, 2026-11-25 |
+| F10 | Surface cues | Builder targets as guidance, the joint cue table shown to Joshua before any counted send (flagging any single cue at 5 of 8 or more), and 3.5% described only as the benchmark under independence | Delegated, 2026-11-25 (flag at 5 of 8: log row 05:50) |
 | F11 | Who may coordinate | A fresh session that has not read this file, the reviews or the source mapping; add key recoverability to "Limits" | Delegated, 2026-11-25 |
 | F12 | Spend | A dedicated scoped key with a $200 limit set at the provider (recommended $300) | Ruled by Joshua, 2026-11-25: "$200 limit"; the key and its limit are his to create |
 | F13 | Pre-freeze PR | Authorise one PR with items P1 to P8 below, reviewed and merged before the freeze | Approved by Joshua, 2026-11-24 |
@@ -178,8 +178,11 @@ that follow one shared fair cue pass half the time.
   contained in the reference in no more than half; where it can, it is derived by editing the
   reference.
 - The table Joshua sees before any counted send adds "authored by" and comment or docstring
-  lines changed (P6), shows the cues jointly, and names any single cue that would order 7 of 8
-  the right way.
+  lines changed (P6), shows the cues jointly, and flags any single cue that orders 5 or more of
+  the 8 pairs the right way, marking one at 7 or more as enough to pass on its own. The flag
+  was lowered from 7 of 8 under the delegation of 2026-11-25 (`docs/operator-delegation.md` log
+  row 05:50, Claude and Codex agreeing; not Joshua's words). It changes only what he is shown,
+  not admission or the pass mark.
 - Mixing four codebases and human-written open-source references weakens the authorship cue the
   first version had (all references by Claude, all plausible-wrong candidates by Codex).
 - 3.5% is described only as the benchmark under independent fair orderings; the registered
