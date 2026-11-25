@@ -2,7 +2,7 @@
 
 `guard_shell_command.py` and `guard_operator_acts.py` read commands with this one
 module rather than each keeping a copy. (In the process kit this is a copy of Prefrontal's
-`scripts/_shell_tokens.py`; the tests it names live in that repository.)
+module of the same name; its tests stay in Prefrontal's repository, which is private.)
 
 One module, two scanners: `segments(strict=False)` runs `_default_segments`
 (with `matching_paren`, `_consume_redirection`, `_heredoc_end` and
@@ -14,7 +14,7 @@ tables, not their scanning; a fix to one scanner does not reach the other.
 newlines that end complete lines, for a caller judging what bash already ran.
 
   * **default** (``strict=False``) — the lenient reading, for a caller that must
-    fail open on input it cannot read (`tests/scripts/test_shell_tokens_modes.py`
+    fail open on input it cannot read (a test in Prefrontal's repository
     pins it). It never raises `ShellSyntaxError`: unterminated input runs to the
     end of the command. (Nesting deeper than Python's recursion limit raises
     `RecursionError`; such a caller then fails open.)
