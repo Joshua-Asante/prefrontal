@@ -16,7 +16,7 @@ goes into goal 1's report as a break. C′ (teleport plus a converter) is droppe
 
 1. **Audit input.** `audit.tool_calls` also reads the CLI's stream events (`"type": "assistant"`,
    with `message` and `parent_tool_use_id`), with tests, by PR. Merged before dispatch.
-2. **Tree check.** A cloud session with both repositories (Joshua's last runner can do it) checks
+2. **Tree check.** A cloud session with both repositories checks
    `task/t4` read-only, as at seq 57, and reports. The coordinator records the `task_tree_check`.
 3. **Workspace.** Outside every repository: a local bare repository holding only `task/t4` at
    `ebd83e7` (from the custodian's local copy), and the worker's clone of it. No network, no token.
