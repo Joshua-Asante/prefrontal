@@ -3,7 +3,8 @@
 **Status:** decisions J1–J8 ruled on 2026-11-24 (below). Nothing outward has happened: no one
 was contacted, nothing was posted and no account or repository was created. Every outward step
 is Joshua's (section 8). The kit (section 2) is staged in [kit/](../../kit/README.md), version
-0.1.1; creating, licensing and publishing its repository is Joshua's. J5 was amended later the
+0.1.2; creating, licensing and publishing its repository is Joshua's, with the steps in
+[J2-PUBLISH.md](J2-PUBLISH.md). J5 was amended later the
 same day (below).
 
 **Rulings it serves:**
