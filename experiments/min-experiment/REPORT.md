@@ -1,11 +1,10 @@
 # Goal 1 report: what broke in the minimum experiment
 
-Written by Claude (local session, goal 1 coordinator), not Joshua. **Draft for Joshua's ruling.**
+Written by Claude (local session, goal 1 coordinator), not Joshua. **Accepted by Joshua on 2026-11-25: "Accept the report".**
 Sources: the run ledger (seq 1–97 on `main` at `17fd77c`), `pack/RETURN.md` and
 `run/`.
 
-**Decision needed:** accept this report, closing goal 1's last step, or change how a break is
-sorted.
+**Decision needed:** none. Accepting it closed goal 1's last step.
 
 ## Results
 

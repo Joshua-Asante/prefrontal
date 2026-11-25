@@ -33,7 +33,7 @@ fails. The action is fixed before the result is in.
 
 | # | Goal | Status, 2026-11-21 |
 | --- | --- | --- |
-| 1 | Experiment: close T1–T4 (and the duration rehearsal) and report what broke | T1, T2 and T3 closed (ledger seq 20, 55, 67). T4's pack is merged (PR #23); the ledger here ends at seq 68, so T4's run and the duration rehearsal are not recorded in the repository. The report is not written |
+| 1 | Experiment: close T1–T4 (and the duration rehearsal) and report what broke | Done, 2026-11-25: T1–T4 closed (ledger seq 20, 55, 67, 88), duration rehearsal closed (seq 97), report accepted (`experiments/min-experiment/REPORT.md`) |
 | 2 | Calibration: decide if forecasts earn a place: 8 tasks, pass at 7 of 8, else cut | Registration drafted, with decisions 1 to 13 ruled (PR #26); not approved or frozen. Before the freeze: the forecaster's effort, the admission cutoff and run deadline, the scripts and prompt files in their own PR, then Joshua's approval |
 | 3 | Record: put the design, goals and rulings in the repo | Done check met (PR #16); kept current: each ruling goes into rulings.md in the PR that acts on it |
 | 4 | Pilot: build the acceptance layer, reusing what the experiment proved | Build waits on goal 1's report and on goal 7. Planning has moved: controller App created and identity test run 1 passed; plan 2's questions 7 to 11 ruled (PR #24); identity test run 2 workflows merged (PR #28), waiting on operator steps; stop-hook spec merged (PR #27); falsifier gate ruled and applied to plans 1, 2 and 5 and the spec (PRs #25, #37), change envelope parked |
