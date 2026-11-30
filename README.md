@@ -28,6 +28,7 @@ Prefrontal is the flagship. Its mission, in Joshua's words: generalise the best 
 - **Exp0:** abandoned.
 - **Gate Canary as a product:** closed by its registered outcome; kept as an internal check ([experiments/gate-canary/](experiments/gate-canary/RESULTS.md)).
 - **First Passage trading work as the objective:** superseded by the mission above.
+- **The `prefrontal-sandbox` and `prefrontal-canary` repositories:** archived on 2026-11-30, read-only. The run ledger and Gate Canary's results cite commits and pull requests in them. The pilot's demonstration cases use a fresh repository, `prefrontal-demo` ([plan 7](docs/plans/07-test-harness.md)).
 
 ## Layout
 
