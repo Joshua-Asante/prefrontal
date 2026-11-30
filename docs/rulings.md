@@ -18,6 +18,12 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-11-30
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Archive `prefrontal-sandbox` (goal 1's worker repository) and `prefrontal-canary` (Gate Canary's), and make a fresh throwaway repository for the pilot's demonstration cases instead of reusing the sandbox. He ran all three acts himself; the new repository is `Joshua-Asante/prefrontal-demo`. Decides plan 7's open question 1: the operator creates the throwaway repository | "archive sandbox and canary, make a fresh throwaway repo"; "done, used prefrontal-demo" | `docs/plans/07-test-harness.md` | — |
+
 ## 2026-11-25
 
 | Ruling | His words | Recorded in | Superseded by |
