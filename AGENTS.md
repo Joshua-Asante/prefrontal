@@ -144,11 +144,13 @@ local session's merge stops at a prompt that says merges are his.)
   you to resolve the thread, but you still need a clean review from codex on that head".
   Without it, a fixed thread stays open until Joshua resolves it by hand, and a session
   could read a resolved thread as a review.)
-- **Advisory review apps.** CodeRabbit, Greptile and Trustabl are advisory. Read what they
-  post and fix what is real, but their statuses, findings and open threads are not merge
-  requirements.
-  (Joshua, 2026-11-21: "these two apps are advisory, not required". Without this line a
-  session could treat a third app's silence as a pass or its noise as a block.)
+- **Advisory review apps.** CodeRabbit, Greptile, Trustabl and Qodo are advisory. Read what
+  they post and fix what is real, but their statuses, findings, approvals and open threads are
+  not merge requirements, and none of them is the other agent's review.
+  (Joshua, 2026-11-21: "these two apps are advisory, not required". Qodo added 2026-12-07:
+  "yes, amend goal 7 now", recorded in `docs/goals.md`, goal 7. Without this line a session
+  could treat a third app's silence as a pass, its noise as a block, or a Qodo approval as
+  Codex's review.)
 - **A recurring finding** is fixed as a class, with a test.
 - **One writer per branch.** Each PR branch has one owning session and one writer at a
   time. Another session does not push to it without a handoff the owner accepts. Before
