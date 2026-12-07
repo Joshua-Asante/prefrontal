@@ -18,6 +18,12 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-12-07
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Record Codex's answer to the seven questions of the Control and Worldview proposal, posted on PR #79, in the proposal. This records the answer and rules on none of the proposal's three decisions, which stay open | "codex answered on PR 79, record it" | `docs/plans/proposal-control-worldview-seam.md` | — |
+
 ## 2026-12-06
 
 | Ruling | His words | Recorded in | Superseded by |
