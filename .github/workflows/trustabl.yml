@@ -13,7 +13,9 @@ name: Trustabl
 # The scan reports the same findings on every run, and the scanner cannot accept one. So the
 # standing findings are triaged once in .github/trustabl-baseline.toml, the action's own
 # annotations are off, and scripts/trustabl_new_findings.py annotates only a finding that
-# is not in that file. A new finding still fails nothing.
+# is not in that file. A new finding still fails nothing. One annotation stays on every run:
+# the action's own "Trustabl gate failed" line, which it posts whenever the scanner exits 1
+# (a finding of medium severity or above) and which no input turns off.
 
 on:
   pull_request:
