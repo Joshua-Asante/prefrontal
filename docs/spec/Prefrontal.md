@@ -45,6 +45,7 @@ The parallel follows Norman and Shallice's supervisory attentional system. It is
 - **The operator holds authority.** A track record can justify wider autonomy, but only the operator grants it.
 - **Snapshots, not self-reports.** Every function acts on snapshots of the agent's work, checked by a runner the agent can't control, so any agent that can push can be governed during its run.
 - **Each function earns its place.** A function is built only when a measured need appears, and it needs its own evidence.
+- **An attempt keeps the rules it was judged under.** Each attempt is judged under its registered rules and the premises it was shown. Later rulings leave its receipt and audit history intact. (Operator ruling, 2026-12-07, on decision 1 of [the Control and Worldview proposal](../plans/proposal-control-worldview-seam.md); the two sentences are Codex's wording.)
 
 ## Why the acceptance layer comes first
 

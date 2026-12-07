@@ -1,11 +1,12 @@
 # Proposal: the Control and Worldview seam, and holds as evidence
 
-**Status: Codex has answered; not ruled. Nothing here is built or approved.** Joshua asked for
-it on 2026-12-06 in a Claude cloud session: "draft the proposal PR for Codex's review". That
-asks for a draft and for Codex's view. It approves none of the positions below. The proposal was
-merged unruled as PR #79 (`10b468f`). Codex answered on that PR on 2026-12-07, and Joshua asked
-for the answer to be recorded here: "codex answered on PR 79, record it". Recording it rules on
-nothing. The three decisions at the end are his and are open.
+**Status: ruled on 2026-12-07. All three recommendations accepted; nothing is built.** Joshua
+asked for the proposal on 2026-12-06 in a Claude cloud session: "draft the proposal PR for
+Codex's review". It was merged unruled as PR #79 (`10b468f`). Codex answered on that PR on
+2026-12-07, and Joshua asked for the answer to be recorded here: "codex answered on PR 79, record
+it" (PR #80). He then ruled, in the same session: "accept all three recommendations". The
+ruling and where it was applied are in [The ruling](#the-ruling) at the end. The sections before
+it are the proposal as it stood, kept as the record.
 
 **Where it came from.** Joshua pasted an exchange with Gemini into that session: whether AI
 models can meditate, then how the answer applies to this repository. He asked what should be
@@ -248,11 +249,34 @@ pilot spec's lines, `worldview/model.py`, and Codex's matching of blob IDs.
 
 ## Decisions for Joshua
 
+*Ruled on 2026-12-07; see [The ruling](#the-ruling).*
+
 | # | Decision | Claude's recommendation | Codex's recommendation |
 | --- | --- | --- | --- |
 | 1 | Add the seam principle to the spec | (b, revised): Codex's wording | Revised 1(b) |
 | 2 | Wrong holds as evidence | (b) in goal 4's scope; (c) as a registered trial only | 2(b); 2(c) only as a trial registered in advance |
 | 3 | Re-run the checker's cases when the checker changes | (b), as an option in plan 8, naming the controller SHA | 3(b), as a plan 8 option |
+
+## The ruling
+
+Joshua, 2026-12-07, answering the table of three decisions on which Claude and Codex agreed:
+"accept all three recommendations". So:
+
+1. **The seam principle is in the spec**, in Codex's wording: "Each attempt is judged under its
+   registered rules and the premises it was shown. Later rulings leave its receipt and audit
+   history intact." It is a principle in [Prefrontal.md](../spec/Prefrontal.md), "Principles
+   across the stack". Its bold heading there is Claude's; the two sentences are Codex's.
+2. **Rulings on holds are part of goal 4's build**, recorded in [goals.md](../goals.md), goal 4:
+   the operator's ruling on a hold is its own entry, naming the attempt, the gate, the rule that
+   matched and his verdict. No Consolidation pattern is built. One comes back only as a trial
+   registered before any pilot episode it would read. Where the entry is kept is not decided.
+3. **Plan 8 lists the re-run as an option**, [option set E](08-pilot-protocol.md): when the
+   controller repository's commit changes during the pilot, S1, S2 and D3 run again on
+   `prefrontal-demo` before the next submission is admitted, naming the controller commit
+   tested. Plan 8 chooses nothing; the choice is made with the pilot protocol.
+
+Nothing is built by this ruling. Goal 4's build still waits on goal 7, and goal 4's done check
+is unchanged. The positions under "Not proposed" stay not proposed.
 
 ## Not checked
 

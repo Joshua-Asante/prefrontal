@@ -22,6 +22,7 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| The three decisions of the Control and Worldview proposal, on which Claude and Codex agreed, ruled as recommended. Decision 1: the spec gains a principle in Codex's wording, that each attempt is judged under its registered rules and the premises it was shown, and later rulings leave its receipt and audit history intact. Decision 2: the pilot records the operator's ruling on a hold as its own entry, as part of goal 4's build; no Consolidation pattern is built on it, and one comes back only as a trial registered in advance. Decision 3: plan 8 lists, as an option, re-running S1, S2 and D3 when the controller's commit changes during the pilot. Nothing is built by this ruling, and goal 4's done check is unchanged | "accept all three recommendations" | `docs/plans/proposal-control-worldview-seam.md` | — |
 | Record Codex's answer to the seven questions of the Control and Worldview proposal, posted on PR #79, in the proposal. This records the answer and rules on none of the proposal's three decisions, which stay open | "codex answered on PR 79, record it" | `docs/plans/proposal-control-worldview-seam.md` | — |
 
 ## 2026-12-06
