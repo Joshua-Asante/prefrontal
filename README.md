@@ -6,6 +6,24 @@ Prefrontal is the flagship. Its mission, in Joshua's words: generalise the best 
 
 **Start here:** [docs/goals.md](docs/goals.md) (the goals) and [docs/rulings.md](docs/rulings.md) (the operator's rulings). Every session reads both before working.
 
+## What runs today
+
+The pilot is not built. Two parts of this repository run now and have tests:
+
+| Part | What it is | Check it |
+| --- | --- | --- |
+| [The process kit](kit/README.md) | The practice Prefrontal's own work runs under, packaged for people who run several coding agents on one codebase: written rules to paste into an agent instruction file, two files every session reads first, three agent skills and two optional hooks. It is not the stack described below | `python -m pytest tests/test_process_kit.py tests/test_kit_publish.py -q` |
+| The guard hooks: [`guard_shell_command.py`](scripts/guard_shell_command.py), [`guard_operator_acts.py`](scripts/guard_operator_acts.py) | Claude Code `PreToolUse` hooks, standard library only. The first asks before a command that bypasses git hooks or destroys work (`--no-verify`, `reset --hard`, a force push, `rm -rf`). The second refuses auto-merge, a merge not pinned to a head commit and a push to `main`, asks before a merge with `--admin`, and adds the merge conditions to the agent's context when it lets a pinned merge through. Both judge the words a shell would run as commands, not text that is only data | `python -m pytest tests/scripts -q` |
+
+The hooks are accident guards, not a security boundary: they read command text, so an unusual
+spelling gets past them. Each file's docstring lists what it does not read. The kit's hooks
+are copies of these two, built by `kit/build_kit.py`, and they ask in two places where these
+pass: a pinned merge, and a push that names no branch.
+
+The whole suite is `python -m pytest`, with Python 3.14 and pytest 9.0.3 in CI, on Linux and
+Windows. Material adapted from other projects is listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## The construction
 
 | Part | What it does | Status |

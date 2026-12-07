@@ -1,65 +1,78 @@
-# One public repository for the kit, the guard hooks and the MCP server
+# Showing the kit and the guard hooks from this repository
 
-**Status, 2026-12-07:** staged, not published. No repository exists yet. Creating it, choosing
-its licence and making it public are Joshua's acts, as J2 says
-([PLAN.md](PLAN.md), [J2-PUBLISH.md](J2-PUBLISH.md)).
+**Status, 2026-12-07:** `prefrontal` is private. No new repository is made. Making `prefrontal`
+public is Joshua's act, in the repository's settings, and it has not happened as this is
+written.
 
-## The ruling
+## The rulings
 
 On 2026-12-07, in a Claude cloud session, after a research report on finding freelance work
 recommended publishing checkable proof of the guard and MCP work, Joshua wrote:
 "publish the kit, guard hooks and MCP server as a public repo".
 
-Read narrowly, that decides one thing: the process kit, the guard hooks and the read-only
-NinjaTrader MCP server go out together, in one public repository. It does not say whether that
-repository is the kit repository goal 5 names, or whether `prefrontal-kit` is still published
-separately as J2-PUBLISH.md describes. That is open, and his to decide.
+The session staged one repository for all three, named `agent-guardrails`, in its own
+container. GitHub refused its request to create a repository, so nothing was pushed anywhere,
+and he was given a git bundle. Later the same day he wrote:
+"I think instead of making a new repo, we can just focus on the Prefrontal and First Passage repos. Adjust the prefrontal PR to include what is specific to it, and make a separate pr for the First Passage repo. Also, give me the link to switch Prefrontal from private to public".
 
-## What was staged
+Read narrowly, the second message decides three things:
 
-The session assembled a repository named `agent-guardrails` in its own container, at commit
-`862a16c`, and gave it to Joshua as a git bundle and a zip in the session. It holds:
+1. No new repository. The staged `agent-guardrails` is not published.
+2. The kit and the guard hooks are shown where they already live, in this repository. The
+   read-only NinjaTrader MCP server is shown where it lives, in First Passage, by a pull
+   request there.
+3. He means to make `prefrontal` public and asked for the link. J2 of the user search's plan
+   keeps `prefrontal` private ([PLAN.md](PLAN.md)). That part of J2 stops holding when he
+   makes the switch, and not before.
 
-| Path | Source | Change |
+It does not decide whether goal 5 still wants a separate kit repository, which
+[J2-PUBLISH.md](J2-PUBLISH.md) describes, or which licence this repository carries. Both are
+his.
+
+## What the pull request adds
+
+| Path | What |
+| --- | --- |
+| `README.md` | A section, "What runs today", that tells an outside reader which two parts run now (the kit and the guard hooks), what each does, and the command that checks each |
+| `THIRD_PARTY_NOTICES.md` | The MIT notice for the `fable-method` skill, adapted from `Sahir619/fable-method`, and the BSD notice for the lines of `pypa/packaging` in the packaging experiment's patch. A public copy has to carry both |
+
+Nothing under `kit/` or `scripts/` changes. The kit's hooks are already built from the two
+guards and tested against them (`tests/test_process_kit.py`), so the tests the staged
+repository ported add nothing here.
+
+## Before the switch: what was searched
+
+All in the session's container, on 2026-12-07, with `git log -p` and `grep`:
+
+| Searched | For | Found |
 | --- | --- | --- |
-| `kit/` | `kit/` at `b7a4a30`, kit 0.1.3, the head of pull request #75, without `build_kit.py` | None: 18 files, each blob identical to its source |
-| `tests/guards/` | `tests/scripts/test_guard_operator_acts.py`, `test_guard_shell_command.py` and `test_shell_tokens_modes.py` at `4a8ba46` | Pointed at the kit's hook copies. Expectations changed only where the kit's hooks differ: a pinned merge asks, and a push with no named branch asks. The three tests that read this repository's `AGENTS.md` and `.claude/settings.json` are replaced by two that read the kit's example settings |
-| `tests/kit/` | The checks in `tests/test_process_kit.py` and `tests/test_kit_publish.py` that need nothing outside `kit/` | Rewritten to stand alone |
-| `nt-readonly-mcp/` | `ops/nt_readonly_mcp.py` and its tests from First Passage at `cb9962b` | Wording in the docstring and help text that named Joshua or First Passage's rules; one test comment and the test's import path |
-| `README.md`, `LICENSE` (MIT, proposed), `.github/workflows/tests.yml`, `pytest.ini` | New | — |
+| Every commit on the 45 branches and the 84 pull request heads, 420 commits | Token shapes of GitHub, Anthropic, OpenAI, AWS, Slack and Google, and JSON web tokens | None |
+| The same | Private key headers | Two, both the header line alone, as a fixture in `tests/test_security_review_config.py` |
+| The 418 commits on the branches | Email addresses in file content | Only `example.invalid` and `anthropic.com` addresses |
+| The same | Risky file types (keys, `.env`, archives, databases) | Two `.json.gz` snapshots of public PyPI data in `experiments/packaging-perf/corpus/` |
+| The bodies of the 84 pull requests, 482 comments and 193 review comments | The same token shapes, key headers and email addresses | None |
+| `.github/workflows/` | Secrets, and write access for pull requests from outside | No secret is used. `security-review.yml` runs on `pull_request_target` with a read-only token and never checks out the head |
 
-Kit 0.1.2, which is what `main` holds, was not used: it lacks the MIT notice for the adapted
-`fable-method` skill and names two paths in this repository. Pull request #75 fixes both and
-is open. Its head has green CI and a Codex code review with no findings, and it is behind
-`main`.
+What becomes public with the switch, and is not a secret:
 
-## Checks that ran
+- The email address on Joshua's own commits, and his Windows user name in a few home paths.
+- Every branch, pull request, comment, review and Actions log, including the Claude session
+  links in commit messages.
+- `AGENTS.md` and `docs/security-review.md`, which say that agents act as his account and
+  that the ruleset's admin bypass is within their reach.
+- The controller App's id in `docs/setup/controller-app.md`.
 
-All on the staged commit, in the session's container, on Linux:
+## Before the switch: what reads wrong afterwards
 
-- `python -m pytest -q` with Python 3.11.18, 3.13.18 and 3.14.6 (pytest 9.0.3 on 3.11 and
-  3.14): 1332 passed and 3 skipped on each. The skips are Windows-only cases.
-- The same command in a fresh clone of the bundle: 1332 passed, 3 skipped.
-- Every file under `kit/` hashed against its blob at `b7a4a30`: no difference.
-- The notice's licence text compared with the `LICENSE` file of `Sahir619/fable-method` at
-  `88b5cf3`, fetched in the session: identical.
-- A search of every staged file for names, addresses, home paths and token shapes found only
-  the copyright line in `LICENSE`.
+- **No licence file.** Without one, others may read and fork on GitHub and nothing more.
+- **Files that say this repository is private:** `kit/README.md` (pull request #75 changes
+  that file, so its owner makes the edit), `tests/test_kit_publish.py`,
+  `.github/workflows/trustabl.yml`, [PLAN.md](PLAN.md) and [J2-PUBLISH.md](J2-PUBLISH.md).
+- **Pull requests from strangers.** Anyone can open one or comment. The merge rules name
+  Codex and Joshua, and no rule yet says what a session does with an outsider's pull request.
 
 ## Not covered
 
-- **Windows.** Nothing ran there. The staged workflow has a Windows job, which runs only once
-  the repository exists.
-- **The repository's own CI.** It has never run.
-- **Creating the repository from the session.** GitHub refused it ("Resource not accessible by
-  integration"), so nothing was pushed anywhere.
-- **A live NinjaTrader install.** The MCP server's tests use synthetic files.
-
-## Before it is made public
-
-1. Pull request #75 merges, so that the kit README's statement that each version was reviewed
-   and merged here is true of 0.1.3. If the kit changes again before then, the staged `kit/`
-   is rebuilt from the merge commit.
-2. Joshua creates the repository, private first, and pushes the bundle. He confirms or
-   changes the name and the licence.
-3. The workflow runs on Linux and Windows and is read before the repository is made public.
+- Actions logs, review summaries, and commits no branch or pull request reaches.
+- The licence of the top-PyPI download list in `experiments/packaging-perf/corpus/`.
+- Windows: the suite ran on Linux in the session. CI runs both.
