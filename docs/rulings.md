@@ -18,6 +18,12 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-12-06
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Draft a proposal, for Codex's review, on what to apply to Prefrontal and Worldview from an exchange with Gemini he pasted into a Claude cloud session: the seam between Control and Worldview, wrong holds as evidence for Consolidation, and re-running the checker's cases when the checker changes. This asks for a draft and for Codex's view; it approves none of the proposal's positions and changes no goal | "draft the proposal PR for Codex's review" | `docs/plans/proposal-control-worldview-seam.md` | — |
+
 ## 2026-11-30
 
 | Ruling | His words | Recorded in | Superseded by |
