@@ -16,6 +16,8 @@ open decisions also made goal 4's build wait on goal 7; goals 4 and 7 quote it. 
 he put the stale-context slice into goal 4's build; goal 4 quotes that ruling too.
 On 2026-11-24, in a local Claude session, he ruled on the plan for goal 5's search for outside
 users, which amended that search's done check; goal 5 quotes the ruling.
+On 2026-12-07, in a Claude cloud session, he ruled on the three decisions of the Control and
+Worldview proposal; goal 4 quotes the ruling.
 
 **How it is kept.** This file holds the goals, their done checks and their fail rules. Changing
 any of them needs an operator ruling, recorded in [rulings.md](rulings.md) in the same pull
@@ -111,6 +113,16 @@ fails. The action is fixed before the result is in.
   goal 4's build, so it waits on goal 1's report and on goal 7 as the rest of the build does,
   and he chose to wait for P4's results (the stale-premise probe) in particular. This ruling does
   not change goal 4's done check.
+- **Ruling (2026-12-07), rulings on holds:** "accept all three recommendations", on the three
+  decisions of [the Control and Worldview proposal](plans/proposal-control-worldview-seam.md),
+  after Codex's answer. For this goal, decision 2: the pilot records the operator's ruling on a
+  hold (a gate stopping work: an audit exclusion, a "needs review", a refused scope) as its own
+  entry, naming the attempt, the gate, the rule that matched and his verdict, wrong hold or right
+  catch. It is part of goal 4's build and waits with it. No Consolidation pattern is built on
+  these rulings. One comes back only as a trial registered before any pilot episode it would
+  read. Where the entry is kept is not decided. This ruling does not change goal 4's done check.
+  Decision 1 is in the [spec](spec/Prefrontal.md) and decision 3 in
+  [plan 8](plans/08-pilot-protocol.md).
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 
