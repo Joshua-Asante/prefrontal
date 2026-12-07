@@ -17,7 +17,8 @@ he put the stale-context slice into goal 4's build; goal 4 quotes that ruling to
 On 2026-11-24, in a local Claude session, he ruled on the plan for goal 5's search for outside
 users, which amended that search's done check; goal 5 quotes the ruling.
 On 2026-12-07, in a Claude cloud session, he ruled on the three decisions of the Control and
-Worldview proposal; goal 4 quotes the ruling.
+Worldview proposal; goal 4 quotes the ruling. The same day he let the Qodo App review
+`prefrontal`'s pull requests; goal 7 quotes the ruling.
 
 **How it is kept.** This file holds the goals, their done checks and their fail rules. Changing
 any of them needs an operator ruling, recorded in [rulings.md](rulings.md) in the same pull
@@ -192,7 +193,7 @@ fails. The action is fixed before the result is in.
   only if it runs cleanly); and, by his ruling on the plan's decisions, `AGENTS.md`,
   `.claude/**`, `.agents/**`, `.github/CODEOWNERS` and `scripts/githooks/**`. No Nool or Qodo
   install, hook or app goes into `prefrontal`, `first-passage`, `prefrontal-sandbox` or
-  `prefrontal-controller`.
+  `prefrontal-controller`, except the Qodo App on `prefrontal` (ruling of 2026-12-07, below).
 - **Done when:**
   - all five probes, registered in
     [experiments/boundary-eval/PLAN.md](../experiments/boundary-eval/PLAN.md) and frozen before
@@ -203,9 +204,15 @@ fails. The action is fixed before the result is in.
     output or pull request it cites;
   - teardown is clean by the plan's teardown check: no difference left by Nool or Qodo in the
     snapshotted global locations (`~/.claude`, `~/.codex`, `~/.gitconfig`, `~/AppData`), the
-    CLIs uninstalled, nothing of theirs in the four repositories above, `C:\tmp\boundary-eval\`
-    removed, the Qodo App removed, and every evaluation repository deleted or archived as Joshua
-    rules.
+    CLIs uninstalled, nothing of theirs in the four repositories above (the Qodo App on
+    `prefrontal` excepted), `C:\tmp\boundary-eval\` removed, the Qodo App removed from the
+    evaluation repositories, and every evaluation repository deleted or archived as Joshua rules.
+- **Ruling (2026-12-07), Qodo on `prefrontal`:** after asking for pull request #81 to be merged,
+  Joshua wrote "I just realized we haven't had qodo running on our PRs, and it has proven to be a top notch reviewer". Asked "Amend goal 7 to allow the Qodo App on prefrontal as an advisory reviewer, now rather than after goal 7 finishes?", he answered "yes, amend goal 7 now". So the Qodo App may be installed on
+  `prefrontal`, where it is an advisory reviewer like CodeRabbit, Greptile and Trustabl
+  (AGENTS.md). Joshua installs it. Nothing else of Nool's or Qodo's goes into the four
+  repositories. The plan records this as Amendment 3, post-data, after probes P1 to P3 had run;
+  it changes no probe or scoring rule. The done check above is amended to match.
 - **If a tool is limited or blocked:** a tested feature behind a paid tier, or a setup that
   fails, is recorded as that limit, with where it showed and the output, and the remaining
   probes go on. No result is guessed for a feature that was not run.

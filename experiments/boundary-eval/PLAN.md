@@ -533,3 +533,23 @@ instead". So Nool runs on this machine inside WSL 2, distro `Ubuntu`, using the 
 snapshots cover the WSL home as well as Windows, and teardown removes Nool from both (the
 Windows install left `~/.nool` and `~/.config/nool/config.toml`, both approved under R2). Nothing
 else in the plan changes; `tests.yml` in CI stays the required check.
+
+**Amendment 3 (post-data, ruled 2026-12-07, after probes P1 to P3 had run).** In a Claude cloud
+session, after asking that pull request #81 be merged, Joshua wrote: "I just realized we haven't had qodo running on our PRs, and it has proven to be a top notch reviewer". Asked "Amend goal 7 to allow the Qodo App on prefrontal as an advisory reviewer, now rather than after goal 7 finishes?", he
+answered "yes, amend goal 7 now". Recorded in [docs/rulings.md](../../docs/rulings.md). It changes no probe, outcome
+code, capability or sorting rule, and it changes section 1 and section 6 as follows.
+
+- **Guardrail 1 (section 1)** no longer covers the Qodo GitHub App on `prefrontal`: Joshua may
+  install it there, where it reviews pull requests as an advisory app (AGENTS.md, "Advisory review
+  apps"). Guardrail 1 still holds for Nool everywhere, for Qodo's CLI, hooks, skills and files in
+  `prefrontal`, and for the Qodo App in `first-passage`, `prefrontal-sandbox` and
+  `prefrontal-controller`.
+- **Teardown (section 6):** `prefrontal` is out of the check "none of `prefrontal`,
+  `first-passage`, `prefrontal-sandbox` and `prefrontal-controller` holds a Nool or Qodo file,
+  hook or app" for the Qodo App only. "Joshua has removed the Qodo App" means removed from the
+  evaluation repositories. Amendment 1's R4 cancels Qodo's trial and removes the account at
+  teardown; that now happens only if Joshua is no longer using Qodo on `prefrontal` by then.
+- **Limit to state in the results (section 5):** the date the Qodo App was installed on
+  `prefrontal`, and that Qodo's later cases ran on an account that was also reviewing
+  `prefrontal`'s pull requests. Whether anything Qodo keeps per account, such as learned rules,
+  could carry from one repository to the other was not checked.

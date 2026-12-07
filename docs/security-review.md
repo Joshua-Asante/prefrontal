@@ -312,9 +312,11 @@ the PR, the merged SHA and the evidence for conditions 1 to 3.
 controls (condition 8), and any PR whose owning session cannot show all eight conditions. A missing check is an unresolved limitation,
 never a pass: the session then reports the PR as ready with its head SHA and stops.
 
-**Advisory apps.** CodeRabbit, Greptile and Trustabl do not count toward any condition.
+**Advisory apps.** CodeRabbit, Greptile, Trustabl and Qodo do not count toward any condition.
 Joshua is testing how helpful they are. Their findings and threads are read, and what is
-real is fixed, but they are not merge requirements (condition 5).
+real is fixed, but they are not merge requirements (condition 5), and a Qodo approval is not
+Codex's review. Qodo was added on 2026-12-07 by his ruling recorded in `docs/goals.md`,
+goal 7.
 
 ## Enforcement design (the target; only partly built)
 
