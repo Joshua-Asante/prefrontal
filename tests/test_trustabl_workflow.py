@@ -44,6 +44,30 @@ def test_the_scan_is_a_baseline_not_a_gate():
         assert gate not in CODE, gate
 
 
+def test_only_new_findings_are_annotated():
+    """The standing findings are triaged in .github/trustabl-baseline.toml. The action's own
+    annotations would repeat them on every pull request, so they are off and the compare
+    script annotates what is not in the baseline."""
+    assert 'annotations: "false"' in CODE
+    assert "python3 scripts/trustabl_new_findings.py --scan trustabl.json" in CODE
+    assert "json-file" not in CODE  # the action's default output name is what the script reads
+    assert (ROOT / "scripts/trustabl_new_findings.py").is_file()
+    assert (ROOT / ".github/trustabl-baseline.toml").is_file()
+
+
+def test_a_scan_that_did_not_complete_fails_the_job():
+    """Only exit code 0 (clean) or 1 (findings) reaches the comparison. Any other code, or
+    none, is an error: never a quiet run that reads as "nothing new"."""
+    step = CODE[CODE.index("- name: Report new findings"):]
+    assert "if: ${{ always() }}" in step
+    assert "SCAN_EXIT: ${{ steps.trustabl.outputs.exit-code }}" in step
+    assert 'if [[ "$SCAN_EXIT" == "0" || "$SCAN_EXIT" == "1" ]]; then' in step
+    then, otherwise = step.split("else\n", 1)
+    assert "trustabl_new_findings.py" in then and "trustabl_new_findings.py" not in otherwise
+    assert "::error::" in otherwise and "exit 1" in otherwise
+    assert "continue-on-error" not in step and "|| true" not in step
+
+
 def test_the_scanner_and_its_rules_are_pinned_versions():
     assert re.search(r"^\s*version: v\d+\.\d+\.\d+$", CODE, re.M)
     assert re.search(r"^\s*rules-ref: v\d+\.\d+\.\d+$", CODE, re.M)
