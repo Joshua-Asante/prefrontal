@@ -216,7 +216,11 @@ fails. The action is fixed before the result is in.
 - **Ruling (2026-12-07), Qodo not installed on `prefrontal`:** a local Claude session found
   Qodo's evaluation installation gone, so the App needed a new install, with a paid plan.
   Joshua declined: "Qodo is wanting 30 a month for about 19 reviews a month. I'll pass". So the Qodo App
-  stays off `prefrontal`. Amendment 3 still allows it but is not used. For the results, the
+  stays off `prefrontal`. The App had been installed meanwhile (installation 190262209, on all
+  repositories, between about 00:06Z and 00:17Z on 2026-12-08), and posted only a notice that
+  its trial had ended, on pull request #85. Asked "Should I uninstall Qodo Code Review from your
+  GitHub account?", Joshua answered "Yes, uninstall" and removed it; a read of GitHub's installed
+  apps at 00:27:20Z no longer listed it. Amendment 3 still allows it but is not used. For the results, the
   install date that Amendment 3 asks for reads "not installed", and Qodo's later cases ran on an
   account that reviewed no `prefrontal` pull request. At teardown, Amendment 1's R4 applies as
   first written: Qodo's trial is cancelled and the account removed.
