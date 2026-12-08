@@ -54,10 +54,28 @@ session, after a status report on Prefrontal and Worldview, he asked for these t
   2026-11-21. Claude chose the top of the README for the status and wrote the new status
   column. Those choices and that wording are Claude's.
 
-This block changes no goal, done check or fail rule. Two more sentences he gave with these, on
-which beliefs unsupervised action relies on and on the scope of his career flagship's first
-version, are not recorded here. Each meets text already ruled in this repository, so they wait
-for his answer.
+**Three answers (Joshua, 2026-12-08).** Two more sentences he gave with these met text already
+ruled in this repository, and the proving ground left one thing unsaid. Claude asked him three
+questions on pull request #86, each with a recommendation, and Codex's advisory comments there
+agreed with each. His answer: "accept all three recommendations". So:
+
+- **Beliefs and unsupervised action.** His sentence: "Under The Order's rules, only verified
+  beliefs are relied on for unsupervised action; unverified ones are kept and tested." The
+  [spec](spec/Prefrontal.md) says "Nothing is called verified", so here "verified" is written
+  *standing*: a belief the operator promoted. Only standing beliefs are relied on for
+  unsupervised action. Claude's reading of "unverified", which the recommendation did not
+  cover: candidates, which are kept and tested, while superseded and retired beliefs stay as
+  history. The Order's rules are not in this repository. The sentence gives no agent more
+  autonomy: that stays a separate decision of his.
+- **Scope of his career flagship.** His sentence: "Anything in Prefrontal/Worldview beyond a thin
+  acceptance check stays out of my career flagship v1." "Career flagship v1" is his
+  career-level term. It is separate from "the flagship" in this repository, which is Prefrontal
+  with its three parts, so goals 2 and 4 stand as written.
+- **The proving of Worldview.** The stale-context slice of goal 4, run on First Passage, is
+  where Worldview gets proven. It is not something built on Worldview that waits. No pass
+  threshold for "proven" is set.
+
+Neither block changes a goal, done check or fail rule.
 
 Each goal names the decision it feeds, a check that says it is done, and what happens if it
 fails. The action is fixed before the result is in.
@@ -154,6 +172,10 @@ fails. The action is fixed before the result is in.
   read. Where the entry is kept is not decided. This ruling does not change goal 4's done check.
   Decision 1 is in the [spec](spec/Prefrontal.md) and decision 3 in
   [plan 8](plans/08-pilot-protocol.md).
+- **Ruling (2026-12-08), the proving of Worldview:** "accept all three recommendations", on
+  three questions recorded after the mission above. For this goal: the stale-context slice, run
+  on First Passage, is where Worldview gets proven before anything is built on it. This ruling
+  does not change goal 4's done check, which still needs a codebase that is not First Passage.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 
