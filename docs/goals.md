@@ -18,7 +18,7 @@ On 2026-11-24, in a local Claude session, he ruled on the plan for goal 5's sear
 users, which amended that search's done check; goal 5 quotes the ruling.
 On 2026-12-07, in a Claude cloud session, he ruled on the three decisions of the Control and
 Worldview proposal; goal 4 quotes the ruling. The same day he let the Qodo App review
-`prefrontal`'s pull requests; goal 7 quotes the ruling.
+`prefrontal`'s pull requests, then declined to install it; goal 7 quotes both rulings.
 
 **How it is kept.** This file holds the goals, their done checks and their fail rules. Changing
 any of them needs an operator ruling, recorded in [rulings.md](rulings.md) in the same pull
@@ -213,6 +213,17 @@ fails. The action is fixed before the result is in.
   (AGENTS.md). Joshua installs it. Nothing else of Nool's or Qodo's goes into the four
   repositories. The plan records this as Amendment 3, post-data, after probes P1 to P3 had run;
   it changes no probe or scoring rule. The done check above is amended to match.
+- **Ruling (2026-12-07), Qodo not installed on `prefrontal`:** a local Claude session found
+  Qodo's evaluation installation gone, so the App needed a new install, with a paid plan.
+  Joshua declined: "Qodo is wanting 30 a month for about 19 reviews a month. I'll pass". So the Qodo App
+  stays off `prefrontal`. The App had been installed meanwhile (installation 190262209, on all
+  repositories, between about 00:06Z and 00:17Z on 2026-12-08), and posted only a notice that
+  its trial had ended, on pull request #85. Asked "Should I uninstall Qodo Code Review from your
+  GitHub account?", Joshua answered "Yes, uninstall" and removed it; a read of GitHub's installed
+  apps at 00:27:20Z no longer listed it. Amendment 3 still allows it but is not used. For the results, the
+  install date that Amendment 3 asks for reads "not installed", and Qodo's later cases ran on an
+  account that reviewed no `prefrontal` pull request. At teardown, Amendment 1's R4 applies as
+  first written: Qodo's trial is cancelled and the account removed.
 - **If a tool is limited or blocked:** a tested feature behind a paid tier, or a setup that
   fails, is recorded as that limit, with where it showed and the output, and the remaining
   probes go on. No result is guessed for a feature that was not run.
