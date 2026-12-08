@@ -18,6 +18,15 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-12-08
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Status of the product as of 2026-12-07, in his wording, after a status report from a Claude cloud session. It goes at the top of the README, where a new reader sees it first, and the goals' status column is brought up to date. It is a description: it changes no goal, done check or fail rule | "Being merged into one product; the merge is still a plan."; "Tested but unused: the Worldview data model."; "First Passage does not call it yet, and no operator minutes are recorded, so its effect on my time is unmeasured." | `docs/goals.md` (after the mission) | — |
+| Where Worldview is proven: inside Prefrontal, on First Passage, before anything is built on it. It changes no goal's done check. Whether the stale-context slice of goal 4 is that proving or something built on Worldview is not said | "Worldview is the least tested piece. It gets proven inside Prefrontal, on First Passage, before anything is built on it." | `docs/goals.md` (after the mission), proving ground | — |
+| The combined product is written Prefrontal/Worldview, and Worldview takes no article. For new text: rulings already quoted keep his words as given | "with no article" | `docs/goals.md` (after the mission), naming | — |
+| Prefrontal and Worldview are one product, Prefrontal, with Worldview as its belief store. Two sentences given with this, on which beliefs unsupervised action relies on and on what stays out of his career flagship's first version, are not recorded: each meets text already ruled here and waits for his answer | "Prefrontal and Worldview are one product: Prefrontal, with Worldview as its belief store." | `docs/goals.md` (after the mission), framing | — |
+
 ## 2026-12-07
 
 | Ruling | His words | Recorded in | Superseded by |
