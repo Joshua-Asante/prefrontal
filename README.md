@@ -2,7 +2,7 @@
 
 Prefrontal and Worldview are one product: Prefrontal, with Worldview as its belief store. The combined product is written Prefrontal/Worldview.
 
-**Status, 2026-12-07.** Being merged into one product; the merge is still a plan. Working today: guard hooks, skills, the process kit, and an experiment harness that ran four First Passage tasks. Tested but unused: the Worldview data model. Not built: the pilot acceptance layer, Reflection, Judgment, and any CLI or MCP entry point. First Passage does not call it yet, and no operator minutes are recorded, so its effect on Joshua's time is unmeasured. This is Joshua's summary, recorded with his words in [docs/goals.md](docs/goals.md); each goal's status is in the table there.
+**Status, 2026-12-07.** Being merged into one product; the merge is still a plan. Working today: guard hooks, skills, the process kit, and an experiment harness that ran four First Passage tasks. Tested but unused: the Worldview data model. Not built: the pilot acceptance layer, Reflection, Judgment, and any CLI or MCP entry point. First Passage does not call it yet, and no operator minutes are recorded, so its effect on Joshua's time is unmeasured. This is Joshua's summary, recorded with his words in [docs/goals.md](docs/goals.md). Each goal's status is in the table there, which Claude wrote.
 
 Prefrontal is an executive-function stack for AI agents. It keeps the operator's plan in front of the agent, checks the agent's work against evidence the operator approved in advance, and governs how much the agent may do on its own. It works during the run, on snapshots of the agent's work checked by a runner the agent can't control, so any cloud agent or agent with its own computer that can push can be governed. A result never reads "verified". It says which approved checks passed on which snapshot, and what they didn't cover.
 
@@ -15,7 +15,7 @@ Prefrontal is the flagship. Its mission, in Joshua's words: generalise the best 
 | Part | What it does | Status |
 | --- | --- | --- |
 | **Control:** [Attention](attention/README.md), [Reflection](reflection/README.md), [Judgment](judgment/README.md) | Attention builds the worker's brief. Reflection snapshots the work, runs checks approved in advance, and issues a receipt. Judgment applies the accept, retry or stop rule | See the table below |
-| **Worldview** (knowledge) | A store of beliefs, each with its evidence, scope and reopening criteria | A data model with tests, used by nothing yet ([`worldview/`](worldview/README.md)). It is proven inside Prefrontal, on First Passage, before anything is built on it. The minimum experiment keeps its own, older store (`experiments/min-experiment/minexp/beliefs.py`) |
+| **Worldview** (knowledge) | A store of beliefs, each with its evidence, scope and reopening criteria | A data model with tests, used by nothing yet ([`worldview/`](worldview/README.md)), and not yet proven: Joshua's ruling of 2026-12-08 is that it gets proven inside Prefrontal, on First Passage, before anything is built on it. The minimum experiment keeps its own, older store (`experiments/min-experiment/minexp/beliefs.py`) |
 | **Calibration** (learning) | Prediction: a forecast recorded before the work and settled twice. Interoception: whether a forecast moves when the work changes and the task does not. Consolidation: episodes become a candidate belief only after three firings, and only the operator promotes it | On trial. Goal 2 decides whether Prediction and Interoception stay |
 
 ### Control's three functions

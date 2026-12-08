@@ -23,8 +23,9 @@ Worldview proposal; goal 4 quotes the ruling. The same day he let the Qodo App r
 **How it is kept.** This file holds the goals, their done checks and their fail rules. Changing
 any of them needs an operator ruling, recorded in [rulings.md](rulings.md) in the same pull
 request. Live status (which step is moving, what blocks it) is kept in the shared goals tracker,
-not here. The status column below is as of 2026-12-08, read from `main` at `4a8ba46`. Where it
-names an open pull request, that work is not on `main`.
+not here. The status column below is as of 2026-12-08, read from `main` at `a4bf60c`. It is a
+snapshot of that day, written by Claude. Where it names an open pull request, that work is not
+on `main`.
 
 **Mission (Joshua's):** generalise the best of First Passage beyond trading and combine it with
 Worldview into Prefrontal, the flagship.
@@ -35,8 +36,9 @@ session, after a status report on Prefrontal and Worldview, he asked for these t
 - **Framing:** "Prefrontal and Worldview are one product: Prefrontal, with Worldview as its
   belief store."
 - **Naming:** "Write "Prefrontal/Worldview" for the combined product and "Worldview" with no
-  article ("Worldview is...", not "the Worldview is...")." This holds for new text. Rulings
-  quoted in this repository keep his words as he gave them.
+  article ("Worldview is...", not "the Worldview is...")." Claude's reading, which he did not
+  state: it applies to new text, and rulings quoted in this repository keep his words as he
+  gave them.
 - **Proving ground:** "Worldview is the least tested piece. It gets proven inside Prefrontal, on
   First Passage, before anything is built on it."
 - **Status as of 2026-12-07:** "Being merged into one product; the merge is still a plan.
@@ -44,8 +46,13 @@ session, after a status report on Prefrontal and Worldview, he asked for these t
   First Passage tasks. Tested but unused: the Worldview data model. Not built: the pilot
   acceptance layer, Reflection, Judgment, and any CLI or MCP entry point. First Passage does not
   call it yet, and no operator minutes are recorded, so its effect on my time is unmeasured."
-  The harness has its own command line (`python -m minexp`); the entry point that is not built
-  is the product's.
+  Claude's note, not his words: the harness has its own command line (`python -m minexp`); the
+  entry point that is not built is the product's.
+- **Where the status goes:** "Put the status from point 5 where a new reader will see it first."
+  He also asked Claude to "fix the two stale items you flagged": the README line that placed
+  Worldview in the minimum experiment only, and this file's status column, then dated
+  2026-11-21. Claude chose the top of the README for the status and wrote the new status
+  column. Those choices and that wording are Claude's.
 
 This block changes no goal, done check or fail rule. Two more sentences he gave with these, on
 which beliefs unsupervised action relies on and on the scope of his career flagship's first
@@ -65,7 +72,7 @@ fails. The action is fixed before the result is in.
 | 4 | Pilot: build the acceptance layer, reusing what the experiment proved | Not built: `reflection/` and `judgment/` hold scaffolding only. Goal 1's report was accepted on 2026-11-25, so the build now waits on goal 7, P4 included. Planning: identity test run 2 is prepared and not run (it waits on operator steps); plan 1's blocking questions are in open PR #76; the 2026-12-07 ruling on the Control and Worldview proposal is applied to the spec, this goal and plan 8 (PRs #79 to #81) |
 | 5 | Use: Joshua is the first user, and a search for outside users runs alongside | Self-use has not started: it needs the pilot build, and no operator minutes are recorded. The search's plan was ruled on 2026-11-24. The process kit is staged at version 0.1.2 on `main`; version 0.1.3 (PR #75) and the ruling on where it is shown (PR #84) are open. Nothing outward is recorded: no one contacted, nothing published, no trial report |
 | 6 | Performance pipeline: plan a second open-source performance run | Plan phase only, after goals 1–5. Run 2 scoping drafted (`experiments/perf-run-2/SCOPING.md`), not ruled |
-| 7 | Boundary evaluation: Nool and Qodo | Plan frozen at `3692a72`, with Amendments 1 and 2 ruled on 2026-11-22 and Amendment 3 on 2026-12-07. Amendment 3 says probes P1 to P3 had run, but `experiments/boundary-eval/RESULTS.md` on `main` still reads "setup in progress" and "No probe has run": those results are in draft PR #49. P4, P5 and the teardown are not recorded as run. A ruling against installing the Qodo App on `prefrontal` is in open PR #85 |
+| 7 | Boundary evaluation: Nool and Qodo | Plan frozen at `3692a72`, with Amendments 1 and 2 ruled on 2026-11-22 and Amendment 3 on 2026-12-07. Amendment 3 says probes P1 to P3 had run, but `experiments/boundary-eval/RESULTS.md` on `main` still reads "setup in progress" and "No probe has run": those results are in draft PR #49. P4, P5 and the teardown are not recorded as run. The Qodo App is not installed on `prefrontal` (ruling of 2026-12-07, in goal 7 below) |
 
 ## 1. Experiment: close T1–T4 and report what broke
 
