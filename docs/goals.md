@@ -19,6 +19,8 @@ users, which amended that search's done check; goal 5 quotes the ruling.
 On 2026-12-07, in a Claude cloud session, he ruled on the three decisions of the Control and
 Worldview proposal; goal 4 quotes the ruling. The same day he let the Qodo App review
 `prefrontal`'s pull requests, then declined to install it; goal 7 quotes both rulings.
+On 2026-12-12, in a local Claude session, he accepted the combined proposal from two independent
+market-research passes (Claude's and Codex's); goals 4 and 5 quote the ruling.
 
 **How it is kept.** This file holds the goals, their done checks and their fail rules. Changing
 any of them needs an operator ruling, recorded in [rulings.md](rulings.md) in the same pull
@@ -124,6 +126,16 @@ fails. The action is fixed before the result is in.
   read. Where the entry is kept is not decided. This ruling does not change goal 4's done check.
   Decision 1 is in the [spec](spec/Prefrontal.md) and decision 3 in
   [plan 8](plans/08-pilot-protocol.md).
+- **Ruling (2026-12-12), market research:** "Accept combined", on the combined proposal in
+  [experiments/user-search/MARKET-RESEARCH.md](../experiments/user-search/MARKET-RESEARCH.md).
+  For this goal: the build is only the stale-context slice ruled on 2026-11-22, with recorded
+  links from tasks and acceptance examples to decisions, and frozen examples re-run on the exact
+  commit when a decision is superseded; no model judges conflicts. It adds no approval per task.
+  Before the slice is built, TestKit and Proof Loop are tried on one handoff in a scratch
+  repository, and integrated instead if either covers it. The rest of the pilot (web interface,
+  hosted trusted runner, hidden-ref snapshots, milestone chains) is deferred. The build still
+  waits on goal 7. This ruling does not change goal 4's done check, which needs deferred parts,
+  so goal 4 cannot close until Joshua brings them back or amends the check.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 
@@ -154,6 +166,14 @@ fails. The action is fixed before the result is in.
     that made the catches (rulings read first, frozen registrations, review by another agent by
     another route), with the guard hooks optional. The pilot comes later. Joshua does every
     outward step.
+  - **Ruling (2026-12-12):** "Accept combined", on the combined market-research proposal
+    ([experiments/user-search/MARKET-RESEARCH.md](../experiments/user-search/MARKET-RESEARCH.md)).
+    Prefrontal stays a personal operating system first, published as the free kit, and becomes
+    a standalone product only if a test shows repeat use. Test A recruits two groups: developers
+    running several agents on one codebase, and non-programmers running CLI coding agents on a
+    repository they control (J4 amended in the plan). Test B, a mock approval screen for
+    app-builder founders, is cheap discovery with no software built. This ruling does not
+    change the done check below.
   - **Done when:** at least one outside user has run a named, reviewed version of the process
     kit on their own work, through at least one real handoff, and reported what it caught (zero
     catches included) and what it cost them; or the search is closed with what it found. The
