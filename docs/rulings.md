@@ -18,6 +18,12 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-12-12
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| The combined proposal from two independent market-research passes, Claude's and Codex's, compared and re-checked by Claude. Prefrontal stays a personal operating system first, published as the free kit, and becomes a standalone product only if a test shows repeat use. Goal 4's build is only the stale-context slice (links from tasks and examples to decisions; frozen examples re-run on the exact commit when a decision is superseded; no model judging conflicts; no approval per task), after TestKit and Proof Loop are tried on one handoff; the rest of the pilot is deferred. Goal 5's J4 widens to non-programmers running CLI agents (Test A's second group), and Test B, a mock approval screen for app-builder founders, is discovery. Amends J4 of the J1–J8 row of 2026-11-24 and does not replace it. No done check changes; goal 4's build still waits on goal 7 | "Accept combined" | `experiments/user-search/MARKET-RESEARCH.md` | — |
+
 ## 2026-12-07
 
 | Ruling | His words | Recorded in | Superseded by |
