@@ -21,16 +21,26 @@ specification or its publication". Importing it changes neither.
 - **SHA-256:** `572a848f91cd1be4f2d2f4b8b620f5116dabe12848f1405a3b20a6ab7ea757f1`, the same
   for the file at that commit and for the copy here.
 
-## Existing prototype
+## Existing prototypes
 
-The only Worldview code is in the minimum experiment:
-[experiments/min-experiment/minexp/beliefs.py](../../../experiments/min-experiment/minexp/beliefs.py).
-A belief there is a claim with its scope, evidence and reopening criteria, recorded in a ledger
-as `candidate`, `standing` or `retired`. Consolidation proposes a candidate only after a pattern
-fires three times, only the operator promotes or retires one, and retrieval returns standing
-beliefs word for word. It has two fixed patterns, enough to exercise the path. It was built to
-run T1–T4 once ([experiments/min-experiment/REPORT.md](../../../experiments/min-experiment/REPORT.md)),
-not as the v0.1 product.
+Two pieces of Worldview code exist. Neither is the v0.1 product, and they don't import each
+other.
+
+- **In the minimum experiment, in use there:**
+  [experiments/min-experiment/minexp/beliefs.py](../../../experiments/min-experiment/minexp/beliefs.py).
+  A belief is a claim with its scope, evidence and reopening criteria, recorded in the run ledger
+  as `candidate`, `standing` or `retired`. Consolidation proposes a candidate only after a pattern
+  fires three times, only the operator promotes or retires one, and retrieval returns standing
+  beliefs word for word. It has two fixed patterns, enough to exercise the path. It was built to
+  run T1–T4 ([experiments/min-experiment/REPORT.md](../../../experiments/min-experiment/REPORT.md)).
+- **Standalone, implemented but not wired in:** [worldview/model.py](../../../worldview/model.py),
+  designed in [worldview/README.md](../../../worldview/README.md) and tested by
+  `tests/worldview/test_model.py`. It reads the same ledger bodies and adds operator-only
+  supersession (with proposals that change no status until he rules), point-in-time retrieval
+  (`replay` and `standing` with `as_of_seq`, `seq_at_commit`), per-belief history and
+  provenance. It follows Graphiti's edge model, with Joshua's rulings of 2026-11-19. Nothing calls
+  it yet: its wiring goes through the stale-context slice below, so it is the natural starting
+  point for that slice.
 
 ## Authorized scope
 
