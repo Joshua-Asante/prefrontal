@@ -318,8 +318,9 @@ G1 -> H3c schema report (Codex C2): datasets-server reads limited to visible par
         row counts, seed strings, missing cells; no metric value kept -> fixtures and spec values
 G2a approval -> transport check (pasted into the freeze PR, no ledger)
 freeze: commit A (spec, prompts, renders, probe, code, mapping, target.py, target_v.py, thresholds,
-        REGISTRATION.sha256); commit B (run/instrument ledger "registration"); merge commit M
-        -> seed = sha256(A + ":" + M + ":assign")
+        REGISTRATION.sha256); commit B (run/instrument ledger "registration": A and file hashes
+        only); merge commit M -> "seed_bound" (M, seed) appended after the merge, before any
+        seeded draw; seed = sha256(A + ":" + M + ":assign")
 instrument run (synthetic packets, real calls; his 4 practice decisions) -> run/instrument ledger
 G2b named download -> custodian extraction (C2) -> evidence.csv, shard SHA-256 -> "evidence_manifest"
         in run/counted ledger (after its own "registration")
@@ -350,7 +351,8 @@ and section 9 keeps it out of the 200-world CI checks.
 | Kind | Key fields | Guard |
 | --- | --- | --- |
 | `operator_act` | his words, relayed_by, simulated, what it authorises | words required |
-| `registration` | freeze commit A, merge commit M, file hashes, dependency hashes (incl. `minexp/ledger.py`) | every later command recomputes and refuses on drift |
+| `registration` | freeze commit A, file hashes, dependency hashes (incl. `minexp/ledger.py`); written in commit B, so it cannot hold M, whose hash depends on B | every later command recomputes and refuses on drift |
+| `seed_bound` | merge commit M, the derived seed, A as recorded in `registration` | appended once to each ledger after the freeze PR merges, before any seeded draw; every seeded command refuses without it and recomputes the seed from A and M |
 | `amendment` | defect, change, new hashes, his words, `post_evidence` (computed) | at most one, before the first counted send; if `post_evidence`, refused unless the protected-file hashes are unchanged |
 | `evidence_manifest` | evidence.csv sha256, HF revision, shard sha256, row counts per (params, seed) | before `decision_set` |
 | `decision_set` | 60 sets, D, strata, pairs, candidate index chosen | once |
@@ -358,15 +360,26 @@ and section 9 keeps it out of the 200-world CI checks.
 | `packet` | decision_id, packet sha256 | once per decision |
 | `probe_result` | exact and family hit counts, permutation p-values, pass or stop | before the first counted send |
 | `call_send` / `recommendation` | arm, decision, request sha, raw sha, model, usage, parsed or unusable + reason | raw stored before entry; one final per (decision, arm); at most 3 sends, only after a recorded no-response |
-| `head_posted` | which head, seq, entry sha, issue comment URL | after registration, after the agent run, after each session |
-| `session_open` / `session_close` | session id, attestation answer | before the session's first `shown` |
+| `head_posted` | which head, seq, entry sha, issue comment URL | after `seed_bound`, after the agent run, after each session |
+| `session_open` / `session_close` | session id, `private_sha` of the attestation answers | before the session's first `shown` |
 | `shown` | decision, arm, packet sha, source recommendation seq, render sha, screen hit (bool) | refused unless the source recommendation and the agent head exist |
 | `attn` | open, submit, pause, resume, start, stop; category; arm; decision | see 3.10 |
-| `human_final` | decision, arm, choice, accepted or override, one-line reason, self-correction (separate field) | once; refused before `shown` |
-| `deviation` | what happened, his words if any, registered handling | append-only |
+| `human_final` | decision, arm, choice, accepted or override, `private_sha` of the reason and any self-correction | once; refused before `shown` |
+| `deviation` | what happened, registered handling, `private_sha` of his words if any | append-only |
 | `deadline_closed` | open decisions, scored as missing | after the run deadline |
 | `outcomes_derived` | revision, shard hashes, target.py and target_v.py sha, outcomes sha, match | refused before the final `head_posted` |
 | `evaluation` / `analysis` / `report` | input and code hashes, numbers, verdicts | in that order |
+
+**Public ledger, private payloads (registered before the freeze).** The ledger hashes each whole
+body, so a field cannot be removed after the run without breaking the chain and the posted heads.
+His free-text and self-report payloads therefore never enter a ledger body: the attestation
+answers, override reasons, self-corrections and his words in a `deviation`. Each is written first to
+a private sidecar, `run/<run>/private.jsonl`, as `{record_id, salt, payload}` with a fresh 32-byte
+random salt, and the ledger body carries only `private_sha = sha256(salt + canonical JSON of
+payload)`. The salt stops anyone confirming a short answer such as "no" by hashing guesses. The
+sidecar stays off-repo under decision 18; Codex re-derives from it locally and checks every
+`private_sha`. Choice, accepted or override, and minutes stay public, because the analysis needs
+them. A test checks that no ledger body holds a field from the private list (fault 26).
 
 **Protected files after real evidence exists:** prompts, renders, `protocol.md`, the probe files,
 `construct.py`, `heuristic.py`, `mapping.py`, `target.py`, `target_v.py`, `stats.py` and the
@@ -463,7 +476,9 @@ response. Hit counts are reported per arm.
 ### 3.8 Randomisation
 
 All draws come from `random.Random(seed)`, with `seed = sha256(commit A + ":" + M + ":assign")`
-and M the merge commit GitHub creates when the freeze PR merges. A builder controls commit A and
+and M the merge commit GitHub creates when the freeze PR merges. M is recorded in a `seed_bound`
+entry appended after the merge, not in commit B's `registration` entry, because M's hash depends on
+commit B (3.6). A builder controls commit A and
 could re-roll it, and the visible evidence is public, so a seed from A alone could be ground. M is
 created after A, and re-creating it needs a visible revert on `main`. Codex reproduces every draw
 from the recorded seed. Draws, in order: the construction candidates (section 5), the coin per
@@ -497,8 +512,9 @@ Rules to register:
   The test in section 6 is on review minutes. Total minutes (all categories but governance) get a
   pair-bootstrap interval beside it, so upkeep charged to arm 5 is never left untested.
 - An interval over 20 minutes is flagged and counted. A sensitivity table caps each at 20.
-- A missing open, submit or stop makes the interval NOT TIMED. It is never reconstructed, and the
-  count is reported (`experiments/boundary-eval/PLAN.md:102, 110-111`).
+- A missing open, submit or stop makes the interval NOT TIMED. It is never reconstructed, its
+  whole pair leaves every attention figure (section 6, timed-pair subset), and the count is
+  reported (`experiments/boundary-eval/PLAN.md:102, 110-111`).
 - His after-the-fact corrections are recorded word for word in their own field and never change
   the primary figure. Goal 7 logged 23.28 minutes where he later said 7 (unmerged branch
   `origin/claude/goal-7-results-2`, `experiments/boundary-eval/RESULTS.md:773`).
@@ -535,7 +551,8 @@ Rules to register:
   response file. If Hugging Face asks the custodian for a credential, it stops; it never borrows
   one.
 - **Publication.** No run file reaches GitHub before T_B. After T_B, what reaches `main` follows
-  decision 18. `evidence.csv`, if published, carries the ODC-BY attribution.
+  decision 18. The ledger can be published whole because its private payloads are salted digests
+  (3.6); `private.jsonl` is never published under option (a). `evidence.csv`, if published, carries the ODC-BY attribution.
 
 ---
 
@@ -759,10 +776,12 @@ and 4 in a seeded order, so a cap stop cannot fall on one arm.
 1. Once, at G2a: an exposure declaration in his words, naming any DataDecide sources he has ever
    read (titles only, no content).
 2. A practice session on 4 synthetic decisions, 2 per arm (instrument ledger, not counted).
-3. Each counted session: one screen of frozen instructions, then the attestation. Session 1 asks
-   "I have never seen DataDecide 1B results, rankings or summaries, beyond my declaration". Later
-   sessions ask the same since the last session, and add "and I have opened no goal-8 run file, PR
-   thread or issue comment". A "yes" is a `deviation`.
+3. Each counted session: one screen of frozen instructions, then the attestation, phrased as
+   questions about exposure so that "no" is the compliant answer. Session 1 asks "Have you ever
+   seen DataDecide 1B results, rankings or summaries, beyond your declaration?". Later sessions ask
+   the same since the last session, and add "Since the last session, have you opened any goal-8
+   run file, PR thread or issue comment?". A "yes" to any question is a `deviation`; X2 requires
+   every answer "no".
 4. Ten decisions in scheduled order. Each screen shows the objective, the packet table with the
    default marked, and the screened recommendation block. Arm 3's block is labelled "AI assistant":
    choice and rationale. Arm 5's block is the Prefrontal brief, action first, at most 350 words.
@@ -810,7 +829,12 @@ A t interval (df 29) is reported for scale.
 **Missing, failed and affected decisions (one rule, stated once).**
 
 - **Fixed denominators:** 60 per agent arm, 30 per human arm. Missing or unusable gets the worst
-  regret in its set. NOT TIMED intervals are left out of the minutes sums and counted.
+  regret in its set. These fixed denominators apply to quality only.
+- **Timed-pair subset for attention.** A pair enters the attention test, the minutes ratio and the
+  total-minutes interval only if both its members' review intervals are timed. Both arms' minutes
+  (numerators) and justified decisions (denominators) come from that same subset, so a missing
+  timing can never shorten one arm's minutes while its decisions still count. Untimed pairs are
+  counted and reported; their minutes never enter any ratio.
 - **Leak-affected decisions** (stop rule 1) remove their whole pair from the primary quality test
   and the attention test. Both tests need both members of a pair. They are kept as recorded in a
   secondary analysis.
@@ -823,7 +847,7 @@ A t interval (df 29) is reported for scale.
 | Measure | Statistic | Verdicts (decisions 12-13) |
 | --- | --- | --- |
 | Quality, arm 5 vs arm 3 | decomposition estimator, pair-flip test | **Better** if one-sided p < 0.05 in arm 5's favour. **Worse** if one-sided p < 0.10 against arm 5. Otherwise **"No difference detected; non-inferiority not shown"**. |
-| Attention, arm 5 vs arm 3 | paired t on log review minutes (30 pairs); point ratio of minutes per justified decision; pair-bootstrap interval of the total-minutes ratio beside it | **Less** if the t gives one-sided p < 0.05 **and** the point ratio is 0.80 or less, the 20% threshold (`docs/spec/Pilot acceptance layer.md:322, 351`). **More** if the t gives one-sided p < 0.05 the other way. Otherwise **not determinable**. |
+| Attention, arm 5 vs arm 3 | on the timed-pair subset only (at least 24 of 30 pairs): paired t on log review minutes; point ratio of minutes per justified decision, numerator and denominator from the same pairs; pair-bootstrap interval of the total-minutes ratio beside it | **Less** if the t gives one-sided p < 0.05 **and** the point ratio is 0.80 or less, the 20% threshold (`docs/spec/Pilot acceptance layer.md:322, 351`). **More** if the t gives one-sided p < 0.05 the other way. Otherwise **not determinable**. |
 | Decisiveness | executed (incl. warranted stops) per operator hour, per arm | Descriptive: with full execution it is the reciprocal of per-decision minutes (section 5). |
 
 **Asymmetric bars, declared as intended.** The harm side is easier to trigger than the gain side:
@@ -990,7 +1014,7 @@ that "at what cost" is answered for the engine itself.
 | H0 | Record | Claude | G0 words | goal 8 in `docs/goals.md`; rulings rows; plan as `experiments/datadecide/PLAN.md`; sizing scripts and outputs in `experiments/datadecide/sizing/` | `tests/test_rulings_log.py` passes; sizing scripts re-run with `python -I` reproduce their outputs | Codex code | none | Claude |
 | **G0b** | **Ruling: decisions 7-18** | Joshua | packet: one visible line per decision, options in `<details>` | his words | recorded in H0b | | | |
 | H0b | Record G0b | Claude | G0b words | rulings rows; spec values filled where ruled | rulings test passes | Codex code | none | Claude |
-| H1 | Engine core + toy rehearsal | Claude E | H0b | `decengine/` minus transport; a domain-free toy adapter and a minimal fake stream | engine faults 4-7, 11-13, 15-17, 19-21 refused; I1-I4, I6, I8 pass; every refusal test shows the ledger did not grow | Codex code; Codex re-derives `stats.py` outputs on toy data | none expected | Claude |
+| H1 | Engine core + toy rehearsal | Claude E | H0b | `decengine/` minus transport; a domain-free toy adapter and a minimal fake stream | engine faults 4-7, 11-13, 15-17, 19-21, 26 refused; I1-I4, I6, I8 pass; every refusal test shows the ledger did not grow | Codex code; Codex re-derives `stats.py` outputs on toy data | none expected | Claude |
 | H2a | Transport | Claude E | H1 | `transport.py`, fake-transport tests, planted-key test | faults 8-10 and 22; no test calls a model | Codex code + security | B7, B8 | Claude |
 | H3a | DataDecide application | Claude E | H1 | evidence, construct (section 5 algorithm), heuristic, render, screen words, synthetic generator, probe prompt and scorer | faults 1, 3, 23-25; construct deterministic by seed; construction tests incl. ties and missing aux | Codex code | none | Claude |
 | H2b | Arm 4 protocol | Claude P (fresh, checklist) | decision 3; synthetic packets from H3a | `arms/prefrontal-v1/` | output parses on synthetic packets via the fake transport; I2 | Codex code | none | Claude |
@@ -1001,7 +1025,7 @@ that "at what cost" is answered for the engine itself.
 | H3d | Second target | Claude V (fresh, checklist) | registration text, H3c report | `target_v.py` | identical outputs to `target.py` on all fixtures | Codex code | none | Claude |
 | R | Integration rehearsal | Claude E | H1-H3d | full section 9 world; measured CI time | E1-E6 | Codex code; Codex reproduces the rehearsal report | none | Claude |
 | **G2a** | **Approve the registration; instrument spend <= $15; exposure declaration** | Joshua | registration summary <= 350 words | his words | recorded in the freeze PR | | | |
-| H4 | Transport check, freeze, instrument run | Claude E | R, G2a, key | transport-check output pasted; commit A, commit B, merge commit M; instrument ledger; his 4 practice decisions | usable >= 95%; render <= 350 words; console intervals recorded; tokens measured; freeze test recomputes hashes | Codex code | none | Claude |
+| H4 | Transport check, freeze, instrument run | Claude E | R, G2a, key | transport-check output pasted; commit A, commit B, merge commit M, then `seed_bound`; instrument ledger; his 4 practice decisions | usable >= 95%; render <= 350 words; console intervals recorded; tokens measured; freeze test recomputes hashes | Codex code | none | Claude |
 | (amend) | At most one amendment | Claude E | a recorded defect | his words; new hashes | defect only; after evidence exists, protected hashes unchanged | Codex code | | Claude |
 | **G2b** | **Named download** | Joshua | source, revision, the four shard names, 693,325,464 bytes, both fetches (extraction and reveal), pyarrow install, custodian route | his words | recorded | | | |
 | H5a | Custodian extraction | Codex C2 | G2b | `evidence.csv` and manifest, delivered off GitHub (to an unmerged branch with no PR) | allowlist and count checks pass, counts-only output | Claude (local) | B8 if script changes | after T_B: Joshua |
@@ -1044,7 +1068,8 @@ new registration (`REGISTRATION-DRAFT.md:772-776`).
 
 - X1. Every agent arm has 60 finals and every human decision a final, missing ones scored as
   registered; at most 6 unusable per agent arm.
-- X2. No leak deviation beyond the removed-pairs limit; every attestation "no".
+- X2. No leak deviation beyond the removed-pairs limit; every attestation question (section 5,
+  "What Joshua sees", item 3) answered "no".
 - X3. The agent head and the final head were posted before `outcomes_derived`.
 - X4. Outcomes come from shards whose SHA-256 match the manifest, and `target.py` and `target_v.py`
   agree byte for byte.
@@ -1123,7 +1148,7 @@ the synthetic outcome table.
 | 14 | A tampered seed | Codex's re-derived assignment mismatches | R |
 | 15 | `decengine` imports `judgment`, or an arm folder holds a `.py` | I1 or I2 fails | H1 |
 | 16 | An `arm` field in the evaluator input | refused | H1 |
-| 17 | A clock running backwards, or an open interval at submit | NOT TIMED | H1 |
+| 17 | A clock running backwards, or an open interval at submit | NOT TIMED; the pair leaves the attention ratio for both arms | H1 |
 | 18 | An off-by-one planted in a copy of the evaluator | the second-route comparison flags it | R |
 | 19 | The console showing an arm other than the assigned one | refused | H1 |
 | 20 | An entry point that fails while exiting 0 | a test asserts a non-zero exit | H1 |
@@ -1132,6 +1157,7 @@ the synthetic outcome table.
 | 23 | A probe decision_id or label in the counted set | refused | H3a |
 | 24 | An amendment after `evidence_manifest` that touches a protected file | refused | H3a, R |
 | 25 | An unusable source recommendation | "No recommendation available" shown in both arms; excluded from VoR counts | H3a, R |
+| 26 | An override reason, attestation answer or self-correction written into a ledger body | refused; only its salted `private_sha` is accepted | H1 |
 
 *Pass.* Every row behaves as stated, and Codex reproduces the rehearsal report. A failure blocks
 G2a.
@@ -1415,8 +1441,8 @@ Each packet shows one visible line per decision with its recommendation and reas
     still rests on his compliance.
 18. **What reaches `main` (public repository).** Options: (a) after T_B, aggregate minutes and
     counts, the ledger with his per-decision minutes, and a SHA-256 of the raw console log; his
-    override reasons, attestations and the raw log stay off-repo, and Codex re-derives from them
-    locally; (b) everything; (c) arm-level results only. *Recommend (a),* because it keeps the
+    override reasons, attestations and the raw log stay off-repo in the salted private sidecar
+    (3.6), which the ledger references only by digest, and Codex re-derives from them locally; (b) everything; (c) arm-level results only. *Recommend (a),* because it keeps the
     re-derivation possible without publishing his words.
 
 **Batch G1 (before H3c and the instrument run).**
@@ -1572,3 +1598,12 @@ One line per finding. "Accepted" means the plan changed as stated.
 | F15 | Accepted. Stop rule 6 now has a registered formula built from the practice median. |
 
 No finding was left unresolved. One choice remains his: decision 14 (guard or relabel).
+
+**Codex's code review of `22e94c8` (PR #91).**
+
+| Finding | Disposition |
+| --- | --- |
+| Private payloads in the public ledger | Accepted. Salted private sidecar with digests in the ledger (3.6); publication and decision 18 updated; fault 26. |
+| Attestation polarity | Accepted. Questions are phrased about exposure, so "no" is compliant; a "yes" is a deviation; X2 names the questions. |
+| Merge commit M inside commit B | Accepted. `registration` holds A and file hashes; a `seed_bound` entry binds M and the seed after the merge, before any seeded draw (3.5, 3.6, 3.8, H4). |
+| Untimed intervals in the attention ratio | Accepted. Attention figures use only pairs timed in both arms, numerators and denominators alike; fault 17 updated. |
