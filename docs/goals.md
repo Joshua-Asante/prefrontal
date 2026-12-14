@@ -24,7 +24,9 @@ market-research passes (Claude's and Codex's); goals 4 and 5 quote the ruling.
 On 2026-12-13, in a Claude chat session, he set a new mission and a four-faculty structure, put
 First Passage on hold and merged Worldview into Prefrontal; a local Claude session confirmed his
 words with him. The mission section below quotes the ruling, and goal 7 quotes how the hold
-applies to it.
+applies to it. Later that day he answered the six questions it left open (Calibration,
+measurement, First Passage, the methods, Worldview); the mission section quotes that ruling too,
+and goals 2 and 4 apply it.
 
 **How it is kept.** This file holds the goals, their done checks and their fail rules. Changing
 any of them needs an operator ruling, recorded in [rulings.md](rulings.md) in the same pull
@@ -61,22 +63,47 @@ beyond trading and combine it with Worldview into Prefrontal, the flagship.
 - **What it does not change:** no build is authorized. Goal 4's build is still only the
   stale-context slice and still waits on goal 7. No goal's done check or fail rule changes, and
   existing ledgers, receipts and rulings stand as recorded.
-- **First Passage on hold:** goal 7 continues (its ruling below). What else the hold covers is
-  not ruled; until it is, a session asks Joshua before starting new work that depends on First
-  Passage.
-- **Open, for Joshua to rule (not answered here):**
-  1. Calibration (Prediction, Interoception, Consolidation) has no faculty in the table. Where
-     does it sit? Goal 2 still decides whether Prediction and Interoception stay.
-  2. How does Prefrontal measure decision quality, and decisiveness?
-  3. Which other work depends on First Passage (for example plan 8's candidate pilot tasks, some
-     in First Passage's code), and does the hold stop it?
-  4. Do INQHIORI and The Order get pinned copies under `docs/`, and which version of The Order?
-     The pilot spec cites v4.
-  5. Where under `docs/spec/` does the Worldview v0.1 product specification go? It is not in
-     this repository yet.
-  6. `AGENTS.md` still opens "an executive-function stack for AI agents". Changing it falls
-     under rule A4 of [security-review.md](security-review.md), so it waits for its own pull
-     request, which Joshua merges.
+- **Ruling (2026-12-13), the open questions:** the first ruling left six questions open. Joshua
+  answered them later the same day in a local Claude session, in a message that also asked for
+  the `AGENTS.md` change in its own pull request ("Yes, open the separate AGENTS.md PR now"). His
+  words, by part:
+  - **Governing principle:** "Prefrontal should be judged by whether it helps its operator make
+    better decisions, execute them more consistently, and require progressively less supervision
+    to do so." and "Every proposed capability should eventually demonstrate which of these
+    outcomes it improves and at what cost."
+  - **Calibration:** "Keep the four faculties. Calibration is a cross-cutting, experimental
+    mechanism for measuring and improving judgment across them. Preserve Goal 2’s existing
+    criteria. Consolidation remains experimental independently."
+  - **Measurement:** "Measure three dimensions separately:" quality, "independently justified
+    decisions, consequential errors and subsequent outcomes"; decisiveness, "executed,
+    precommitted decisions per operator hour. A timely, warranted stop counts."; attention, "total
+    operator minutes per independently justified decision carried out, including preparation,
+    review, correction and upkeep." Then: "Never allow higher throughput to conceal deteriorating
+    decision quality. Compare against the existing workflow. Avoid composite scores for now.
+    Register concrete thresholds before testing."
+  - **First Passage:** "Suspend new development, trading research, deployments and live
+    integrations. Preserve historical evidence and existing experimental fixtures. Goal 7
+    continues. Retain T1–T4 for Goal 2’s instrument check. Park First Passage-dependent pilot
+    tasks and configuration. Prefer independent codebases for future validation."
+  - **INQHIORI and The Order:** "Pin both under docs/methods/, with version, date, source and
+    SHA-256." and "Use INQHIORI General Edition (2026-12-01) and The Order v7 (2026-12-13).
+    Preserve v4 as historical context. Existing contracts retain their governing versions.
+    Confirm the exact frozen v7 export matches its recorded hash before importing it."
+  - **Worldview:** "Import the original v0.1 specification unchanged under docs/spec/worldview/.
+    Add a README distinguishing the original vision, existing prototype, authorized scope and
+    deferred capabilities." and "Preserve failed and inconclusive evidence. Recording evidence,
+    promoting a belief and authorizing action are separate decisions."
+  - **Scope:** "Documentation only." and "Preserve existing experimental records, completion
+    criteria and fail rules." and "Goal 4 remains limited to the stale-context slice, subject to
+    Goal 7 and the TestKit/Proof Loop evaluation. No additional implementation, spending or
+    experiment starts are authorized by this ruling."
+- **How it is applied:** the pinned methods and their hashes are in
+  [methods/README.md](methods/README.md); the v7 export was checked against its recorded hash
+  before it was added. The Worldview specification and its README are in
+  [spec/worldview/](spec/worldview/README.md). Goal 2 keeps its criteria and gains the T1–T4
+  line; goal 4 records the parked First Passage tasks; goal 7 continues. No goal's done check or
+  fail rule changes. The three measures have no thresholds yet: each is registered before any
+  test that uses it.
 
 Each goal names the decision it feeds, a check that says it is done, and what happens if it
 fails. The action is fixed before the result is in.
@@ -127,6 +154,12 @@ fails. The action is fixed before the result is in.
   threshold and cut rule are set (seq 30). The draft is in
   [experiments/calibration-registration/](../experiments/calibration-registration/REGISTRATION-DRAFT.md),
   with decisions 1 to 13 ruled on 2026-11-21; it is not approved or frozen.
+- **Ruling (2026-12-13), Calibration and First Passage:** Calibration is "a cross-cutting,
+  experimental mechanism for measuring and improving judgment across" the four faculties, and
+  the ruling says "Preserve Goal 2’s existing criteria", so the done check, threshold and cut rule
+  above stand. First Passage is suspended, but the ruling says "Retain T1–T4 for Goal 2’s
+  instrument check": the T1–T4 tasks and their fixtures stay available for the blind forecasts.
+  The ruling starts no run (mission section above).
 
 ## 3. Record: put the design, the goals and the rulings in the repository
 
@@ -183,6 +216,12 @@ fails. The action is fixed before the result is in.
   hosted trusted runner, hidden-ref snapshots, milestone chains) is deferred. The build still
   waits on goal 7. This ruling does not change goal 4's done check, which needs deferred parts,
   so goal 4 cannot close until Joshua brings them back or amends the check.
+- **Ruling (2026-12-13), First Passage suspended:** "Park First Passage-dependent pilot tasks
+  and configuration. Prefer independent codebases for future validation." So plan 8's option
+  sets A and B (a First Passage subsystem and its tasks) are parked, and no pilot task or
+  configuration is set up on First Passage. "Goal 4 remains limited to the stale-context slice,
+  subject to Goal 7 and the TestKit/Proof Loop evaluation." This ruling does not change goal 4's
+  done check.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 
@@ -318,4 +357,6 @@ fails. The action is fixed before the result is in.
 - **Gate Canary as a product:** closed by its registered outcome
   ([experiments/gate-canary/RESULTS.md](../experiments/gate-canary/RESULTS.md)).
 - **First Passage trading work as the objective:** superseded.
-- **First Passage:** on hold (ruling of 2026-12-13); goal 7's probes on its snapshots continue.
+- **First Passage:** on hold (rulings of 2026-12-13). New development, trading research,
+  deployments and live integrations are suspended; its historical evidence and experimental
+  fixtures are kept, goal 7's probes on its snapshots continue, and T1–T4 stay for goal 2.
