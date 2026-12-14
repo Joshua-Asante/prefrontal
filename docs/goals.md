@@ -21,6 +21,10 @@ Worldview proposal; goal 4 quotes the ruling. The same day he let the Qodo App r
 `prefrontal`'s pull requests, then declined to install it; goal 7 quotes both rulings.
 On 2026-12-12, in a local Claude session, he accepted the combined proposal from two independent
 market-research passes (Claude's and Codex's); goals 4 and 5 quote the ruling.
+On 2026-12-13, in a Claude chat session, he set a new mission and a four-faculty structure, put
+First Passage on hold and merged Worldview into Prefrontal; a local Claude session confirmed his
+words with him. The mission section below quotes the ruling, and goal 7 quotes how the hold
+applies to it.
 
 **How it is kept.** This file holds the goals, their done checks and their fail rules. Changing
 any of them needs an operator ruling, recorded in [rulings.md](rulings.md) in the same pull
@@ -28,8 +32,51 @@ request. Live status (which step is moving, what blocks it) is kept in the share
 not here. The status column below is as of 2026-11-21, read from `main` at `c93cd48`; row 7
 was added with goal 7's ruling of 2026-11-22.
 
-**Mission (Joshua's):** generalise the best of First Passage beyond trading and combine it with
-Worldview into Prefrontal, the flagship.
+## Mission and structure
+
+**Mission (Joshua's, 2026-12-13):** "The mission of Prefrontal is to improve the quality of
+consequential decisions over time while reducing the human attention required to make and
+execute them." It replaces the mission he gave before: generalise the best of First Passage
+beyond trading and combine it with Worldview into Prefrontal, the flagship.
+
+- **Ruling (2026-12-13):** in a Claude chat session, Joshua wrote: "I want Prefrontal as the
+  umbrella for this unified system."; "An executive decision-making system for humans and
+  autonomous agents."; "The mission of Prefrontal is to improve the quality of consequential
+  decisions over time while reducing the human attention required to make and execute them.";
+  "Prefrontal's broader objective should account for both decisiveness and decision quality.";
+  and "this is the new goal. First Passage is on hold and Worldview is merging with Prefrontal".
+  That session relayed them to a local Claude session, which asked him whether they were his
+  words, with the table below; he answered "Yes, record them". His table of four faculties:
+
+  | Faculty | Function | Framework |
+  | --- | --- | --- |
+  | Inquiry | What should we investigate? | INQHIORI |
+  | Knowledge | What can we reasonably believe? | Worldview |
+  | Discipline | What should we commit to doing? | The Order |
+  | Control | Did we execute within our commitments? | Attention, Reflection, Judgment |
+
+- **What it changes:** the mission above replaces the old one; Prefrontal has four faculties
+  in place of the three parts Control, Worldview and Calibration; Worldview is the Knowledge
+  faculty of Prefrontal, not a separate product; First Passage is on hold.
+- **What it does not change:** no build is authorized. Goal 4's build is still only the
+  stale-context slice and still waits on goal 7. No goal's done check or fail rule changes, and
+  existing ledgers, receipts and rulings stand as recorded.
+- **First Passage on hold:** goal 7 continues (its ruling below). What else the hold covers is
+  not ruled; until it is, a session asks Joshua before starting new work that depends on First
+  Passage.
+- **Open, for Joshua to rule (not answered here):**
+  1. Calibration (Prediction, Interoception, Consolidation) has no faculty in the table. Where
+     does it sit? Goal 2 still decides whether Prediction and Interoception stay.
+  2. How does Prefrontal measure decision quality, and decisiveness?
+  3. Which other work depends on First Passage (for example plan 8's candidate pilot tasks, some
+     in First Passage's code), and does the hold stop it?
+  4. Do INQHIORI and The Order get pinned copies under `docs/`, and which version of The Order?
+     The pilot spec cites v4.
+  5. Where under `docs/spec/` does the Worldview v0.1 product specification go? It is not in
+     this repository yet.
+  6. `AGENTS.md` still opens "an executive-function stack for AI agents". Changing it falls
+     under rule A4 of [security-review.md](security-review.md), so it waits for its own pull
+     request, which Joshua merges.
 
 Each goal names the decision it feeds, a check that says it is done, and what happens if it
 fails. The action is fixed before the result is in.
@@ -244,6 +291,11 @@ fails. The action is fixed before the result is in.
   install date that Amendment 3 asks for reads "not installed", and Qodo's later cases ran on an
   account that reviewed no `prefrontal` pull request. At teardown, Amendment 1's R4 applies as
   first written: Qodo's trial is cancelled and the account removed.
+- **Ruling (2026-12-13), First Passage on hold:** goal 7's probes run on snapshots of First
+  Passage. Asked what the hold means for goal 7, Joshua chose "Goal 7 continues", whose
+  description read: the hold covers new work on First Passage itself; goal 7's probes on the
+  existing snapshots carry on. So goal 7 goes on as planned, and goal 4's build still waits on
+  it.
 - **If a tool is limited or blocked:** a tested feature behind a paid tier, or a setup that
   fails, is recorded as that limit, with where it showed and the output, and the remaining
   probes go on. No result is guessed for a feature that was not run.
@@ -266,3 +318,4 @@ fails. The action is fixed before the result is in.
 - **Gate Canary as a product:** closed by its registered outcome
   ([experiments/gate-canary/RESULTS.md](../experiments/gate-canary/RESULTS.md)).
 - **First Passage trading work as the objective:** superseded.
+- **First Passage:** on hold (ruling of 2026-12-13); goal 7's probes on its snapshots continue.

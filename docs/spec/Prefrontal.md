@@ -2,21 +2,26 @@
 
 Nov 13, 2026 · @Joshua
 
-Prefrontal is an executive-function stack for AI agents. It keeps the operator's plan in front of the agent, checks the agent's work against evidence approved in advance, and governs how much the agent may do on its own. It works during the run, for cloud agents and agents with their own computer.
+Prefrontal is an executive decision-making system for humans and autonomous agents (Joshua's words, 2026-12-13). Its mission, in his words: "The mission of Prefrontal is to improve the quality of consequential decisions over time while reducing the human attention required to make and execute them." Its objective covers both decisiveness and decision quality. The ruling and its open questions are in [docs/goals.md](../goals.md#mission-and-structure).
 
-The pilot builds one part of it, the acceptance layer: Pilot: acceptance layer.
+Its Control faculty keeps the operator's plan in front of the agent, checks the agent's work against evidence approved in advance, and governs how much the agent may do on its own. It works during the run, for cloud agents and agents with their own computer.
 
-## The flagship: control, Worldview and Calibration
+The pilot builds one part of Control, the acceptance layer: Pilot: acceptance layer.
 
-*Added 2026-11-18 for goal 3 ([docs/goals.md](../goals.md)). The construction is the one the minimum experiment runs, as described in [the first Codex handoff](../pilot/min-experiment-codex-handoff.md).*
+## The umbrella: four faculties
 
-Prefrontal is the flagship. The mission, in Joshua's words: generalise the best of First Passage beyond trading and combine it with Worldview into Prefrontal. It has three parts.
+*Added 2026-11-18 for goal 3 ([docs/goals.md](../goals.md)) as three parts (Control, Worldview, Calibration); restructured into four faculties by the operator's ruling of 2026-12-13. The Control and Worldview construction is the one the minimum experiment runs, as described in [the first Codex handoff](../pilot/min-experiment-codex-handoff.md).*
 
-| Part | What it does | Status |
-| --- | --- | --- |
-| **Control** | The three functions below: Attention builds the worker's brief, Reflection snapshots the work, runs checks approved in advance and issues a receipt, and Judgment applies the accept, retry or stop rule | As in the table below |
-| **Worldview** (knowledge) | A store of beliefs, each with its evidence, scope and reopening criteria. Control reads standing beliefs into the brief | In the minimum experiment only. Its wiring no longer waits for the pilot (operator ruling, 2026-11-22): it enters through Attention's stale-context slice, which is part of goal 4's build |
-| **Calibration** (learning) | **Prediction:** a forecast recorded before the work, settled twice, against the receipt and against what happened later. **Interoception:** whether a forecast moves when the work changes and the task does not. **Consolidation:** episodes become a candidate belief only after three firings, and only the operator promotes it into Worldview | On trial. Goal 2 decides whether Prediction and Interoception stay: a sized test registered before it runs, at least 8 tasks, passing at 7 of 8 informative pairs. If it fails, Prediction and Interoception are cut from the flagship and kept as internal checks (operator ruling, run ledger seq 30). Consolidation stays experimental either way and is judged on the candidate beliefs it produces (operator ruling, 2026-11-21) |
+Prefrontal is the umbrella for one unified system. Its four faculties, in Joshua's table:
+
+| Faculty | Function | Framework | Status |
+| --- | --- | --- | --- |
+| **Inquiry** | What should we investigate? | INQHIORI | Not in this repository; a saved skill |
+| **Knowledge** | What can we reasonably believe? | Worldview: a store of beliefs, each with its evidence, scope and reopening criteria. Control reads standing beliefs into the brief | In the minimum experiment only. Worldview merged into Prefrontal on 2026-12-13; its product specification is not in this repository yet. Its wiring no longer waits for the pilot (operator ruling, 2026-11-22): it enters through Attention's stale-context slice, which is part of goal 4's build |
+| **Discipline** | What should we commit to doing? | The Order | Not in this repository; the pilot spec cites v4 |
+| **Control** | Did we execute within our commitments? | Attention, Reflection, Judgment: the three functions below. Attention builds the worker's brief, Reflection snapshots the work, runs checks approved in advance and issues a receipt, and Judgment applies the accept, retry or stop rule | As in the table below |
+
+**Calibration** has no faculty in the table; where it sits is open for the operator to rule. **Prediction:** a forecast recorded before the work, settled twice, against the receipt and against what happened later. **Interoception:** whether a forecast moves when the work changes and the task does not. **Consolidation:** episodes become a candidate belief only after three firings, and only the operator promotes it into Worldview. Status: on trial. Goal 2 decides whether Prediction and Interoception stay: a sized test registered before it runs, at least 8 tasks, passing at 7 of 8 informative pairs. If it fails, Prediction and Interoception are cut from the flagship and kept as internal checks (operator ruling, run ledger seq 30). Consolidation stays experimental either way and is judged on the candidate beliefs it produces (operator ruling, 2026-11-21).
 
 Each part follows the principle below that a function earns its place: Worldview and Calibration are in the experiment to find out whether they do.
 
@@ -25,7 +30,9 @@ Each part follows the principle below that a function earns its place: Worldview
 - **Mirror:** retired into Prefrontal.
 - **Exp0:** abandoned.
 - **Gate Canary as a product:** closed by its registered outcome, and kept as an internal check.
-- **First Passage trading work as the objective:** superseded by the mission above.
+- **First Passage trading work as the objective:** superseded.
+- **First Passage:** on hold since 2026-12-13; goal 7's probes on its snapshots continue.
+- **Worldview as a separate product:** merged into Prefrontal as the Knowledge faculty, 2026-12-13.
 
 ## Three functions
 
