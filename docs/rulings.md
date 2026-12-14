@@ -18,6 +18,13 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-12-13
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Goal 7 continues while First Passage is on hold: the hold covers new work on First Passage itself, and goal 7's probes on the existing First Passage snapshots carry on, so goal 4's build still waits on goal 7. His choice of answer to a local Claude session's question about what the hold means for goal 7 | "Goal 7 continues" | `docs/goals.md` (goal 7, ruling of 2026-12-13) | — |
+| A new mission and structure. Prefrontal is the umbrella for one unified system, an executive decision-making system for humans and autonomous agents, whose objective covers both decisiveness and decision quality. Four faculties (Inquiry: INQHIORI; Knowledge: Worldview; Discipline: The Order; Control: Attention, Reflection, Judgment) replace the three parts Control, Worldview and Calibration. Worldview merges into Prefrontal; First Passage is on hold. Replaces the earlier mission (generalise the best of First Passage beyond trading and combine it with Worldview), which had no row here. Given in a Claude chat session and confirmed in a local one. It authorizes no build and changes no done check; Calibration's place, how decision quality is measured, the hold's wider scope and pinned copies of INQHIORI and The Order are open | "I want Prefrontal as the umbrella for this unified system."; "An executive decision-making system for humans and autonomous agents."; "The mission of Prefrontal is to improve the quality of consequential decisions over time while reducing the human attention required to make and execute them."; "Prefrontal's broader objective should account for both decisiveness and decision quality."; "this is the new goal. First Passage is on hold and Worldview is merging with Prefrontal"; "Yes, record them" | `docs/goals.md` (mission and structure) | — |
+
 ## 2026-12-12
 
 | Ruling | His words | Recorded in | Superseded by |
