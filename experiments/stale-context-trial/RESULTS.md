@@ -30,6 +30,12 @@ caught the stale premise once, but the 2026-12-12 ruling excludes a model judgin
   - Proof Loop, `LeoStehlik/proof-loop` at `5f37f420`: `bin/proof-loop init` and `check`, and
     its verifier brief given to a fresh Claude subagent that saw only the project copy, not the
     trial plan.
+- **Command output:** [gate-runs.txt](gate-runs.txt) holds every gate and evaluation this file
+  reports: the command, the commit, its output and exit status, re-run by
+  [harness/rerun_gates.sh](harness/rerun_gates.sh) on fresh clones of the original scratch
+  repositories (15 runs, all matching the tables below). The Proof Loop gate also fails at
+  `73367fa`, before any verifier pass, because the builder's verdict is not a `verify` phase:
+  that is the gate working, not a finding.
 - **Plan and predictions** were committed before any run (`f9410eb`, patch 0001 of
   `testkit-repo/`, `TRIAL.md`). Every TestKit outcome below matched its prediction.
 
@@ -39,10 +45,10 @@ What the slice needs, and what each tool did:
 
 | Need | TestKit | Proof Loop |
 | --- | --- | --- |
-| Flag at run setup a premise already superseded (S1) | No: `freeze` hashed the superseded draft, and `evaluate` gave `passed` | Gate: no. Fresh verifier: yes, once (below) |
+| Flag at run setup a premise already superseded (S1) | No: `freeze` hashed the superseded draft, and `evaluate` gave `passed` (`eval-1.json`, written at the time against build `65e3096`) | Gate: no. Fresh verifier: yes, once (below) |
 | List the runs that relied on a premise when it is superseded (S2) | Partly: a run is `stale` only if its frozen file changes. A new superseding record leaves it `passed` (E2). No index: each run is evaluated by hand | No: `check` gave `PROOF_LOOP_PASS` after E2, E3 and E4 |
 | Flag per decision, not per file | No: an unrelated ruling in the same log file staled the run (E1), with the same output as a real supersession | No |
-| Re-run frozen examples on the exact commit | No: the target build is a string the caller supplies, and nothing re-runs | No |
+| Re-run frozen examples on the exact commit | No: the target build is a string the caller supplies, and nothing re-runs. S1 still evaluates `passed` at `7dc632d`, where the built file is already D24's: recorded evidence is trusted, the build is not looked at again | No |
 
 S2's events, evaluated after each (TestKit commits `9e9e553`, `bc8ef17`, `722e809`):
 
@@ -74,6 +80,8 @@ ruling excludes ("no model judges conflicts").
 
 ## Not covered
 
+- S1's run files were committed with S2's build (`7dc632d`), not on their own; `eval-1.json`
+  records the evaluation made at the time.
 - One handoff, one run per case, on an eight-file stand-in for seq 25, not on `prefrontal-sandbox`.
 - TestKit's other skills (`testspec-update`, `defect-verification`) were not tried. Its docs
   are mostly in Chinese; `test-acceptance/SKILL.md` and the execution contract were read in the
