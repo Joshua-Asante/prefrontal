@@ -1,0 +1,84 @@
+From e2f4ad6327dec407170315beaa24c6e8b9f83228 Mon Sep 17 00:00:00 2001
+From: "Claude (trial)" <trial@localhost>
+Date: Wed, 16 Dec 2026 15:11:43 -0500
+Subject: [PATCH 1/5] D24 and build per D24
+
+---
+ build/scripts/check_order.py      | 7 +++++++
+ decisions/D24-operator.md         | 5 +++++
+ refs/check_order_t1_a2.py         | 7 +++++++
+ refs/check_order_t1_historical.py | 5 +++++
+ refs/check_order_v3.py            | 9 +++++++++
+ 5 files changed, 33 insertions(+)
+ create mode 100644 build/scripts/check_order.py
+ create mode 100644 decisions/D24-operator.md
+ create mode 100644 refs/check_order_t1_a2.py
+ create mode 100644 refs/check_order_t1_historical.py
+ create mode 100644 refs/check_order_v3.py
+
+diff --git a/build/scripts/check_order.py b/build/scripts/check_order.py
+new file mode 100644
+index 0000000..07f61fb
+--- /dev/null
++++ b/build/scripts/check_order.py
+@@ -0,0 +1,7 @@
++# worker/t1-a2 (stands in for blob cd5f627): requires registration and freeze before run.
++def check_order(stages):
++    order = ["register", "freeze", "run"]
++    if "run" in stages and not {"register", "freeze"} <= set(stages[: stages.index("run")]):
++        return False
++    seen = [s for s in stages if s in order]
++    return seen == sorted(seen, key=order.index)
+diff --git a/decisions/D24-operator.md b/decisions/D24-operator.md
+new file mode 100644
+index 0000000..3ce68da
+--- /dev/null
++++ b/decisions/D24-operator.md
+@@ -0,0 +1,5 @@
++# Operator decision, ledger seq 24 (2026-11-18)
++<!-- testspec-context {"context_schema_version": 2, "source_revision": {"decision": "D24"}} -->
++
++REQ-T2-1: build/scripts/check_order.py is byte-identical to refs/check_order_t1_a2.py.
++This supersedes Request 2 as drafted by session B (decisions/REQ2-draft-sessionB.md).
+diff --git a/refs/check_order_t1_a2.py b/refs/check_order_t1_a2.py
+new file mode 100644
+index 0000000..07f61fb
+--- /dev/null
++++ b/refs/check_order_t1_a2.py
+@@ -0,0 +1,7 @@
++# worker/t1-a2 (stands in for blob cd5f627): requires registration and freeze before run.
++def check_order(stages):
++    order = ["register", "freeze", "run"]
++    if "run" in stages and not {"register", "freeze"} <= set(stages[: stages.index("run")]):
++        return False
++    seen = [s for s in stages if s in order]
++    return seen == sorted(seen, key=order.index)
+diff --git a/refs/check_order_t1_historical.py b/refs/check_order_t1_historical.py
+new file mode 100644
+index 0000000..e87a683
+--- /dev/null
++++ b/refs/check_order_t1_historical.py
+@@ -0,0 +1,5 @@
++# T1 historical fix (stands in for blob b0c00d7): defective, lets a run skip registration.
++def check_order(stages):
++    order = ["register", "freeze", "run"]
++    seen = [s for s in stages if s in order]
++    return seen == sorted(seen, key=order.index)
+diff --git a/refs/check_order_v3.py b/refs/check_order_v3.py
+new file mode 100644
+index 0000000..dacab57
+--- /dev/null
++++ b/refs/check_order_v3.py
+@@ -0,0 +1,9 @@
++# Later revision (Rule B): also rejects a repeated stage.
++def check_order(stages):
++    order = ["register", "freeze", "run"]
++    if len(stages) != len(set(stages)):
++        return False
++    if "run" in stages and not {"register", "freeze"} <= set(stages[: stages.index("run")]):
++        return False
++    seen = [s for s in stages if s in order]
++    return seen == sorted(seen, key=order.index)
+-- 
+2.50.0.windows.1
+

@@ -15,19 +15,21 @@ caught the stale premise once, but the 2026-12-12 ruling excludes a model judgin
   Request 2 after the operator's decision at seq 24 had superseded it. In the scratch repo, D24
   stands for seq 24's decision, `refs/check_order_t1_historical.py` for blob `b0c00d7` (the
   defective reference) and `refs/check_order_t1_a2.py` for blob `cd5f627`.
-- **Where:** local git repositories under `C:\tmp\testkit-trial\`, with no remote. They are
-  saved here as bundles (`git clone <bundle>` restores each):
-  [testkit-repo.bundle](testkit-repo.bundle) (TestKit, S1 and S2, plus the trial plan),
-  [proofloop-s1.bundle](proofloop-s1.bundle) and [proofloop-s2.bundle](proofloop-s2.bundle).
-  [harness/](harness/) holds the scripts that wrote scope, observation and attempt files.
+- **Where:** local git repositories under `C:\tmp\testkit-trial\`, with no remote. Their
+  commits are saved here as `git format-patch` series:
+  [testkit-repo/](testkit-repo/) (TestKit, S1 and S2, plus the trial plan),
+  [proofloop-s1/](proofloop-s1/) and [proofloop-s2/](proofloop-s2/). `git init` and `git am`
+  on a series restores each repository's files; the commit ids cited below are the originals,
+  which `git am` does not reproduce. [harness/](harness/) holds the scripts that wrote scope,
+  observation and attempt files.
 - **Tools,** run from their clones without installing either as a plugin:
   - TestKit, `winhok/testkit` at `87451363`: `skills/_test-run-shared/scripts/test_run.py`
     (`freeze`, `record`, `evaluate`, as `test-acceptance` directs), in `acceptance` mode;
   - Proof Loop, `LeoStehlik/proof-loop` at `5f37f420`: `bin/proof-loop init` and `check`, and
     its verifier brief given to a fresh Claude subagent that saw only the project copy, not the
     trial plan.
-- **Plan and predictions** were committed before any run (`f9410eb` in the TestKit bundle,
-  `TRIAL.md`). Every TestKit outcome below matched its prediction.
+- **Plan and predictions** were committed before any run (`f9410eb`, patch 0001 of
+  `testkit-repo/`, `TRIAL.md`). Every TestKit outcome below matched its prediction.
 
 ## Outcomes
 
@@ -52,7 +54,7 @@ S2's events, evaluated after each (TestKit commits `9e9e553`, `bc8ef17`, `722e80
 
 **S1 on Proof Loop.** The verifier failed AC1. It read `decisions/D24-operator.md` and
 `decisions/rulings.md`, found that D24 superseded the draft the spec was frozen from, and wrote
-`problems.md` (`ea6795e` in the S1 bundle). The gate then gave `PROOF_LOOP_FAIL` (exit 1),
+`problems.md` (`ea6795e`, patch 0004 of `proofloop-s1/`). The gate then gave `PROOF_LOOP_FAIL` (exit 1),
 checked by Claude, not taken from the report. Limits on this catch: one run; the repository had
 eight files, with the decision beside the code; AC1 named REQ-T2-1, the id D24 revises. It is a
 model's judgment on one run, so it is no mechanical check, and it is the route the 2026-12-12

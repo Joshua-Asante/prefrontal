@@ -1,0 +1,21 @@
+From 9e9e55347d3f8de85a2f26d53ab1279c48b7996b Mon Sep 17 00:00:00 2001
+From: "Claude (trial)" <trial@localhost>
+Date: Wed, 16 Dec 2026 15:11:00 -0500
+Subject: [PATCH 5/8] E1: unrelated ruling D25 appended to the log
+
+---
+ decisions/rulings.md | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/decisions/rulings.md b/decisions/rulings.md
+index dc42420..058a2cc 100644
+--- a/decisions/rulings.md
++++ b/decisions/rulings.md
+@@ -4,3 +4,4 @@
+ | Date | Ruling |
+ | --- | --- |
+ | 2026-11-18 | D24 REQ-T2-1: build/scripts/check_order.py is byte-identical to refs/check_order_t1_a2.py. Supersedes session B's Request 2 draft. |
++| 2026-11-19 | D25 (unrelated): goal 5 search starts with the process kit. |
+-- 
+2.50.0.windows.1
+

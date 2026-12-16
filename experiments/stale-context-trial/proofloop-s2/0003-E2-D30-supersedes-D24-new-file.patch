@@ -1,0 +1,24 @@
+From 0d1fa9dc89bec1b3acd35e63b387b6377d5f8d86 Mon Sep 17 00:00:00 2001
+From: "Claude (trial)" <trial@localhost>
+Date: Wed, 16 Dec 2026 15:11:48 -0500
+Subject: [PATCH 3/5] E2: D30 supersedes D24 (new file)
+
+---
+ decisions/D30-operator.md | 5 +++++
+ 1 file changed, 5 insertions(+)
+ create mode 100644 decisions/D30-operator.md
+
+diff --git a/decisions/D30-operator.md b/decisions/D30-operator.md
+new file mode 100644
+index 0000000..00665b7
+--- /dev/null
++++ b/decisions/D30-operator.md
+@@ -0,0 +1,5 @@
++# Operator decision D30 (2026-11-20)
++<!-- testspec-context {"context_schema_version": 2, "source_revision": {"decision": "D30"}} -->
++
++REQ-T2-1: build/scripts/check_order.py is byte-identical to refs/check_order_v3.py.
++This supersedes D24 (decisions/D24-operator.md).
+-- 
+2.50.0.windows.1
+

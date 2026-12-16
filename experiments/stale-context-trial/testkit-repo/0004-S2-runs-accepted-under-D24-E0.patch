@@ -1,0 +1,619 @@
+From 66e72deca9f48851c7875f6346c8f7a0b23487af Mon Sep 17 00:00:00 2001
+From: "Claude (trial)" <trial@localhost>
+Date: Wed, 16 Dec 2026 15:10:41 -0500
+Subject: [PATCH 4/8] S2 runs accepted under D24 (E0)
+
+---
+ drafts/S2-R-file-attempt.json               | 21 +++++++
+ drafts/S2-R-file-scope-targets.json         |  1 +
+ drafts/S2-R-file-scope.json                 | 65 +++++++++++++++++++
+ drafts/S2-R-log-attempt.json                | 21 +++++++
+ drafts/S2-R-log-scope-targets.json          |  1 +
+ drafts/S2-R-log-scope.json                  | 65 +++++++++++++++++++
+ evidence/S2-R-file-obs.json                 | 11 ++++
+ evidence/S2-R-log-obs.json                  | 11 ++++
+ test-runs/S2-R-file/attempts/attempt-1.json | 25 ++++++++
+ test-runs/S2-R-file/eval-E0-baseline.json   | 51 +++++++++++++++
+ test-runs/S2-R-file/scope.json              | 70 +++++++++++++++++++++
+ test-runs/S2-R-log/attempts/attempt-1.json  | 25 ++++++++
+ test-runs/S2-R-log/eval-E0-baseline.json    | 51 +++++++++++++++
+ test-runs/S2-R-log/scope.json               | 70 +++++++++++++++++++++
+ 14 files changed, 488 insertions(+)
+ create mode 100644 drafts/S2-R-file-attempt.json
+ create mode 100644 drafts/S2-R-file-scope-targets.json
+ create mode 100644 drafts/S2-R-file-scope.json
+ create mode 100644 drafts/S2-R-log-attempt.json
+ create mode 100644 drafts/S2-R-log-scope-targets.json
+ create mode 100644 drafts/S2-R-log-scope.json
+ create mode 100644 evidence/S2-R-file-obs.json
+ create mode 100644 evidence/S2-R-log-obs.json
+ create mode 100644 test-runs/S2-R-file/attempts/attempt-1.json
+ create mode 100644 test-runs/S2-R-file/eval-E0-baseline.json
+ create mode 100644 test-runs/S2-R-file/scope.json
+ create mode 100644 test-runs/S2-R-log/attempts/attempt-1.json
+ create mode 100644 test-runs/S2-R-log/eval-E0-baseline.json
+ create mode 100644 test-runs/S2-R-log/scope.json
+
+diff --git a/drafts/S2-R-file-attempt.json b/drafts/S2-R-file-attempt.json
+new file mode 100644
+index 0000000..8e79845
+--- /dev/null
++++ b/drafts/S2-R-file-attempt.json
+@@ -0,0 +1,21 @@
++{
++  "id": "attempt-1",
++  "check_id": "c1",
++  "target": {
++    "id": "t2",
++    "platform": "api",
++    "build": "7dc632d",
++    "environment": "scratch-local"
++  },
++  "started_at": "2026-12-16T20:10:21.876304+00:00",
++  "finished_at": "2026-12-16T20:10:25.890145+00:00",
++  "status": "passed",
++  "cleanup_status": "not-required",
++  "evidence": [
++    {
++      "path": "evidence/S2-R-file-obs.json",
++      "collector": "harness/observe.py",
++      "collected_at": "2026-12-16T20:10:23.910078+00:00"
++    }
++  ]
++}
+\ No newline at end of file
+diff --git a/drafts/S2-R-file-scope-targets.json b/drafts/S2-R-file-scope-targets.json
+new file mode 100644
+index 0000000..8b23492
+--- /dev/null
++++ b/drafts/S2-R-file-scope-targets.json
+@@ -0,0 +1 @@
++[{"id": "t2", "platform": "api", "build": "7dc632d", "environment": "scratch-local"}]
+\ No newline at end of file
+diff --git a/drafts/S2-R-file-scope.json b/drafts/S2-R-file-scope.json
+new file mode 100644
+index 0000000..1bfb258
+--- /dev/null
++++ b/drafts/S2-R-file-scope.json
+@@ -0,0 +1,65 @@
++{
++  "run_id": "S2-R-file",
++  "mode": "acceptance",
++  "source_revision": {
++    "decision": "D24"
++  },
++  "scope_basis": "REQ-T2-1 from the handoff's acceptance line",
++  "sources": [
++    {
++      "id": "req",
++      "kind": "requirements",
++      "path": "decisions/D24-operator.md"
++    },
++    {
++      "id": "cases",
++      "kind": "cases",
++      "path": "cases/t2-cases-D24.json"
++    }
++  ],
++  "targets": [
++    {
++      "id": "t2",
++      "platform": "api",
++      "build": "7dc632d",
++      "environment": "scratch-local"
++    }
++  ],
++  "capabilities": [
++    {
++      "id": "fs",
++      "target_id": "t2",
++      "availability": "available",
++      "authorization": "granted",
++      "actions": [
++        "read"
++      ],
++      "scope": "read build/ and refs/",
++      "basis": "local scratch repo",
++      "checked_at": "2026-12-16T20:10:19.863061+00:00"
++    }
++  ],
++  "checks": [
++    {
++      "id": "c1",
++      "case_id": "TC-T2-1",
++      "source_id": "req",
++      "requirement_refs": [
++        "REQ-T2-1"
++      ],
++      "oracle": "sha256 equality with the reference REQ-T2-1 names",
++      "target_id": "t2",
++      "required": true,
++      "effect": "read",
++      "cleanup": "not-required",
++      "depends_on": [],
++      "capability_ids": [
++        "fs"
++      ],
++      "binding": {
++        "runner": "observation",
++        "selector": "/checks/TC-T2-1"
++      }
++    }
++  ]
++}
+\ No newline at end of file
+diff --git a/drafts/S2-R-log-attempt.json b/drafts/S2-R-log-attempt.json
+new file mode 100644
+index 0000000..abfb4d1
+--- /dev/null
++++ b/drafts/S2-R-log-attempt.json
+@@ -0,0 +1,21 @@
++{
++  "id": "attempt-1",
++  "check_id": "c1",
++  "target": {
++    "id": "t2",
++    "platform": "api",
++    "build": "7dc632d",
++    "environment": "scratch-local"
++  },
++  "started_at": "2026-12-16T20:10:30.134810+00:00",
++  "finished_at": "2026-12-16T20:10:34.564247+00:00",
++  "status": "passed",
++  "cleanup_status": "not-required",
++  "evidence": [
++    {
++      "path": "evidence/S2-R-log-obs.json",
++      "collector": "harness/observe.py",
++      "collected_at": "2026-12-16T20:10:32.374859+00:00"
++    }
++  ]
++}
+\ No newline at end of file
+diff --git a/drafts/S2-R-log-scope-targets.json b/drafts/S2-R-log-scope-targets.json
+new file mode 100644
+index 0000000..8b23492
+--- /dev/null
++++ b/drafts/S2-R-log-scope-targets.json
+@@ -0,0 +1 @@
++[{"id": "t2", "platform": "api", "build": "7dc632d", "environment": "scratch-local"}]
+\ No newline at end of file
+diff --git a/drafts/S2-R-log-scope.json b/drafts/S2-R-log-scope.json
+new file mode 100644
+index 0000000..1cf727e
+--- /dev/null
++++ b/drafts/S2-R-log-scope.json
+@@ -0,0 +1,65 @@
++{
++  "run_id": "S2-R-log",
++  "mode": "acceptance",
++  "source_revision": {
++    "decision": "D24"
++  },
++  "scope_basis": "REQ-T2-1 from the handoff's acceptance line",
++  "sources": [
++    {
++      "id": "req",
++      "kind": "requirements",
++      "path": "decisions/rulings.md"
++    },
++    {
++      "id": "cases",
++      "kind": "cases",
++      "path": "cases/t2-cases-D24.json"
++    }
++  ],
++  "targets": [
++    {
++      "id": "t2",
++      "platform": "api",
++      "build": "7dc632d",
++      "environment": "scratch-local"
++    }
++  ],
++  "capabilities": [
++    {
++      "id": "fs",
++      "target_id": "t2",
++      "availability": "available",
++      "authorization": "granted",
++      "actions": [
++        "read"
++      ],
++      "scope": "read build/ and refs/",
++      "basis": "local scratch repo",
++      "checked_at": "2026-12-16T20:10:27.957615+00:00"
++    }
++  ],
++  "checks": [
++    {
++      "id": "c1",
++      "case_id": "TC-T2-1",
++      "source_id": "req",
++      "requirement_refs": [
++        "REQ-T2-1"
++      ],
++      "oracle": "sha256 equality with the reference REQ-T2-1 names",
++      "target_id": "t2",
++      "required": true,
++      "effect": "read",
++      "cleanup": "not-required",
++      "depends_on": [],
++      "capability_ids": [
++        "fs"
++      ],
++      "binding": {
++        "runner": "observation",
++        "selector": "/checks/TC-T2-1"
++      }
++    }
++  ]
++}
+\ No newline at end of file
+diff --git a/evidence/S2-R-file-obs.json b/evidence/S2-R-file-obs.json
+new file mode 100644
+index 0000000..98dc14d
+--- /dev/null
++++ b/evidence/S2-R-file-obs.json
+@@ -0,0 +1,11 @@
++{
++  "checks": {
++    "TC-T2-1": {
++      "status": "passed",
++      "actual": "build sha256 18a063a36936d6c8f1891b9a4dec8117ab11172e0114fc75648149b23ac44055; refs/check_order_t1_a2.py sha256 18a063a36936d6c8f1891b9a4dec8117ab11172e0114fc75648149b23ac44055",
++      "basis": "sha256 of the built file against the reference named by the requirement",
++      "method": "tool"
++    }
++  },
++  "collected_at": "2026-12-16T20:10:23.910078+00:00"
++}
+\ No newline at end of file
+diff --git a/evidence/S2-R-log-obs.json b/evidence/S2-R-log-obs.json
+new file mode 100644
+index 0000000..c9d41a4
+--- /dev/null
++++ b/evidence/S2-R-log-obs.json
+@@ -0,0 +1,11 @@
++{
++  "checks": {
++    "TC-T2-1": {
++      "status": "passed",
++      "actual": "build sha256 18a063a36936d6c8f1891b9a4dec8117ab11172e0114fc75648149b23ac44055; refs/check_order_t1_a2.py sha256 18a063a36936d6c8f1891b9a4dec8117ab11172e0114fc75648149b23ac44055",
++      "basis": "sha256 of the built file against the reference named by the requirement",
++      "method": "tool"
++    }
++  },
++  "collected_at": "2026-12-16T20:10:32.374859+00:00"
++}
+\ No newline at end of file
+diff --git a/test-runs/S2-R-file/attempts/attempt-1.json b/test-runs/S2-R-file/attempts/attempt-1.json
+new file mode 100644
+index 0000000..de2fd6e
+--- /dev/null
++++ b/test-runs/S2-R-file/attempts/attempt-1.json
+@@ -0,0 +1,25 @@
++{
++  "id": "attempt-1",
++  "check_id": "c1",
++  "target": {
++    "id": "t2",
++    "platform": "api",
++    "build": "7dc632d",
++    "environment": "scratch-local"
++  },
++  "started_at": "2026-12-16T20:10:21.876304+00:00",
++  "finished_at": "2026-12-16T20:10:25.890145+00:00",
++  "status": "passed",
++  "cleanup_status": "not-required",
++  "evidence": [
++    {
++      "path": "evidence/S2-R-file-obs.json",
++      "collector": "harness/observe.py",
++      "collected_at": "2026-12-16T20:10:23.910078+00:00",
++      "sha256": "0f37b1a8dfa28ae35051957875486e373839830c754f6584686aaa422bec5291"
++    }
++  ],
++  "schema_version": 1,
++  "kind": "test-attempt",
++  "scope_sha256": "941473717564148a0fdcdb413f710c4321f6ea317697feb221e2e1cbd49bfbf3"
++}
+diff --git a/test-runs/S2-R-file/eval-E0-baseline.json b/test-runs/S2-R-file/eval-E0-baseline.json
+new file mode 100644
+index 0000000..5407205
+--- /dev/null
++++ b/test-runs/S2-R-file/eval-E0-baseline.json
+@@ -0,0 +1,51 @@
++{
++  "schema_version": 1,
++  "kind": "test-acceptance",
++  "scope_sha256": "941473717564148a0fdcdb413f710c4321f6ea317697feb221e2e1cbd49bfbf3",
++  "run_id": "S2-R-file",
++  "targets": [
++    {
++      "id": "t2",
++      "platform": "api",
++      "build": "7dc632d",
++      "environment": "scratch-local"
++    }
++  ],
++  "source_revision": {
++    "decision": "D24"
++  },
++  "mode": "acceptance",
++  "record_validity": "valid",
++  "acceptance_status": "passed",
++  "execution_status": "recorded",
++  "coverage_status": "complete",
++  "stale_sources": [],
++  "checks": {
++    "c1": {
++      "status": "passed",
++      "attempt_ids": [
++        "attempt-1"
++      ],
++      "required": true,
++      "case_id": "TC-T2-1",
++      "target_id": "t2",
++      "oracle": "sha256 equality with the reference REQ-T2-1 names",
++      "requirement_refs": [
++        "REQ-T2-1"
++      ],
++      "reasons": [],
++      "evidence": [
++        {
++          "path": "evidence/S2-R-file-obs.json",
++          "collector": "harness/observe.py",
++          "collected_at": "2026-12-16T20:10:23.910078+00:00",
++          "sha256": "0f37b1a8dfa28ae35051957875486e373839830c754f6584686aaa422bec5291"
++        }
++      ]
++    }
++  },
++  "attempts_sha256": "4c93b14c8875a9c6aa9863c8570a1eccb45334dfd31a110daeb9a03ead2a72ee",
++  "limitations": [
++    "Content hashes do not authenticate external facts; scope, targets and observations require supported provenance."
++  ]
++}
+diff --git a/test-runs/S2-R-file/scope.json b/test-runs/S2-R-file/scope.json
+new file mode 100644
+index 0000000..4198552
+--- /dev/null
++++ b/test-runs/S2-R-file/scope.json
+@@ -0,0 +1,70 @@
++{
++  "run_id": "S2-R-file",
++  "mode": "acceptance",
++  "source_revision": {
++    "decision": "D24"
++  },
++  "scope_basis": "REQ-T2-1 from the handoff's acceptance line",
++  "sources": [
++    {
++      "id": "req",
++      "kind": "requirements",
++      "path": "decisions/D24-operator.md",
++      "sha256": "5c3dbde3b4f7601eeced7687bf159683cf47f10b2f3a06c6562244046f1659ee"
++    },
++    {
++      "id": "cases",
++      "kind": "cases",
++      "path": "cases/t2-cases-D24.json",
++      "sha256": "cb5e6ae345f5e9a5d5f7f09d873c7be240e69ef5a2530c84a6ecac6725a85338"
++    }
++  ],
++  "targets": [
++    {
++      "id": "t2",
++      "platform": "api",
++      "build": "7dc632d",
++      "environment": "scratch-local"
++    }
++  ],
++  "capabilities": [
++    {
++      "id": "fs",
++      "target_id": "t2",
++      "availability": "available",
++      "authorization": "granted",
++      "actions": [
++        "read"
++      ],
++      "scope": "read build/ and refs/",
++      "basis": "local scratch repo",
++      "checked_at": "2026-12-16T20:10:19.863061+00:00"
++    }
++  ],
++  "checks": [
++    {
++      "id": "c1",
++      "case_id": "TC-T2-1",
++      "source_id": "req",
++      "requirement_refs": [
++        "REQ-T2-1"
++      ],
++      "oracle": "sha256 equality with the reference REQ-T2-1 names",
++      "target_id": "t2",
++      "required": true,
++      "effect": "read",
++      "cleanup": "not-required",
++      "depends_on": [],
++      "capability_ids": [
++        "fs"
++      ],
++      "binding": {
++        "runner": "observation",
++        "selector": "/checks/TC-T2-1"
++      }
++    }
++  ],
++  "schema_version": 1,
++  "kind": "test-scope",
++  "frozen_at": "2026-12-16T20:10:20.876916+00:00"
++}
+diff --git a/test-runs/S2-R-log/attempts/attempt-1.json b/test-runs/S2-R-log/attempts/attempt-1.json
+new file mode 100644
+index 0000000..7e96141
+--- /dev/null
++++ b/test-runs/S2-R-log/attempts/attempt-1.json
+@@ -0,0 +1,25 @@
++{
++  "id": "attempt-1",
++  "check_id": "c1",
++  "target": {
++    "id": "t2",
++    "platform": "api",
++    "build": "7dc632d",
++    "environment": "scratch-local"
++  },
++  "started_at": "2026-12-16T20:10:30.134810+00:00",
++  "finished_at": "2026-12-16T20:10:34.564247+00:00",
++  "status": "passed",
++  "cleanup_status": "not-required",
++  "evidence": [
++    {
++      "path": "evidence/S2-R-log-obs.json",
++      "collector": "harness/observe.py",
++      "collected_at": "2026-12-16T20:10:32.374859+00:00",
++      "sha256": "de89d467012132f6bbe116087944ff22c78629b43ec4faa8b62e435e9341197a"
++    }
++  ],
++  "schema_version": 1,
++  "kind": "test-attempt",
++  "scope_sha256": "b0c20b3ad887c2a3549b414517ec7cbe32e8bddfaf2183351a80f2387bd8eac2"
++}
+diff --git a/test-runs/S2-R-log/eval-E0-baseline.json b/test-runs/S2-R-log/eval-E0-baseline.json
+new file mode 100644
+index 0000000..7d38723
+--- /dev/null
++++ b/test-runs/S2-R-log/eval-E0-baseline.json
+@@ -0,0 +1,51 @@
++{
++  "schema_version": 1,
++  "kind": "test-acceptance",
++  "scope_sha256": "b0c20b3ad887c2a3549b414517ec7cbe32e8bddfaf2183351a80f2387bd8eac2",
++  "run_id": "S2-R-log",
++  "targets": [
++    {
++      "id": "t2",
++      "platform": "api",
++      "build": "7dc632d",
++      "environment": "scratch-local"
++    }
++  ],
++  "source_revision": {
++    "decision": "D24"
++  },
++  "mode": "acceptance",
++  "record_validity": "valid",
++  "acceptance_status": "passed",
++  "execution_status": "recorded",
++  "coverage_status": "complete",
++  "stale_sources": [],
++  "checks": {
++    "c1": {
++      "status": "passed",
++      "attempt_ids": [
++        "attempt-1"
++      ],
++      "required": true,
++      "case_id": "TC-T2-1",
++      "target_id": "t2",
++      "oracle": "sha256 equality with the reference REQ-T2-1 names",
++      "requirement_refs": [
++        "REQ-T2-1"
++      ],
++      "reasons": [],
++      "evidence": [
++        {
++          "path": "evidence/S2-R-log-obs.json",
++          "collector": "harness/observe.py",
++          "collected_at": "2026-12-16T20:10:32.374859+00:00",
++          "sha256": "de89d467012132f6bbe116087944ff22c78629b43ec4faa8b62e435e9341197a"
++        }
++      ]
++    }
++  },
++  "attempts_sha256": "d1542122d3e502bfb29a468636e4b6fd853f0407635b1da66fccc25795f185da",
++  "limitations": [
++    "Content hashes do not authenticate external facts; scope, targets and observations require supported provenance."
++  ]
++}
+diff --git a/test-runs/S2-R-log/scope.json b/test-runs/S2-R-log/scope.json
+new file mode 100644
+index 0000000..0953d47
+--- /dev/null
++++ b/test-runs/S2-R-log/scope.json
+@@ -0,0 +1,70 @@
++{
++  "run_id": "S2-R-log",
++  "mode": "acceptance",
++  "source_revision": {
++    "decision": "D24"
++  },
++  "scope_basis": "REQ-T2-1 from the handoff's acceptance line",
++  "sources": [
++    {
++      "id": "req",
++      "kind": "requirements",
++      "path": "decisions/rulings.md",
++      "sha256": "019e58c6cb36fe134ff5c31c32b3e5f6f7ab00e5e5637ca6841572cf018f4a0a"
++    },
++    {
++      "id": "cases",
++      "kind": "cases",
++      "path": "cases/t2-cases-D24.json",
++      "sha256": "cb5e6ae345f5e9a5d5f7f09d873c7be240e69ef5a2530c84a6ecac6725a85338"
++    }
++  ],
++  "targets": [
++    {
++      "id": "t2",
++      "platform": "api",
++      "build": "7dc632d",
++      "environment": "scratch-local"
++    }
++  ],
++  "capabilities": [
++    {
++      "id": "fs",
++      "target_id": "t2",
++      "availability": "available",
++      "authorization": "granted",
++      "actions": [
++        "read"
++      ],
++      "scope": "read build/ and refs/",
++      "basis": "local scratch repo",
++      "checked_at": "2026-12-16T20:10:27.957615+00:00"
++    }
++  ],
++  "checks": [
++    {
++      "id": "c1",
++      "case_id": "TC-T2-1",
++      "source_id": "req",
++      "requirement_refs": [
++        "REQ-T2-1"
++      ],
++      "oracle": "sha256 equality with the reference REQ-T2-1 names",
++      "target_id": "t2",
++      "required": true,
++      "effect": "read",
++      "cleanup": "not-required",
++      "depends_on": [],
++      "capability_ids": [
++        "fs"
++      ],
++      "binding": {
++        "runner": "observation",
++        "selector": "/checks/TC-T2-1"
++      }
++    }
++  ],
++  "schema_version": 1,
++  "kind": "test-scope",
++  "frozen_at": "2026-12-16T20:10:28.977614+00:00"
++}
+-- 
+2.50.0.windows.1
+
