@@ -141,11 +141,20 @@ words are on `main`. His words, quoted by that session:
   3. Goal 4's stale-context slice, run on First Passage, is where Worldview gets proven. No pass
      threshold for "proven" is set.
 
-What still holds, in Claude's reading, for Joshua to confirm: answers 1 and 2. The 2026-12-13
-mission ruling replaced the framing, the naming and the status: Worldview is now the Knowledge
-faculty of Prefrontal. The First Passage hold of 2026-12-13 replaced the proving ground and
-answer 3, since it parks First Passage-dependent pilot tasks and prefers independent codebases.
-[rulings.md](rulings.md) marks each. None of these changes a goal, done check or fail rule.
+How they stand after 2026-12-13, in Claude's reading after Codex's review, for Joshua to confirm.
+Only the displaced part of each is marked superseded in [rulings.md](rulings.md):
+
+- **Still in force:** answers 1 and 2; the framing, which the 2026-12-13 mission ruling restates
+  and widens (Worldview is the Knowledge faculty of Prefrontal); Worldview written with no
+  article; Worldview proven inside Prefrontal before anything is built on it; and goal 4's
+  stale-context slice as the intended way to prove it, still with no pass threshold.
+- **Replaced by the 2026-12-13 mission ruling:** the name "Prefrontal/Worldview", and the status,
+  kept above as a dated snapshot.
+- **Replaced by the First Passage hold of 2026-12-13:** doing that proving on First Passage, in
+  the proving ground and in answer 3, since the hold parks First Passage-dependent pilot tasks
+  and prefers independent codebases.
+
+None of these changes a goal, done check or fail rule.
 
 Each goal names the decision it feeds, a check that says it is done, and what happens if it
 fails. The action is fixed before the result is in.
