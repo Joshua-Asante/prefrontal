@@ -19,6 +19,9 @@ users, which amended that search's done check; goal 5 quotes the ruling.
 On 2026-12-07, in a Claude cloud session, he ruled on the three decisions of the Control and
 Worldview proposal; goal 4 quotes the ruling. The same day he let the Qodo App review
 `prefrontal`'s pull requests, then declined to install it; goal 7 quotes both rulings.
+On 2026-12-08, in a Claude cloud session, he gave five points on Prefrontal and Worldview as one
+product, then answered three questions on pull request #86, which closed unmerged. They are
+recorded after the fact at the end of the mission section, and most were replaced on 2026-12-13.
 On 2026-12-12, in a local Claude session, he accepted the combined proposal from two independent
 market-research passes (Claude's and Codex's); goals 4 and 5 quote the ruling.
 On 2026-12-13, in a Claude chat session, he set a new mission and a four-faculty structure, put
@@ -106,6 +109,43 @@ beyond trading and combine it with Worldview into Prefrontal, the flagship.
   line; goal 4 records the parked First Passage tasks; goal 7 continues. No goal's done check or
   fail rule changes. The three measures have no thresholds yet: each is registered before any
   test that uses it.
+
+**Earlier rulings (2026-12-08), recorded after the fact.** In a Claude cloud session, after a
+status report, Joshua asked for five points to be recorded. Claude put them, with three
+questions, in pull request #86; he answered "accept all three recommendations", and the pull
+request then closed unmerged (commit `7cbff1b` holds its text). They are recorded here so his
+words are on `main`. His words, quoted by that session:
+
+- **Framing:** "Prefrontal and Worldview are one product: Prefrontal, with Worldview as its
+  belief store."
+- **Naming:** "Write "Prefrontal/Worldview" for the combined product and "Worldview" with no
+  article ("Worldview is...", not "the Worldview is...")."
+- **Proving ground:** "Worldview is the least tested piece. It gets proven inside Prefrontal, on
+  First Passage, before anything is built on it."
+- **Status as of 2026-12-07:** "Being merged into one product; the merge is still a plan.
+  Working today: guard hooks, skills, the process kit, and an experiment harness that ran four
+  First Passage tasks. Tested but unused: the Worldview data model. Not built: the pilot
+  acceptance layer, Reflection, Judgment, and any CLI or MCP entry point. First Passage does not
+  call it yet, and no operator minutes are recorded, so its effect on my time is unmeasured."
+  With it: "Put the status from point 5 where a new reader will see it first." and "fix the two
+  stale items you flagged".
+- **Three answers,** to Claude's questions on the pull request, each as recommended:
+  1. In "Under The Order's rules, only verified beliefs are relied on for unsupervised action;
+     unverified ones are kept and tested.", "verified" is written *standing* (a belief the
+     operator promoted), because the [spec](spec/Prefrontal.md) says "Nothing is called
+     verified". Only standing beliefs are relied on for unsupervised action. Claude's reading,
+     not his: "unverified" means candidates; superseded and retired beliefs stay as history.
+  2. In "Anything in Prefrontal/Worldview beyond a thin acceptance check stays out of my career
+     flagship v1.", "career flagship v1" is his career-level term, not this repository's
+     flagship, so goals 2 and 4 stand as written.
+  3. Goal 4's stale-context slice, run on First Passage, is where Worldview gets proven. No pass
+     threshold for "proven" is set.
+
+What still holds, in Claude's reading, for Joshua to confirm: answers 1 and 2. The 2026-12-13
+mission ruling replaced the framing, the naming and the status: Worldview is now the Knowledge
+faculty of Prefrontal. The First Passage hold of 2026-12-13 replaced the proving ground and
+answer 3, since it parks First Passage-dependent pilot tasks and prefers independent codebases.
+[rulings.md](rulings.md) marks each. None of these changes a goal, done check or fail rule.
 
 Each goal names the decision it feeds, a check that says it is done, and what happens if it
 fails. The action is fixed before the result is in.
