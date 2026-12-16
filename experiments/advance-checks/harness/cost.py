@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 # US dollars per million tokens, read from the providers' pricing pages on 2026-12-16.
-# Cache writes use the dearest listed rate, so the count can only err upwards.
+# Cache writes use the dearest listed rate. sessions.py refuses a context window that could reach
+# the dearer prices for requests above 272,000 input tokens.
 PRICES = {
     "gpt-6.3-astra": {"input": 8.0, "cached": 0.40, "write": 20.0, "output": 40.0},
     "claude-opus-5-5": {"input": 4.0, "cached": 0.20, "write": 8.0, "output": 20.0},

@@ -1,6 +1,7 @@
 """The trial's selection order, spending count and stop line match its registration."""
 from __future__ import annotations
 
+import hashlib
 import importlib
 import sys
 from pathlib import Path
@@ -223,3 +224,12 @@ def test_the_real_fix_must_turn_a_failure_into_a_pass():
     after = material.outcomes("PASSED a::one\nPASSED a::two\nPASSED a::three\nPASSED a::new")
     assert before == {"a::one": "PASSED", "a::two": "FAILED", "a::three": "FAILED"}
     assert material.fixed_by(before, after) == ["a::three", "a::two"]
+
+
+def test_every_script_and_prompt_matches_its_recorded_hash():
+    recorded = dict(reversed(line.split("  ", 1))
+                    for line in (HARNESS / "SHA256SUMS").read_text().splitlines())
+    files = [path for path in HARNESS.rglob("*") if path.suffix in {".py", ".sh"}
+             or path.parent.name == "prompts"]
+    assert recorded == {path.relative_to(HARNESS).as_posix():
+                        hashlib.sha256(path.read_bytes()).hexdigest() for path in files}

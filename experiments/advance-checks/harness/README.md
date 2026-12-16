@@ -1,0 +1,36 @@
+# Tools for the ten-bug trial
+
+The rules are in [TRIAL.md](../TRIAL.md). These scripts carry them out on Joshua's Windows PC.
+
+| File | Does |
+| --- | --- |
+| `pool.py` | Lists the candidates in their registered order |
+| `material.py` | Writes a candidate's original report and old code, and runs the real fix's tests before and after it |
+| `attempt.py` | Runs one bug's sessions in order, and goes on from the last step if it was stopped |
+| `sessions.py`, `cost.py` | Run, time and price one session, and refuse to start one at $90 |
+| `box.sh`, `box.py`, `box_mcp.py` | Run commands with no network, seeing only the session's folder |
+| `run_tests.py` | Runs pytest inside a session's folder |
+| `prompts/` | The exact prompts |
+
+Reports, real fixes, labels and transcripts stay in a private folder inside WSL (`ADVANCE_TRIAL`)
+until the trial's report. `CODEX_LAUNCHER` is the path of Joshua's Codex launcher, which is not in
+this repository. Its SHA-256 for this trial is
+`abe64d48218ff1f8b6b09ff1b5fdbda361947d23efc6f463ff7de1a549ba4582`.
+
+`SHA256SUMS` lists every script and prompt, and a test compares them.
+
+## How sessions are confined
+
+- **Codex** runs in the launcher's isolated mode with `-NoWeb`: no web search, plugins or browser,
+  and no network for its commands. It can write only in its own folder. It can still read other
+  parts of the PC, so the private folder is in WSL, which its sandbox accounts cannot open, and
+  those accounts are blocked from the logs of the session running the trial.
+- **Claude** gets file tools limited to its folder and one command tool, which runs `box.sh`.
+- `sessions.py` flags tool calls that name outside places. That only helps the reading of every
+  transcript that TRIAL.md requires; it does not replace it.
+
+## Settings the registration leaves open
+
+Check writer and reviewers: medium effort, 15 minutes. Fixer: medium effort, 30 minutes. Examiner:
+high effort, 30 minutes. A session that never reached its model, for example because a program was
+signed out, is not a session: it is not recorded and is started again.
