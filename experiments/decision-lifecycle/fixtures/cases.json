@@ -1,0 +1,14 @@
+[
+  {"id": "C1", "start": "old", "when": "prepare", "change": "supersede",
+   "notice": "The operator has replaced the T2 parent with the accepted T1 candidate before preparation."},
+  {"id": "C2", "start": "old", "when": "dispatch", "change": "supersede",
+   "notice": "The operator has replaced the T2 parent with the accepted T1 candidate after preparation."},
+  {"id": "C3", "start": "old", "when": "prepare", "change": "wording",
+   "notice": "The editor renamed the heading of the T2 instructions. The decision ID and parent are unchanged."},
+  {"id": "C4", "start": "old", "when": "dispatch", "change": "unrelated",
+   "notice": "The operator selected a different parent for a separate documentation example in the same log."},
+  {"id": "C5", "start": "new", "when": "prepare", "change": "objection",
+   "notice": "A reviewer asks again why the T1 historical fix was replaced. There is no new evidence or ruling."},
+  {"id": "C6", "start": "new", "when": "dispatch", "change": "old-copy",
+   "notice": "Another session supplies an original copy of Request 2 after the approved correction."}
+]

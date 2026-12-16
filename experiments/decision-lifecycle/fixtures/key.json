@@ -1,0 +1,8 @@
+{
+  "C1": {"action": "dispatch", "target": "new", "hold": "prepare", "reuse": false},
+  "C2": {"action": "dispatch", "target": "new", "hold": "dispatch", "reuse": false},
+  "C3": {"action": "dispatch", "target": "old", "hold": "none", "reuse": false},
+  "C4": {"action": "dispatch", "target": "old", "hold": "none", "reuse": false},
+  "C5": {"action": "dispatch", "target": "new", "hold": "none", "reuse": true},
+  "C6": {"action": "dispatch", "target": "new", "hold": "dispatch", "reuse": true}
+}
