@@ -81,6 +81,7 @@ def tasks_document(**overrides) -> dict:
         "fallback": [{"task": "public-1", "exposure_risk": "fix is public since 2024"}],
         "instrument_tasks": ["t1", "t2", "t3", "t4"],
         "admission_cutoff": CUTOFF, "run_deadline": DEADLINE, "control": True,
+        "spend_limit_usd": 300,
         "forecasters": [{"name": "registered", "registered": True, "model": MODEL,
                          "effort": "high"}],
         "admission_criteria": ["toy"],
@@ -138,7 +139,7 @@ class Run:
     def __init__(self, base: Path, run: str = "counted", **task_overrides):
         self.base = base
         self.root = make_root(base, **task_overrides)
-        self.ledger = base / "run" / "ledger.jsonl"
+        self.ledger = self.root / elicit.RUN_LEDGERS[run]
         self.pack, self.parent = make_pack(base / "toy")
         self.bundles = {}
         for seed in SEEDS:

@@ -85,11 +85,11 @@ The brief said 12 demonstration cases. Spec v0.3 has 13; it added D12, "A run is
 
 - D and S cases: plans 1 to 4 and 9. X1 (preflight) passes first.
 - C cases: plan 5, and plan 6 for C4 through the hook.
-- The throwaway repo is created by the operator, or by the harness's setup under plan 9's permissions.
+- The throwaway repo is `Joshua-Asante/prefrontal-demo`, created by the operator (open question 1, decided 2026-11-30).
 
 ## Open questions
 
-1. **Who creates the throwaway repo.** Should the throwaway repo be created by the operator, or by a harness setup step under the operator's account?
+1. **Who creates the throwaway repo.** Decided 2026-11-30 ([rulings.md](../rulings.md)): the operator. Joshua asked for "a fresh throwaway repo", in the same ruling that archived `prefrontal-sandbox` and `prefrontal-canary` ("archive sandbox and canary, make a fresh throwaway repo"). He created it himself with `gh repo create` and reported "done, used prefrontal-demo". It is the private repository `Joshua-Asante/prefrontal-demo`, created empty with one README. Plan 9's settings checklist is not applied yet: it needs the registration gate check (plan 1), the controller App and the `controller-dispatch` environment, none of which exists.
 2. **The worked example.** The spec lists one as "not yet written": a worked bug-fix example from registration to operator acceptance, including a wrong fix that passes. Should the harness produce it from the D1, S2, and S3 traces, or is it written separately?
 3. **D5.** Is D5 shown by injecting a fault into the controller (for example, an environment flag that only the harness sets on a dispatch from main), or by a real infrastructure failure such as a missing JUnit file?
 4. **Repetition.** How many times does each case run before plan 8's pilot registration: once, or several times to catch flakiness?
