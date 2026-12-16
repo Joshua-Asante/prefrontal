@@ -91,7 +91,7 @@ None in code. The checklist and a passing preflight must come before any GitHub-
 
 ## Open questions
 
-1. **Identity.** I2 (fine-grained token, likely needing an organization) or I3 (GitHub App)? I1 is listed only to record why it fails the requirement.
+1. **Identity.** I2 (fine-grained token, likely needing an organization) or I3 (GitHub App)? I1 is listed only to record why it fails the requirement. *Recommended: I3*, with Claude and Codex agreeing under the delegation of 2026-11-25 ([operator-delegation.md](../operator-delegation.md)). **Waiting on Joshua:** he creates the App, its key and its installation (question 4). Conditions: the worker gets credentials by reference only, with a renewal path for hour-long installation tokens; the spec's "a separate bot account" becomes "account or App"; the worker's preflight passes before any GitHub-side use. Evidence: [plan1-decisions-proposed.md](plan1-decisions-proposed.md).
 2. **Snapshot ref protection.** Plan 3's open question 1.
 3. **Push rulesets.** Should push rulesets that block `.github/workflows/**` and `.prefrontal/**` for non-bypass actors be added as a second layer? They may need a paid plan for private repos (untested).
 4. **Account creation.** Creating the account or app and installing it are operator acts. Prefrontal and its agents don't create accounts.

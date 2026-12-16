@@ -249,7 +249,7 @@ When a submission is admitted, `admit` outputs `timeout_minutes`, the smaller of
    status, `prefrontal/scope/<task>`, as above. Automatic advancement needs both to pass
    (plan 5's `evaluate`), and no consumer infers acceptance from a receipt's conclusion
    alone.
-6. **The registration gate.** If plan 1's open question 1 is answered (b), registration becomes a fourth job mode of this workflow, using the same guard and job split.
+6. **The registration gate.** Decided with plan 1's open question 1, answered (b) (decided under the delegation of 2026-11-25 ([operator-delegation.md](../operator-delegation.md), log row 2026-11-25 05:25), Claude and Codex agreeing; not Joshua's words): registration is a fourth job mode of this workflow, using the same guard and job split. The relay dispatches it for every pull request to `main` and every push to `main`, which adds `push` to the relay's events; the relay's `contents: read` and `env:` conditions apply unchanged.
 7. **Dispatch across repositories.** Decided 2026-11-21: a dispatch-only App, with the relay
    and `admit` hardening in the amendment above. Joshua dispatches by hand until it exists.
 8. **Where registrations are read from.** Decided 2026-11-21: the work repository's `main`,
