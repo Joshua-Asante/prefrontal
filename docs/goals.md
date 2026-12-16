@@ -27,6 +27,8 @@ words with him. The mission section below quotes the ruling, and goal 7 quotes h
 applies to it. Later that day he answered the six questions it left open (Calibration,
 measurement, First Passage, the methods, Worldview); the mission section quotes that ruling too,
 and goals 2 and 4 apply it.
+On 2026-12-16, in a local Claude session, he added goal 8, a ten-bug trial, and put the DataDecide
+plan on hold; goal 8 quotes the ruling.
 
 **How it is kept.** This file holds the goals, their done checks and their fail rules. Changing
 any of them needs an operator ruling, recorded in [rulings.md](rulings.md) in the same pull
@@ -119,6 +121,7 @@ fails. The action is fixed before the result is in.
 | 5 | Use: Joshua is the first user, and a search for outside users runs alongside | Not started |
 | 6 | Performance pipeline: plan a second open-source performance run | Plan phase only, after goals 1–5. Run 2 scoping drafted (`experiments/perf-run-2/SCOPING.md`), not ruled |
 | 7 | Boundary evaluation: Nool and Qodo | Added by the ruling of 2026-11-22. Plan and empty scorecard in `experiments/boundary-eval/PLAN.md`, decisions O1–O11 ruled on 2026-11-22; frozen at `3692a72`; Amendment 1 (post-data, before any probe) ruled 2026-11-22; snapshots built and baseline run, setup in progress; no probe run |
+| 8 | Advance checks: a ten-bug trial | Added by the ruling of 2026-12-16. Registered in `experiments/advance-checks/TRIAL.md`; no bug screened and no session run |
 
 ## 1. Experiment: close T1–T4 and report what broke
 
@@ -349,6 +352,24 @@ fails. The action is fixed before the result is in.
   eval-only scoped token, if one exists; otherwise Joshua runs those steps, timed as operating
   minutes (the plan's decision O6). Claude builds the snapshots, runs the rest of the probes and
   drafts the results.
+
+## 8. Advance checks: a ten-bug trial
+
+- **Ruling (2026-12-16):** "Approve the 10-bug trial and put DataDecide on hold" and "It's hard to
+  gauge at this point, I would say $100 budget is reasonable". The local Claude session had asked
+  him to approve the trial only, with a new goal recorded for it. It told him that it reads the
+  $100 as the limit for the whole experiment, trial included, unless he raises it.
+- **Decides:** whether a fair test of checks written in advance against ordinary agent review can
+  be run at all: enough suitable bugs, isolated sessions, usable verdicts, fair labels and a known
+  cost. It does not decide whether such checks work.
+- **Done when:** the trial registered in
+  [experiments/advance-checks/TRIAL.md](../experiments/advance-checks/TRIAL.md) has run or
+  stopped, and a report gives each of its five checks with the evidence behind it.
+- **If it fails:** stop and report. A main run needs its own rules, limit and ruling whether the
+  trial passes or not.
+- **Order:** runs alongside goals 2 and 7. It is not goal 4's build, and changes nothing about it.
+- **DataDecide:** the plan for a decision experiment engine (PR #91) is on hold, unmerged and not
+  ruled on.
 
 ## Not goals
 
