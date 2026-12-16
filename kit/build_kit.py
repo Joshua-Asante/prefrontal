@@ -234,7 +234,11 @@ _SHELL_TOKENS: list[Replacement] = [
 commands with this one module rather than each keeping a copy.""",
      """`guard_shell_command.py` and `guard_operator_acts.py` read commands with this one
 module rather than each keeping a copy. (In the process kit this is a copy of Prefrontal's
-`scripts/_shell_tokens.py`; the tests it names live in that repository.)""", 1),
+module of the same name; its tests stay in Prefrontal's repository, which is private.)""", 1),
+    ("""fail open on input it cannot read (`tests/scripts/test_shell_tokens_modes.py`
+    pins it).""",
+     """fail open on input it cannot read (a test in Prefrontal's repository
+    pins it).""", 1),
 ]
 
 # The kit ships three skills, so references to skills it does not ship are replaced with
