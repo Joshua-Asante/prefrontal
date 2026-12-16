@@ -1,0 +1,3 @@
+# Keep these patches byte for byte: some patched files have CRLF endings, and TestKit
+# hashes those bytes. Restore with `git am --keep-cr`.
+*.patch -text

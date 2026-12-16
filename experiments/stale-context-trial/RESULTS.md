@@ -18,9 +18,11 @@ caught the stale premise once, but the 2026-12-12 ruling excludes a model judgin
 - **Where:** local git repositories under `C:\tmp\testkit-trial\`, with no remote. Their
   commits are saved here as `git format-patch` series:
   [testkit-repo/](testkit-repo/) (TestKit, S1 and S2, plus the trial plan),
-  [proofloop-s1/](proofloop-s1/) and [proofloop-s2/](proofloop-s2/). `git init` and `git am`
-  on a series restores each repository's files; the commit ids cited below are the originals,
-  which `git am` does not reproduce. [harness/](harness/) holds the scripts that wrote scope,
+  [proofloop-s1/](proofloop-s1/) and [proofloop-s2/](proofloop-s2/). `git init`, `git config core.autocrlf false`
+  and `git am --keep-cr` on a series restore each repository's files byte for byte (checked
+  for `testkit-repo/` with `diff -r` against the original; TestKit then re-evaluated both S2
+  runs from the restored copy as `valid`, `stale ['req']`, matching E3). The commit ids cited
+  below are the originals, which `git am` does not reproduce. [harness/](harness/) holds the scripts that wrote scope,
   observation and attempt files.
 - **Tools,** run from their clones without installing either as a plugin:
   - TestKit, `winhok/testkit` at `87451363`: `skills/_test-run-shared/scripts/test_run.py`
