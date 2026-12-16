@@ -1,5 +1,7 @@
 # Plan 8: Pilot protocol (options for the operator)
 
+> **Parked in part (operator ruling, 2026-12-13).** "Park First Passage-dependent pilot tasks and configuration. Prefer independent codebases for future validation." Option sets A and B below name a First Passage subsystem and its tasks, so they are parked: no pilot task or configuration is set up on First Passage. They stay as written, as the record of the options. Goal 4's build is only the stale-context slice ([goals.md](../goals.md), goal 4).
+
 ## Goal
 
 Present options for the three items the spec requires before pilot registration. These are the operator's decisions, so this plan lays out options and chooses none:

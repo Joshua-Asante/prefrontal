@@ -5,7 +5,7 @@ was contacted, nothing was posted and no account or repository was created. Ever
 is Joshua's (section 8). The kit (section 2) is staged in [kit/](../../kit/README.md), version
 0.1.2; creating, licensing and publishing its repository is Joshua's, with the steps in
 [J2-PUBLISH.md](J2-PUBLISH.md). J5 was amended later the
-same day (below).
+same day, and J4 on 2026-12-12 (below).
 
 **Rulings it serves:**
 - "rephrase the buyer search with a user search in parallel with self use" (run ledger seq 31;
@@ -44,6 +44,17 @@ answered: "Yes, adopt it". J5 above and section 5 now say so, and the kit's repo
 (`kit/REPORT.md`) does too, as kit version 0.1.1. The other point, counting authors of
 overlapping tools as candidates when they name a gap their own tool leaves, was not adopted:
 J4 stands.
+
+### J4 amended, 2026-12-12
+
+Joshua accepted the combined proposal of two independent market-research passes, Claude's and
+Codex's, in a local Claude session: "Accept combined". The proposal and its evidence are in
+[MARKET-RESEARCH.md](MARKET-RESEARCH.md). For this plan, the candidate bar in section 4 widens:
+besides operators who run several coding agents on one codebase, a non-programmer who runs CLI
+coding agents on a repository they control is a candidate, if they meet points 2 to 4. The two
+are recruited as separate groups (Test A). A mock approval screen shown to app-builder founders
+(Test B) is discovery outside this bar. Authors of overlapping tools are still peers, not
+candidates, and every outward step is still Joshua's.
 
 ## 1. What we are offering to test
 
