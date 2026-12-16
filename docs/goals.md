@@ -349,6 +349,13 @@ fails. The action is fixed before the result is in.
   TestKit/Proof Loop trial and P4/P5 "with Qodo recorded as a paid-tier limit". So P4 and P5 run
   on Nool, and Qodo's side of both is recorded as GATED: its trial ended and Joshua declined the
   paid plan on 2026-12-07 (ruling above).
+- **Ruling (2026-12-16), operator minutes from P4 on:** after "start P4", Joshua wrote "this
+  doesn't seem to be the best way to track minutes, my attention is only needed to approve next
+  steps, not for the agent work", then "amend the minutes rule from P4 on. assume that all I need
+  to do is approve commands with a click" and "so any command that needs my approval is roughly
+  30 seconds for me to open, read it and approve". Operator minutes from P4 on are 0.5 minutes per
+  approval or step he takes; P4 is also reported by the frozen wall-clock rule. The plan records
+  this as Amendment 4. The done check's "timed operator minutes" are counted this way from P4 on.
 - **If a tool is limited or blocked:** a tested feature behind a paid tier, or a setup that
   fails, is recorded as that limit, with where it showed and the output, and the remaining
   probes go on. No result is guessed for a feature that was not run.

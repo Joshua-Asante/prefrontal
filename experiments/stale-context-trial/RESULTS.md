@@ -1,6 +1,6 @@
 # TestKit and Proof Loop on one Prefrontal handoff (goal 4)
 
-**Why it ran.** Joshua's ruling of 2026-12-12 ("Accept combined") says that before the
+**Why it ran.** Joshua's ruling of 2026-12-12 ("Accept combined") accepted a proposal saying that before the
 stale-context slice is built, "TestKit and Proof Loop are tried on one handoff in a scratch
 repository, and integrated instead if either covers it" ([goals.md](../../docs/goals.md), goal 4).
 He started this trial on 2026-12-16 ("Yes, start both"; downloads: "Yes, clone both").
@@ -29,7 +29,8 @@ caught the stale premise once, but the 2026-12-12 ruling excludes a model judgin
     (`freeze`, `record`, `evaluate`, as `test-acceptance` directs), in `acceptance` mode;
   - Proof Loop, `LeoStehlik/proof-loop` at `5f37f420`: `bin/proof-loop init` and `check`, and
     its verifier brief given to a fresh Claude subagent that saw only the project copy, not the
-    trial plan.
+    trial plan. Its full prompt is [harness/verifier-prompt.md](harness/verifier-prompt.md); it
+    ran once.
 - **Command output:** [gate-runs.txt](gate-runs.txt) holds every gate and evaluation this file
   reports: the command, the commit, its output and exit status, re-run by
   [harness/rerun_gates.sh](harness/rerun_gates.sh) on fresh clones of the original scratch
@@ -37,7 +38,9 @@ caught the stale premise once, but the 2026-12-12 ruling excludes a model judgin
   `73367fa`, before any verifier pass, because the builder's verdict is not a `verify` phase:
   that is the gate working, not a finding.
 - **Plan and predictions** were committed before any run (`f9410eb`, patch 0001 of
-  `testkit-repo/`, `TRIAL.md`). Every TestKit outcome below matched its prediction.
+  `testkit-repo/`, `TRIAL.md`). Every TestKit outcome below matched its prediction. Proof Loop's S1 prediction ("mechanical
+  gate passes") was wrong: the fresh verifier wrote FAIL, so the gate failed. E4 was added after
+  the plan, and E1 was not run on Proof Loop.
 
 ## Outcomes
 
@@ -50,7 +53,8 @@ What the slice needs, and what each tool did:
 | Flag per decision, not per file | No: an unrelated ruling in the same log file staled the run (E1), with the same output as a real supersession | No |
 | Re-run frozen examples on the exact commit | No: the target build is a string the caller supplies, and nothing re-runs. S1 still evaluates `passed` at `7dc632d`, where the built file is already D24's: recorded evidence is trusted, the build is not looked at again | No |
 
-S2's events, evaluated after each (TestKit commits `9e9e553`, `bc8ef17`, `722e809`):
+S2's events (TestKit commits `9e9e553`, `bc8ef17`, `722e809`; E0 evaluated in `66e72de`, E1-E3
+evaluations committed together in `462e297`; all re-run in [gate-runs.txt](gate-runs.txt)):
 
 | Event | TestKit, decision in its own file | TestKit, decision in a rulings log | Proof Loop gate |
 | --- | --- | --- | --- |
@@ -64,7 +68,7 @@ S2's events, evaluated after each (TestKit commits `9e9e553`, `bc8ef17`, `722e80
 `decisions/rulings.md`, found that D24 superseded the draft the spec was frozen from, and wrote
 `problems.md` (`ea6795e`, patch 0004 of `proofloop-s1/`). The gate then gave `PROOF_LOOP_FAIL` (exit 1),
 checked by Claude, not taken from the report. Limits on this catch: one run; the repository had
-eight files, with the decision beside the code; AC1 named REQ-T2-1, the id D24 revises. It is a
+eight project files (12 with Proof Loop's `.agent/` task files), with the decision beside the code; AC1 named REQ-T2-1, the id D24 revises. It is a
 model's judgment on one run, so it is no mechanical check, and it is the route the 2026-12-12
 ruling excludes ("no model judges conflicts").
 
@@ -82,11 +86,14 @@ ruling excludes ("no model judges conflicts").
 
 - S1's run files were committed with S2's build (`7dc632d`), not on their own; `eval-1.json`
   records the evaluation made at the time.
-- One handoff, one run per case, on an eight-file stand-in for seq 25, not on `prefrontal-sandbox`.
-- TestKit's other skills (`testspec-update`, `defect-verification`) were not tried. Its docs
+- One handoff, one run per case, on small stand-ins for seq 25 (S1 on Proof Loop: eight project files), not on `prefrontal-sandbox`.
+- TestKit's other skills (`testspec-update`, `defect-verification`) were not tried. Its TestSpec
+  layer does compare revisions: in acceptance mode `freeze` rejects requirements or cases whose
+  `source_revision` differs from the scope's, and `validate_context_chain.py` flags artifacts built
+  on an older canonical revision. Both compare whole revisions of files the caller picks, so
+  neither would flag S1's separate superseded draft. Its docs
   are mostly in Chinese; `test-acceptance/SKILL.md` and the execution contract were read in the
   original.
-- No review by Codex yet.
 - The first TestKit clone pulled its demo videos (about 15 MB) against the plan, because Git
-  Bash rewrote the sparse-checkout pattern. That clone was deleted and replaced with one of
-  2.2 MB before anything ran.
+  Bash rewrote the sparse-checkout pattern. That clone was deleted and replaced with one whose working tree is
+  2.2 MB (3.4 MB with `.git`) before anything ran.
