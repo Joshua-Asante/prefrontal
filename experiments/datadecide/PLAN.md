@@ -1,5 +1,11 @@
 # Decision experiment engine, with DataDecide as its first application
 
+**Status: on hold.** On 2026-12-16 Joshua added goal 8, a ten-bug advance-checks trial, and put
+this plan on hold: "Approve the 10-bug trial and put DataDecide on hold" (`docs/rulings.md:25` and
+`docs/goals.md`, goal 8, on `origin/main` at `a764771`). While the hold stands nothing here is put
+to him for a ruling, built or started. The goal this plan proposes is therefore drafted as goal 9,
+the next free number on that date; it takes whatever number is free if he lifts the hold.
+
 Plan for Joshua's ruling, 2026-12-14. Plan only: it authorises, builds, spends, downloads and
 starts nothing. Repository claims were read from `origin/main` at
 `6c88017b792ae5181c5e6cb711e1d63b9e3f148c`. Where a claim comes only from a reader report in the
@@ -13,8 +19,8 @@ reviews; appendix B gives the disposition of every finding.
 
 ## 1. Summary
 
-**Action needed from Joshua: rule on decisions 1-6 (batch G0, section 13).** Nothing is built,
-spent, downloaded or started before that.
+**Action needed from Joshua: none while the hold stands.** If he lifts it, the first ask is
+decisions 1-6 (batch G0, section 13); nothing is built, spent, downloaded or started before that.
 
 **Proposed.** A small stdlib-only engine, `decengine/` (about 1,300 lines of code and 1,300 of
 tests), plus a DataDecide application (about 950 and 800). It runs one registered experiment from
@@ -61,8 +67,8 @@ is on an unmerged branch, so `docs/goals.md` is the source cited here.
 additional implementation, spending or experiment starts are authorized by this ruling."
 (`docs/goals.md:96-99`; `docs/rulings.md:29`). Joshua "alone sets scope, approves acceptance
 packages, rules and holds spend" (`AGENTS.md:18-19`). Changing goals "needs an operator ruling,
-recorded in rulings.md in the same pull request" (`docs/goals.md:31-33`). `git grep -i datadecide
-origin/main` returns nothing, and no goal in the table at `docs/goals.md:113-121` covers an
+recorded in rulings.md in the same pull request" (`docs/goals.md:31-33`). At `6c88017`, `git grep -i datadecide
+origin/main` returned nothing, and no goal in the table at `docs/goals.md:113-121` covers an
 experiment engine.
 
 **The repository is public** (`gh repo view --json visibility` returned `"PUBLIC"` for
@@ -71,7 +77,7 @@ readable by anyone. Section 3.12 and decision 18 cover what that means for his d
 
 **The new goal (draft for his edit, decision 1).**
 
-> **Goal 8. Decision experiment engine; first application DataDecide.**
+> **Goal 9. Decision experiment engine; first application DataDecide.**
 > - *Decides:* on one class of choose-one research decisions that are not carried out and carry no
 >   stakes, whether the Prefrontal protocol reviewed by Joshua (arm 5) is not detectably worse than
 >   the existing workflow (arm 3) on regret and cuts his review minutes; and, by the registered
@@ -92,15 +98,15 @@ readable by anyone. Section 3.12 and decision 18 cover what that means for his d
 
 **Rulings and approvals, each in his words and each recorded as a `docs/rulings.md` row in the PR
 that acts on it** (`docs/rulings.md:9-13`): G0 scope (decisions 1-6); G0b design, before any code
-that depends on it (decisions 7-18); G1 model, key and schema reads (decisions 19-21); G2a
-registration approval and instrument spend; G2b the named download; G2c the counted start and cap;
+that depends on it (decisions 7-18); G1 model, key arrangement, arm 2's author and schema reads (decisions 19-21); G2a
+registration approval, the scoped key and instrument spend; G2b the named download; G2c the counted start and cap;
 G3 the action on the result. Section 8 places each.
 
 **What this plan preserves.**
 
 | Item | How it is preserved | Basis |
 | --- | --- | --- |
-| Goal 2 and its draft registration | No file under `experiments/calibration-registration/` changes. Patterns are copied, not edited. `minexp/ledger.py` is imported unchanged, so goal 2's hash pin holds. The recommended arm 4 has no probability forecast (decision 3), so goal 8 neither absorbs nor presumes Prediction. | `docs/goals.md:75-76, 141, 149-150`; `score.py:423` (`DEPENDENCIES` pins `minexp/ledger.py`); `score.py:50` (`REQUIRED_FROZEN`) |
+| Goal 2 and its draft registration | No file under `experiments/calibration-registration/` changes. Patterns are copied, not edited. `minexp/ledger.py` is imported unchanged, so goal 2's hash pin holds. The recommended arm 4 has no probability forecast (decision 3), so goal 9 neither absorbs nor presumes Prediction. | `docs/goals.md:75-76, 141, 149-150`; `score.py:423` (`DEPENDENCIES` pins `minexp/ledger.py`); `score.py:50` (`REQUIRED_FROZEN`) |
 | Goal 4 and its slice | Not used, not extended. Arm 4 is a separately ruled artifact (decision 3). No Worldview wiring, no Attention faculty. The plan lives outside `docs/plans/`, which holds goal 4's numbered build order. | `docs/goals.md:97-98, 222-223`; `worldview/README.md:7-10`; `docs/plans/README.md:1-3` |
 | Goal 7 and boundary-eval | Plan, scratch repos and the unmerged results branch untouched. Its minutes rule is copied as a method. | `experiments/boundary-eval/PLAN.md:106-114` |
 | min-experiment | Code, pack and `run/ledger.jsonl` unchanged. The engine keeps its own ledgers. | `experiments/min-experiment/minexp/ledger.py:12-16` |
@@ -302,7 +308,7 @@ so these are accident guards, not a security boundary (`AGENTS.md:62`).
 - It used no web tool.
 - C1 also never opened the paper.
 
-No goal-8 session writes DataDecide content to auto-memory, because every Claude session in this
+No goal-9 session writes DataDecide content to auto-memory, because every Claude session in this
 project loads the memory index. The planning scratchpad is never committed. The reader reports
 contain outcome-derived remarks, so they must not reach P, V or C1.
 
@@ -314,9 +320,9 @@ defect-only amendment, counted run. It adds a structure-only schema read before 
 evidence after it.
 
 ```
-G1 -> H3c schema report (Codex C2): datasets-server reads limited to visible params; keys, step grid,
+G1 -> H2c arm 2 prompt (Codex C1) -> H3c schema report (Codex C2): datasets-server reads limited to visible params; keys, step grid,
         row counts, seed strings, missing cells; no metric value kept -> fixtures and spec values
-G2a approval -> transport check (pasted into the freeze PR, no ledger)
+G2a approval and scoped key -> transport check (pasted into the freeze PR, no ledger)
 freeze: commit A (spec, prompts, renders, probe, code, mapping, target.py, target_v.py, thresholds,
         REGISTRATION.sha256); commit B (run/instrument ledger "registration": A and file hashes
         only); merge commit M -> "seed_bound" (M, seed) appended after the merge, before any
@@ -446,10 +452,10 @@ response. Hit counts are reported per arm.
 | Model rationale carries recall to Joshua | Pre-render screen | recall phrased without names or screened words |
 | Joshua sees 1B rows or summaries | No 1B byte reachable before T_B (except the local fallback); exposure declaration and attestation | honest-participant assumption |
 | Joshua recovers names | Not claimed as blinded toward him (decision 17): the visible rows are public on HF, so values can be looked up | accepted; the attestation covers 1B results, not names |
-| Run files or PR threads during the run | Ledger, responses and evidence stay off GitHub until T_B; heads go to one issue; no goal-8 PR is open between T_A and T_B | a bot comment touching `run/` is a deviation |
+| Run files or PR threads during the run | Ledger, responses and evidence stay off GitHub until T_B; heads go to one issue; no goal-9 PR is open between T_A and T_B | a bot comment touching `run/` is a deviation |
 | Joshua's own AI chat | Arm 3's AI is the engine's frozen call, not a chat | his compliance |
 | Builder tunes to outcomes or real packets | Outcomes never computed before T_B; freeze before real evidence; protected files after it | the post-evidence amendment's author may see real packets |
-| Planning contexts exposed | Freshness checklist; no goal-8 session uses web search on DataDecide | procedural |
+| Planning contexts exposed | Freshness checklist; no goal-9 session uses web search on DataDecide | procedural |
 | Any reveal burns the study | All 60 decisions share one table of 25 outcome values, so there is no development set with outcomes | none if the rule holds |
 
 **Identification probe (pre-start gate, not counted).**
@@ -779,7 +785,7 @@ and 4 in a seeded order, so a cap stop cannot fall on one arm.
 3. Each counted session: one screen of frozen instructions, then the attestation, phrased as
    questions about exposure so that "no" is the compliant answer. Session 1 asks "Have you ever
    seen DataDecide 1B results, rankings or summaries, beyond your declaration?". Later sessions ask
-   the same since the last session, and add "Since the last session, have you opened any goal-8
+   the same since the last session, and add "Since the last session, have you opened any goal-9
    run file, PR thread or issue comment?". A "yes" to any question is a `deviation`; X2 requires
    every answer "no".
 4. Ten decisions in scheduled order. Each screen shows the objective, the packet table with the
@@ -1010,21 +1016,21 @@ that "at what cost" is answered for the engine itself.
 | # | Handoff | Owner | Inputs | Outputs | Done check and test | Review | Rules | Merges |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | P0 | Custodian check | Codex | none | written answer: cloud environment with huggingface.co access and pyarrow, yes or no; no download | answer quoted in the G0 packet | | | |
-| **G0** | **Ruling: decisions 1-6** | Joshua | packet: <= 350 words visible, goal 8 text in `<details>` | his words | recorded in H0 | | | |
-| H0 | Record | Claude | G0 words | goal 8 in `docs/goals.md`; rulings rows; plan as `experiments/datadecide/PLAN.md`; sizing scripts and outputs in `experiments/datadecide/sizing/` | `tests/test_rulings_log.py` passes; sizing scripts re-run with `python -I` reproduce their outputs | Codex code | none | Claude |
+| **G0** | **Ruling: decisions 1-6** | Joshua | packet: <= 350 words visible, goal 9 text in `<details>` | his words | recorded in H0 | | | |
+| H0 | Record | Claude | G0 words | goal 9 in `docs/goals.md`; rulings rows; plan as `experiments/datadecide/PLAN.md`; sizing scripts and outputs in `experiments/datadecide/sizing/` | `tests/test_rulings_log.py` passes; sizing scripts re-run with `python -I` reproduce their outputs | Codex code | none | Claude |
 | **G0b** | **Ruling: decisions 7-18** | Joshua | packet: one visible line per decision, options in `<details>` | his words | recorded in H0b | | | |
 | H0b | Record G0b | Claude | G0b words | rulings rows; spec values filled where ruled | rulings test passes | Codex code | none | Claude |
 | H1 | Engine core + toy rehearsal | Claude E | H0b | `decengine/` minus transport; a domain-free toy adapter and a minimal fake stream | engine faults 4-7, 11-13, 15-17, 19-21, 26 refused; I1-I4, I6, I8 pass; every refusal test shows the ledger did not grow | Codex code; Codex re-derives `stats.py` outputs on toy data | none expected | Claude |
 | H2a | Transport | Claude E | H1 | `transport.py`, fake-transport tests, planted-key test | faults 8-10 and 22; no test calls a model | Codex code + security | B7, B8 | Claude |
 | H3a | DataDecide application | Claude E | H1 | evidence, construct (section 5 algorithm), heuristic, render, screen words, synthetic generator, probe prompt and scorer | faults 1, 3, 23-25; construct deterministic by seed; construction tests incl. ties and missing aux | Codex code | none | Claude |
 | H2b | Arm 4 protocol | Claude P (fresh, checklist) | decision 3; synthetic packets from H3a | `arms/prefrontal-v1/` | output parses on synthetic packets via the fake transport; I2 | Codex code | none | Claude |
+| **G1** | **Ruling: decisions 19-21** | Joshua | short packet | his words | recorded | | | |
 | H2c | Arm 2 prompt | Codex C1 (checklist; never opens the paper) | decision 20; synthetic packets from H3a | `arms/ordinary-v1/` | parses on synthetic packets; I2 | Claude | none | Joshua |
-| **G1** | **Ruling: decisions 19-21** | Joshua | short packet | his words; scoped key provisioned by him | recorded | | | |
 | H3c | Schema report | Codex C2 (after H2c merges) | G1 schema-read approval | structure-only report; request URLs; allowlists; expected row counts; step grid; feasibility of the filtered route | report holds no metric value (test); fixtures built from it | Claude | B8 | Joshua |
 | H3b | Mapping, target, custodian code | Codex C2 | H3c | `mapping.py`, `target.py`, `extract.py` (incl. `--reveal`), revision lookup through the HF API (no data) into `spec.json` | fault 2; allowlist tests; lazy-import test; keys exist in the H3c sample | Claude | B8 | Joshua |
 | H3d | Second target | Claude V (fresh, checklist) | registration text, H3c report | `target_v.py` | identical outputs to `target.py` on all fixtures | Codex code | none | Claude |
 | R | Integration rehearsal | Claude E | H1-H3d | full section 9 world; measured CI time | E1-E6 | Codex code; Codex reproduces the rehearsal report | none | Claude |
-| **G2a** | **Approve the registration; instrument spend <= $15; exposure declaration** | Joshua | registration summary <= 350 words | his words | recorded in the freeze PR | | | |
+| **G2a** | **Approve the registration; instrument spend <= $15; exposure declaration; scoped key** | Joshua | registration summary <= 350 words | his words; scoped key provisioned by him, as ruled in decision 19 | recorded in the freeze PR | | | |
 | H4 | Transport check, freeze, instrument run | Claude E | R, G2a, key | transport-check output pasted; commit A, commit B, merge commit M, then `seed_bound`; instrument ledger; his 4 practice decisions | usable >= 95%; render <= 350 words; console intervals recorded; tokens measured; freeze test recomputes hashes | Codex code | none | Claude |
 | (amend) | At most one amendment | Claude E | a recorded defect | his words; new hashes | defect only; after evidence exists, protected hashes unchanged | Codex code | | Claude |
 | **G2b** | **Named download** | Joshua | source, revision, the four shard names, 693,325,464 bytes, both fetches (extraction and reveal), pyarrow install, custodian route | his words | recorded | | | |
@@ -1039,10 +1045,12 @@ that "at what cost" is answered for the engine itself.
 Dependencies:
 
 - H3a comes before H2b and H2c.
+- G1 (decision 20, who writes arm 2's prompt) comes before H2c.
 - H2c merges before C2 starts H3c.
+- The scoped key is provisioned at G2a, not G1: nothing before H4's transport check calls a model.
 - H1, H2a and H3a touch disjoint files, but H2a and H3a need H1's types.
 - H2b must be a different session from E.
-- No goal-8 PR is open between T_A and T_B.
+- No goal-9 PR is open between T_A and T_B.
 
 The test starts at the first counted `call_send` in H5c. After that any change to a frozen file is a
 new registration (`REGISTRATION-DRAFT.md:772-776`).
@@ -1200,7 +1208,7 @@ commit times only). Anchors: the line counts in section 7; calibration's 16 comm
 
 Calendar: 4-7 weeks, bounded by review rounds, his rulings and 6 sessions at most one a day. No
 completed precedent in the repository supports this; goal 2 has been in draft since 2026-11-21, and
-goal 7 was frozen 2026-11-22 with no probe run on `main`. The goal 8 fail rule's 8-week freeze
+goal 7 was frozen 2026-11-22 with no probe run on `main`. The goal 9 fail rule's 8-week freeze
 limit makes the estimate checkable.
 
 **Operating cost.** Prices: `claude-opus-5-5` at $4 per million input and $20 per million output
@@ -1251,11 +1259,11 @@ Ledgers of about 50 and 700 entries and about 200 raw responses come to under 10
 | --- | --- |
 | G0 rulings (6 decisions) | 30-45 |
 | G0b rulings (12 decisions) | 30-60 |
-| G1 rulings + scoped key | 10-20 |
+| G1 rulings | 10-20 |
 | Exposure declaration | 5 |
 | Reading arm 2's prompt and arm 4's protocol (upkeep, charged to those arms) | 15-25 |
 | Practice (4 synthetic decisions at 4-12 + console check) | 26-58 |
-| G2a, G2b, G2c approvals | 20-40 |
+| G2a (with the scoped key), G2b, G2c approvals | 20-40 |
 | Merging Codex's PRs (about 5) | 15-25 |
 | 60 counted decisions at 4-12 minutes | 240-720 |
 | Session overhead (6 sessions x 3 min) | 18 |
@@ -1350,7 +1358,7 @@ target. A second domain is when the adapter protocol earns its place. T1-T4 stay
 | T21 | He breaks protocol | deviation record with registered handling; attestation covers run files and threads | open |
 | T22 | Pinned HF revision unavailable at reveal | any copy with matching shard SHA-256; else "not determinable" and his ruling | low likelihood, accepted |
 | T23 | Ceremony cost exceeds the experiment | gates batched; 8-week freeze limit in the fail rule; goal 2 in draft since 2026-11-21 | watched |
-| T24 | Review apps or PR threads show run content during the run | run files off GitHub until T_B; heads on an issue; no goal-8 PR open between T_A and T_B | partly open |
+| T24 | Review apps or PR threads show run content during the run | run files off GitHub until T_B; heads on an issue; no goal-9 PR open between T_A and T_B | partly open |
 | T25 | Publishing his behavioural data in a public repo | decision 18 | open until ruled |
 | T26 | Frozen code meets unseen real data | H3c schema before the freeze; restricted amendment; stop rule 8 | partly open |
 | T27 | Goal 2 cuts Prediction | recommended arm 4 has no forecast; confidence policies marked dependent on goal 2 | closed under decision 3 (a') |
@@ -1364,7 +1372,7 @@ Each packet shows one visible line per decision with its recommendation and reas
 
 **Batch G0 (before any build).**
 
-1. **Goal 8.** Options: add as drafted in section 2; add with edits; defer. *Recommend add as
+1. **Goal 9.** Options: add as drafted in section 2; add with edits; defer. *Recommend add as
    drafted,* because no goal covers this work and goals change only by ruling.
 2. **Build authorisation.** Options: H0-R now with no spend, no download and no key, each later step
    ruled separately; or everything at once. *Recommend the first,* because everything up to the
@@ -1423,7 +1431,7 @@ Each packet shows one visible line per decision with its recommendation and reas
     of 0.80 or less; More needs only t; Worse at 0.10. Under a complete null that gives a stop
     verdict in 0.15-0.18 of synthetic worlds. Options: these asymmetric bars; symmetric bars.
     *Recommend asymmetric,* because the guard should err toward stopping.
-14. **Action table (section 6), copied into goal 8's "Decides" line.** Options for the "No
+14. **Action table (section 6), copied into goal 9's "Decides" line.** Options for the "No
     difference / Less" cell: register the next experiment with a live quality stop inside it; or
     register only if the point estimate is not above zero and harms do not exceed helps. *Recommend
     the first,* because the point-estimate guard blocked about as much good registration as bad in
@@ -1445,7 +1453,7 @@ Each packet shows one visible line per decision with its recommendation and reas
     (3.6), which the ledger references only by digest, and Codex re-derives from them locally; (b) everything; (c) arm-level results only. *Recommend (a),* because it keeps the
     re-derivation possible without publishing his words.
 
-**Batch G1 (before H3c and the instrument run).**
+**Batch G1 (before H2c, H3c and the instrument run).**
 
 19. **Model, effort, key and spend.** *Recommend the same pinned model for arms 2 and 4
     (`claude-opus-5-5` if he agrees), effort `high`, server-side fallbacks off, his scoped key by
@@ -1557,7 +1565,7 @@ One line per finding. "Accepted" means the plan changed as stated.
 | B2 | Accepted. Family hits are scored with a permutation null; family recognition at 20-40% of labels stops 0.28-0.83 (`probe_rev.py`); residual stated in T3. |
 | B3 | Accepted in part. A pre-render screen with neutral-notice replacement, a deviation record, both-ways analysis and fault 21 is added. The bare string "1B" is not screened, because the objective line names the 1B target and the screen would fire on nearly every response. |
 | B4 | Accepted. Option (a), name blinding not claimed toward Joshua, is recommended in decision 17; option (b) is offered; HF small-scale lookup is added to T2; run files are added to the attestation. |
-| B5 | Accepted. The ledger, responses and evidence stay off GitHub until T_B; heads go on a dedicated issue; no goal-8 PR is open between T_A and T_B; a bot comment touching run/ is a deviation; attestation extended. |
+| B5 | Accepted. The ledger, responses and evidence stay off GitHub until T_B; heads go on a dedicated issue; no goal-9 PR is open between T_A and T_B; a bot comment touching run/ is a deviation; attestation extended. |
 | B6 | Accepted. Claude session V writes `target_v.py` from the registration text, and byte-identical outcomes are required; T6 restated as partly open, naming the Codex roles that overlap. |
 | B7 | Accepted. One amendment; after `evidence_manifest` it is limited by a protected-file hash check; H3c meets the real schema before the freeze; T5 restated as partly open. |
 | B8 | Accepted. `extract.py` prints only counts and hashes; Joshua does not open custodian logs before T_B; the fallback sets `HF_HUB_CACHE` with a before-and-after check. Minor correction: the hub cache also holds other projects' folders, still with no DataDecide entry. |
@@ -1569,7 +1577,7 @@ One line per finding. "Accepted" means the plan changed as stated.
 | B14 | Accepted. The seed is derived from commit A plus the freeze PR's merge commit, which no builder can re-roll without a visible revert. |
 | G1 | Accepted. Design decisions 7-18 move to G0b, before H1 and H3; G2 is split into G2a, G2b and G2c. |
 | G2 | Accepted. The repository's public visibility is stated in sections 1 and 2; decision 18 covers what reaches main; ODC-BY attribution added. |
-| G3 | Accepted. His quality definition is quoted; three departures stated and put to him in decision 11; goal 8's "Decides" line narrowed. |
+| G3 | Accepted. His quality definition is quoted; three departures stated and put to him in decision 11; goal 9's "Decides" line narrowed. |
 | G4 | Accepted, with B13's resolution. Option (a'), with no forecast, is recommended; confidence-gated routing marked as depending on goal 2. G4's alternative of engine-level shadow fields for every arm is not taken, because B13 shows that shapes arm 2. |
 | G5 | Accepted. H0 commits the sizing scripts and outputs to `experiments/datadecide/sizing/`, and appendix A names that path. |
 | G6 | Accepted. Per-packet visible budgets with options in `<details>`; G2 split into separately named approvals. |
@@ -1607,3 +1615,17 @@ No finding was left unresolved. One choice remains his: decision 14 (guard or re
 | Attestation polarity | Accepted. Questions are phrased about exposure, so "no" is compliant; a "yes" is a deviation; X2 names the questions. |
 | Merge commit M inside commit B | Accepted. `registration` holds A and file hashes; a `seed_bound` entry binds M and the seed after the merge, before any seeded draw (3.5, 3.6, 3.8, H4). |
 | Untimed intervals in the attention ratio | Accepted. Attention figures use only pairs timed in both arms, numerators and denominators alike; fault 17 updated. |
+
+**Codex's recommendations on decisions 1-6 (Codex CLI, read-only, at `f1d34fb`, 2026-12-16).**
+Asked for its own view on each G0 decision. Its recommendations are his to weigh at G0 and change
+no recommendation here; two plan defects it found are fixed.
+
+| Finding | Disposition |
+| --- | --- |
+| Goal 8 is taken and the plan is on hold (`docs/rulings.md:25`) | Accepted. Status block added; the proposed goal is drafted as goal 9. |
+| H2c needs decision 20, but G1 came after H2c | Accepted. G1 now precedes H2c; dependency listed in section 8. |
+| The scoped key was provisioned at G1, long before its first use in H4 | Accepted. Provisioned at G2a; decision 19 still rules on the arrangement. |
+| Decision 1: defer; if reopened, scope the goal to this experiment | For Joshua at G0. |
+| Decision 4: call arm 3 a standardised ordinary-AI comparator unless he confirms it matches his practice | For Joshua at G0. |
+| Decision 5: no local fallback; stop if neither the cloud nor the filtered route qualifies; P0 cannot be answered from a local sandbox | For Joshua at G0. |
+| Decision 6: keep the engine inside `experiments/datadecide/` until a second application needs it; stdlib-only cannot cover the pyarrow custodian | For Joshua at G0. |
