@@ -13,7 +13,7 @@ below, and the stored ``calibration_forecast`` must agree, or scoring stops with
 Standard library only. Nothing here sends a request.
 
 Usage:
-    python score.py --ledger run/ledger.jsonl --reveal reveal.json \\
+    python score.py --ledger run/counted/ledger.jsonl --reveal reveal.json \\
         --head-seq N --head-sha HEX [--packs-root DIR --parents-root DIR]
 
 ``--head-seq`` and ``--head-sha`` are copied from the head published as a pull request comment
@@ -25,6 +25,7 @@ import argparse
 import hashlib
 import json
 import math
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -130,11 +131,197 @@ def parse_review_text(text: str) -> dict:
     return {"verdict": value["verdict"]}
 
 
-def read_response(raw: bytes) -> dict:
-    """The fields of a Messages API response body: text, stop reason, reported model.
+def is_stream(raw: bytes) -> bool:
+    """Whether a raw body is a server-sent event stream rather than one JSON message."""
+    return raw.lstrip().startswith((b"event:", b"data:", b":"))
 
-    The text is the concatenation of the ``text`` blocks; thinking blocks are ignored.
+
+_TEXT_KEY = re.compile(rb'"text"' + rb"\s*:")
+
+
+def _stream_events(raw: bytes) -> list[tuple[str, dict]]:
+    """The readable events of a stream; see ``_stream_events_and_tail``."""
+    return _stream_events_and_tail(raw)[0]
+
+
+def _stream_events_and_tail(raw: bytes) -> tuple[list[tuple[str, dict]], bytes]:
+    """The events of a server-sent event stream, in order, as ``(event name, data object)``.
+
+    Events are separated by a blank line. A ``data`` field split over several lines is joined
+    with newlines, as the event-stream format defines. Comment lines (``:``) are skipped.
+
+    A connection that drops usually cuts an event in half. So the last block, when no blank
+    line ends it and it cannot be read (not UTF-8, or not a JSON object), is the cut and is
+    dropped and returned as the second value, so the caller can judge whether answer text was
+    lost with it; the stream then has no ``message_stop`` and reads as interrupted. Any other
+    block that cannot be read makes the whole stream unparseable.
     """
+    normal = raw.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+    blocks = normal.split(b"\n\n")
+    tail = blocks.pop() if not normal.endswith(b"\n\n") else b""
+    events = [_stream_event(block) for block in blocks]
+    dropped = b""
+    if tail:
+        try:
+            events.append(_stream_event(tail))
+        except Unparseable:
+            dropped = tail
+    return [event for event in events if event is not None], dropped
+
+
+def _stream_event(block: bytes) -> tuple[str, dict] | None:
+    """One event-stream block as ``(event name, data object)``, or ``None`` if it has no data."""
+    try:
+        text = block.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise Unparseable(f"the stream is not UTF-8: {exc}") from exc
+    name, data = None, []
+    for line in text.split("\n"):
+        if not line or line.startswith(":"):
+            continue
+        field, _, value = line.partition(":")
+        value = value[1:] if value.startswith(" ") else value
+        if field == "event":
+            name = value
+        elif field == "data":
+            data.append(value)
+    if not data:
+        return None
+    try:
+        payload = json.loads("\n".join(data))
+    except (json.JSONDecodeError, RecursionError) as exc:
+        raise Unparseable(f"a stream event's data is not JSON: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise Unparseable("a stream event's data is not a JSON object")
+    kind = payload.get("type", "")
+    return (name or (kind if isinstance(kind, str) else ""), payload)
+
+
+def _field(data: dict, key: str) -> dict:
+    """``data[key]`` as an object: absent or null is empty, and anything else that is not an
+    object is unparseable. Every nested field of a stream event is read through this, so a
+    malformed event is ``Unparseable``, never an ``AttributeError`` that would lose the send."""
+    value = data.get(key)
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise Unparseable(f"a stream event's {key!r} is not a JSON object")
+    return value
+
+
+def _index(data: dict):
+    index = data.get("index")
+    if index is not None and (isinstance(index, bool) or not isinstance(index, int)):
+        raise Unparseable("a stream event's index is not an integer")
+    return index
+
+
+def replay_stream(raw: bytes) -> dict:
+    """Replay a Messages API event stream into the fields ``read_response`` returns.
+
+    Also returns ``complete`` (a ``message_stop`` arrived and no ``error`` event did),
+    ``has_answer_text`` (any text from a ``text`` block arrived) and ``error`` (the error
+    event's type, if any). Thinking, signature and tool-input deltas are ignored; only ``text``
+    blocks make up the answer, in index order.
+    """
+    model, stop_reason, error, complete = None, None, None, False
+    block_types, texts, usage = {}, {}, {}
+    events, dropped = _stream_events_and_tail(raw)
+    for name, data in events:
+        if name == "message_start":
+            message = _field(data, "message")
+            model = message.get("model")
+            usage.update(_field(message, "usage"))
+        elif name == "content_block_start":
+            block, index = _field(data, "content_block"), _index(data)
+            block_types[index] = block.get("type")
+            if block.get("type") == "text" and isinstance(block.get("text"), str):
+                texts[index] = [block["text"]]
+        elif name == "content_block_delta":
+            delta, index = _field(data, "delta"), _index(data)
+            if delta.get("type") == "text_delta" and block_types.get(index) == "text":
+                if not isinstance(delta.get("text"), str):
+                    raise Unparseable("a text delta's text is not a string")
+                texts.setdefault(index, []).append(delta["text"])
+        elif name == "message_delta":
+            delta = _field(data, "delta")
+            if delta.get("stop_reason") is not None:
+                stop_reason = delta.get("stop_reason")
+            usage.update(_field(data, "usage"))
+        elif name == "message_stop":
+            complete = True
+        elif name == "error":
+            kind = _field(data, "error").get("type")
+            error = kind if isinstance(kind, str) and kind else "error"
+    text = "".join("".join(parts) for _index, parts in sorted(
+        texts.items(), key=lambda item: (item[0] is None, item[0] or 0)))
+    return {"text": text, "stop_reason": stop_reason, "model": model, "usage": usage,
+            "complete": complete and error is None, "error": error,
+            "has_answer_text": bool(text) or _answer_may_be_in(dropped, block_types)}
+
+
+def _answer_may_be_in(dropped: bytes, block_types: dict) -> bool:
+    """Whether a dropped, half-written last event may have carried answer text.
+
+    It provably did not only if no ``text`` block had started before it and it holds no
+    ``"text":`` key: answer text arrives only in a ``text`` block, as that key's value. Anything
+    else counts as an answer that began, so the send is never sampled again.
+    """
+    if not dropped:
+        return False
+    return "text" in block_types.values() or bool(_TEXT_KEY.search(dropped))
+
+
+def stream_status(raw: bytes) -> str:
+    """``complete``, ``interrupted_before_answer`` or ``interrupted_after_answer``.
+
+    A JSON message body is ``complete``. A stream that ends without ``message_stop``, or with an
+    ``error`` event, is interrupted: before any answer text arrived, the send had no answer and
+    may be repeated within the send limit; after answer text arrived, it had one, and that
+    answer is unusable. Bytes that are not a readable stream count as having an answer, so they
+    are recorded and judged, never silently retried.
+    """
+    if not is_stream(raw):
+        return "complete"
+    try:
+        replay = replay_stream(raw)
+    except Unparseable:
+        return "interrupted_after_answer"
+    if replay["complete"]:
+        return "complete"
+    return "interrupted_after_answer" if replay["has_answer_text"] else "interrupted_before_answer"
+
+
+def stream_interrupted(raw: bytes) -> bool:
+    """Whether a body is a readable stream that stopped early (no ``message_stop``, or an
+    ``error`` event). Such an answer is unusable and not asked again, but its pair counts as
+    lost to transport in the report. Bytes that are not a readable stream are malformed, not
+    interrupted."""
+    if not is_stream(raw):
+        return False
+    try:
+        return not replay_stream(raw)["complete"]
+    except Unparseable:
+        return False
+
+
+def read_response(raw: bytes) -> dict:
+    """The fields of a Messages API response body: text, stop reason, reported model, usage.
+
+    The body is either one JSON message or the raw bytes of an event stream, replayed by
+    ``replay_stream``. The text is the concatenation of the ``text`` blocks; thinking blocks
+    are ignored. An interrupted stream is unparseable.
+    """
+    if is_stream(raw):
+        replay = replay_stream(raw)
+        if not replay["complete"]:
+            why = f"an error event ({replay['error']})" if replay["error"] else "no message_stop"
+            raise Unparseable(f"the stream was interrupted: {why}")
+        model, stop_reason = replay["model"], replay["stop_reason"]
+        if not isinstance(model, str) or not isinstance(stop_reason, str):
+            raise Unparseable("the stream has no model or no stop_reason")
+        return {"text": replay["text"], "stop_reason": stop_reason, "model": model,
+                "usage": replay["usage"]}
     try:
         body = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
@@ -148,12 +335,20 @@ def read_response(raw: bytes) -> dict:
     model, stop_reason = body.get("model"), body.get("stop_reason")
     if not isinstance(model, str) or not isinstance(stop_reason, str):
         raise Unparseable("the model or stop_reason field is missing or not a string")
-    return {"text": "".join(texts), "stop_reason": stop_reason, "model": model}
+    return {"text": "".join(texts), "stop_reason": stop_reason, "model": model,
+            "usage": body.get("usage") if isinstance(body.get("usage"), dict) else {}}
 
 
 def reported_model(raw: bytes) -> str | None:
-    """The model a response body names, or ``None`` if the body cannot say."""
+    """The model a response body names, or ``None`` if the body cannot say.
+
+    For a stream, the model is the one its ``message_start`` named, even if the stream was
+    later interrupted.
+    """
     try:
+        if is_stream(raw):
+            model = replay_stream(raw)["model"]
+            return model if isinstance(model, str) else None
         return read_response(raw)["model"]
     except Unparseable:
         return None
@@ -169,7 +364,7 @@ def derive(raw: bytes, frozen_model: str, kind: str) -> dict:
     try:
         response = read_response(raw)
     except Unparseable as exc:
-        return {"usable": False, "reason": str(exc), "model_reported": None}
+        return {"usable": False, "reason": str(exc), "model_reported": reported_model(raw)}
     model = response["model"]
     if model != frozen_model:
         return {"usable": False, "model_reported": model,
@@ -220,6 +415,28 @@ def frozen_problems(hashes: dict[str, str], root: Path) -> list[str]:
             problems.append(f"{name} is missing")
         elif sha256_file(path) != digest:
             problems.append(f"{name} has changed since the freeze")
+    return problems
+
+
+# Code outside this directory that the run depends on. Its hash is recorded in every
+# registration entry, and elicit and score refuse to run if it has changed since.
+DEPENDENCIES = {"minexp/ledger.py": Path(ledger.__file__).resolve()}
+
+
+def dependency_hashes() -> dict[str, str]:
+    return {name: sha256_file(path) for name, path in DEPENDENCIES.items()}
+
+
+def dependency_problems(registration: dict) -> list[str]:
+    """Every pinned dependency that is unpinned or has changed since the registration."""
+    recorded = registration.get("dependencies")
+    if not isinstance(recorded, dict):
+        return ["the registration pins no dependencies"]
+    current = dependency_hashes()
+    problems = [f"{name} is not pinned in the registration" for name in current
+                if name not in recorded]
+    problems += [f"{name} has changed since the registration" for name, digest in
+                 sorted(recorded.items()) if current.get(name) != digest]
     return problems
 
 
@@ -325,7 +542,9 @@ def rederive(entries: list[dict], responses: Path, final: dict, send_kind: str,
     if stored != derived:
         raise ScoreError(f"{final['task']}/{final['label']}: the stored entry {stored} does not "
                          f"match the re-derived {derived}")
-    return {**derived, "transport_loss": False}
+    # A stream cut off after answer text began is a received, unusable answer that is not
+    # asked again; the loss is still the transport's, and is reported as such.
+    return {**derived, "transport_loss": stream_interrupted(raw)}
 
 
 def rebuild_bundles(task: str, order: dict, labels: dict, manifest: list, packs_root: Path,
@@ -422,6 +641,9 @@ def score(ledger_path: Path, reveal: dict, head_seq: int, head_sha: str, root: P
     problems = frozen_problems(registration["hashes"], root)
     if problems:
         raise ScoreError("frozen files differ from the registration: " + "; ".join(problems))
+    problems = dependency_problems(registration)
+    if problems:
+        raise ScoreError("dependencies differ from the registration: " + "; ".join(problems))
     tasks = load_tasks(Path(root) / "tasks.json")
     forecaster = registered_forecaster(tasks)
     run = registration["run"]
@@ -435,6 +657,7 @@ def score(ledger_path: Path, reveal: dict, head_seq: int, head_sha: str, root: P
         raise ScoreError("no request was ever sent; there is no verdict and the question "
                          "returns to Joshua")
     responses = Path(ledger_path).parent / "responses"
+    check_stored_evidence(entries, responses)
 
     keys, forecasts, pairs, control_rows = {}, {}, [], []
     for task in places:
@@ -492,6 +715,7 @@ def score(ledger_path: Path, reveal: dict, head_seq: int, head_sha: str, root: P
         "pairs_lost_to_transport": sum(1 for pair in pairs if pair["transport_loss"]),
         "bundle_rebuild": "checked" if packs_root and parents_root else "not run",
         "secondary": secondary(places, forecasts, keys),
+        "usage": usage_report(entries, responses, tasks),
     }
     if tasks["control"]:
         counts = {}
@@ -505,6 +729,62 @@ def score(ledger_path: Path, reveal: dict, head_seq: int, head_sha: str, root: P
                 if row["category"] == "review did not separate" and row["forecast_right"]),
         }
     return report
+
+
+def check_stored_evidence(entries: list[dict], responses: Path) -> None:
+    """Every stored body a send names, answered or partial, exists and matches its hash.
+
+    A partial body is the evidence that a send ended before any answer text, which is what
+    allowed the next send; losing or changing it is a broken record, not a missing response.
+    """
+    for kind in ("calibration_send", "control_send"):
+        for body in ledger.of_kind(entries, kind):
+            for field in ("response_sha256", "partial_sha256"):
+                digest = body.get(field)
+                if not digest:
+                    continue
+                path = Path(responses) / f"{digest}.txt"
+                if not path.is_file():
+                    raise ScoreError(f"{body['task']}/{body['label']} send {body['send']}: "
+                                     f"stored {field[:-7]} body {path.name} is missing")
+                if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                    raise ScoreError(f"{body['task']}/{body['label']} send {body['send']}: "
+                                     f"stored {field[:-7]} body does not match its hash")
+
+
+def usage_of(raw: bytes) -> dict:
+    """The token usage a raw response reports, or an empty dict if it reports none."""
+    try:
+        if is_stream(raw):
+            return replay_stream(raw)["usage"]
+        body = json.loads(raw.decode("utf-8"))
+    except (Unparseable, UnicodeDecodeError, json.JSONDecodeError, RecursionError):
+        return {}
+    usage = body.get("usage") if isinstance(body, dict) else None
+    return usage if isinstance(usage, dict) else {}
+
+
+def usage_report(entries: list[dict], responses: Path, tasks: dict) -> dict:
+    """Tokens reported across every stored raw response, beside the frozen spend limit.
+
+    Descriptive only, and read after ``check_stored_evidence``. Sends that stored no body (no
+    bytes arrived) may still have been billed and are counted separately; the provider's own
+    records are the bill.
+    """
+    totals = {"responses": 0, "sends_without_stored_response": 0}
+    for kind in ("calibration_send", "control_send"):
+        for body in ledger.of_kind(entries, kind):
+            digest = body.get("response_sha256") or body.get("partial_sha256")
+            path = Path(responses) / f"{digest}.txt" if digest else None
+            if path is None or not path.is_file():
+                totals["sends_without_stored_response"] += 1
+                continue
+            totals["responses"] += 1
+            for field, value in usage_of(path.read_bytes()).items():
+                if isinstance(value, int) and not isinstance(value, bool):
+                    totals[field] = totals.get(field, 0) + value
+    totals["spend_limit_usd"] = tasks.get("spend_limit_usd")
+    return totals
 
 
 def _why(ref: dict | None, wrong: dict | None) -> str:

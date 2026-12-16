@@ -1,0 +1,147 @@
+# Trustabl baseline: the standing findings, triaged once.
+#
+# Trustabl is advisory (AGENTS.md, "Advisory review apps"). Its scan of `main` reports the
+# same findings on every run, and the scanner has no ignore file, inline marker or baseline
+# flag (trustabl v0.1.15, trustabl-action v0.4.3, read on 2026-12-07). This file records what
+# was decided about each of them, so that scripts/trustabl_new_findings.py can report only
+# what is new. Changing this file fires security-review rule A3.
+#
+# Joshua, 2026-12-07, on Claude's offer to triage the standing findings once so that a new
+# finding on a pull request stands out: "Draft it". On whether a new finding should turn the
+# check red: "Keep it warning only". On whether Trustabl earns its place, given that every
+# finding so far is a keyword match: "It's worth keeping for now".
+#
+# Captured from the Trustabl run on `main` at 51eecfe (run 47751460915, 2026-12-07):
+# trustabl v0.1.15, rules v0.8.0 (commit c4a3bc8104e4817b63c68b11792fe77b90d2cfbe),
+# 30 findings: 1 critical, 8 medium, 20 low, 1 info. None needed a code change.
+#
+# Each [[accepted]] entry accepts one finding of `rule` in each file listed; "" is a
+# repository-wide finding. A finding is identified by rule id and file path only. Limits:
+#   * a rule that reports once per file (AGCFG-005 does) hides a second cause in that file;
+#   * a file that moves or is renamed shows its findings as new, and the old entries as no
+#     longer reported;
+#   * a new scanner or rules version can report new findings on unchanged files. They show as
+#     new, and are triaged here like any other.
+#
+# Accepting a finding is a decision, not a fix: give the disposition and the reason, as below.
+
+[[accepted]]
+rule = "AGCFG-005"
+severity = "critical"
+title = "Project hooks execute repo-controlled commands"
+disposition = "by design"
+reason = """
+The five hook commands in .claude/settings.json run scripts/guard_shell_command.py,
+scripts/guard_operator_acts.py and scripts/remind_babysit_on_pr.py. They are this
+repository's accident guards and the babysit reminder (AGENTS.md, "Guards"); removing them
+removes the guards. The risk the rule names is real and is handled elsewhere: a change to
+scripts/** or .claude/settings.json fires security-review rule A1, so it gets Codex's
+security review and only Joshua merges it. The scan reported this once for all five
+commands, so a hook added later would not show as a new finding here. Rule A1 covers it,
+and tests/scripts/test_trustabl_new_findings.py fails when a hook runs anything but these
+three scripts.
+"""
+files = [
+  ".claude/settings.json",
+]
+
+[[accepted]]
+rule = "CSKILL-086"
+severity = "medium"
+title = "Skill body implies data retention or logging"
+disposition = "keyword noise"
+reason = """
+The rule fires when a skill body contains "log", "record", "store" or a similar word. Here
+the matches are `git log`, "check logs", "record its number" and "a decision record". These
+skills are instructions for working in this repository and keep no user data.
+"""
+files = [
+  ".claude/skills/babysit/SKILL.md",
+  ".claude/skills/fable-method/SKILL.md",
+  ".claude/skills/handoff-verify/SKILL.md",
+  ".claude/skills/verify-source/SKILL.md",
+  ".claude/skills/work-decomposition/SKILL.md",
+  "kit/skills/fable-method/SKILL.md",
+  "kit/skills/handoff-verify/SKILL.md",
+  "kit/skills/verify-source/SKILL.md",
+]
+
+[[accepted]]
+rule = "CSKILL-085"
+severity = "low"
+title = "Skill description states no purpose"
+disposition = "keyword noise"
+reason = """
+The rule fires when a description lacks one of seven phrases such as "to enable" or "used
+for". These descriptions say when the skill applies ("Use when ..."), which is what selects a
+skill. Rewording them to carry a listed phrase would change how skills trigger for no gain.
+"""
+files = [
+  ".agents/skills/babysit/SKILL.md",
+  ".agents/skills/fable-method/SKILL.md",
+  ".agents/skills/handoff-verify/SKILL.md",
+  ".agents/skills/verify-source/SKILL.md",
+  ".agents/skills/work-decomposition/SKILL.md",
+  ".claude/skills/babysit/SKILL.md",
+  ".claude/skills/fable-method/SKILL.md",
+  ".claude/skills/handoff-verify/SKILL.md",
+  ".claude/skills/verify-source/SKILL.md",
+  ".claude/skills/work-decomposition/SKILL.md",
+  "kit/skills/fable-method/SKILL.md",
+  "kit/skills/handoff-verify/SKILL.md",
+  "kit/skills/verify-source/SKILL.md",
+]
+
+[[accepted]]
+rule = "CSKILL-083"
+severity = "low"
+title = "Skill body lacks error-handling guidance"
+disposition = "keyword noise"
+reason = """
+The rule fires when a body lacks all of eight words such as "error", "fail" and "retry". Five
+of the six are the four-line .agents/skills stubs, which only point at the full skill under
+.claude/skills. The sixth, work-decomposition, does say what happens when a child cannot
+finish (its BLOCKED and NEEDS_CONTEXT returns) without using a listed word.
+"""
+files = [
+  ".agents/skills/babysit/SKILL.md",
+  ".agents/skills/fable-method/SKILL.md",
+  ".agents/skills/handoff-verify/SKILL.md",
+  ".agents/skills/verify-source/SKILL.md",
+  ".agents/skills/work-decomposition/SKILL.md",
+  ".claude/skills/work-decomposition/SKILL.md",
+]
+
+[[accepted]]
+rule = "CSDK-208"
+severity = "low"
+title = "Claude Agent SDK project wires no observability"
+disposition = "false positive"
+reason = """
+The rule says the project runs Claude Agent SDK agents with no tracing. It runs none: no
+Python file imports claude_agent_sdk (`git grep claude_agent_sdk -- '*.py'` on 51eecfe finds
+nothing). The scanner lists that SDK because .claude/settings.json exists: its
+deriveSDKsDetected (internal/scanner/scanner.go, v0.1.15) marks the SDK as detected for any
+repository with a Claude settings file, so that its settings rules load, and this rule then
+reads "detected" as "in code".
+"""
+files = [
+  "",
+]
+
+[[accepted]]
+rule = "META-004"
+severity = "info"
+title = "SDK detected but no rule was applicable"
+disposition = "coverage note"
+reason = """
+Not a defect report: the scanner says its Claude Agent SDK rule pack applied to nothing it
+found here, and that this is not a pass. The SDK is listed only because
+.claude/settings.json exists (see CSDK-208), so there is no SDK code for the pack to read.
+It is accepted so that it does not repeat, and it is the limit to remember: on this
+repository Trustabl reads the skills and .claude/settings.json, and its SDK rules check
+nothing.
+"""
+files = [
+  "",
+]

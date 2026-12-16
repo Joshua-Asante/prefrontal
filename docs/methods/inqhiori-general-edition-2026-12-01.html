@@ -1,0 +1,85 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>INQHIORI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>:root{--bg:#f6f7f5;--surface:#ffffff;--ink:#1c2321;--muted:#5b6662;--accent:#1f6f5c;--rule:#d9dfdc;--code:#eef2f0;--display:"Fraunces",Georgia,serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+/* layout: single readable column */
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121615;--surface:#1a201e;--ink:#e6ebe8;--muted:#9aa7a2;--accent:#6cc2a8;--rule:#2c3532;--code:#222a27;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121615;--surface:#1a201e;--ink:#e6ebe8;--muted:#9aa7a2;--accent:#6cc2a8;--rule:#2c3532;--code:#222a27;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+main{max-width:58rem;margin:0 auto;padding:2.5rem 1.25rem 4rem}
+header{border-bottom:2px solid var(--accent);padding-bottom:1.25rem;margin-bottom:1.5rem}
+h1{font-family:var(--display);font-size:2.6rem;line-height:1.1;margin:0 0 .4rem;text-wrap:balance}
+.sub{color:var(--muted);margin:0}.pill{display:inline-block;font:600 .75rem var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:.1rem .6rem;margin-right:.4rem}
+h2{font-family:var(--display);font-size:1.6rem;margin:2.4rem 0 .6rem;text-wrap:balance;border-top:1px solid var(--rule);padding-top:1.4rem}
+p,li{max-width:68ch}code{font:.88em var(--mono);background:var(--code);padding:.05em .3em;border-radius:3px}
+a{color:var(--accent)}a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+strong{color:var(--ink)}</style></head><body><main><header><h1>INQHIORI</h1><p class="sub"><span class="pill">general edition · 2026-12-01</span>An investigation loop for questions where being wrong is costly or hard to undo.</p></header>
+<p><strong>In one line:</strong> go to the source, notice what doesn't fit, trim the evidence without assuming the answer, ask one sharp question, test one falsifiable hypothesis, and fold what survives into what you believe.</p>
+<p><strong>When to use it.</strong> Structural, hard-to-reverse or statistical questions, in any field. Quick, recoverable calls need a faster loop: observe, decide, act. A reproducible malfunction is a repair job, not an investigation. If you can't state the hypothesis in one sentence, you're not ready yet: keep observing until one forms.</p>
+<p><strong>Where it sits.</strong> INQHIORI produces the question and the hypothesis, and integrates the result. When a test costs money, other people's time or an outside party's cooperation, run it under The Order and bring the verdict back to Reflect.</p>
+<h2>The loop</h2>
+<p>Source → Identify → Notice → <em>gate: Delete → Simplify → Accelerate</em> → Question → Hypothesize → Investigate → Observe → Reflect → Integrate → loop</p>
+<ul>
+<li><strong>Identify:</strong> name the situation or system under study.</li>
+<li><strong>Notice:</strong> record what doesn't fit, with the raw observations around it.</li>
+<li><strong>Gate:</strong> trim, compress and organize that evidence before asking anything.</li>
+<li><strong>Question:</strong> the sharpest question the trimmed evidence supports.</li>
+<li><strong>Hypothesize:</strong> one falsifiable sentence.</li>
+<li><strong>Investigate:</strong> the cheapest test that could prove it wrong.</li>
+<li><strong>Observe:</strong> what happened, kept apart from what it means.</li>
+<li><strong>Reflect:</strong> confirmed, falsified, null or ambiguous.</li>
+<li><strong>Integrate:</strong> promote what survived into standing beliefs and methods. Then loop.</li>
+</ul>
+<h2>Go to the source first</h2>
+<p>Before Identify, read the primary source: the data, the document, the system itself, or the person who was there. Memory, summaries and earlier write-ups are leads, not evidence. A conclusion reached before the source was read is suspect even if it turns out to be right.</p>
+<h2>The gate</h2>
+<p>Three operators, applied to the evidence before any question is asked:</p>
+<ul>
+<li><strong>Delete</strong> what fails a stated relevance test. Log the test behind each deletion. Keep the original: you are making a working copy, and the gate can be rerun.</li>
+<li><strong>Simplify</strong> what remains to the smallest form that still shows the anomaly. If the anomaly disappears, the simplification failed; revert.</li>
+<li><strong>Accelerate:</strong> organize it so each question takes minutes, not a fresh search. Never spend more organizing than the questions will save.</li>
+</ul>
+<p>The same operators also apply to what you build from a finding and to methods themselves, this one included. Say which you are working on. Deleting part of a method can remove the material it produced; deleting evidence never licenses changing the method.</p>
+<h2>The relevance test</h2>
+<p>This is the step most likely to fail. The rule: <strong>keep anything that could contradict a hypothesis you haven't formed yet.</strong> If answering the test requires the hypothesis, keep the item.</p>
+<p>Forbidden tests, because they assume the conclusion:</p>
+<ul>
+<li>Does this have a known mechanism?</li>
+<li>Does this fit my model?</li>
+<li>Is this signal or noise?</li>
+<li>Has this been useful before?</li>
+</ul>
+<p>Permitted tests:</p>
+<ul>
+<li>Is this a known measurement error with a documented cause?</li>
+<li>Is this duplicated by a better source already kept?</li>
+<li>Is this outside the time, place or scope of the question?</li>
+<li>Is this a copy of something already kept?</li>
+</ul>
+<p>Write down any new test before using it, and have someone else confirm it isn't in the forbidden class. If you catch a forbidden test, stop, and don't swap in a permitted one that deletes the same items. If the deletion is right, a permitted test will find it.</p>
+<p><strong>Example.</strong> During the June 2025 Iran–Israel conflict, gold and currencies swung on headlines while shipping through the Strait of Hormuz carried on. Asking whether the price moves "had a physical cause" discarded them, and a trading overlay was built on a conclusion no question had tested. It was later removed. Kept side by side, the two streams pointed to the real question: why do prices react to headlines that nothing physical follows? Answer: markets price expectations and risk, not physical state.</p>
+<h2>Guardrails</h2>
+<ol>
+<li>The gate takes at most 10% of the time spent identifying and noticing. Needing more means the noticing was wrong; restart.</li>
+<li>If something deleted later matters, audit the test that deleted it, not just the data.</li>
+<li>Simplifying must preserve the anomaly.</li>
+<li>Each loop may resurface evidence an earlier gate deleted. Log it. The same test failing repeatedly is too aggressive.</li>
+<li><strong>Three nulls means the question is wrong.</strong> When three hypotheses on the same question come back null or ambiguous, stop. Either reformulate the question with a different framing, unit of analysis or scope, or close it as unanswerable with the evidence available, which is a legitimate ending. Never loosen the criteria so a fourth attempt passes. Rejections across different questions are normal.</li>
+<li>Small samples call for caution at Observe and Reflect, however carefully the evidence was gated.</li>
+</ol>
+<h2>Writing it up</h2>
+<p>State the gate in three lines:</p>
+<ul>
+<li><strong>D:</strong> what was deleted, and the test used.</li>
+<li><strong>S:</strong> how it was simplified, and what remains.</li>
+<li><strong>A:</strong> how it was organized to make questions cheap.</li>
+</ul>
+<p>If a line is "none", say why.</p>
+<p>When a gate fails, note the trigger, the test, what it deleted, what it missed and the revised test. The revised test is the point.</p>
+<h2>Working rules</h2>
+<ul>
+<li>Confirm the question fits the loop before starting.</li>
+<li>Source first, every time.</li>
+<li>Whoever runs the gate proposes deletions; the person who owns the question approves them.</li>
+<li>When unsure whether you're working on evidence, a build or a method, ask.</li>
+</ul>
+</main></body></html>
