@@ -187,6 +187,7 @@ def trial(tmp_path, monkeypatch):
     code = private / "bugs" / "b" / "code"
     (code / "tests").mkdir(parents=True)
     (private / "deps").mkdir()
+    (private / "deps-linux").mkdir()
     (private / "bugs" / "b" / "REPORT.md").write_text("double(2) should be 4")
     (code / "calc.py").write_text("def double(x):\n    return x + 1\n")
     (code / "tests" / "test_calc.py").write_text(
@@ -271,15 +272,33 @@ def test_a_fixer_cannot_pass_by_weakening_the_existing_tests(trial, monkeypatch,
     assert started == ["check-writer"]
 
 
-@pytest.mark.parametrize("stop_at", range(1, 8))
+def test_a_test_that_failed_before_the_fix_does_not_count_against_it(trial):
+    private, started = trial
+    (private / "bugs" / "b" / "code" / "tests" / "test_old.py").write_text(
+        "def test_old():\n    assert False\n")
+    assert attempt.attempt("b")["passes_existing_tests"] is True
+    note = (private / "records" / "b" / "TESTS.md").read_text()
+    assert "but not before the fix:\nnone" in note and "test_old" in note
+
+
+def test_only_new_failures_and_lost_tests_count():
+    old = "SUBFAILED[case 1] code/tests/a.py::one - x\nPASSED code/tests/a.py::two"
+    assert attempt.new_failures(old, old.replace("- x", "- y")) == []
+    assert attempt.new_failures(old, "SUBFAILED[case 2] code/tests/a.py::one - x") == [
+        "NOT RUN tests/a.py::two", "SUBFAILED[case 2] code/tests/a.py::one"]
+
+
+@pytest.mark.parametrize("stop_at", range(1, 9))
 def test_a_stopped_run_goes_on_without_repeating_a_session(trial, monkeypatch, stop_at):
-    """Stop at each of the seven steps that follow a session or a test run."""
+    """Stop at each of the eight steps that follow a session or a test run."""
     private, started = trial
     calls = []
 
     def quick_box(folder, command, seconds=120):
         fixed = (folder / "code" / "calc.py").read_text() == GOOD_CODE
-        return (0, "1 passed in 0.1s") if fixed else (1, "1 failed in 0.1s")
+        name = "code/tests/test_calc.py::test_one"
+        return (0, f"PASSED {name}\n1 passed in 0.1s") if fixed else (
+            1, f"FAILED {name}\n1 failed in 0.1s")
 
     monkeypatch.setattr(attempt, "run_in_box", quick_box)
 
@@ -340,7 +359,7 @@ def test_calls_that_reach_outside_the_folder_are_flagged():
 
 
 def test_the_command_tool_answers_the_protocol(monkeypatch):
-    monkeypatch.setattr(box_mcp, "run_in_box", lambda folder, command: (3, f"{folder}:{command}"))
+    monkeypatch.setattr(box_mcp, "run_in_box", lambda folder, command, seconds: (3, f"{folder}:{command}"))
     call = {"method": "tools/call", "params": {"name": "run", "arguments": {"command": "ls"}}}
     assert box_mcp.answer(call, "work") == {
         "content": [{"type": "text", "text": "exit code 3\nwork:ls"}]}
@@ -374,11 +393,36 @@ def test_links_are_removed_but_their_words_stay():
 
 
 def test_the_real_fix_must_turn_a_failure_into_a_pass():
-    before = material.outcomes("PASSED a::one\nFAILED a::two - x\n"
-                               "SUBFAILED(q) a::three - x\nPASSED a::three")
-    after = material.outcomes("PASSED a::one\nPASSED a::two\nPASSED a::three\nPASSED a::new")
-    assert before == {"a::one": "PASSED", "a::two": "FAILED", "a::three": "FAILED"}
-    assert material.fixed_by(before, after) == ["a::three", "a::two"]
+    before = material.outcomes(
+        "PASSED code/tests/a.py::one\nFAILED code/tests/a.py::two - x\n"
+        "SUBFAILED(sql='SELECT DATE 1') code/tests/a.py::three - x\nPASSED code/tests/a.py::three\n"
+        "SUBFAILED[a title] (dialect='x y') code/tests/a.py::four - code/tests/b.py::no\nFAILED - no test")
+    after = material.outcomes("\n".join(
+        f"PASSED code/tests/a.py::{name}" for name in ("one", "two", "three", "four", "new")))
+    assert before == {"tests/a.py::one": "PASSED", "tests/a.py::two": "FAILED",
+                      "tests/a.py::three": "FAILED", "tests/a.py::four": "FAILED"}
+    assert material.fixed_by(before, after) == [
+        "tests/a.py::four", "tests/a.py::three", "tests/a.py::two"]
+
+
+def test_expected_results_in_sql_files_count_as_tests():
+    assert material.test_files(["sqlglot/a.py", "tests/fixtures/optimizer/b.sql"]) == [
+        "tests/test_optimizer.py"]
+    assert material.test_files(["tests/dialects/test_c.py", "tests/helpers.py", "test_d.py"]) == [
+        "tests/dialects/test_c.py"]
+
+
+def test_a_process_started_by_a_test_does_not_run_the_tests_again(tmp_path):
+    (tmp_path / "run_tests.py").write_bytes((HARNESS / "run_tests.py").read_bytes())
+    (tmp_path / "deps").mkdir()
+    (tmp_path / "code").mkdir()
+    (tmp_path / "code" / "test_spawn.py").write_text(
+        "import multiprocessing as mp\n\n\ndef test_spawn():\n"
+        "    child = mp.get_context('spawn').Process(target=print)\n"
+        "    child.start()\n    child.join(60)\n    assert child.exitcode == 0\n")
+    done = subprocess.run([sys.executable, "run_tests.py", "code"], cwd=tmp_path, timeout=120,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    assert done.returncode == 0 and done.stdout.count("1 passed") == 1, done.stdout
 
 
 def test_every_script_and_prompt_matches_its_recorded_hash():

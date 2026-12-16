@@ -17,6 +17,11 @@ until the trial's report. `CODEX_LAUNCHER` is the path of Joshua's Codex launche
 this repository. Its SHA-256 for this trial is
 `abe64d48218ff1f8b6b09ff1b5fdbda361947d23efc6f463ff7de1a549ba4582`.
 
+The private folder holds two sets of packages, both downloaded by hand and checked against PyPI's
+hashes: `deps` (pytest only, for the Codex sessions on Windows) and `deps-linux` (pytest and what
+sqlglot's tests import, for the Claude sessions and every test run in the sandbox). So the check
+writer and the reviewers cannot run the sqlglot tests that need DuckDB or pandas.
+
 `SHA256SUMS` lists every script and prompt, and a test compares them.
 
 ## How sessions are confined
@@ -37,8 +42,13 @@ signed out, is not a session: it is not recorded and is started again.
 
 ## Reading a result
 
+- Screening runs the real fix's tests on the old and the fixed code, and the old tests on the fixed
+  code. `old_tests_broken_by_real_fix` lists old tests that even the real fix breaks.
 - "Existing tests" are the unfixed code's own tests and pytest settings, put back over the fixer's
   copy. The fixer's changes to them stay in the patch that the reviews and the examiner see.
+- They are run on the unfixed code first. A fix passes them if it adds no failing test or subtest and
+  every test that passed still runs. Some fail before any change, because the sandbox's DuckDB is
+  newer than the old code.
 - If the check writer did not finish, its checks are run for the record but their verdict is missing.
 - A stopped run goes on from its last finished session. A session cut off part way stops the run
   until a person has checked its cost and moved its record away.

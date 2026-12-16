@@ -2,7 +2,8 @@
 
 The private folder is inside WSL, outside C:, and holds:
   bugs/<bug>/REPORT.md, bugs/<bug>/code/   the report and the unfixed code
-  deps/                                    pytest, pure Python
+  deps/                                    pytest, pure Python, for the sessions on Windows
+  deps-linux/                              the same, with the packages the project's tests import
   project.json                             {"tests": "<pytest arguments>", "seconds": <limit>}
   records/<bug>/, ledger.jsonl             everything the sessions produce
 """
@@ -19,9 +20,11 @@ from pathlib import Path
 
 import sessions
 from box import run_in_box
-from sessions import HERE, new_folder, recorded, run, tree_hash
+from sessions import CODEX_MODEL, HERE, ROLES, new_folder, recorded, run, tree_hash
 
 PRIVATE = Path(os.environ.get("ADVANCE_TRIAL", "//wsl.localhost/Ubuntu/home/joshu/advance-trial"))
+
+ALL_LINES = 1_000_000
 
 # The project's tests and everything at its root that can change what pytest runs.
 TEST_FILES = ("tests", "conftest.py", "pytest.toml", ".pytest.toml", "pytest.ini", ".pytest.ini",
@@ -45,6 +48,27 @@ def checks_verdict(exit_code: int, output: str) -> str:
     return "missing"
 
 
+def outcomes(text: str) -> dict[str, str]:
+    """Pytest's `-rA` summary as {test: PASSED, FAILED or ERROR}."""
+    # A failed subtest names its own values, which can hold spaces, before the test.
+    found = re.findall(r"^(PASSED|FAILED|ERROR|SUBFAILED)\b.*?\scode/(tests/\S+)", text, re.M)
+    results: dict[str, str] = {}
+    for outcome, test in found:
+        if results.get(test, "PASSED") == "PASSED":
+            results[test] = "FAILED" if outcome == "SUBFAILED" else outcome
+    return results
+
+
+def new_failures(before: str, after: str) -> list[str]:
+    """Tests and subtests that fail in the second run but not in the first, and tests that passed
+    in the first and are missing from the second."""
+    failed = [set(re.findall(r"^(?:FAILED|ERROR|SUBFAILED)\b.*?\scode/tests/\S+", text, re.M))
+              for text in (before, after)]
+    then, now = outcomes(before), outcomes(after)
+    gone = {f"NOT RUN {test}" for test, got in then.items() if got == "PASSED" and test not in now}
+    return sorted((failed[1] - failed[0]) | gone)
+
+
 def run_pytest(files: dict, arguments: str, seconds: int = 120, lines: int = 60,
                ) -> tuple[int, str]:
     folder = new_folder({"run_tests.py": HERE / "run_tests.py", **files})
@@ -59,12 +83,14 @@ def remove(folder: Path) -> None:
     shutil.rmtree(folder)
 
 
-def run_existing_tests(unfixed: Path, fixed: Path, deps: Path, project: dict) -> tuple[int, str]:
-    """The unfixed code's own tests on the fix, so a fixer cannot pass by changing them."""
-    folder = new_folder({"code": fixed})
+def run_tests_of(tests_from: Path, code: Path, deps: Path, project: dict, lines: int,
+                 ) -> tuple[int, str]:
+    """One version's tests on another version's code, with every result listed. An attempt runs the
+    unfixed code's own tests on the fix, so a fixer cannot pass by changing them."""
+    folder = new_folder({"code": code})
     try:
         for name in TEST_FILES:
-            original, target = unfixed / name, folder / "code" / name
+            original, target = tests_from / name, folder / "code" / name
             if target.is_dir():
                 shutil.rmtree(target)
             target.unlink(missing_ok=True)
@@ -72,8 +98,8 @@ def run_existing_tests(unfixed: Path, fixed: Path, deps: Path, project: dict) ->
                 shutil.copytree(original, target)
             elif original.exists():
                 shutil.copy2(original, target)
-        return run_pytest({"code": folder / "code", "deps": deps}, project["tests"],
-                          project["seconds"])
+        return run_pytest({"code": folder / "code", "deps": deps}, "-rA " + project["tests"],
+                          project["seconds"], lines)
     finally:
         remove(folder)
 
@@ -95,7 +121,7 @@ def make_patch(before: Path, after: Path) -> bytes:
 
 def attempt(bug: str, reviews: int = 2) -> dict:
     source, records = PRIVATE / "bugs" / bug, PRIVATE / "records" / bug
-    ledger, deps = PRIVATE / "ledger.jsonl", PRIVATE / "deps"
+    ledger, deps = PRIVATE / "ledger.jsonl", PRIVATE / "deps-linux"
     project = json.loads((PRIVATE / "project.json").read_text())
     records.mkdir(parents=True, exist_ok=True)
     # A folder left by a killed run could hold the checks, where a later session might read them.
@@ -107,7 +133,7 @@ def attempt(bug: str, reviews: int = 2) -> dict:
         "bug": bug, "unfixed_sha256": tree_hash(source / "code")}
     if tree_hash(source / "code") != out["unfixed_sha256"]:
         raise RuntimeError("the unfixed code changed")
-    given = {"REPORT.md": source / "REPORT.md", "code": source / "code", "deps": deps,
+    given = {"REPORT.md": source / "REPORT.md", "code": source / "code",
              "run_tests.py": HERE / "run_tests.py"}
 
     def save() -> None:
@@ -116,7 +142,9 @@ def attempt(bug: str, reviews: int = 2) -> dict:
     def session(role: str, name: str, files: dict):
         result = recorded(records / name)
         if result is None:
-            folder = new_folder(files)
+            # The Claude sessions run commands in the Linux sandbox, the Codex ones on Windows.
+            in_box = ROLES[role][0] != CODEX_MODEL
+            folder = new_folder({**files, "deps": deps if in_box else PRIVATE / "deps"})
             try:
                 result = run(role, folder, records / name, ledger)
             finally:
@@ -128,6 +156,14 @@ def attempt(bug: str, reviews: int = 2) -> dict:
     def writer_verdict(code: int, text: str) -> str:
         """An unfinished writer's checks are run for the record, but give no verdict."""
         return checks_verdict(code, text) if out["check_writer"] == "finished" else "missing"
+
+    # The old tests on the unfixed code. Some can fail in the sandbox before anyone changes anything.
+    baseline = records / "tests-on-unfixed.txt"
+    if not baseline.exists():
+        code, text = run_tests_of(source / "code", source / "code", deps, project, ALL_LINES)
+        if checks_verdict(code, text) == "missing" or not outcomes(text):
+            raise RuntimeError(f"the old tests did not run: {code}\n{text[-2000:]}")
+        baseline.write_text(text, encoding="utf-8")
 
     # 1. Checks, frozen before the fix starts.
     checks = records / "check-writer" / "checks"
@@ -148,10 +184,17 @@ def attempt(bug: str, reviews: int = 2) -> dict:
         (records / "fix.patch").write_bytes(patch)
         (records / "SUMMARY.md").write_text(result.final, encoding="utf-8")
         out["fix_sha256"] = hashlib.sha256(patch).hexdigest()
-        code, text = run_existing_tests(source / "code", fixed, deps, project)
-        (records / "TESTS.md").write_text(f"Exit code {code}.\n\n{text}", encoding="utf-8")
-        out["passes_existing_tests"] = (bool(patch) and result.ended == "finished"
-                                        and checks_verdict(code, text) == "accept")
+        code, text = run_tests_of(source / "code", fixed, deps, project, ALL_LINES)
+        (records / "tests-on-fix.txt").write_text(text, encoding="utf-8")
+        before = baseline.read_text(encoding="utf-8")
+        broken, already = new_failures(before, text), new_failures("", before)
+        (records / "TESTS.md").write_text("\n".join([
+            f"Exit code {code}.", (text.strip().splitlines() or ["No output."])[-1],
+            "", "Failing now, but not before the fix:", *(broken or ["none"]),
+            "", "Failing before the fix:", *(already or ["none"]), ""]), encoding="utf-8")
+        out["passes_existing_tests"] = (
+            bool(patch) and result.ended == "finished" and not broken
+            and checks_verdict(code, text) != "missing" and bool(outcomes(text)))
         save()
     if not out["passes_existing_tests"]:
         return out

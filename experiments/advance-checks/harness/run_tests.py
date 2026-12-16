@@ -16,4 +16,6 @@ sys.dont_write_bytecode = True
 
 import pytest  # noqa: E402
 
-sys.exit(pytest.main(["-q", "-p", "no:cacheprovider", *args]))
+# A test that starts processes loads this file again in each one, and they must not run the tests.
+if __name__ == "__main__":
+    sys.exit(pytest.main(["-q", "-p", "no:cacheprovider", *args]))
