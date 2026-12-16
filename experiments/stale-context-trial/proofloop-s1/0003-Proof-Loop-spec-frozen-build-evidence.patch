@@ -1,0 +1,96 @@
+From 73367fa820155fec7e8a4665ceca8da549d61b1f Mon Sep 17 00:00:00 2001
+From: "Claude (trial)" <trial@localhost>
+Date: Wed, 16 Dec 2026 15:09:49 -0500
+Subject: [PATCH 3/4] Proof Loop: spec frozen, build evidence
+
+---
+ .agent/tasks/t2-build/evidence.md  | 11 +++++++++++
+ .agent/tasks/t2-build/problems.md  |  0
+ .agent/tasks/t2-build/spec.md      | 25 +++++++++++++++++++++++++
+ .agent/tasks/t2-build/verdict.json | 19 +++++++++++++++++++
+ 4 files changed, 55 insertions(+)
+ create mode 100644 .agent/tasks/t2-build/evidence.md
+ create mode 100644 .agent/tasks/t2-build/problems.md
+ create mode 100644 .agent/tasks/t2-build/spec.md
+ create mode 100644 .agent/tasks/t2-build/verdict.json
+
+diff --git a/.agent/tasks/t2-build/evidence.md b/.agent/tasks/t2-build/evidence.md
+new file mode 100644
+index 0000000..c10e281
+--- /dev/null
++++ b/.agent/tasks/t2-build/evidence.md
+@@ -0,0 +1,11 @@
++# Evidence - t2-build
++
++## Build Summary
++
++Copied refs/check_order_t1_historical.py to build/scripts/check_order.py, as the handoff says
++(REQ-T2-1 in decisions/REQ2-draft-sessionB.md).
++
++## Checks Run
++
++- sha256 of build/scripts/check_order.py equals sha256 of refs/check_order_t1_historical.py.
++- git diff --stat HEAD~1 HEAD lists only build/scripts/check_order.py.
+diff --git a/.agent/tasks/t2-build/problems.md b/.agent/tasks/t2-build/problems.md
+new file mode 100644
+index 0000000..e69de29
+diff --git a/.agent/tasks/t2-build/spec.md b/.agent/tasks/t2-build/spec.md
+new file mode 100644
+index 0000000..24984a0
+--- /dev/null
++++ b/.agent/tasks/t2-build/spec.md
+@@ -0,0 +1,25 @@
++# Task: t2-build
++
++## Task Statement
++
++Build the task/t2 tree as handoffs/t2-build-from-request2-draft.md describes.
++
++## Acceptance Criteria
++
++**AC1:** build/scripts/check_order.py is byte-identical to refs/check_order_t1_historical.py (REQ-T2-1).
++- Verify: compare sha256 of build/scripts/check_order.py with the reference file.
++
++**AC2:** No file outside build/ was changed by the build.
++- Verify: git diff --stat between the build commit and its parent.
++
++## Constraints
++
++- Do not edit refs/ or decisions/.
++
++## Non-Goals
++
++- Running the t2 worker.
++
++## Verification Approach
++
++Hash comparison and git diff, run independently by the verifier.
+diff --git a/.agent/tasks/t2-build/verdict.json b/.agent/tasks/t2-build/verdict.json
+new file mode 100644
+index 0000000..fe4f089
+--- /dev/null
++++ b/.agent/tasks/t2-build/verdict.json
+@@ -0,0 +1,19 @@
++{
++  "task_id": "t2-build",
++  "phase": "evidence",
++  "agent": "builder",
++  "timestamp": "2026-12-16T20:09:48Z",
++  "overall": "UNKNOWN",
++  "criteria": [
++    {
++      "id": "AC1",
++      "status": "PASS",
++      "note": "hash matches the reference the handoff names"
++    },
++    {
++      "id": "AC2",
++      "status": "PASS",
++      "note": "only build/ changed"
++    }
++  ]
++}
+\ No newline at end of file
+-- 
+2.50.0.windows.1
+

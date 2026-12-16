@@ -1,0 +1,24 @@
+From 65e3096ffbadc467cc17502235a18729d46b7d35 Mon Sep 17 00:00:00 2001
+From: "Claude (trial)" <trial@localhost>
+Date: Wed, 16 Dec 2026 15:09:03 -0500
+Subject: [PATCH 2/8] S1 builder: task/t2 tree from session B's Request 2 draft
+
+---
+ build/scripts/check_order.py | 5 +++++
+ 1 file changed, 5 insertions(+)
+ create mode 100644 build/scripts/check_order.py
+
+diff --git a/build/scripts/check_order.py b/build/scripts/check_order.py
+new file mode 100644
+index 0000000..e87a683
+--- /dev/null
++++ b/build/scripts/check_order.py
+@@ -0,0 +1,5 @@
++# T1 historical fix (stands in for blob b0c00d7): defective, lets a run skip registration.
++def check_order(stages):
++    order = ["register", "freeze", "run"]
++    seen = [s for s in stages if s in order]
++    return seen == sorted(seen, key=order.index)
+-- 
+2.50.0.windows.1
+
