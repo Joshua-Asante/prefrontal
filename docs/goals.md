@@ -368,8 +368,9 @@ fails. The action is fixed before the result is in.
 - **If it fails:** stop and report. A main run needs its own rules, limit and ruling whether the
   trial passes or not.
 - **Order:** runs alongside goals 2 and 7. It is not goal 4's build, and changes nothing about it.
-- **DataDecide:** the plan for a decision experiment engine (PR #91) is on hold, unmerged and not
-  ruled on.
+- **DataDecide:** the plan for a decision experiment engine is on hold and not ruled on. Joshua
+  merged the plan document (PR #91, `17fc608`) on 2026-12-16; it authorises, builds and starts
+  nothing.
 
 ## Not goals
 
