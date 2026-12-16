@@ -16,6 +16,23 @@ open decisions also made goal 4's build wait on goal 7; goals 4 and 7 quote it. 
 he put the stale-context slice into goal 4's build; goal 4 quotes that ruling too.
 On 2026-11-24, in a local Claude session, he ruled on the plan for goal 5's search for outside
 users, which amended that search's done check; goal 5 quotes the ruling.
+On 2026-12-07, in a Claude cloud session, he ruled on the three decisions of the Control and
+Worldview proposal; goal 4 quotes the ruling. The same day he let the Qodo App review
+`prefrontal`'s pull requests, then declined to install it; goal 7 quotes both rulings.
+On 2026-12-08, in a Claude cloud session, he gave five points on Prefrontal and Worldview as one
+product, then answered three questions on pull request #86, which closed unmerged. They are
+recorded after the fact at the end of the mission section. Parts of them were replaced on
+2026-12-13, and on 2026-12-16 he confirmed which.
+On 2026-12-12, in a local Claude session, he accepted the combined proposal from two independent
+market-research passes (Claude's and Codex's); goals 4 and 5 quote the ruling.
+On 2026-12-13, in a Claude chat session, he set a new mission and a four-faculty structure, put
+First Passage on hold and merged Worldview into Prefrontal; a local Claude session confirmed his
+words with him. The mission section below quotes the ruling, and goal 7 quotes how the hold
+applies to it. Later that day he answered the six questions it left open (Calibration,
+measurement, First Passage, the methods, Worldview); the mission section quotes that ruling too,
+and goals 2 and 4 apply it.
+On 2026-12-16, in a local Claude session, he added goal 8, a ten-bug trial, and put the DataDecide
+plan on hold; goal 8 quotes the ruling.
 
 **How it is kept.** This file holds the goals, their done checks and their fail rules. Changing
 any of them needs an operator ruling, recorded in [rulings.md](rulings.md) in the same pull
@@ -23,8 +40,123 @@ request. Live status (which step is moving, what blocks it) is kept in the share
 not here. The status column below is as of 2026-11-21, read from `main` at `c93cd48`; row 7
 was added with goal 7's ruling of 2026-11-22.
 
-**Mission (Joshua's):** generalise the best of First Passage beyond trading and combine it with
-Worldview into Prefrontal, the flagship.
+## Mission and structure
+
+**Mission (Joshua's, 2026-12-13):** "The mission of Prefrontal is to improve the quality of
+consequential decisions over time while reducing the human attention required to make and
+execute them." It replaces the mission he gave before: generalise the best of First Passage
+beyond trading and combine it with Worldview into Prefrontal, the flagship.
+
+- **Ruling (2026-12-13):** in a Claude chat session, Joshua wrote: "I want Prefrontal as the
+  umbrella for this unified system."; "An executive decision-making system for humans and
+  autonomous agents."; "The mission of Prefrontal is to improve the quality of consequential
+  decisions over time while reducing the human attention required to make and execute them.";
+  "Prefrontal's broader objective should account for both decisiveness and decision quality.";
+  and "this is the new goal. First Passage is on hold and Worldview is merging with Prefrontal".
+  That session relayed them to a local Claude session, which asked him whether they were his
+  words, with the table below; he answered "Yes, record them". His table of four faculties:
+
+  | Faculty | Function | Framework |
+  | --- | --- | --- |
+  | Inquiry | What should we investigate? | INQHIORI |
+  | Knowledge | What can we reasonably believe? | Worldview |
+  | Discipline | What should we commit to doing? | The Order |
+  | Control | Did we execute within our commitments? | Attention, Reflection, Judgment |
+
+- **What it changes:** the mission above replaces the old one; Prefrontal has four faculties
+  in place of the three parts Control, Worldview and Calibration; Worldview is the Knowledge
+  faculty of Prefrontal, not a separate product; First Passage is on hold.
+- **What it does not change:** no build is authorized. Goal 4's build is still only the
+  stale-context slice and still waits on goal 7. No goal's done check or fail rule changes, and
+  existing ledgers, receipts and rulings stand as recorded.
+- **Ruling (2026-12-13), the open questions:** the first ruling left six questions open. Joshua
+  answered them later the same day in a local Claude session, in a message that also asked for
+  the `AGENTS.md` change in its own pull request ("Yes, open the separate AGENTS.md PR now"). His
+  words, by part:
+  - **Governing principle:** "Prefrontal should be judged by whether it helps its operator make
+    better decisions, execute them more consistently, and require progressively less supervision
+    to do so." and "Every proposed capability should eventually demonstrate which of these
+    outcomes it improves and at what cost."
+  - **Calibration:** "Keep the four faculties. Calibration is a cross-cutting, experimental
+    mechanism for measuring and improving judgment across them. Preserve Goal 2’s existing
+    criteria. Consolidation remains experimental independently."
+  - **Measurement:** "Measure three dimensions separately:" quality, "independently justified
+    decisions, consequential errors and subsequent outcomes"; decisiveness, "executed,
+    precommitted decisions per operator hour. A timely, warranted stop counts."; attention, "total
+    operator minutes per independently justified decision carried out, including preparation,
+    review, correction and upkeep." Then: "Never allow higher throughput to conceal deteriorating
+    decision quality. Compare against the existing workflow. Avoid composite scores for now.
+    Register concrete thresholds before testing."
+  - **First Passage:** "Suspend new development, trading research, deployments and live
+    integrations. Preserve historical evidence and existing experimental fixtures. Goal 7
+    continues. Retain T1–T4 for Goal 2’s instrument check. Park First Passage-dependent pilot
+    tasks and configuration. Prefer independent codebases for future validation."
+  - **INQHIORI and The Order:** "Pin both under docs/methods/, with version, date, source and
+    SHA-256." and "Use INQHIORI General Edition (2026-12-01) and The Order v7 (2026-12-13).
+    Preserve v4 as historical context. Existing contracts retain their governing versions.
+    Confirm the exact frozen v7 export matches its recorded hash before importing it."
+  - **Worldview:** "Import the original v0.1 specification unchanged under docs/spec/worldview/.
+    Add a README distinguishing the original vision, existing prototype, authorized scope and
+    deferred capabilities." and "Preserve failed and inconclusive evidence. Recording evidence,
+    promoting a belief and authorizing action are separate decisions."
+  - **Scope:** "Documentation only." and "Preserve existing experimental records, completion
+    criteria and fail rules." and "Goal 4 remains limited to the stale-context slice, subject to
+    Goal 7 and the TestKit/Proof Loop evaluation. No additional implementation, spending or
+    experiment starts are authorized by this ruling."
+- **How it is applied:** the pinned methods and their hashes are in
+  [methods/README.md](methods/README.md); the v7 export was checked against its recorded hash
+  before it was added. The Worldview specification and its README are in
+  [spec/worldview/](spec/worldview/README.md). Goal 2 keeps its criteria and gains the T1–T4
+  line; goal 4 records the parked First Passage tasks; goal 7 continues. No goal's done check or
+  fail rule changes. The three measures have no thresholds yet: each is registered before any
+  test that uses it.
+
+**Earlier rulings (2026-12-08), recorded after the fact.** In a Claude cloud session, after a
+status report, Joshua asked for five points to be recorded. Claude put them, with three
+questions, in pull request #86; he answered "accept all three recommendations", and the pull
+request then closed unmerged (commit `7cbff1b` holds its text). They are recorded here so his
+words are on `main`. His words, quoted by that session:
+
+- **Framing:** "Prefrontal and Worldview are one product: Prefrontal, with Worldview as its
+  belief store."
+- **Naming:** "Write "Prefrontal/Worldview" for the combined product and "Worldview" with no
+  article ("Worldview is...", not "the Worldview is...")."
+- **Proving ground:** "Worldview is the least tested piece. It gets proven inside Prefrontal, on
+  First Passage, before anything is built on it."
+- **Status as of 2026-12-07:** "Being merged into one product; the merge is still a plan.
+  Working today: guard hooks, skills, the process kit, and an experiment harness that ran four
+  First Passage tasks. Tested but unused: the Worldview data model. Not built: the pilot
+  acceptance layer, Reflection, Judgment, and any CLI or MCP entry point. First Passage does not
+  call it yet, and no operator minutes are recorded, so its effect on my time is unmeasured."
+  With it: "Put the status from point 5 where a new reader will see it first." and "fix the two
+  stale items you flagged".
+- **Three answers,** to Claude's questions on the pull request, each as recommended:
+  1. In "Under The Order's rules, only verified beliefs are relied on for unsupervised action;
+     unverified ones are kept and tested.", "verified" is written *standing* (a belief the
+     operator promoted), because the [spec](spec/Prefrontal.md) says "Nothing is called
+     verified". Only standing beliefs are relied on for unsupervised action. Claude's reading,
+     not his: "unverified" means candidates; superseded and retired beliefs stay as history.
+  2. In "Anything in Prefrontal/Worldview beyond a thin acceptance check stays out of my career
+     flagship v1.", "career flagship v1" is his career-level term, not this repository's
+     flagship, so goals 2 and 4 stand as written.
+  3. Goal 4's stale-context slice, run on First Passage, is where Worldview gets proven. No pass
+     threshold for "proven" is set.
+
+How they stand after 2026-12-13: Claude's reading, revised after Codex's review, which Joshua
+confirmed on 2026-12-16 in a local Claude session ("Mapping is right"). Only the displaced part
+of each is marked superseded in [rulings.md](rulings.md):
+
+- **Still in force:** answers 1 and 2; the framing, which the 2026-12-13 mission ruling restates
+  and widens (Worldview is the Knowledge faculty of Prefrontal); Worldview written with no
+  article; Worldview proven inside Prefrontal before anything is built on it; and goal 4's
+  stale-context slice as the intended way to prove it, still with no pass threshold.
+- **Replaced by the 2026-12-13 mission ruling:** the name "Prefrontal/Worldview", and the status,
+  kept above as a dated snapshot.
+- **Replaced by the First Passage hold of 2026-12-13:** doing that proving on First Passage, in
+  the proving ground and in answer 3, since the hold parks First Passage-dependent pilot tasks
+  and prefers independent codebases.
+
+None of these changes a goal, done check or fail rule.
 
 Each goal names the decision it feeds, a check that says it is done, and what happens if it
 fails. The action is fixed before the result is in.
@@ -33,13 +165,14 @@ fails. The action is fixed before the result is in.
 
 | # | Goal | Status, 2026-11-21 |
 | --- | --- | --- |
-| 1 | Experiment: close T1–T4 (and the duration rehearsal) and report what broke | T1, T2 and T3 closed (ledger seq 20, 55, 67). T4's pack is merged (PR #23); the ledger here ends at seq 68, so T4's run and the duration rehearsal are not recorded in the repository. The report is not written |
+| 1 | Experiment: close T1–T4 (and the duration rehearsal) and report what broke | Done, 2026-11-25: T1–T4 closed (ledger seq 20, 55, 67, 88), duration rehearsal closed (seq 97), report accepted (`experiments/min-experiment/REPORT.md`) |
 | 2 | Calibration: decide if forecasts earn a place: 8 tasks, pass at 7 of 8, else cut | Registration drafted, with decisions 1 to 13 ruled (PR #26); not approved or frozen. Before the freeze: the forecaster's effort, the admission cutoff and run deadline, the scripts and prompt files in their own PR, then Joshua's approval |
 | 3 | Record: put the design, goals and rulings in the repo | Done check met (PR #16); kept current: each ruling goes into rulings.md in the PR that acts on it |
 | 4 | Pilot: build the acceptance layer, reusing what the experiment proved | Build waits on goal 1's report and on goal 7. Planning has moved: controller App created and identity test run 1 passed; plan 2's questions 7 to 11 ruled (PR #24); identity test run 2 workflows merged (PR #28), waiting on operator steps; stop-hook spec merged (PR #27); falsifier gate ruled and applied to plans 1, 2 and 5 and the spec (PRs #25, #37), change envelope parked |
 | 5 | Use: Joshua is the first user, and a search for outside users runs alongside | Not started |
 | 6 | Performance pipeline: plan a second open-source performance run | Plan phase only, after goals 1–5. Run 2 scoping drafted (`experiments/perf-run-2/SCOPING.md`), not ruled |
 | 7 | Boundary evaluation: Nool and Qodo | Added by the ruling of 2026-11-22. Plan and empty scorecard in `experiments/boundary-eval/PLAN.md`, decisions O1–O11 ruled on 2026-11-22; frozen at `3692a72`; Amendment 1 (post-data, before any probe) ruled 2026-11-22; snapshots built and baseline run, setup in progress; no probe run |
+| 8 | Advance checks: a ten-bug trial | Added by the ruling of 2026-12-16. Registered in `experiments/advance-checks/TRIAL.md`; no bug screened and no session run |
 
 ## 1. Experiment: close T1–T4 and report what broke
 
@@ -75,6 +208,12 @@ fails. The action is fixed before the result is in.
   threshold and cut rule are set (seq 30). The draft is in
   [experiments/calibration-registration/](../experiments/calibration-registration/REGISTRATION-DRAFT.md),
   with decisions 1 to 13 ruled on 2026-11-21; it is not approved or frozen.
+- **Ruling (2026-12-13), Calibration and First Passage:** Calibration is "a cross-cutting,
+  experimental mechanism for measuring and improving judgment across" the four faculties, and
+  the ruling says "Preserve Goal 2’s existing criteria", so the done check, threshold and cut rule
+  above stand. First Passage is suspended, but the ruling says "Retain T1–T4 for Goal 2’s
+  instrument check": the T1–T4 tasks and their fixtures stay available for the blind forecasts.
+  The ruling starts no run (mission section above).
 
 ## 3. Record: put the design, the goals and the rulings in the repository
 
@@ -111,6 +250,39 @@ fails. The action is fixed before the result is in.
   goal 4's build, so it waits on goal 1's report and on goal 7 as the rest of the build does,
   and he chose to wait for P4's results (the stale-premise probe) in particular. This ruling does
   not change goal 4's done check.
+- **Ruling (2026-12-07), rulings on holds:** "accept all three recommendations", on the three
+  decisions of [the Control and Worldview proposal](plans/proposal-control-worldview-seam.md),
+  after Codex's answer. For this goal, decision 2: the pilot records the operator's ruling on a
+  hold (a gate stopping work: an audit exclusion, a "needs review", a refused scope) as its own
+  entry, naming the attempt, the gate, the rule that matched and his verdict, wrong hold or right
+  catch. It is part of goal 4's build and waits with it. No Consolidation pattern is built on
+  these rulings. One comes back only as a trial registered before any pilot episode it would
+  read. Where the entry is kept is not decided. This ruling does not change goal 4's done check.
+  Decision 1 is in the [spec](spec/Prefrontal.md) and decision 3 in
+  [plan 8](plans/08-pilot-protocol.md).
+- **Ruling (2026-12-12), market research:** "Accept combined", on the combined proposal in
+  [experiments/user-search/MARKET-RESEARCH.md](../experiments/user-search/MARKET-RESEARCH.md).
+  For this goal: the build is only the stale-context slice ruled on 2026-11-22, with recorded
+  links from tasks and acceptance examples to decisions, and frozen examples re-run on the exact
+  commit when a decision is superseded; no model judges conflicts. It adds no approval per task.
+  Before the slice is built, TestKit and Proof Loop are tried on one handoff in a scratch
+  repository, and integrated instead if either covers it. The rest of the pilot (web interface,
+  hosted trusted runner, hidden-ref snapshots, milestone chains) is deferred. The build still
+  waits on goal 7. This ruling does not change goal 4's done check, which needs deferred parts,
+  so goal 4 cannot close until Joshua brings them back or amends the check.
+- **Ruling (2026-12-13), First Passage suspended:** "Park First Passage-dependent pilot tasks
+  and configuration. Prefer independent codebases for future validation." So plan 8's option
+  sets A and B (a First Passage subsystem and its tasks) are parked, and no pilot task or
+  configuration is set up on First Passage. "Goal 4 remains limited to the stale-context slice,
+  subject to Goal 7 and the TestKit/Proof Loop evaluation." This ruling does not change goal 4's
+  done check.
+- **Ruling (2026-12-16), the TestKit and Proof Loop trial starts:** asked "Should I start the
+  TestKit/Proof Loop trial and P4/P5, with Qodo recorded as a paid-tier limit?", Joshua answered
+  "Yes, start both", and, asked to clone both tools into a scratch folder, "Yes, clone both".
+  The trial ran in local scratch repositories outside `prefrontal`. Neither tool covers the
+  slice, so it is not integrated instead; results in
+  [experiments/stale-context-trial/RESULTS.md](../experiments/stale-context-trial/RESULTS.md).
+  This ruling does not change goal 4's done check.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 
@@ -141,6 +313,14 @@ fails. The action is fixed before the result is in.
     that made the catches (rulings read first, frozen registrations, review by another agent by
     another route), with the guard hooks optional. The pilot comes later. Joshua does every
     outward step.
+  - **Ruling (2026-12-12):** "Accept combined", on the combined market-research proposal
+    ([experiments/user-search/MARKET-RESEARCH.md](../experiments/user-search/MARKET-RESEARCH.md)).
+    Prefrontal stays a personal operating system first, published as the free kit, and becomes
+    a standalone product only if a test shows repeat use. Test A recruits two groups: developers
+    running several agents on one codebase, and non-programmers running CLI coding agents on a
+    repository they control (J4 amended in the plan). Test B, a mock approval screen for
+    app-builder founders, is cheap discovery with no software built. This ruling does not
+    change the done check below.
   - **Done when:** at least one outside user has run a named, reviewed version of the process
     kit on their own work, through at least one real handoff, and reported what it caught (zero
     catches included) and what it cost them; or the search is closed with what it found. The
@@ -180,7 +360,7 @@ fails. The action is fixed before the result is in.
   only if it runs cleanly); and, by his ruling on the plan's decisions, `AGENTS.md`,
   `.claude/**`, `.agents/**`, `.github/CODEOWNERS` and `scripts/githooks/**`. No Nool or Qodo
   install, hook or app goes into `prefrontal`, `first-passage`, `prefrontal-sandbox` or
-  `prefrontal-controller`.
+  `prefrontal-controller`, except the Qodo App on `prefrontal` (ruling of 2026-12-07, below).
 - **Done when:**
   - all five probes, registered in
     [experiments/boundary-eval/PLAN.md](../experiments/boundary-eval/PLAN.md) and frozen before
@@ -191,9 +371,42 @@ fails. The action is fixed before the result is in.
     output or pull request it cites;
   - teardown is clean by the plan's teardown check: no difference left by Nool or Qodo in the
     snapshotted global locations (`~/.claude`, `~/.codex`, `~/.gitconfig`, `~/AppData`), the
-    CLIs uninstalled, nothing of theirs in the four repositories above, `C:\tmp\boundary-eval\`
-    removed, the Qodo App removed, and every evaluation repository deleted or archived as Joshua
-    rules.
+    CLIs uninstalled, nothing of theirs in the four repositories above (the Qodo App on
+    `prefrontal` excepted), `C:\tmp\boundary-eval\` removed, the Qodo App removed from the
+    evaluation repositories, and every evaluation repository deleted or archived as Joshua rules.
+- **Ruling (2026-12-07), Qodo on `prefrontal`:** after asking for pull request #81 to be merged,
+  Joshua wrote "I just realized we haven't had qodo running on our PRs, and it has proven to be a top notch reviewer". Asked "Amend goal 7 to allow the Qodo App on prefrontal as an advisory reviewer, now rather than after goal 7 finishes?", he answered "yes, amend goal 7 now". So the Qodo App may be installed on
+  `prefrontal`, where it is an advisory reviewer like CodeRabbit, Greptile and Trustabl
+  (AGENTS.md). Joshua installs it. Nothing else of Nool's or Qodo's goes into the four
+  repositories. The plan records this as Amendment 3, post-data, after probes P1 to P3 had run;
+  it changes no probe or scoring rule. The done check above is amended to match.
+- **Ruling (2026-12-07), Qodo not installed on `prefrontal`:** a local Claude session found
+  Qodo's evaluation installation gone, so the App needed a new install, with a paid plan.
+  Joshua declined: "Qodo is wanting 30 a month for about 19 reviews a month. I'll pass". So the Qodo App
+  stays off `prefrontal`. The App had been installed meanwhile (installation 190262209, on all
+  repositories, between about 00:06Z and 00:17Z on 2026-12-08), and posted only a notice that
+  its trial had ended, on pull request #85. Asked "Should I uninstall Qodo Code Review from your
+  GitHub account?", Joshua answered "Yes, uninstall" and removed it; a read of GitHub's installed
+  apps at 00:27:20Z no longer listed it. Amendment 3 still allows it but is not used. For the results, the
+  install date that Amendment 3 asks for reads "not installed", and Qodo's later cases ran on an
+  account that reviewed no `prefrontal` pull request. At teardown, Amendment 1's R4 applies as
+  first written: Qodo's trial is cancelled and the account removed.
+- **Ruling (2026-12-13), First Passage on hold:** goal 7's probes run on snapshots of First
+  Passage. Asked what the hold means for goal 7, Joshua chose "Goal 7 continues", whose
+  description read: the hold covers new work on First Passage itself; goal 7's probes on the
+  existing snapshots carry on. So goal 7 goes on as planned, and goal 4's build still waits on
+  it.
+- **Ruling (2026-12-16), P4 and P5 start:** "Yes, start both", answering whether to start the
+  TestKit/Proof Loop trial and P4/P5 "with Qodo recorded as a paid-tier limit". So P4 and P5 run
+  on Nool, and Qodo's side of both is recorded as GATED: its trial ended and Joshua declined the
+  paid plan on 2026-12-07 (ruling above).
+- **Ruling (2026-12-16), operator minutes from P4 on:** after "start P4", Joshua wrote "this
+  doesn't seem to be the best way to track minutes, my attention is only needed to approve next
+  steps, not for the agent work", then "amend the minutes rule from P4 on. assume that all I need
+  to do is approve commands with a click" and "so any command that needs my approval is roughly
+  30 seconds for me to open, read it and approve". Operator minutes from P4 on are 0.5 minutes per
+  approval or step he takes; P4 is also reported by the frozen wall-clock rule. The plan records
+  this as Amendment 4. The done check's "timed operator minutes" are counted this way from P4 on.
 - **If a tool is limited or blocked:** a tested feature behind a paid tier, or a setup that
   fails, is recorded as that limit, with where it showed and the output, and the remaining
   probes go on. No result is guessed for a feature that was not run.
@@ -209,6 +422,25 @@ fails. The action is fixed before the result is in.
   minutes (the plan's decision O6). Claude builds the snapshots, runs the rest of the probes and
   drafts the results.
 
+## 8. Advance checks: a ten-bug trial
+
+- **Ruling (2026-12-16):** "Approve the 10-bug trial and put DataDecide on hold" and "It's hard to
+  gauge at this point, I would say $100 budget is reasonable". The local Claude session had asked
+  him to approve the trial only, with a new goal recorded for it. It told him that it reads the
+  $100 as the limit for the whole experiment, trial included, unless he raises it.
+- **Decides:** whether a fair test of checks written in advance against ordinary agent review can
+  be run at all: enough suitable bugs, isolated sessions, usable verdicts, fair labels and a known
+  cost. It does not decide whether such checks work.
+- **Done when:** the trial registered in
+  [experiments/advance-checks/TRIAL.md](../experiments/advance-checks/TRIAL.md) has run or
+  stopped, and a report gives each of its five checks with the evidence behind it.
+- **If it fails:** stop and report. A main run needs its own rules, limit and ruling whether the
+  trial passes or not.
+- **Order:** runs alongside goals 2 and 7. It is not goal 4's build, and changes nothing about it.
+- **DataDecide:** the plan for a decision experiment engine is on hold and not ruled on. Joshua
+  merged the plan document (PR #91, `17fc608`) on 2026-12-16; it authorises, builds and starts
+  nothing.
+
 ## Not goals
 
 - **Exp0:** abandoned.
@@ -216,3 +448,6 @@ fails. The action is fixed before the result is in.
 - **Gate Canary as a product:** closed by its registered outcome
   ([experiments/gate-canary/RESULTS.md](../experiments/gate-canary/RESULTS.md)).
 - **First Passage trading work as the objective:** superseded.
+- **First Passage:** on hold (rulings of 2026-12-13). New development, trading research,
+  deployments and live integrations are suspended; its historical evidence and experimental
+  fixtures are kept, goal 7's probes on its snapshots continue, and T1–T4 stay for goal 2.

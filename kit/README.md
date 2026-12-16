@@ -1,12 +1,13 @@
 # Prefrontal process kit
 
-Version: see [VERSION](VERSION). A version counts for a trial only at the commit where it was
-reviewed and merged in Prefrontal's repository, and the trial names that commit.
+Version: see [VERSION](VERSION). Each version is a copy of files reviewed and merged in
+Prefrontal's repository, which is private; the kit repository's commit for that version names
+the Prefrontal commit it was copied from. A trial report names the kit version and the kit
+repository's commit.
 
 A small set of written practices, two agent skills and two optional Claude Code hooks for
 people who run several coding agents on one codebase. It comes from
-[Prefrontal](../README.md), an executive-function stack for AI agents that is still being
-built. This kit is not that stack. It has no receipts, no trusted runner and no forecasts.
+Prefrontal, an executive-function stack for AI agents that is still being built. This kit is not that stack. It has no receipts, no trusted runner and no forecasts.
 
 ## What it is for
 
@@ -35,9 +36,10 @@ cost in your attention.
 | `hooks/` | `guard_shell_command.py` asks before hook bypasses and destructive git or file commands. `guard_operator_acts.py` asks before merges and before a push whose branch it cannot see (no refspec, or `HEAD`), and refuses auto-merge, unpinned merges and pushes to `main`. Both use `_shell_tokens.py` | Optional |
 | [settings.example.json](settings.example.json) | For your user settings: the hook wiring, credential paths agents may not read, and edit denials for the hooks and those settings | Optional |
 | [REPORT.md](REPORT.md) | What to send back after a trial | For a trial |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | The MIT licence of `fable-method`, which the kit's copy of that skill is adapted from | Keep with the skill |
 
-The hooks and skills are copies of Prefrontal's reviewed files, made by
-[build_kit.py](build_kit.py). Prefrontal-specific names and rules are replaced, and two
+The hooks and skills are copies of Prefrontal's reviewed files, made by a
+build script in Prefrontal's repository. Prefrontal-specific names and rules are replaced, and two
 behaviours are changed. Prefrontal lets an agent's pinned merge through under its operator's
 standing ruling, while this kit asks you each time. Prefrontal leaves a push with no named
 branch to a server rule on `main`, while this kit asks, since you may have no such rule.
