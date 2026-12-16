@@ -21,7 +21,8 @@ Worldview proposal; goal 4 quotes the ruling. The same day he let the Qodo App r
 `prefrontal`'s pull requests, then declined to install it; goal 7 quotes both rulings.
 On 2026-12-08, in a Claude cloud session, he gave five points on Prefrontal and Worldview as one
 product, then answered three questions on pull request #86, which closed unmerged. They are
-recorded after the fact at the end of the mission section, and most were replaced on 2026-12-13.
+recorded after the fact at the end of the mission section. Parts of them were replaced on
+2026-12-13, and on 2026-12-16 he confirmed which.
 On 2026-12-12, in a local Claude session, he accepted the combined proposal from two independent
 market-research passes (Claude's and Codex's); goals 4 and 5 quote the ruling.
 On 2026-12-13, in a Claude chat session, he set a new mission and a four-faculty structure, put
@@ -141,8 +142,9 @@ words are on `main`. His words, quoted by that session:
   3. Goal 4's stale-context slice, run on First Passage, is where Worldview gets proven. No pass
      threshold for "proven" is set.
 
-How they stand after 2026-12-13, in Claude's reading after Codex's review, for Joshua to confirm.
-Only the displaced part of each is marked superseded in [rulings.md](rulings.md):
+How they stand after 2026-12-13: Claude's reading, revised after Codex's review, which Joshua
+confirmed on 2026-12-16 in a local Claude session ("Mapping is right"). Only the displaced part
+of each is marked superseded in [rulings.md](rulings.md):
 
 - **Still in force:** answers 1 and 2; the framing, which the 2026-12-13 mission ruling restates
   and widens (Worldview is the Knowledge faculty of Prefrontal); Worldview written with no

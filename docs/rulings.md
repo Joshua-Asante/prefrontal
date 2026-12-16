@@ -22,6 +22,7 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| How the rulings of 2026-12-08, from pull request #86, stand after the rulings of 2026-12-13: only the displaced part of each is marked superseded, as in the 2026-12-08 rows. In force: answers 1 and 2, the framing, Worldview with no article, and proving Worldview inside Prefrontal before anything is built on it, through goal 4's stale-context slice. Replaced: the name Prefrontal/Worldview, the 2026-12-07 status, and doing the proving on First Passage. Claude's reading, revised after Codex's review on pull request #97. No goal, done check or fail rule changes | "Mapping is right" | `docs/goals.md` (mission and structure, earlier rulings of 2026-12-08, how they stand) | — |
 | Goal 8 added: a ten-bug trial, on an independent codebase, of whether checks written in advance can be tested fairly against ordinary agent review. The limit is $100 for the whole experiment, as the session read it to him. The main run is not authorized. The DataDecide plan (PR #91) is on hold. An exception to the 2026-12-13 ruling that no experiment starts, for this trial only | "Approve the 10-bug trial and put DataDecide on hold"; "It's hard to gauge at this point, I would say $100 budget is reasonable" | `docs/goals.md` (goal 8) | — |
 
 ## 2026-12-13
