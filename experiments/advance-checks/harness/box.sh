@@ -1,8 +1,15 @@
 #!/bin/bash
-# box.sh <work dir> <command>: run a command with no network and only the work dir visible
-W="$(readlink -f "$1")"; shift
+# box.sh <work dir> <base64 command> [seconds]: run a command with no network, seeing only the work
+# dir (as /srv) and the system's programs. Exit code 124 means it ran out of time.
+W="$(readlink -f "$1")" || exit 125
+[ -d "$W" ] || exit 125
 exec unshare -rmn --propagation private bash -c '
 set -e
-B=$(mktemp -d /tmp/box.XXXX); mount --bind "$1" "$B"; cd "$B"
-for d in /mnt /home /root /run; do mount -t tmpfs tmpfs "$d" 2>/dev/null || true; done
-export HOME=/home PATH=/usr/bin:/bin; exec timeout 120 bash -c "$2"' _ "$W" "$1"
+mount --bind "$1" /srv
+for d in /mnt /home /root /run /tmp /opt /media; do mount -t tmpfs tmpfs "$d"; done
+cd /srv
+export HOME=/tmp PATH=/usr/bin:/bin LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1
+unset WSL_INTEROP WSLENV WSL_DISTRO_NAME
+# Dropping every capability stops the command from undoing the mounts above.
+exec timeout -k 5 "$3" setpriv --bounding-set=-all --inh-caps=-all --no-new-privs bash -c "$(echo "$2" | base64 -d)"
+' _ "$W" "$2" "${3:-120}"
