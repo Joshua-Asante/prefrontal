@@ -225,6 +225,13 @@ fails. The action is fixed before the result is in.
   configuration is set up on First Passage. "Goal 4 remains limited to the stale-context slice,
   subject to Goal 7 and the TestKit/Proof Loop evaluation." This ruling does not change goal 4's
   done check.
+- **Ruling (2026-12-16), the TestKit and Proof Loop trial starts:** asked "Should I start the
+  TestKit/Proof Loop trial and P4/P5, with Qodo recorded as a paid-tier limit?", Joshua answered
+  "Yes, start both", and, asked to clone both tools into a scratch folder, "Yes, clone both".
+  The trial ran in local scratch repositories outside `prefrontal`. Neither tool covers the
+  slice, so it is not integrated instead; results in
+  [experiments/stale-context-trial/RESULTS.md](../experiments/stale-context-trial/RESULTS.md).
+  This ruling does not change goal 4's done check.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 
@@ -338,6 +345,10 @@ fails. The action is fixed before the result is in.
   description read: the hold covers new work on First Passage itself; goal 7's probes on the
   existing snapshots carry on. So goal 7 goes on as planned, and goal 4's build still waits on
   it.
+- **Ruling (2026-12-16), P4 and P5 start:** "Yes, start both", answering whether to start the
+  TestKit/Proof Loop trial and P4/P5 "with Qodo recorded as a paid-tier limit". So P4 and P5 run
+  on Nool, and Qodo's side of both is recorded as GATED: its trial ended and Joshua declined the
+  paid plan on 2026-12-07 (ruling above).
 - **If a tool is limited or blocked:** a tested feature behind a paid tier, or a setup that
   fails, is recorded as that limit, with where it showed and the output, and the remaining
   probes go on. No result is guessed for a feature that was not run.

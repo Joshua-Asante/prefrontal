@@ -22,6 +22,7 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| Start the TestKit and Proof Loop trial (goal 4) and goal 7's P4 and P5, with Qodo's side of P4 and P5 recorded as a paid-tier limit; clone both tools into a scratch folder | "Yes, start both"; "Yes, clone both" | `docs/goals.md` (goals 4 and 7) | — |
 | Goal 8 added: a ten-bug trial, on an independent codebase, of whether checks written in advance can be tested fairly against ordinary agent review. The limit is $100 for the whole experiment, as the session read it to him. The main run is not authorized. The DataDecide plan (PR #91) is on hold. An exception to the 2026-12-13 ruling that no experiment starts, for this trial only | "Approve the 10-bug trial and put DataDecide on hold"; "It's hard to gauge at this point, I would say $100 budget is reasonable" | `docs/goals.md` (goal 8) | — |
 
 ## 2026-12-13

@@ -1,0 +1,80 @@
+# TestKit and Proof Loop on one Prefrontal handoff (goal 4)
+
+**Why it ran.** Joshua's ruling of 2026-12-12 ("Accept combined") says that before the
+stale-context slice is built, "TestKit and Proof Loop are tried on one handoff in a scratch
+repository, and integrated instead if either covers it" ([goals.md](../../docs/goals.md), goal 4).
+He started this trial on 2026-12-16 ("Yes, start both"; downloads: "Yes, clone both").
+
+**Result.** Neither tool covers the slice. TestKit's hash freeze covers part of one of its two
+jobs. Proof Loop's mechanical gate covers none of it. Proof Loop's fresh verifier, a model,
+caught the stale premise once, but the 2026-12-12 ruling excludes a model judging conflicts.
+
+## What ran
+
+- **Handoff replayed:** run ledger seq 25. `task/t2` was built from session B's draft of
+  Request 2 after the operator's decision at seq 24 had superseded it. In the scratch repo, D24
+  stands for seq 24's decision, `refs/check_order_t1_historical.py` for blob `b0c00d7` (the
+  defective reference) and `refs/check_order_t1_a2.py` for blob `cd5f627`.
+- **Where:** local git repositories under `C:\tmp\testkit-trial\`, with no remote. They are
+  saved here as bundles (`git clone <bundle>` restores each):
+  [testkit-repo.bundle](testkit-repo.bundle) (TestKit, S1 and S2, plus the trial plan),
+  [proofloop-s1.bundle](proofloop-s1.bundle) and [proofloop-s2.bundle](proofloop-s2.bundle).
+  [harness/](harness/) holds the scripts that wrote scope, observation and attempt files.
+- **Tools,** run from their clones without installing either as a plugin:
+  - TestKit, `winhok/testkit` at `87451363`: `skills/_test-run-shared/scripts/test_run.py`
+    (`freeze`, `record`, `evaluate`, as `test-acceptance` directs), in `acceptance` mode;
+  - Proof Loop, `LeoStehlik/proof-loop` at `5f37f420`: `bin/proof-loop init` and `check`, and
+    its verifier brief given to a fresh Claude subagent that saw only the project copy, not the
+    trial plan.
+- **Plan and predictions** were committed before any run (`f9410eb` in the TestKit bundle,
+  `TRIAL.md`). Every TestKit outcome below matched its prediction.
+
+## Outcomes
+
+What the slice needs, and what each tool did:
+
+| Need | TestKit | Proof Loop |
+| --- | --- | --- |
+| Flag at run setup a premise already superseded (S1) | No: `freeze` hashed the superseded draft, and `evaluate` gave `passed` | Gate: no. Fresh verifier: yes, once (below) |
+| List the runs that relied on a premise when it is superseded (S2) | Partly: a run is `stale` only if its frozen file changes. A new superseding record leaves it `passed` (E2). No index: each run is evaluated by hand | No: `check` gave `PROOF_LOOP_PASS` after E2, E3 and E4 |
+| Flag per decision, not per file | No: an unrelated ruling in the same log file staled the run (E1), with the same output as a real supersession | No |
+| Re-run frozen examples on the exact commit | No: the target build is a string the caller supplies, and nothing re-runs | No |
+
+S2's events, evaluated after each (TestKit commits `9e9e553`, `bc8ef17`, `722e809`):
+
+| Event | TestKit, decision in its own file | TestKit, decision in a rulings log | Proof Loop gate |
+| --- | --- | --- | --- |
+| E0, both runs accepted under D24 | passed | passed | PASS |
+| E1, unrelated ruling D25 appended to the log | passed | stale `['req']` (false alarm) | not applicable |
+| E2, D30 supersedes D24 as a new file and log row | passed (missed) | stale `['req']` | PASS |
+| E3, D24's file edited to say it is superseded | stale `['req']` | stale `['req']` | PASS |
+| E4, the frozen spec's AC1 rewritten after verify | not run | not run | PASS |
+
+**S1 on Proof Loop.** The verifier failed AC1. It read `decisions/D24-operator.md` and
+`decisions/rulings.md`, found that D24 superseded the draft the spec was frozen from, and wrote
+`problems.md` (`ea6795e` in the S1 bundle). The gate then gave `PROOF_LOOP_FAIL` (exit 1),
+checked by Claude, not taken from the report. Limits on this catch: one run; the repository had
+eight files, with the decision beside the code; AC1 named REQ-T2-1, the id D24 revises. It is a
+model's judgment on one run, so it is no mechanical check, and it is the route the 2026-12-12
+ruling excludes ("no model judges conflicts").
+
+## What this means for goal 4
+
+- Neither tool is a drop-in for the slice, so the ruling's "integrate instead" does not apply.
+- Worth reusing from TestKit (MIT): its frozen scope with a SHA-256 per source, and `evaluate`
+  naming the stale source. The slice adds what it lacks: one record per decision, a
+  `supersedes` link that stales dependants even when the old record is untouched, and an
+  index from decisions to the runs that froze them.
+- Proof Loop's fresh verifier is a check by a model, not one the slice can rely on. It may still
+  be worth keeping as a second line, and that is Joshua's call.
+
+## Not covered
+
+- One handoff, one run per case, on an eight-file stand-in for seq 25, not on `prefrontal-sandbox`.
+- TestKit's other skills (`testspec-update`, `defect-verification`) were not tried. Its docs
+  are mostly in Chinese; `test-acceptance/SKILL.md` and the execution contract were read in the
+  original.
+- No review by Codex yet.
+- The first TestKit clone pulled its demo videos (about 15 MB) against the plan, because Git
+  Bash rewrote the sparse-checkout pattern. That clone was deleted and replaced with one of
+  2.2 MB before anything ran.
