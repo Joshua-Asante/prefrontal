@@ -68,10 +68,17 @@ Each is a fresh session that gets only the files named here.
 | Check | Holds if |
 | --- | --- |
 | Enough bugs | At least 17 of the 30 qualify |
-| Isolation | A read of every transcript finds no session that saw a label, the real fix or another session's output |
-| Usable verdicts | Every review and every set of checks gives a clear accept or reject |
+| Isolation | A read of every transcript finds no session that saw anything section 3 does not give it. The reviews and the examiner are given the fix, and the reviews its summary. Labels, the real fix, the checks and any review are given to no session |
+| Usable verdicts | At least 7 of the 10 attempts pass the existing tests and so are reviewed, checked and labelled, and every review and set of checks on them gives a clear accept or reject |
 | Labelling | At most 1 fix is unknown |
-| Cost | The projected cost of the main run fits what is left of the limit in section 6 |
+| Cost | The projection below fits what is left of the limit in section 6 |
+
+**Cost projection.** The reference workload is 150 attempts, of which 100 pass the existing tests:
+
+`150 × (mean cost of one check writer + one fixer) + 100 × (mean cost of Review 1 + Review 2 + examiner + any session used for labelling)`
+
+Each mean is the trial's own, at list prices, over the sessions of that kind that ran, failures
+included. The workload only fixes this calculation. It does not authorize a main run or set its size.
 
 If one fails, the trial stops and is reported as it stands. If only the cost check fails, the
 figure goes to Joshua, who may set a different limit for the main run. Nothing continues without
