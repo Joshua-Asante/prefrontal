@@ -19,7 +19,7 @@ import pytest  # noqa: E402
 
 
 class Results:
-    """With --results, list each passed test and each failed test or subtest as a line of JSON."""
+    """With --results, list each passed or failed test and subtest as a line of JSON."""
 
     def __init__(self):
         self.rows = []
@@ -30,7 +30,7 @@ class Results:
 
     def pytest_runtest_logreport(self, report):
         case = getattr(report, "context", None)  # only a subtest's report has one
-        if report.failed or (report.passed and report.when == "call" and case is None):
+        if report.failed or (report.passed and report.when == "call"):
             self.rows.append([report.nodeid, "" if case is None else str(case),
                               "FAILED" if report.failed else "PASSED"])
 

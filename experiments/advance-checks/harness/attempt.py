@@ -16,6 +16,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import sessions
@@ -54,24 +55,23 @@ def results(text: str) -> list[tuple[str, str, str]]:
             for line in text.splitlines() if line.startswith("RESULT [")]
 
 
-def outcomes(text: str) -> dict[str, str]:
-    """{test: PASSED or FAILED}. A test with a failed subtest has failed."""
-    found: dict[str, str] = {}
-    for test, _, outcome in results(text):
-        if found.get(test) != "FAILED":
-            found[test] = outcome
+def cases(text: str) -> dict[tuple[str, str], Counter]:
+    """How often each test, and each subtest by its name, passed and failed."""
+    found: dict[tuple[str, str], Counter] = defaultdict(Counter)
+    for test, case, outcome in results(text):
+        found[test, case][outcome] += 1
     return found
 
 
 def new_failures(before: str, after: str) -> list[str]:
-    """Tests and subtests that fail in the second run but not in the first, and tests that passed
-    in the first and are missing from the second."""
-    failed = [{(test, case) for test, case, outcome in results(text) if outcome == "FAILED"}
-              for text in (before, after)]
-    now = outcomes(after)
-    gone = [f"NOT RUN {test}" for test, outcome in outcomes(before).items()
-            if outcome == "PASSED" and test not in now]
-    return sorted([f"FAILED {test} {case}".rstrip() for test, case in failed[1] - failed[0]] + gone)
+    """Tests and subtests that fail in the second run but not in the first, and those the first run
+    had and the second did not run, or skipped."""
+    then, now = cases(before), cases(after)
+    failed = {case for case, got in now.items() if got["FAILED"]}
+    failed -= {case for case, got in then.items() if got["FAILED"]}
+    lost = {case for case, got in then.items() if now[case].total() < got.total()}
+    return [f"{what} {test} {case}".rstrip() for what, found in (("FAILED", failed), ("NOT RUN", lost))
+            for test, case in sorted(found)]
 
 
 def run_pytest(files: dict, arguments: str, seconds: int = 120, lines: int = 60,
@@ -162,11 +162,11 @@ def attempt(bug: str, reviews: int = 2) -> dict:
         """An unfinished writer's checks are run for the record, but give no verdict."""
         return checks_verdict(code, text) if out["check_writer"] == "finished" else "missing"
 
-    # The old tests on the unfixed code. Some can fail in the sandbox before anyone changes anything.
+    # The old tests on the unfixed code, to see afterwards that every one of them still ran.
     baseline = records / "tests-on-unfixed.txt"
     if not baseline.exists():
         code, text = run_tests_of(source / "code", source / "code", deps, project, ALL_LINES)
-        if checks_verdict(code, text) == "missing" or not outcomes(text):
+        if checks_verdict(code, text) == "missing" or not results(text):
             raise RuntimeError(f"the old tests did not run: {code}\n{text[-2000:]}")
         baseline.write_text(text, encoding="utf-8")
 
@@ -199,7 +199,7 @@ def attempt(bug: str, reviews: int = 2) -> dict:
             "", "Failing before the fix:", *(already or ["none"]), ""]), encoding="utf-8")
         out["passes_existing_tests"] = (
             bool(patch) and result.ended == "finished" and not broken
-            and checks_verdict(code, text) != "missing" and bool(outcomes(text)))
+            and checks_verdict(code, text) == "accept" and bool(results(text)))
         save()
     if not out["passes_existing_tests"]:
         return out

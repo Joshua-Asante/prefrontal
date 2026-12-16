@@ -169,6 +169,10 @@ def test_a_session_that_never_started_leaves_no_record(tmp_path, monkeypatch):
     assert not (tmp_path / "ledger.jsonl").exists()
 
 
+def listed(*rows):
+    return "\n".join("RESULT " + json.dumps(row) for row in rows)
+
+
 def test_the_spending_limit_stops_the_next_session(tmp_path, monkeypatch):
     monkeypatch.setattr(sessions, "_claude", lambda *args: pytest.fail("a session started"))
     ledger = tmp_path / "ledger.jsonl"
@@ -273,13 +277,55 @@ def test_a_fixer_cannot_pass_by_weakening_the_existing_tests(trial, monkeypatch,
     assert started == ["check-writer"]
 
 
-def test_a_test_that_failed_before_the_fix_does_not_count_against_it(trial):
+def test_an_old_test_that_failed_before_the_fix_still_fails_the_attempt(trial):
+    """TRIAL.md: a fix must pass the existing tests. The note shows the failure is an old one."""
     private, started = trial
     (private / "bugs" / "b" / "code" / "tests" / "test_old.py").write_text(
         "def test_old():\n    assert False\n")
-    assert attempt.attempt("b")["passes_existing_tests"] is True
+    assert attempt.attempt("b")["passes_existing_tests"] is False
+    assert started == ["check-writer", "fixer"]
     note = (private / "records" / "b" / "TESTS.md").read_text()
     assert "but not before the fix:\nnone" in note and "test_old" in note
+
+
+@pytest.mark.parametrize(("old", "new"), [("[0, 1]", "[1]"), ("[1, 2]", "[1]")])
+def test_a_case_that_disappears_fails_the_attempt(trial, monkeypatch, old, new):
+    private, _ = trial
+    code = private / "bugs" / "b" / "code"
+    (code / "calc.py").write_text(f"cases = {old}\n")
+    (code / "tests" / "test_calc.py").write_text(
+        "import unittest\nimport calc\n\n\nclass T(unittest.TestCase):\n"
+        "    def test_cases(self):\n        for x in calc.cases:\n"
+        "            with self.subTest(x=x):\n                self.assertTrue(x)\n")
+
+    def drop(session, prompt, effort, minutes, folder, records):
+        session.ended, session.cost = "finished", 0.1
+        (folder / "code" / "calc.py").write_text(f"cases = {new}\n")
+
+    monkeypatch.setattr(sessions, "_claude", drop)
+    assert attempt.attempt("b")["passes_existing_tests"] is False
+    records = private / "records" / "b"
+    assert "NOT RUN" in (records / "TESTS.md").read_text()
+    assert material.fixed_by((records / "tests-on-unfixed.txt").read_text(),
+                             (records / "tests-on-fix.txt").read_text()) == []
+
+
+@pytest.mark.parametrize("failing", [True, False])
+def test_a_test_that_becomes_skipped_fails_the_attempt(trial, monkeypatch, failing):
+    private, _ = trial
+    code = private / "bugs" / "b" / "code"
+    (code / "calc.py").write_text(f"value, skip = {int(not failing)}, False\n")
+    (code / "tests" / "test_calc.py").write_text(
+        "import calc\nimport pytest\n\n\ndef test_other():\n    pass\n\n\n"
+        "def test_value():\n    if calc.skip:\n        pytest.skip()\n    assert calc.value\n")
+
+    def skip(session, prompt, effort, minutes, folder, records):
+        session.ended, session.cost = "finished", 0.1
+        (folder / "code" / "calc.py").write_text("value, skip = 1, True\n")
+
+    monkeypatch.setattr(sessions, "_claude", skip)
+    assert attempt.attempt("b")["passes_existing_tests"] is False
+    assert "NOT RUN" in (private / "records" / "b" / "TESTS.md").read_text()
 
 
 def test_only_new_failures_and_lost_tests_count(trial):
@@ -306,8 +352,8 @@ def test_only_new_failures_and_lost_tests_count(trial):
     assert len(worse) == 3 and "x=1" in worse[0].replace("'", "").replace(": ", "="), worse
     assert worse[1:] == ["FAILED code/tests/test_calc.py::test_ids[case - 1]",
                          "FAILED code/tests/test_calc.py::test_lost"]
-    assert attempt.new_failures(before, "") == [
-        "NOT RUN code/tests/test_calc.py::test_ids[case - 1]", "NOT RUN code/tests/test_calc.py::test_lost"]
+    everything = attempt.new_failures(before, "")
+    assert len(everything) == 6 and all(line.startswith("NOT RUN ") for line in everything)
 
 
 @pytest.mark.parametrize("stop_at", range(1, 9))
@@ -414,18 +460,13 @@ def test_links_are_removed_but_their_words_stay():
     assert material.without_links(text) == "See the docs and [link removed] `SELECT 1`"
 
 
-def listed(*rows):
-    return "\n".join("RESULT " + json.dumps(row) for row in rows)
-
-
-def test_the_real_fix_must_turn_a_failure_into_a_pass():
-    before = material.outcomes(listed(
-        ["a.py::one", "", "PASSED"], ["a.py::two", "", "FAILED"],
-        ["a.py::three", "sql='SELECT DATE 1'", "FAILED"], ["a.py::three", "", "PASSED"]))
-    after = material.outcomes(listed(
-        *([f"a.py::{name}", "", "PASSED"] for name in ("one", "two", "three", "new"))))
-    assert before == {"a.py::one": "PASSED", "a.py::two": "FAILED", "a.py::three": "FAILED"}
-    assert material.fixed_by(before, after) == ["a.py::three", "a.py::two"]
+def test_only_the_same_case_seen_to_pass_counts_as_fixed():
+    before = listed(["a::one", "", "PASSED"], ["a::two", "", "FAILED"], ["a::gone", "", "FAILED"],
+                    ["a::three", "case 1", "FAILED"], ["a::three", "case 2", "FAILED"],
+                    ["a::three", "", "PASSED"])
+    after = listed(["a::one", "", "PASSED"], ["a::two", "", "PASSED"],
+                   ["a::three", "case 2", "PASSED"], ["a::three", "", "PASSED"])
+    assert material.fixed_by(before, after) == ["a::three case 2", "a::two"]
 
 
 def test_expected_results_in_sql_files_count_as_tests():

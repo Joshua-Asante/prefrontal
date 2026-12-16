@@ -46,9 +46,9 @@ signed out, is not a session: it is not recorded and is started again.
   code. `old_tests_broken_by_real_fix` lists old tests that even the real fix breaks.
 - "Existing tests" are the unfixed code's own tests and pytest settings, put back over the fixer's
   copy. The fixer's changes to them stay in the patch that the reviews and the examiner see.
-- They are run on the unfixed code first. A fix passes them if it adds no failing test or subtest and
-  every test that passed still runs. Some fail before any change, because the sandbox's DuckDB is
-  newer than the old code.
+- A fix passes them only if every one passes. They also run on the unfixed code first, so that a test
+  or subtest that no longer runs counts as a failure, and so that tests which fail before any change
+  are seen. No fix can pass while the sandbox itself fails one.
 - If the check writer did not finish, its checks are run for the record but their verdict is missing.
 - A stopped run goes on from its last finished session. A session cut off part way stops the run
   until a person has checked its cost and moved its record away.

@@ -15,7 +15,7 @@ import sys
 import tarfile
 from pathlib import Path
 
-from attempt import ALL_LINES, PRIVATE, new_failures, outcomes, run_tests_of
+from attempt import ALL_LINES, PRIVATE, cases, new_failures, results, run_tests_of
 
 QUERY = """
 query($owner: String!, $name: String!, $number: Int!) {
@@ -74,10 +74,11 @@ def snapshot(clone: Path, commit: str, folder: Path) -> None:
         files.extractall(folder, filter="data")
 
 
-def fixed_by(before: dict[str, str], after: dict[str, str]) -> list[str]:
-    """Tests that fail in the first run and pass in the second."""
-    return sorted(test for test, outcome in after.items()
-                  if outcome == "PASSED" and before.get(test) == "FAILED")
+def fixed_by(before: str, after: str) -> list[str]:
+    """Tests and subtests that fail in the first run and are seen to pass in the second."""
+    then, now = cases(before), cases(after)
+    return sorted(f"{test} {case}".rstrip() for (test, case), got in then.items()
+                  if got["FAILED"] and now[test, case]["PASSED"] and not now[test, case]["FAILED"])
 
 
 def test_files(changed: list[str]) -> list[str]:
@@ -121,15 +122,14 @@ def prepare(row: dict, clone: Path, repo: str) -> dict:
                 tests_from, code, PRIVATE / "deps-linux",
                 {"tests": "--tb=no " + " ".join(f"code/{path}" for path in names), "seconds": 900},
                 ALL_LINES)
-            if exit_code not in (0, 1) or not outcomes(text):
+            if exit_code not in (0, 1) or not results(text):
                 raise RuntimeError(f"tests did not run: {exit_code}\n{text[-2000:]}")
             return text
 
         # The real fix's tests, then the old tests, each on the code before and after the fix.
         new_tests = run(after, before), run(after, after)
         old_tests = run(before, before), run(before, after)
-        result["fixed_tests"] = fixed_by(*map(outcomes, new_tests))
-        result["fixed_cases"] = new_failures(new_tests[1], new_tests[0])
+        result["fixed_tests"] = fixed_by(*new_tests)
         result["still_failing"] = new_failures("", new_tests[1])
         result["old_tests_already_failing"] = new_failures("", old_tests[0])
         result["old_tests_broken_by_real_fix"] = new_failures(*old_tests)
