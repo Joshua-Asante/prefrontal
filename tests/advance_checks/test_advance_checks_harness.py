@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -281,11 +282,32 @@ def test_a_test_that_failed_before_the_fix_does_not_count_against_it(trial):
     assert "but not before the fix:\nnone" in note and "test_old" in note
 
 
-def test_only_new_failures_and_lost_tests_count():
-    old = "SUBFAILED[case 1] code/tests/a.py::one - x\nPASSED code/tests/a.py::two"
-    assert attempt.new_failures(old, old.replace("- x", "- y")) == []
-    assert attempt.new_failures(old, "SUBFAILED[case 2] code/tests/a.py::one - x") == [
-        "NOT RUN tests/a.py::two", "SUBFAILED[case 2] code/tests/a.py::one"]
+def test_only_new_failures_and_lost_tests_count(trial):
+    private, _ = trial
+    code = private / "bugs" / "b" / "code"
+    (code / "tests" / "test_calc.py").write_text(
+        "import unittest\nimport pytest\nfrom calc import double\n\n\n"
+        "@pytest.mark.parametrize('x', [1, 2], ids=['case - 1', 'case - 2'])\n"
+        "def test_ids(x):\n    assert double(x) == 2\n\n\n"
+        "def test_lost():\n    assert double(0) == 1\n\n\n"
+        "class TestCases(unittest.TestCase):\n    def test_sub(self):\n"
+        "        for x in (1, 2):\n            with self.subTest('a case', x=x):\n"
+        "                self.assertEqual(double(x), 2)\n")
+
+    def run_with(body):
+        (code / "calc.py").write_text(body)
+        return attempt.run_tests_of(code, code, private / "deps",
+                                    {"tests": "code/tests", "seconds": 60}, attempt.ALL_LINES)[1]
+
+    before = run_with("def double(x):\n    return x + 1\n")
+    assert len(attempt.new_failures("", before)) == 2
+    assert attempt.new_failures(before, before) == []
+    worse = attempt.new_failures(before, run_with("def double(x):\n    return 9\n"))
+    assert len(worse) == 3 and "x=1" in worse[0].replace("'", "").replace(": ", "="), worse
+    assert worse[1:] == ["FAILED code/tests/test_calc.py::test_ids[case - 1]",
+                         "FAILED code/tests/test_calc.py::test_lost"]
+    assert attempt.new_failures(before, "") == [
+        "NOT RUN code/tests/test_calc.py::test_ids[case - 1]", "NOT RUN code/tests/test_calc.py::test_lost"]
 
 
 @pytest.mark.parametrize("stop_at", range(1, 9))
@@ -296,9 +318,9 @@ def test_a_stopped_run_goes_on_without_repeating_a_session(trial, monkeypatch, s
 
     def quick_box(folder, command, seconds=120):
         fixed = (folder / "code" / "calc.py").read_text() == GOOD_CODE
-        name = "code/tests/test_calc.py::test_one"
-        return (0, f"PASSED {name}\n1 passed in 0.1s") if fixed else (
-            1, f"FAILED {name}\n1 failed in 0.1s")
+        row = ["test_calc.py::test_one", "", "PASSED" if fixed else "FAILED"]
+        return (0, listed(row) + "\n1 passed in 0.1s") if fixed else (
+            1, listed(row) + "\n1 failed in 0.1s")
 
     monkeypatch.setattr(attempt, "run_in_box", quick_box)
 
@@ -392,17 +414,18 @@ def test_links_are_removed_but_their_words_stay():
     assert material.without_links(text) == "See the docs and [link removed] `SELECT 1`"
 
 
+def listed(*rows):
+    return "\n".join("RESULT " + json.dumps(row) for row in rows)
+
+
 def test_the_real_fix_must_turn_a_failure_into_a_pass():
-    before = material.outcomes(
-        "PASSED code/tests/a.py::one\nFAILED code/tests/a.py::two - x\n"
-        "SUBFAILED(sql='SELECT DATE 1') code/tests/a.py::three - x\nPASSED code/tests/a.py::three\n"
-        "SUBFAILED[a title] (dialect='x y') code/tests/a.py::four - code/tests/b.py::no\nFAILED - no test")
-    after = material.outcomes("\n".join(
-        f"PASSED code/tests/a.py::{name}" for name in ("one", "two", "three", "four", "new")))
-    assert before == {"tests/a.py::one": "PASSED", "tests/a.py::two": "FAILED",
-                      "tests/a.py::three": "FAILED", "tests/a.py::four": "FAILED"}
-    assert material.fixed_by(before, after) == [
-        "tests/a.py::four", "tests/a.py::three", "tests/a.py::two"]
+    before = material.outcomes(listed(
+        ["a.py::one", "", "PASSED"], ["a.py::two", "", "FAILED"],
+        ["a.py::three", "sql='SELECT DATE 1'", "FAILED"], ["a.py::three", "", "PASSED"]))
+    after = material.outcomes(listed(
+        *([f"a.py::{name}", "", "PASSED"] for name in ("one", "two", "three", "new"))))
+    assert before == {"a.py::one": "PASSED", "a.py::two": "FAILED", "a.py::three": "FAILED"}
+    assert material.fixed_by(before, after) == ["a.py::three", "a.py::two"]
 
 
 def test_expected_results_in_sql_files_count_as_tests():

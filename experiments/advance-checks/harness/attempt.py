@@ -48,25 +48,30 @@ def checks_verdict(exit_code: int, output: str) -> str:
     return "missing"
 
 
+def results(text: str) -> list[tuple[str, str, str]]:
+    """Every (test, subtest or "", PASSED or FAILED) that `run_tests.py --results` listed."""
+    return [tuple(json.loads(line.removeprefix("RESULT ")))
+            for line in text.splitlines() if line.startswith("RESULT [")]
+
+
 def outcomes(text: str) -> dict[str, str]:
-    """Pytest's `-rA` summary as {test: PASSED, FAILED or ERROR}."""
-    # A failed subtest names its own values, which can hold spaces, before the test.
-    found = re.findall(r"^(PASSED|FAILED|ERROR|SUBFAILED)\b.*?\scode/(tests/\S+)", text, re.M)
-    results: dict[str, str] = {}
-    for outcome, test in found:
-        if results.get(test, "PASSED") == "PASSED":
-            results[test] = "FAILED" if outcome == "SUBFAILED" else outcome
-    return results
+    """{test: PASSED or FAILED}. A test with a failed subtest has failed."""
+    found: dict[str, str] = {}
+    for test, _, outcome in results(text):
+        if found.get(test) != "FAILED":
+            found[test] = outcome
+    return found
 
 
 def new_failures(before: str, after: str) -> list[str]:
     """Tests and subtests that fail in the second run but not in the first, and tests that passed
     in the first and are missing from the second."""
-    failed = [set(re.findall(r"^(?:FAILED|ERROR|SUBFAILED)\b.*?\scode/tests/\S+", text, re.M))
+    failed = [{(test, case) for test, case, outcome in results(text) if outcome == "FAILED"}
               for text in (before, after)]
-    then, now = outcomes(before), outcomes(after)
-    gone = {f"NOT RUN {test}" for test, got in then.items() if got == "PASSED" and test not in now}
-    return sorted((failed[1] - failed[0]) | gone)
+    now = outcomes(after)
+    gone = [f"NOT RUN {test}" for test, outcome in outcomes(before).items()
+            if outcome == "PASSED" and test not in now]
+    return sorted([f"FAILED {test} {case}".rstrip() for test, case in failed[1] - failed[0]] + gone)
 
 
 def run_pytest(files: dict, arguments: str, seconds: int = 120, lines: int = 60,
@@ -98,7 +103,7 @@ def run_tests_of(tests_from: Path, code: Path, deps: Path, project: dict, lines:
                 shutil.copytree(original, target)
             elif original.exists():
                 shutil.copy2(original, target)
-        return run_pytest({"code": folder / "code", "deps": deps}, "-rA " + project["tests"],
+        return run_pytest({"code": folder / "code", "deps": deps}, "--results " + project["tests"],
                           project["seconds"], lines)
     finally:
         remove(folder)
