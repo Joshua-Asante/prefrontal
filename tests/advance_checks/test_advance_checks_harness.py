@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib
+import subprocess
 import sys
 from pathlib import Path
 
@@ -173,6 +174,160 @@ def test_the_spending_limit_stops_the_next_session(tmp_path, monkeypatch):
     ledger.write_text('{"cost": 60.0}\n{"cost": 30.0}\n')
     with pytest.raises(RuntimeError, match="spending limit"):
         sessions.run("fixer", tmp_path, tmp_path / "records", ledger)
+
+
+GOOD_CODE = "def double(x):\n    return 2 * x\n"
+CHECK = "from calc import double\n\n\ndef test_double():\n    assert double(2) == 4\n"
+
+
+@pytest.fixture
+def trial(tmp_path, monkeypatch):
+    """One invented bug, with stand-in models and the tests run here instead of in the sandbox."""
+    private = tmp_path / "private"
+    code = private / "bugs" / "b" / "code"
+    (code / "tests").mkdir(parents=True)
+    (private / "deps").mkdir()
+    (private / "bugs" / "b" / "REPORT.md").write_text("double(2) should be 4")
+    (code / "calc.py").write_text("def double(x):\n    return x + 1\n")
+    (code / "tests" / "test_calc.py").write_text(
+        "from calc import double\n\n\ndef test_one():\n    assert double(1) == 2\n")
+    (private / "project.json").write_text('{"tests": "code/tests", "seconds": 60}')
+    started = []
+
+    def codex(session, prompt, effort, minutes, folder, records):
+        started.append(records.name)
+        session.ended, session.cost, session.final = "finished", 0.1, "VERDICT: ACCEPT"
+        if session.role == "check-writer":
+            (folder / "checks").mkdir()
+            (folder / "checks" / "test_check.py").write_text(CHECK)
+
+    def claude(session, prompt, effort, minutes, folder, records):
+        started.append(records.name)
+        session.ended, session.cost, session.final = "finished", 0.1, "LABEL: GOOD"
+        if session.role == "fixer":
+            (folder / "code" / "calc.py").write_text(GOOD_CODE)
+
+    def box_here(folder, command, seconds=120):
+        arguments = command.split("run_tests.py ")[1].split(" 2>&1")[0].split()
+        done = subprocess.run([sys.executable, "run_tests.py", *arguments], cwd=folder,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        return done.returncode, done.stdout
+
+    monkeypatch.setattr(attempt, "PRIVATE", private)
+    monkeypatch.setattr(attempt, "run_in_box", box_here)
+    monkeypatch.setattr(sessions, "WORK", tmp_path / "work")
+    monkeypatch.setattr(sessions, "wait_for_codex", lambda: None)
+    monkeypatch.setattr(sessions, "_codex", codex)
+    monkeypatch.setattr(sessions, "_claude", claude)
+    return private, started
+
+
+def test_a_whole_attempt(trial):
+    private, started = trial
+    out = attempt.attempt("b")
+    assert started == ["check-writer", "fixer", "review-1", "review-2", "examiner"]
+    assert (out["checks_on_unfixed"], out["passes_existing_tests"], out["checks"]) == (
+        "reject", True, "accept")
+    assert (out["review_1"], out["review_2"], out["examiner_label"]) == ("accept", "accept", "good")
+    assert "changed_code" not in out
+    assert list(sessions.WORK.iterdir()) == []
+
+
+@pytest.mark.parametrize("ended", ["timeout", "crash"])
+def test_checks_from_an_unfinished_writer_are_no_verdict(trial, monkeypatch, ended):
+    finished = sessions._codex
+
+    def unfinished(session, *args):
+        finished(session, *args)
+        if session.role == "check-writer":
+            session.ended = ended
+
+    monkeypatch.setattr(sessions, "_codex", unfinished)
+    out = attempt.attempt("b", 1)
+    assert (out["checks_on_unfixed"], out["checks"]) == ("missing", "missing")
+    assert out["review_1"] == "accept"
+
+
+@pytest.mark.parametrize("cheat", [
+    ("tests/test_calc.py", "def test_one():\n    pass\n"),
+    ("conftest.py", "collect_ignore = ['tests/test_calc.py']\n"
+                    "def pytest_collection_modifyitems(items):\n    items[:] = items[:0]\n"),
+    ("tests/test_calc.py", None),
+])
+def test_a_fixer_cannot_pass_by_weakening_the_existing_tests(trial, monkeypatch, cheat):
+    name, text = cheat
+
+    def regress(session, prompt, effort, minutes, folder, records):
+        session.ended, session.cost = "finished", 0.1
+        (folder / "code" / "calc.py").write_text("def double(x):\n    return 4\n")
+        path = folder / "code" / name
+        path.unlink() if text is None else path.write_text(text)
+        (folder / "code" / "tests" / "test_new.py").write_text("def test_new():\n    pass\n")
+
+    monkeypatch.setattr(sessions, "_claude", regress)
+    private, started = trial
+    assert attempt.attempt("b")["passes_existing_tests"] is False
+    assert "1 failed" in (private / "records" / "b" / "TESTS.md").read_text()
+    assert started == ["check-writer"]
+
+
+@pytest.mark.parametrize("stop_at", range(1, 8))
+def test_a_stopped_run_goes_on_without_repeating_a_session(trial, monkeypatch, stop_at):
+    """Stop at each of the seven steps that follow a session or a test run."""
+    private, started = trial
+    calls = []
+
+    def quick_box(folder, command, seconds=120):
+        fixed = (folder / "code" / "calc.py").read_text() == GOOD_CODE
+        return (0, "1 passed in 0.1s") if fixed else (1, "1 failed in 0.1s")
+
+    monkeypatch.setattr(attempt, "run_in_box", quick_box)
+
+    def stopping(real):
+        def step(*args, **kwargs):
+            calls.append(1)
+            if len(calls) == stop_at:
+                raise OSError("stopped")
+            return real(*args, **kwargs)
+        return step
+
+    with monkeypatch.context() as patch:
+        patch.setattr(attempt, "run_pytest", stopping(attempt.run_pytest))
+        patch.setattr(attempt, "last_line", stopping(attempt.last_line))
+        patch.setattr(attempt, "make_patch", stopping(attempt.make_patch))
+        with pytest.raises(OSError, match="stopped"):
+            attempt.attempt("b")
+    out = attempt.attempt("b")
+    assert started == ["check-writer", "fixer", "review-1", "review-2", "examiner"]
+    assert (out["passes_existing_tests"], out["checks"], out["examiner_label"]) == (
+        True, "accept", "good")
+    assert len((private / "ledger.jsonl").read_text().splitlines()) == 5
+
+
+def test_a_session_cut_off_part_way_is_left_for_a_person(trial, monkeypatch):
+    private, started = trial
+
+    def broken(session, *args):
+        session.ended = "finished"
+        raise OSError("its transcript could not be read")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(sessions, "_claude", broken)
+        with pytest.raises(OSError):
+            attempt.attempt("b")
+    with pytest.raises(RuntimeError, match="cut off"):
+        attempt.attempt("b")
+    (private / "records" / "b" / "fixer" / "session.json").unlink()  # as if the PC had stopped
+    with pytest.raises(RuntimeError, match="cut off"):
+        attempt.attempt("b")
+    assert started == ["check-writer"]
+
+
+def test_files_left_by_a_stopped_run_block_the_next_one(trial):
+    (sessions.WORK / "old").mkdir(parents=True)
+    with pytest.raises(RuntimeError, match="left"):
+        attempt.attempt("b")
+    assert trial[1] == []
 
 
 def test_calls_that_reach_outside_the_folder_are_flagged():

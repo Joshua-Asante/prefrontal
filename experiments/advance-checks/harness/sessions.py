@@ -27,6 +27,8 @@ ROLES = {  # role: (model, effort, minutes)
     "fixer": ("claude-opus-5-5", "medium", 30),
     "examiner": ("claude-fable-5-2", "high", 30),
 }
+OUTPUTS = {"check-writer": "checks", "fixer": "code", "examiner": "exam"}  # folders to keep
+CACHES = {"__pycache__", ".pytest_cache"}
 FILE_TOOLS = "Read,Edit,Write,Glob,Grep"
 # Words that should never appear in a tool call. Hits are for the person or agent who reads the
 # transcript; no hit is not proof of isolation.
@@ -43,11 +45,21 @@ class Session:
     role: str
     model: str
     prompt_sha256: str
-    ended: str = "crash"  # finished, timeout or crash
+    ended: str = "crash"  # finished, timeout, crash, or error if this script failed
     seconds: float = 0.0
     cost: float = 0.0
     final: str = ""
     suspects: list[str] = field(default_factory=list)
+    code_sha256: str = ""  # the session's code/ folder when it ended
+
+
+def tree_hash(folder: Path) -> str:
+    """One hash for every file's name and content, ignoring what Python writes while running."""
+    files = [path for path in sorted(folder.rglob("*"))
+             if path.is_file() and not CACHES & set(path.relative_to(folder).parts)]
+    lines = [f"{hashlib.sha256(path.read_bytes()).hexdigest()}  "
+             f"{path.relative_to(folder).as_posix()}" for path in files]
+    return hashlib.sha256("\n".join(lines).encode()).hexdigest()
 
 
 def new_folder(files: dict[str, Path | str]) -> Path:
@@ -64,8 +76,21 @@ def new_folder(files: dict[str, Path | str]) -> Path:
     return folder
 
 
+def recorded(records: Path) -> Session | None:
+    """The session already recorded here, if any, so that a stopped run never repeats one."""
+    if not records.exists():
+        return None
+    path = records / "session.json"
+    session = Session(**json.loads(path.read_text())) if path.exists() else None
+    if session is None or session.ended == "error":
+        raise RuntimeError(f"a session was cut off: check its cost in the ledger, then move "
+                           f"{records} away")
+    return session
+
+
 def run(role: str, folder: Path, records: Path, ledger: Path) -> Session:
-    """Run a role's session in `folder`. Its transcript goes to `records`, its cost to `ledger`."""
+    """Run a role's session in `folder`. Its transcript and the folder it was asked to write go to
+    `records`, its cost to `ledger`."""
     spent = [json.loads(line)["cost"] for line in ledger.read_text().splitlines()] if (
         ledger.exists()) else []
     if not may_start(spent):
@@ -84,19 +109,25 @@ def run(role: str, folder: Path, records: Path, ledger: Path) -> Session:
         shutil.rmtree(records)
         raise
     except Exception:
-        _record(session, start, records, ledger)
+        session.ended = "error"
+        _record(session, start, folder, records, ledger)
         raise
-    _record(session, start, records, ledger)
+    _record(session, start, folder, records, ledger)
     return session
 
 
-def _record(session: Session, start: float, records: Path, ledger: Path) -> None:
+def _record(session: Session, start: float, folder: Path, records: Path, ledger: Path) -> None:
+    """The cost first, and session.json last: it marks the record as complete."""
     session.seconds = round(time.monotonic() - start, 1)
-    (records / "session.json").write_text(json.dumps(asdict(session), indent=1))
     with ledger.open("a", newline="\n") as out:
         out.write(json.dumps({"bug": records.parent.name, "session": records.name,
                               "role": session.role, "ended": session.ended,
                               "seconds": session.seconds, "cost": session.cost}) + "\n")
+    output = OUTPUTS.get(session.role)
+    if output and (folder / output).is_dir():
+        shutil.copytree(folder / output, records / output, ignore=shutil.ignore_patterns(*CACHES))
+    session.code_sha256 = tree_hash(folder / "code")
+    (records / "session.json").write_text(json.dumps(asdict(session), indent=1))
 
 
 def wait_for_codex(hours: float = 6) -> None:

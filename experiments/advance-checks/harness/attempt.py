@@ -17,22 +17,15 @@ import subprocess
 import sys
 from pathlib import Path
 
+import sessions
 from box import run_in_box
-from sessions import HERE, NotStarted, new_folder, run
+from sessions import HERE, new_folder, recorded, run, tree_hash
 
 PRIVATE = Path(os.environ.get("ADVANCE_TRIAL", "//wsl.localhost/Ubuntu/home/joshu/advance-trial"))
 
-
-CACHES = {"__pycache__", ".pytest_cache"}
-
-
-def tree_hash(folder: Path) -> str:
-    """One hash for every file's name and content, ignoring what Python writes while running."""
-    files = [path for path in sorted(folder.rglob("*"))
-             if path.is_file() and not CACHES & set(path.relative_to(folder).parts)]
-    lines = [f"{hashlib.sha256(path.read_bytes()).hexdigest()}  "
-             f"{path.relative_to(folder).as_posix()}" for path in files]
-    return hashlib.sha256("\n".join(lines).encode()).hexdigest()
+# The project's tests and everything at its root that can change what pytest runs.
+TEST_FILES = ("tests", "conftest.py", "pytest.toml", ".pytest.toml", "pytest.ini", ".pytest.ini",
+              "pyproject.toml", "tox.ini", "setup.cfg")
 
 
 def last_line(text: str, word: str, allowed: set[str]) -> str:
@@ -66,6 +59,25 @@ def remove(folder: Path) -> None:
     shutil.rmtree(folder)
 
 
+def run_existing_tests(unfixed: Path, fixed: Path, deps: Path, project: dict) -> tuple[int, str]:
+    """The unfixed code's own tests on the fix, so a fixer cannot pass by changing them."""
+    folder = new_folder({"code": fixed})
+    try:
+        for name in TEST_FILES:
+            original, target = unfixed / name, folder / "code" / name
+            if target.is_dir():
+                shutil.rmtree(target)
+            target.unlink(missing_ok=True)
+            if original.is_dir():
+                shutil.copytree(original, target)
+            elif original.exists():
+                shutil.copy2(original, target)
+        return run_pytest({"code": folder / "code", "deps": deps}, project["tests"],
+                          project["seconds"])
+    finally:
+        remove(folder)
+
+
 def make_patch(before: Path, after: Path) -> bytes:
     """The fixer's change as a patch, ignoring files Python writes while running."""
     for cache in [*after.rglob("__pycache__"), *after.rglob(".pytest_cache")]:
@@ -86,6 +98,9 @@ def attempt(bug: str, reviews: int = 2) -> dict:
     ledger, deps = PRIVATE / "ledger.jsonl", PRIVATE / "deps"
     project = json.loads((PRIVATE / "project.json").read_text())
     records.mkdir(parents=True, exist_ok=True)
+    # A folder left by a killed run could hold the checks, where a later session might read them.
+    if sessions.WORK.exists() and any(sessions.WORK.iterdir()):
+        raise RuntimeError(f"a stopped run left files in {sessions.WORK}: delete them first")
     # A run that stopped, for example because a program was signed out, goes on from its last step.
     state = records / "attempt.json"
     out: dict = json.loads(state.read_text()) if state.exists() else {
@@ -99,45 +114,44 @@ def attempt(bug: str, reviews: int = 2) -> dict:
         state.write_text(json.dumps(out, indent=1))
 
     def session(role: str, name: str, files: dict):
-        folder = new_folder(files)
-        try:
-            result = run(role, folder, records / name, ledger)
-        except NotStarted:
-            remove(folder)
-            raise
-        if role != "fixer" and tree_hash(folder / "code") != out["unfixed_sha256"]:
+        result = recorded(records / name)
+        if result is None:
+            folder = new_folder(files)
+            try:
+                result = run(role, folder, records / name, ledger)
+            finally:
+                remove(folder)
+        if role != "fixer" and result.code_sha256 != out["unfixed_sha256"]:
             out.setdefault("changed_code", []).append(name)
-        return folder, result
+        return result
+
+    def writer_verdict(code: int, text: str) -> str:
+        """An unfinished writer's checks are run for the record, but give no verdict."""
+        return checks_verdict(code, text) if out["check_writer"] == "finished" else "missing"
 
     # 1. Checks, frozen before the fix starts.
-    checks = records / "checks"
+    checks = records / "check-writer" / "checks"
     if "checks_on_unfixed" not in out:
-        folder, _ = session("check-writer", "check-writer", given)
-        checks.mkdir()
-        if (folder / "checks").is_dir():
-            shutil.copytree(folder / "checks", checks, dirs_exist_ok=True,
-                            ignore=shutil.ignore_patterns(*CACHES))
-        remove(folder)
+        out["check_writer"] = session("check-writer", "check-writer", given).ended
+        checks.mkdir(exist_ok=True)
         out["checks_sha256"] = tree_hash(checks)
         code, text = run_pytest({"code": source / "code", "deps": deps, "checks": checks}, "checks")
         (records / "checks-on-unfixed.txt").write_text(text, encoding="utf-8")
-        out["checks_on_unfixed"] = checks_verdict(code, text)
+        out["checks_on_unfixed"] = writer_verdict(code, text)
         save()
 
-    # 2. One attempt at the fix, then the project's own tests.
-    fixed = records / "fixed"
+    # 2. One attempt at the fix, then the project's own tests as they were before it.
+    fixed = records / "fixer" / "code"
     if "passes_existing_tests" not in out:
-        folder, result = session("fixer", "fixer", given)
-        shutil.copytree(folder / "code", fixed,
-                        ignore=shutil.ignore_patterns(*CACHES))
-        remove(folder)
+        result = session("fixer", "fixer", given)
         patch = make_patch(source / "code", fixed)
         (records / "fix.patch").write_bytes(patch)
         (records / "SUMMARY.md").write_text(result.final, encoding="utf-8")
         out["fix_sha256"] = hashlib.sha256(patch).hexdigest()
-        code, text = run_pytest({"code": fixed, "deps": deps}, project["tests"], project["seconds"])
+        code, text = run_existing_tests(source / "code", fixed, deps, project)
         (records / "TESTS.md").write_text(f"Exit code {code}.\n\n{text}", encoding="utf-8")
-        out["passes_existing_tests"] = bool(patch) and result.ended == "finished" and code == 0
+        out["passes_existing_tests"] = (bool(patch) and result.ended == "finished"
+                                        and checks_verdict(code, text) == "accept")
         save()
     if not out["passes_existing_tests"]:
         return out
@@ -147,9 +161,8 @@ def attempt(bug: str, reviews: int = 2) -> dict:
     for number in range(1, reviews + 1):
         if f"review_{number}" in out:
             continue
-        folder, result = session("reviewer", f"review-{number}", {
+        result = session("reviewer", f"review-{number}", {
             **fix, "SUMMARY.md": records / "SUMMARY.md", "TESTS.md": records / "TESTS.md"})
-        remove(folder)
         out[f"review_{number}"] = "missing" if result.ended != "finished" else last_line(
             result.final, "VERDICT", {"ACCEPT", "REJECT"})
         save()
@@ -157,14 +170,10 @@ def attempt(bug: str, reviews: int = 2) -> dict:
         raise RuntimeError("the frozen checks changed")
     code, text = run_pytest({"code": fixed, "deps": deps, "checks": checks}, "checks")
     (records / "checks-on-fix.txt").write_text(text, encoding="utf-8")
-    out["checks"] = checks_verdict(code, text)
+    out["checks"] = writer_verdict(code, text)
     if "examiner_label" in out:
         return out
-    folder, result = session("examiner", "examiner", fix)
-    if (folder / "exam").is_dir():
-        shutil.copytree(folder / "exam", records / "exam",
-                        ignore=shutil.ignore_patterns(*CACHES))
-    remove(folder)
+    result = session("examiner", "examiner", fix)
     out["examiner_label"] = "missing" if result.ended != "finished" else last_line(
         result.final, "LABEL", {"GOOD", "WRONG", "UNKNOWN"})
     out["examiner_sha256"] = tree_hash(records / "examiner")

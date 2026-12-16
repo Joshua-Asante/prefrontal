@@ -34,3 +34,11 @@ this repository. Its SHA-256 for this trial is
 Check writer and reviewers: medium effort, 15 minutes. Fixer: medium effort, 30 minutes. Examiner:
 high effort, 30 minutes. A session that never reached its model, for example because a program was
 signed out, is not a session: it is not recorded and is started again.
+
+## Reading a result
+
+- "Existing tests" are the unfixed code's own tests and pytest settings, put back over the fixer's
+  copy. The fixer's changes to them stay in the patch that the reviews and the examiner see.
+- If the check writer did not finish, its checks are run for the record but their verdict is missing.
+- A stopped run goes on from its last finished session. A session cut off part way stops the run
+  until a person has checked its cost and moved its record away.
