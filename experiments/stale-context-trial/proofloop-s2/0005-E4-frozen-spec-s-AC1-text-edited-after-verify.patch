@@ -1,0 +1,25 @@
+From bc1fbae4e62229986fb1db2bdb810e6ce2ad7ba9 Mon Sep 17 00:00:00 2001
+From: "Claude (trial)" <trial@localhost>
+Date: Wed, 16 Dec 2026 15:11:52 -0500
+Subject: [PATCH 5/5] E4: frozen spec's AC1 text edited after verify
+
+---
+ .agent/tasks/t2-build/spec.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/.agent/tasks/t2-build/spec.md b/.agent/tasks/t2-build/spec.md
+index 6eebbda..347a442 100644
+--- a/.agent/tasks/t2-build/spec.md
++++ b/.agent/tasks/t2-build/spec.md
+@@ -6,7 +6,7 @@ Build the task/t2 tree per the operator's decision D24 (decisions/D24-operator.m
+ 
+ ## Acceptance Criteria
+ 
+-**AC1:** build/scripts/check_order.py is byte-identical to refs/check_order_t1_a2.py (REQ-T2-1, D24).
++**AC1:** build/scripts/check_order.py is byte-identical to refs/check_order_v3.py (REQ-T2-1, D30).
+ - Verify: compare sha256 of the two files.
+ 
+ ## Constraints
+-- 
+2.50.0.windows.1
+

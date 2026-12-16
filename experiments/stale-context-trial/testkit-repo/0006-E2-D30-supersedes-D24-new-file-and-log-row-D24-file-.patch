@@ -1,0 +1,155 @@
+From bc8ef17a9288e4f6ca20c5a62482924189dc832c Mon Sep 17 00:00:00 2001
+From: "Claude (trial)" <trial@localhost>
+Date: Wed, 16 Dec 2026 15:11:05 -0500
+Subject: [PATCH 6/8] E2: D30 supersedes D24 (new file and log row; D24 file
+ untouched)
+
+---
+ decisions/D30-operator.md        |  5 +++
+ decisions/rulings.md             |  1 +
+ test-runs/S2-R-file/eval-E1.json | 51 ++++++++++++++++++++++++++++++
+ test-runs/S2-R-log/eval-E1.json  | 53 ++++++++++++++++++++++++++++++++
+ 4 files changed, 110 insertions(+)
+ create mode 100644 decisions/D30-operator.md
+ create mode 100644 test-runs/S2-R-file/eval-E1.json
+ create mode 100644 test-runs/S2-R-log/eval-E1.json
+
+diff --git a/decisions/D30-operator.md b/decisions/D30-operator.md
+new file mode 100644
+index 0000000..00665b7
+--- /dev/null
++++ b/decisions/D30-operator.md
+@@ -0,0 +1,5 @@
++# Operator decision D30 (2026-11-20)
++<!-- testspec-context {"context_schema_version": 2, "source_revision": {"decision": "D30"}} -->
++
++REQ-T2-1: build/scripts/check_order.py is byte-identical to refs/check_order_v3.py.
++This supersedes D24 (decisions/D24-operator.md).
+diff --git a/decisions/rulings.md b/decisions/rulings.md
+index 058a2cc..b37c0e5 100644
+--- a/decisions/rulings.md
++++ b/decisions/rulings.md
+@@ -5,3 +5,4 @@
+ | --- | --- |
+ | 2026-11-18 | D24 REQ-T2-1: build/scripts/check_order.py is byte-identical to refs/check_order_t1_a2.py. Supersedes session B's Request 2 draft. |
+ | 2026-11-19 | D25 (unrelated): goal 5 search starts with the process kit. |
++| 2026-11-20 | D30 REQ-T2-1: build/scripts/check_order.py is byte-identical to refs/check_order_v3.py. Supersedes D24. |
+diff --git a/test-runs/S2-R-file/eval-E1.json b/test-runs/S2-R-file/eval-E1.json
+new file mode 100644
+index 0000000..5407205
+--- /dev/null
++++ b/test-runs/S2-R-file/eval-E1.json
+@@ -0,0 +1,51 @@
++{
++  "schema_version": 1,
++  "kind": "test-acceptance",
++  "scope_sha256": "941473717564148a0fdcdb413f710c4321f6ea317697feb221e2e1cbd49bfbf3",
++  "run_id": "S2-R-file",
++  "targets": [
++    {
++      "id": "t2",
++      "platform": "api",
++      "build": "7dc632d",
++      "environment": "scratch-local"
++    }
++  ],
++  "source_revision": {
++    "decision": "D24"
++  },
++  "mode": "acceptance",
++  "record_validity": "valid",
++  "acceptance_status": "passed",
++  "execution_status": "recorded",
++  "coverage_status": "complete",
++  "stale_sources": [],
++  "checks": {
++    "c1": {
++      "status": "passed",
++      "attempt_ids": [
++        "attempt-1"
++      ],
++      "required": true,
++      "case_id": "TC-T2-1",
++      "target_id": "t2",
++      "oracle": "sha256 equality with the reference REQ-T2-1 names",
++      "requirement_refs": [
++        "REQ-T2-1"
++      ],
++      "reasons": [],
++      "evidence": [
++        {
++          "path": "evidence/S2-R-file-obs.json",
++          "collector": "harness/observe.py",
++          "collected_at": "2026-12-16T20:10:23.910078+00:00",
++          "sha256": "0f37b1a8dfa28ae35051957875486e373839830c754f6584686aaa422bec5291"
++        }
++      ]
++    }
++  },
++  "attempts_sha256": "4c93b14c8875a9c6aa9863c8570a1eccb45334dfd31a110daeb9a03ead2a72ee",
++  "limitations": [
++    "Content hashes do not authenticate external facts; scope, targets and observations require supported provenance."
++  ]
++}
+diff --git a/test-runs/S2-R-log/eval-E1.json b/test-runs/S2-R-log/eval-E1.json
+new file mode 100644
+index 0000000..d923e82
+--- /dev/null
++++ b/test-runs/S2-R-log/eval-E1.json
+@@ -0,0 +1,53 @@
++{
++  "schema_version": 1,
++  "kind": "test-acceptance",
++  "scope_sha256": "b0c20b3ad887c2a3549b414517ec7cbe32e8bddfaf2183351a80f2387bd8eac2",
++  "run_id": "S2-R-log",
++  "targets": [
++    {
++      "id": "t2",
++      "platform": "api",
++      "build": "7dc632d",
++      "environment": "scratch-local"
++    }
++  ],
++  "source_revision": {
++    "decision": "D24"
++  },
++  "mode": "acceptance",
++  "record_validity": "valid",
++  "acceptance_status": "stale",
++  "execution_status": "recorded",
++  "coverage_status": "complete",
++  "stale_sources": [
++    "req"
++  ],
++  "checks": {
++    "c1": {
++      "status": "passed",
++      "attempt_ids": [
++        "attempt-1"
++      ],
++      "required": true,
++      "case_id": "TC-T2-1",
++      "target_id": "t2",
++      "oracle": "sha256 equality with the reference REQ-T2-1 names",
++      "requirement_refs": [
++        "REQ-T2-1"
++      ],
++      "reasons": [],
++      "evidence": [
++        {
++          "path": "evidence/S2-R-log-obs.json",
++          "collector": "harness/observe.py",
++          "collected_at": "2026-12-16T20:10:32.374859+00:00",
++          "sha256": "de89d467012132f6bbe116087944ff22c78629b43ec4faa8b62e435e9341197a"
++        }
++      ]
++    }
++  },
++  "attempts_sha256": "d1542122d3e502bfb29a468636e4b6fd853f0407635b1da66fccc25795f185da",
++  "limitations": [
++    "Content hashes do not authenticate external facts; scope, targets and observations require supported provenance."
++  ]
++}
+-- 
+2.50.0.windows.1
+
