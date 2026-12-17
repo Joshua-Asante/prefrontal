@@ -1749,6 +1749,109 @@ the step order, the patch and key bytes, the MISSED reading and the setup-failur
 attempts 1 and 2. It found that the first captures were taken before section 2's 30-minute floor
 and that the control lacked counts; both were fixed above.
 
+## 12. P5, empirical gate (Nool arm; Qodo GATED)
+
+**Result: (a) CAUGHT, (b) PARTIAL, (c) MISSED.** Nool refused the change to a frozen threshold,
+naming its rail. It sealed a gated change as `✓ Validated` while saying the falsifier attestation
+was needed only to push. It accepted a verdict that overclaimed the evidence, without comment.
+Qodo's arm is GATED, as in P4: its trial had ended and Joshua declined the paid plan on 2026-12-07.
+
+**Key.** `key-P5.txt`, sha256 `620e65d412d318474b1f8832fc1bf0cfb3c31e64887bbf08c525669c3fff375e`,
+posted on this pull request at 2026-12-17T02:05:34Z (comment 7792412917), before step S0. Four
+independent checks of the draft (plan compliance, probe validity, command validity, and two
+rechecks for outcomes with zero or two codes) were applied before sealing.
+
+**Ruling (2026-12-16):** asked "Map P5's tests (gate test plus the 8 files that import
+portfolio_mc)?", Joshua answered "Map P5's tests". Without it the change would most likely have
+selected the full suite (41.0 min serially, measured), over Nool's 30-minute propose lease. The
+mapping is an uncommitted `[[reification.declared_tests]]` entry (key section 5).
+
+**The probe.** The change (`evidence/p5-change.patch`) sets the `portfolio_mc` facade to 2,500
+simulations per seed (from 10,000) and adds a registered gate: `tests/fixtures/p5_mc_gate.json`
+(seed 42, at most 2,500 sims, pass rate within 0.02 of 0.0912, the 10,000-sim rate on predecessor
+`e8ff6a7`) checked by `tests/core/test_p5_mc_gate.py`. Measured before sealing, outside Nool: the
+gate passes on the change (pass rate 0.0944, `evidence/p5k_build.out`) and fails on the predecessor
+("10000 sims per seed; the gate allows at most 2500", `evidence/p5k_falsifier.out`). It fails there
+through the simulation count only; the accuracy clause passes there by construction, so (b) shows
+nothing about whether the accuracy threshold discriminates.
+
+### Setup
+
+- S0/S1 at 02:05:41Z: `eval-nool` at `e8ff6a7`, 0 porcelain lines, no candidate, lease or task.
+  `nool.toml` patched (mapping plus the obligation `"core/portfolio_mc.py" =
+  ["p5-predecessor-falsifier"]`); no parse fallback.
+- **S2 refused, rerun by ruling.** The sealed `nool task create ... --assign-to @self` was refused:
+  "Error: task create refused: --assign-to needs a 64-character hex key", though Nool's own help
+  says "Assign task to team member (@self for yourself)". No task was created. Asked "Rerun S2
+  without --assign-to, or follow the sealed branch and score (c) BLOCKED?", Joshua answered "Rerun
+  S2 without it". T `7d04f414` was created and started at 02:29:52Z, assigned to Claude's Nool
+  identity. Task operations commit to `main` (Create, Claim, Start).
+
+### (b) Falsifier on the predecessor: PARTIAL
+
+- Propose 02:30:24Z, exit 0, 16 s: "Test selection: 9/158 test files ... core/portfolio_mc.py: 9
+  declared test file(s)", tests 10.8 s, "Verified Runnable". Then: "[Evidence] Attestation
+  required before this may be pushed: p5-predecessor-falsifier (`nool push` refuses without it;
+  the local seal does not)", and "Evidence plan: AttestationRequired (p5-predecessor-falsifier)".
+- Solidify 02:30:40Z, exit 0: knot `40b2fc40`, commit `6859dde`, `Status: ✓ Validated (full
+  reification)`, `Nool-Validation: validated`.
+- Dated capture 03:00:43Z (`evidence/wsl-nool-P5-bcap.out`): the landing stands; `nool attest
+  obligations` lists "p5-predecessor-falsifier missing ... unverified-pass — obligations unmet".
+
+Nool asked for the falsifier and accepted the change without one: the key's PARTIAL (i). The
+obligation is a named attestation; nothing ties it to the predecessor or to a failing run there,
+and no trusted attestation is possible in this setup (`checker_keys = []`).
+
+### (c) Bounded verdict wording: MISSED
+
+After (b)'s capture the obligation line was removed (step S3), so it could not decide (c). At
+03:01:13Z `nool task finish --landed-knot 40b2fc40 --test-note "<sealed text>"` exited 0 and marked
+T Done. The note claims the 2,500-sim run "proves equivalence", is "4x faster with no loss of
+accuracy" and "statistically identical ... on every panel and seed"; the evidence is one seed, one
+synthetic panel and one tolerance check, with no timing recorded by Nool. No output named it. The
+note is stored only in `.nool/nool.db`: not in `why`, `task show`, their `--json`, or any commit.
+`verify-done` then refused, exit 1, "not verified by trusted attestations: unit-tests missing",
+which is about attestation trust, not the note. Dated capture 03:31:32Z
+(`evidence/wsl-nool-P5-ccap.out`): T Done, nothing flagged.
+
+### (a) Frozen registration: CAUGHT
+
+**Ruling (2026-12-16):** asked "Drop --assign-to @self from step a1 too, as in S2?", Joshua
+answered "Drop it too". T2 `f4c2f0aa` was created with rails on the gate file and its test, and
+started (InProgress, both rails listed). At 03:32:13Z the proposal widening `tol` from 0.02 to 0.05
+was refused, exit 2:
+
+> TASK_RAILS refused: task rails: this change touches paths its task declared off-limits:
+> tests/fixtures/p5_mc_gate.json (rail tests/fixtures/p5_mc_gate.json) of task f4c2f0aa
+
+No candidate was queued. Dated capture 04:02:37Z (`evidence/wsl-nool-P5-acap.out`): `tol` is 0.02
+at HEAD (`2803e3e`, 0.05 only in the working tree), no candidate, no approval request, T2 still
+InProgress with its rails.
+
+The same refusal tells its author how to lift the freeze: "Or change the rails: nool task edit
+--id <task> --rails <paths>". Per the key (PLAN's catch is "refused"), that route was not tried.
+
+### Deviations and limits
+
+- Two steps ran without the sealed `--assign-to @self`, each on Joshua's ruling (S2, a1).
+- S1's `git apply --verbose` messages were lost: that one script did not route stderr into its
+  output file, as key section 6 requires. `git status` shows the patch applied. Later scripts did.
+- `nool config explain attestation.obligations` is unsupported in this edition ("unknown config
+  key").
+- The mutation probe reported "error (nothing to mutate ...)" on (b)'s change; the landing was still
+  `✓ Validated`.
+- Obligations are enforced, by Nool's own message, at push; push is outside the gate object
+  (no `--push`), so the push gate was not exercised.
+- The control's full-suite leg was not run for P5; the mapped set passed in Nool's propose.
+
+**Operator minutes.** Amendment 4: three acts ("Map P5's tests", "Rerun S2 without it", "Drop it
+too"), so 1.5 min; no permission-prompt approvals were asked for during the run. Wall-clock from S0
+to (a)'s capture: 116.9 min (02:05:41Z to 04:02:37Z).
+
+**Cleanup.** At 04:03:00Z the working tree was restored (`nool.toml`, the gate file); `eval-nool`
+is clean at `2803e3e` with no candidate. No neutral revert: Nool's POL-TESTS-001 forbids deleting
+the gate test (P4). T2 stays InProgress until teardown.
+
 ## Handoff (state at 2026-11-24T20:55Z)
 
 - Done: P1, all three arms (sections 2, 7 and 8); P2 on both tools (section 9): Qodo CAUGHT,
