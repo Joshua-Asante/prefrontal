@@ -9,7 +9,7 @@ from box import run_in_box
 TOOL = {
     "name": "run",
     "description": "Run a bash command in the work folder. Linux, Python 3.12, no network, "
-                   "120 second limit. Use relative paths.",
+                   "10 minute limit. Use relative paths.",
     "inputSchema": {"type": "object", "properties": {"command": {"type": "string"}},
                     "required": ["command"]},
 }
@@ -23,7 +23,7 @@ def answer(message: dict, folder: str) -> dict | None:
     if method == "tools/list":
         return {"tools": [TOOL]}
     if method == "tools/call":
-        code, output = run_in_box(folder, message["params"]["arguments"]["command"])
+        code, output = run_in_box(folder, message["params"]["arguments"]["command"], 600)
         if len(output) > 20_000:
             output = output[:10_000] + "\n... cut ...\n" + output[-10_000:]
         return {"content": [{"type": "text", "text": f"exit code {code}\n{output}"}]}

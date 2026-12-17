@@ -437,6 +437,14 @@ fails. The action is fixed before the result is in.
 - **If it fails:** stop and report. A main run needs its own rules, limit and ruling whether the
   trial passes or not.
 - **Order:** runs alongside goals 2 and 7. It is not goal 4's build, and changes nothing about it.
+- **Where it runs (2026-12-16):** "Keep both local; add Azure to the goal 8 main-run options".
+  Asked whether runs should move from the PC's WSL VM to Azure compute, he kept this trial on
+  his PC, in WSL as the harness has it, and goal 7's Nool there too, under its Amendment 2. An
+  Azure VM is one option for where a main run would run, weighed when its rules are drafted. It
+  authorises no Azure spending or setup. Open before he picks it: who sets up the VM and its
+  scoped credential (his acts), whether its cost counts against the main run's limit, how the
+  blinding WSL gives this trial is kept (Codex's sandbox accounts cannot open the private
+  folder), and whether the VM allows the user namespaces `box.sh` needs.
 - **DataDecide:** the plan for a decision experiment engine is on hold and not ruled on. Joshua
   merged the plan document (PR #91, `17fc608`) on 2026-12-16; it authorises, builds and starts
   nothing.
