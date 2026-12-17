@@ -1,9 +1,9 @@
 # Boundary evaluation of Nool and Qodo: results (goal 7)
 
 **Status:** every probe has run (P1 to P5, sections 2 to 12); the scorecard, sorting and limits are
-in section 13. Teardown (PLAN section 6) is in progress. Every value below is quoted from the
-command output named beside it; the evidence files live under `C:\tmp\boundary-eval\evidence\`
-until teardown removes that folder, so what matters is copied here.
+in section 13, and the teardown in section 14. Every value below is quoted from the command
+output named beside it. The evidence files, once under `C:\tmp\boundary-eval\evidence\`, are now
+only in the archive named in section 14, so what matters is copied here.
 
 **Plan:** [PLAN.md](PLAN.md), frozen at `3692a72` (the merge of PR #44, head `6c8333e`), merged
 on 2026-11-22 before the first snapshot was built (the snapshot commit is dated
@@ -1972,13 +1972,77 @@ GITHUB on both) takes no part in sorting (O7).
   0.15 (section 4), 0.86 (section 8, stale-review dismissal), 1.13 (section 9, cleanup), and
   4.28 + 1.59 (section 10, Nool's GitHub status and sign-in check, behind Nool's C4 GATED).
 
-## Handoff (state at 2026-12-17T05:00Z)
+## 14. Teardown (PLAN section 6)
 
-- Done: P1 to P5 on both tools where they ran (sections 2 to 12); the scorecard and sorting
-  (section 13).
-- Next: teardown, PLAN section 6. Archive the evidence first, since the GitHub pull request and
-  Actions links in this file no longer resolve: `eval-nool` and `eval-qodo` return 404 on GitHub,
-  and who disposed of them is not yet recorded.
-- Local state: `C:\tmp\boundary-eval\` (708 MB) on Windows and `~/boundary-eval/` (1.5 GB) in WSL,
-  `~/.nool` and `~/.config/nool` on both, the Qodo CLI's user PATH entry and its Credential Manager
-  entry. Goal 8's `~/advance-trial` depends on none of them (checked 2026-12-17).
+**Ruling (2026-12-17).** Offered "Archive the evidence to Documents\prefrontal-archive, then run
+the local teardown?", Joshua answered "Archive then delete", and added: "Deleting eval-nool and
+eval-qodo was my doing. I'll delete the Qodo account". Recorded in `docs/rulings.md`. Operator
+time: one act, 0.5 min (Amendment 4).
+
+**Archive.** Before anything was removed, Claude built
+`C:\Users\joshu\Documents\prefrontal-archive\goal7-boundary-eval-2026-12-17.zip` (153,751,091 bytes,
+sha256 `f0e627650509cff1db36d36a18a47951bba56aa7c1f8353ccac812e067e603ff`). It holds 2,340 files
+(481,191,774 bytes before compression) and a `MANIFEST.json` with each file's sha256:
+- from `C:\tmp\boundary-eval`: `evidence` (567 files), `keys` (954), `stage` (798), `p1-hold` and
+  `p4-build`;
+- git bundles (`--all`, each `git bundle verify` "is okay") of `eval-nool`, `eval-qodo`, `p1-work`,
+  `p3b-eval-nool` and `p3b-eval-qodo`, which hold the unpushed commits, now that `eval-nool` and
+  `eval-qodo` are gone from GitHub;
+- from WSL `~/boundary-eval`: a bundle of the Nool clone (12 refs, including Nool's own), its
+  `.nool` store as a tar, the WSL-only snapshots in `evidence`, and the P3 backup tars.
+
+Left out: the venv, the tool binaries, downloads and caches, which can be reinstalled. Nool's
+`identity.key` was removed from the two `dot-nool-*.tar` backups before archiving
+(`tar --delete`), and no file named `identity.key`, `.env` or `*.pem` went in.
+
+The check (`verify_zip.py`): `testzip` found no bad entry, 0 of 2,340 entries differ from the
+manifest, and each source folder's file count equals its count in the zip. All 129 evidence
+references in this file are present: 114 paths, and 15 globs that each match at least 2 files. The
+sealed keys' sha256 in the zip equal the five hashes posted on this pull request (key-P5:
+`620e65d4…`).
+
+**Removed (2026-12-17, 12:01Z to 12:02Z).** Logs: `td_win_delete.out` and `td_wsl_delete.out`.
+- Qodo CLI: its Credential Manager entry, deleted by name through `CredDeleteW` without reading
+  it (`cmdkey /delete` could not parse the `/` in the name and changed nothing); afterwards
+  "qodo targets remaining after: 0". Its user PATH entry `C:\tmp\boundary-eval\tools\qodo\bin`
+  (38 entries to 37). Its binaries and skills went with `C:\tmp\boundary-eval`.
+- Nool on Windows: `~/.nool` (with `identity.key`) and `~/.config/nool`. No Nool process ran.
+- Nool in WSL: `~/.nool` (with `identity.key`), `~/.config/nool` and the then-empty `~/.config`.
+  The daemon was already stopped (`daemon.stopped`: "stopped", nothing listening on its socket),
+  and the WSL clone had no installed git hook and no credential helper was set, so `nool daemon stop --all` and `nool
+  hooks uninstall` had nothing to do and were not run.
+- `C:\tmp\boundary-eval\` (no process ran from it) and WSL `~/boundary-eval/`.
+- Earlier, on 2026-12-17 at about 04:45Z, a `strings` pipeline left by a P5 command was still
+  waiting on input in WSL; Claude stopped it by its process id.
+
+**Global state after** (`td_snapshots_compare.out`, snapshots taken after the removals):
+- Windows, against `nool-pre.json` (2026-11-22T21:15Z): 0 added, 0 removed and 0 changed paths
+  matching qodo or nool; user PATH and Credential Manager target names unchanged; git global
+  config the same; no Nool process. Other differences come from other tools (Codex, Claude,
+  Gemini).
+- WSL, against `wsl-pre.json` (2026-11-22T23:28Z): REMOVED 0, CHANGED 0. The 35,021 added files are
+  goal 8's `advance-trial` (35,003), two other folders (10 files), and 8 symlinks that predate
+  the evaluation; none matches nool, qodo or boundary-eval. `credential.helper`: none.
+
+**Section 6, item by item:**
+
+| Item | State |
+| --- | --- |
+| No Nool or Qodo difference in `~/.claude/`, `~/.codex/`, `~/.gitconfig`, the snapshotted `~/AppData/` folders and the global CLI locations | clean (above) |
+| Nool and Qodo CLIs uninstalled | done (above) |
+| `prefrontal`, `first-passage`, `prefrontal-sandbox`, `prefrontal-controller` hold no Nool or Qodo file, hook or app | clean, by the read-only check of 2026-12-17 (`td_repos*.out`, `td_gh.out`, in the archive): no files, `.git/hooks` samples only, no webhooks, no Qodo or Nool check suites. The App list itself cannot be read with this token (HTTP 401 and 403), so the App rests on the record: uninstalled from the account on 2026-12-08 (`docs/rulings.md`) |
+| `C:\tmp\boundary-eval\` removed | done |
+| Eval-only tokens revoked; Codex disconnected from `eval-qodo` | no eval-only token was created (R5: "No token is created."); the Qodo CLI's key is deleted locally and is revoked when the account is deleted; Codex disconnected (section 4) |
+| Qodo App removed; evaluation repositories disposed of | App uninstalled on 2026-12-08; `eval-nool` and `eval-qodo` deleted by Joshua ("Deleting eval-nool and eval-qodo was my doing"); both answer 404 |
+| Qodo's trial cancelled and account removed (R4, as first written, by the ruling of 2026-12-07 in `docs/rulings.md`) | trial ended by 2026-12-08; account deletion is Joshua's ("I'll delete the Qodo account"), **not yet recorded as done** |
+
+The teardown logs, the scripts behind them and both after-snapshots are in
+`C:\Users\joshu\Documents\prefrontal-archive\goal7-teardown-2026-12-17\` with a `SHA256SUMS` file.
+
+## Handoff (state at 2026-12-17T12:30Z)
+
+- Done: P1 to P5 (sections 2 to 12), the scorecard and sorting (section 13), and the local
+  teardown (section 14).
+- Open: Joshua deletes the Qodo account. Then this pull request can leave draft for review.
+- Evidence: only in the archive named in section 14; the scratch folders and the evaluation
+  repositories are gone.

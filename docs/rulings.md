@@ -18,6 +18,12 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-12-17
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Goal 7's teardown: the evidence, sealed keys and clones are archived outside the repository and checked first, then the local Nool and Qodo footprint and both scratch folders are removed; Joshua deleted `eval-nool` and `eval-qodo` on GitHub, and he deletes the Qodo account himself | "Archive then delete"; "Deleting eval-nool and eval-qodo was my doing"; "I'll delete the Qodo account" | `experiments/boundary-eval/RESULTS.md` (section 14) | — |
+
 ## 2026-12-16
 
 | Ruling | His words | Recorded in | Superseded by |
