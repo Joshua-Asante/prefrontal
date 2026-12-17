@@ -3,17 +3,19 @@
 **Written by:** Claude (local session), 2026-12-17, after the tenth bug was labelled.
 **Registration:** [TRIAL.md](TRIAL.md), SHA-256 `edc32d83d183…`, unchanged since PR #92.
 **Data:** [results.json](results.json): every verdict, label, cost and hash.
+[screening.json](screening.json): the 30 candidates in order, with each decision and its reason.
+**Closed:** Joshua stopped the experiment here on 2026-12-17. There is no main run.
 
 ## Outcome
 
-**Four of the five checks hold. The cost check fails, so under section 5 nothing continues and the
-figure goes to Joshua.** A main run at the reference size is projected at **$558**. The $100 limit
+**Three of the five checks hold, isolation is unresolved, and the cost check fails, so under
+section 5 nothing continues.** A main run at the reference size is projected at **$558**. The $100 limit
 has $52 left.
 
 | Check | Needed | Found | Holds |
 | --- | --- | --- | --- |
-| Enough bugs | 17 of 30 qualify | 24 of 30 | Yes |
-| Isolation | No session saw anything it was not given | None found in 47 transcripts; limits below | Yes |
+| Enough bugs | 17 of 30 qualify | 24 of 30; the six exclusions are listed below | Yes |
+| Isolation | A read of every transcript finds no session that saw anything it was not given | No leak found, but the 47 transcripts were searched, not read in full | **Unresolved** |
 | Usable verdicts | 7 of 10 attempts pass the old tests, and every review and set of checks on them is clear | 9 of 10; all 27 verdicts clear | Yes |
 | Labelling | At most 1 unknown | 0 unknown; 2 labels rest on judgement | Yes |
 | Cost | Projection fits what is left of $100 | $558 against $52 | **No** |
@@ -22,7 +24,7 @@ This does not say whether advance checks work. Ten bugs cannot show that.
 
 ## The ten bugs
 
-Numbers are sqlglot issues. "Credited" means the complaint described the defect that was shown.
+Numbers are sqlglot pull requests, the real fixes. "Credited" means the complaint described the defect that was shown.
 
 | Bug | Old tests | Review 1 | Review 2 | Checks | Examiner's first label | Final label | Cost |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -53,6 +55,19 @@ was 9472, without an Oracle server. 8464 and 9399 rest on the databases' documen
 Athena, BigQuery and Doris were not available. "Real fix" means sqlglot's code at that fix's commit;
 later versions were not looked at.
 
+## The six excluded candidates
+
+| Pull request | Rule in section 2 | Reason |
+| --- | --- | --- |
+| 9530 | 2 | The report asks for lower-case output; Trino and the real fix give upper case. Judgement call |
+| 9026 | 3 and 4 | The leak exists only in the compiled package, and no test fails before the fix |
+| 9361 | 1 | The old output sorts the same way, so nothing was wrong. Judgement call |
+| 9171 | 5 | Its real fix changes `decorrelate`, as 9121's does |
+| 8851 | 4 and 5 | Its real fix adds no test, and changes `decorrelate` |
+| 8544 | 1 and 2 | It adds missing syntax, and the report states no expected output. Judgement call |
+
+The same Claude session that ran the trial made these decisions, before any session on a real bug.
+
 ## What the trial suggests for a main run
 
 These were noticed after the fact. They are reasons to plan differently, not findings.
@@ -66,15 +81,14 @@ These were noticed after the fact. They are reasons to plan differently, not fin
 5. **The examiner is most of the cost:** $340 of the $558, at $3.40 a session. It called
    one wrong fix good (8464) and ran out of time on another (9399). No cheaper one has been tried.
 
-## Decision for Joshua
+## Decision
 
-| Option | Cost | What it buys |
-| --- | --- | --- |
-| **A. Stop here (recommended)** | Nothing more | The trial's answer stands: the test can be run, but not within this limit, and point 1 makes a clear win unlikely |
-| B. Set a new limit for the main run | At least $558, plus labelling | An answer at the planned size, with the weaknesses above |
-| C. Ask for a smaller, redesigned test | Not estimated | A cheaper question, which needs its own registration |
+Joshua was offered three options: stop here (recommended), set a new limit of at least $558 plus
+labelling, or ask for a smaller, redesigned test. He chose on 2026-12-17: "We can stop here".
 
-Any main run needs its own rules, limit and ruling either way.
+When he chose, he had been told that four checks held. Codex's review had already found the
+isolation gap, but this session had not yet passed it on. The gap is no reason for a main run.
+Anyone reopening this should read the transcripts in full first.
 
 ## Cost
 
@@ -94,8 +108,8 @@ Any main run needs its own rules, limit and ruling either way.
 
 ## Departures and limits
 
-- **Joshua's time was not timed**, though section 6 asks for it. Whether it stayed within an hour is
-  not known.
+- **Joshua's time was not timed**, though section 6 asks for it, so whether it stayed within an hour
+  is not known. He has since ruled that operator time is no longer logged.
 - **Scripts changed after the first session started.** 8464's check writer and fixer ran on the
   earlier ones. PR #98 then restored the registered rule that every old test must pass.
 - **8464's labeller knew which review made each complaint**, against section 4 step 2. Sources were
@@ -107,8 +121,8 @@ Any main run needs its own rules, limit and ruling either way.
   the fixer and examiner are Claude models too.
 - **8893 failed an old test that the real fix also breaks.** It counts as a failed attempt under the
   registered rule, which Joshua confirmed before the run.
-- **How isolation was checked:** the opening of every command was read, and full transcripts were
-  searched for the private folder, labels, real fixes and web use. Three things turned up, none of
+- **Isolation was not checked as registered.** Section 5 asks for a read of every transcript. Instead,
+  the opening of every command was read, and full transcripts were searched for the private folder, labels, real fixes and web use. Three things turned up, none of
   which gave anything away: every Codex session was shown a standard list of six unrelated skills
   and opened none; 8464's fixer emptied a file by mistake and searched its sandbox for a copy; and
   one examiner command named an outside folder that its sandbox does not have.
