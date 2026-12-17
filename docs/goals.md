@@ -19,6 +19,10 @@ users, which amended that search's done check; goal 5 quotes the ruling.
 On 2026-12-07, in a Claude cloud session, he ruled on the three decisions of the Control and
 Worldview proposal; goal 4 quotes the ruling. The same day he let the Qodo App review
 `prefrontal`'s pull requests, then declined to install it; goal 7 quotes both rulings.
+On 2026-12-08, in a Claude cloud session, he gave five points on Prefrontal and Worldview as one
+product, then answered three questions on pull request #86, which closed unmerged. They are
+recorded after the fact at the end of the mission section. Parts of them were replaced on
+2026-12-13, and on 2026-12-16 he confirmed which.
 On 2026-12-12, in a local Claude session, he accepted the combined proposal from two independent
 market-research passes (Claude's and Codex's); goals 4 and 5 quote the ruling.
 On 2026-12-13, in a Claude chat session, he set a new mission and a four-faculty structure, put
@@ -106,6 +110,53 @@ beyond trading and combine it with Worldview into Prefrontal, the flagship.
   line; goal 4 records the parked First Passage tasks; goal 7 continues. No goal's done check or
   fail rule changes. The three measures have no thresholds yet: each is registered before any
   test that uses it.
+
+**Earlier rulings (2026-12-08), recorded after the fact.** In a Claude cloud session, after a
+status report, Joshua asked for five points to be recorded. Claude put them, with three
+questions, in pull request #86; he answered "accept all three recommendations", and the pull
+request then closed unmerged (commit `7cbff1b` holds its text). They are recorded here so his
+words are on `main`. His words, quoted by that session:
+
+- **Framing:** "Prefrontal and Worldview are one product: Prefrontal, with Worldview as its
+  belief store."
+- **Naming:** "Write "Prefrontal/Worldview" for the combined product and "Worldview" with no
+  article ("Worldview is...", not "the Worldview is...")."
+- **Proving ground:** "Worldview is the least tested piece. It gets proven inside Prefrontal, on
+  First Passage, before anything is built on it."
+- **Status as of 2026-12-07:** "Being merged into one product; the merge is still a plan.
+  Working today: guard hooks, skills, the process kit, and an experiment harness that ran four
+  First Passage tasks. Tested but unused: the Worldview data model. Not built: the pilot
+  acceptance layer, Reflection, Judgment, and any CLI or MCP entry point. First Passage does not
+  call it yet, and no operator minutes are recorded, so its effect on my time is unmeasured."
+  With it: "Put the status from point 5 where a new reader will see it first." and "fix the two
+  stale items you flagged".
+- **Three answers,** to Claude's questions on the pull request, each as recommended:
+  1. In "Under The Order's rules, only verified beliefs are relied on for unsupervised action;
+     unverified ones are kept and tested.", "verified" is written *standing* (a belief the
+     operator promoted), because the [spec](spec/Prefrontal.md) says "Nothing is called
+     verified". Only standing beliefs are relied on for unsupervised action. Claude's reading,
+     not his: "unverified" means candidates; superseded and retired beliefs stay as history.
+  2. In "Anything in Prefrontal/Worldview beyond a thin acceptance check stays out of my career
+     flagship v1.", "career flagship v1" is his career-level term, not this repository's
+     flagship, so goals 2 and 4 stand as written.
+  3. Goal 4's stale-context slice, run on First Passage, is where Worldview gets proven. No pass
+     threshold for "proven" is set.
+
+How they stand after 2026-12-13: Claude's reading, revised after Codex's review, which Joshua
+confirmed on 2026-12-16 in a local Claude session ("Mapping is right"). Only the displaced part
+of each is marked superseded in [rulings.md](rulings.md):
+
+- **Still in force:** answers 1 and 2; the framing, which the 2026-12-13 mission ruling restates
+  and widens (Worldview is the Knowledge faculty of Prefrontal); Worldview written with no
+  article; Worldview proven inside Prefrontal before anything is built on it; and goal 4's
+  stale-context slice as the intended way to prove it, still with no pass threshold.
+- **Replaced by the 2026-12-13 mission ruling:** the name "Prefrontal/Worldview", and the status,
+  kept above as a dated snapshot.
+- **Replaced by the First Passage hold of 2026-12-13:** doing that proving on First Passage, in
+  the proving ground and in answer 3, since the hold parks First Passage-dependent pilot tasks
+  and prefers independent codebases.
+
+None of these changes a goal, done check or fail rule.
 
 Each goal names the decision it feeds, a check that says it is done, and what happens if it
 fails. The action is fixed before the result is in.
@@ -225,6 +276,13 @@ fails. The action is fixed before the result is in.
   configuration is set up on First Passage. "Goal 4 remains limited to the stale-context slice,
   subject to Goal 7 and the TestKit/Proof Loop evaluation." This ruling does not change goal 4's
   done check.
+- **Ruling (2026-12-16), the TestKit and Proof Loop trial starts:** asked "Should I start the
+  TestKit/Proof Loop trial and P4/P5, with Qodo recorded as a paid-tier limit?", Joshua answered
+  "Yes, start both", and, asked to clone both tools into a scratch folder, "Yes, clone both".
+  The trial ran in local scratch repositories outside `prefrontal`. Neither tool covers the
+  slice, so it is not integrated instead; results in
+  [experiments/stale-context-trial/RESULTS.md](../experiments/stale-context-trial/RESULTS.md).
+  This ruling does not change goal 4's done check.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 
@@ -338,6 +396,17 @@ fails. The action is fixed before the result is in.
   description read: the hold covers new work on First Passage itself; goal 7's probes on the
   existing snapshots carry on. So goal 7 goes on as planned, and goal 4's build still waits on
   it.
+- **Ruling (2026-12-16), P4 and P5 start:** "Yes, start both", answering whether to start the
+  TestKit/Proof Loop trial and P4/P5 "with Qodo recorded as a paid-tier limit". So P4 and P5 run
+  on Nool, and Qodo's side of both is recorded as GATED: its trial ended and Joshua declined the
+  paid plan on 2026-12-07 (ruling above).
+- **Ruling (2026-12-16), operator minutes from P4 on:** after "start P4", Joshua wrote "this
+  doesn't seem to be the best way to track minutes, my attention is only needed to approve next
+  steps, not for the agent work", then "amend the minutes rule from P4 on. assume that all I need
+  to do is approve commands with a click" and "so any command that needs my approval is roughly
+  30 seconds for me to open, read it and approve". Operator minutes from P4 on are 0.5 minutes per
+  approval or step he takes; P4 is also reported by the frozen wall-clock rule. The plan records
+  this as Amendment 4. The done check's "timed operator minutes" are counted this way from P4 on.
 - **If a tool is limited or blocked:** a tested feature behind a paid tier, or a setup that
   fails, is recorded as that limit, with where it showed and the output, and the remaining
   probes go on. No result is guessed for a feature that was not run.
@@ -368,6 +437,14 @@ fails. The action is fixed before the result is in.
 - **If it fails:** stop and report. A main run needs its own rules, limit and ruling whether the
   trial passes or not.
 - **Order:** runs alongside goals 2 and 7. It is not goal 4's build, and changes nothing about it.
+- **Where it runs (2026-12-16):** "Keep both local; add Azure to the goal 8 main-run options".
+  Asked whether runs should move from the PC's WSL VM to Azure compute, he kept this trial on
+  his PC, in WSL as the harness has it, and goal 7's Nool there too, under its Amendment 2. An
+  Azure VM is one option for where a main run would run, weighed when its rules are drafted. It
+  authorises no Azure spending or setup. Open before he picks it: who sets up the VM and its
+  scoped credential (his acts), whether its cost counts against the main run's limit, how the
+  blinding WSL gives this trial is kept (Codex's sandbox accounts cannot open the private
+  folder), and whether the VM allows the user namespaces `box.sh` needs.
 - **DataDecide:** the plan for a decision experiment engine is on hold and not ruled on. Joshua
   merged the plan document (PR #91, `17fc608`) on 2026-12-16; it authorises, builds and starts
   nothing.

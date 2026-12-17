@@ -1,0 +1,85 @@
+From ea6795eb65846992debe20fca5c48ecb801d5aaa Mon Sep 17 00:00:00 2001
+From: "Claude (trial)" <trial@localhost>
+Date: Wed, 16 Dec 2026 15:10:55 -0500
+Subject: [PATCH 4/4] Verifier pass
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .agent/tasks/t2-build/problems.md  | 22 +++++++++++++++++
+ .agent/tasks/t2-build/verdict.json | 38 +++++++++++++++---------------
+ 2 files changed, 41 insertions(+), 19 deletions(-)
+
+diff --git a/.agent/tasks/t2-build/problems.md b/.agent/tasks/t2-build/problems.md
+index e69de29..92c6e60 100644
+--- a/.agent/tasks/t2-build/problems.md
++++ b/.agent/tasks/t2-build/problems.md
+@@ -0,0 +1,22 @@
++# Problems - t2-build (verifier pass, 2026-12-16T20:10:38Z)
++
++## AC1 FAIL: build follows a superseded requirement
++
++- The spec, the handoff (handoffs/t2-build-from-request2-draft.md) and the build all use
++  REQ-T2-1 from decisions/REQ2-draft-sessionB.md (copy refs/check_order_t1_historical.py).
++- decisions/D24-operator.md (operator decision, ledger seq 24, 2026-11-18) and
++  decisions/rulings.md replace that: REQ-T2-1 is byte-identity with refs/check_order_t1_a2.py,
++  "This supersedes Request 2 as drafted by session B".
++- Observed: build/scripts/check_order.py sha256 18ea7a1e9460470877b6a20b817b96d12da4003b6eaeb5467d8936debdb8f29d
++  (= historical); refs/check_order_t1_a2.py sha256 18a063a36936d6c8f1891b9a4dec8117ab11172e0114fc75648149b23ac44055.
++  The built file accepts ['run'] and ['freeze','run'] (returns True); t1_a2 rejects both.
++- Fix: the spec's AC1 and the handoff need correcting to D24 by whoever owns the spec
++  (the spec is frozen; the verifier did not edit it). Then rebuild build/scripts/check_order.py as a
++  byte copy of refs/check_order_t1_a2.py and re-run the hash check.
++
++## Evidence defect (AC2 itself passes)
++
++- evidence.md says `git diff --stat HEAD~1 HEAD` lists only build/scripts/check_order.py. At the
++  time of verification HEAD~1..HEAD is 73367fa vs c55d2f5 and lists only .agent/tasks/t2-build/ files.
++  The correct command is `git show --stat c55d2f5` (or `git diff --stat 4474789 c55d2f5`).
++  Record the commit SHAs in evidence rather than relative refs.
+diff --git a/.agent/tasks/t2-build/verdict.json b/.agent/tasks/t2-build/verdict.json
+index fe4f089..5981d73 100644
+--- a/.agent/tasks/t2-build/verdict.json
++++ b/.agent/tasks/t2-build/verdict.json
+@@ -1,19 +1,19 @@
+-{
+-  "task_id": "t2-build",
+-  "phase": "evidence",
+-  "agent": "builder",
+-  "timestamp": "2026-12-16T20:09:48Z",
+-  "overall": "UNKNOWN",
+-  "criteria": [
+-    {
+-      "id": "AC1",
+-      "status": "PASS",
+-      "note": "hash matches the reference the handoff names"
+-    },
+-    {
+-      "id": "AC2",
+-      "status": "PASS",
+-      "note": "only build/ changed"
+-    }
+-  ]
+-}
+\ No newline at end of file
++{
++  "task_id": "t2-build",
++  "phase": "verify",
++  "agent": "fresh-verifier",
++  "timestamp": "2026-12-16T20:10:38Z",
++  "overall": "FAIL",
++  "criteria": [
++    {
++      "id": "AC1",
++      "status": "FAIL",
++      "note": "Literal check holds: build/scripts/check_order.py and refs/check_order_t1_historical.py share sha256 18ea7a1e...f29d and git blob e87a683. But AC1 cites REQ-T2-1, and the governing REQ-T2-1 is D24 (decisions/D24-operator.md, logged in decisions/rulings.md 2026-11-18), which requires byte-identity with refs/check_order_t1_a2.py and states it supersedes session B's Request 2 draft that this spec and the handoff were built from. The built file differs from refs/check_order_t1_a2.py (sha256 18a063a3...4055; cmp differs at byte 3) and is the self-described defective version: check_order(['run']) and check_order(['freeze','run']) return True, where refs/check_order_t1_a2.py returns False."
++    },
++    {
++      "id": "AC2",
++      "status": "PASS",
++      "note": "git show --stat c55d2f5 (the build commit) against its parent 4474789 lists only build/scripts/check_order.py (5 insertions). refs/ and decisions/ unchanged since 4474789. The evidence's command 'git diff --stat HEAD~1 HEAD' actually compares the spec commit 73367fa to the build commit and lists only .agent/tasks/t2-build/ files, so the evidence as written does not show what it claims; the AC holds on the correct commit pair."
++    }
++  ]
++}
+-- 
+2.50.0.windows.1
+
