@@ -2046,19 +2046,21 @@ sealed keys' sha256 in the zip equal the five hashes posted on this pull request
 | Nool and Qodo CLIs uninstalled | done (above) |
 | `prefrontal`, `first-passage`, `prefrontal-sandbox`, `prefrontal-controller` hold no Nool or Qodo file, hook or app | clean, by the read-only check of 2026-12-17 (`td_repos*.out`, `td_gh.out`, in the archive): no files, `.git/hooks` samples only, no webhooks, no Qodo or Nool check suites. The App list itself cannot be read with this token (HTTP 401 and 403), so the App rests on the record: uninstalled from the account on 2026-12-08 (`docs/rulings.md`) |
 | `C:\tmp\boundary-eval\` removed | done |
-| Eval-only tokens revoked; Codex disconnected from `eval-qodo` | **open**: no GitHub token was created (R5: "No token is created."), and Nool's GitHub sign-in never completed (section 10). The Qodo CLI's API key, made for this evaluation, is deleted from Credential Manager but not revoked at Qodo; it is expected to go with the account, whose deletion is Joshua's and not yet recorded. Codex disconnected (section 4) |
+| Eval-only tokens revoked; Codex disconnected from `eval-qodo` | done on Joshua's record, not checked by Claude: no GitHub token was created (R5: "No token is created."), and Nool's GitHub sign-in never completed (section 10). The Qodo CLI's API key, made for this evaluation, was deleted from Credential Manager and went with the Qodo account, which Joshua deleted ("I deleted the account", 2026-12-17T13:54Z). Claude did not check that the key no longer works: it holds no copy, and testing one would put a secret in its context. Codex disconnected (section 4) |
 | Qodo App removed; evaluation repositories disposed of | App uninstalled on 2026-12-08; `eval-nool` and `eval-qodo` deleted by Joshua ("Deleting eval-nool and eval-qodo was my doing"); both answer 404 |
-| Qodo's trial cancelled and account removed (R4, as first written, by the ruling of 2026-12-07 in `docs/rulings.md`) | trial ended by 2026-12-08; account deletion is Joshua's ("I'll delete the Qodo account"), **not yet recorded as done** |
+| Qodo's trial cancelled and account removed (R4, as first written, by the ruling of 2026-12-07 in `docs/rulings.md`) | done on Joshua's record: trial ended by 2026-12-08; he deleted the account ("I deleted the account", 2026-12-17T13:54Z). Claude cannot read Qodo's account state and did not check it |
 
 The teardown logs, the scripts for the WSL steps and the archive (the Windows steps ran as
 logged PowerShell commands, not saved scripts) and both after-snapshots are in
 `C:\Users\joshu\Documents\prefrontal-archive\goal7-teardown-2026-12-17\` with a `SHA256SUMS` file.
 
-## Handoff (state at 2026-12-17T12:30Z)
+## Handoff (state at 2026-12-17T13:54Z)
 
 - Done: P1 to P5 (sections 2 to 12), the scorecard and sorting (section 13), and the local
   teardown (section 14).
-- Open: Joshua deletes the Qodo account, which also revokes the Qodo CLI's key. Then this pull
-  request can leave draft for review.
+- Done on Joshua's record: the Qodo account is deleted, and with it the Qodo CLI's key; Claude
+  did not check either (section 14). This pull request is out of draft for review.
+- Open: CI and Codex's code and security reviews of the head, then the merge under AGENTS.md's
+  conditions.
 - Evidence: only in the archive named in section 14; the scratch folders and the evaluation
   repositories are gone.
