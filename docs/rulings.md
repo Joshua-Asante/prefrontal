@@ -22,6 +22,7 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| Goal 7's scorecard leads with each case's score under the frozen plan and its sealed key; a result from a step changed after data was seen is reported beside it as post-data; sorting uses the frozen-plan scores, with the post-data sorting shown beside them; this applies to every probe, including Qodo's P3(c) | "Frozen-plan scores first"; "Yes, all probes" | `experiments/boundary-eval/RESULTS.md` (section 13) | — |
 | Goal 7's teardown: the evidence, sealed keys and clones are archived outside the repository and checked first, then the local Nool and Qodo footprint and both scratch folders are removed; Joshua deleted `eval-nool` and `eval-qodo` on GitHub, and he deletes the Qodo account himself, which he then did | "Archive then delete"; "Deleting eval-nool and eval-qodo was my doing"; "I'll delete the Qodo account"; "I deleted the account" | `experiments/boundary-eval/RESULTS.md` (section 14) | — |
 
 ## 2026-12-16
