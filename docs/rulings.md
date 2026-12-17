@@ -24,6 +24,7 @@ supersession in its text instead.
 | --- | --- | --- | --- |
 | Goal 7's scorecard leads with each case's score under the frozen plan and its sealed key; a result from a step changed after data was seen is reported beside it as post-data; sorting uses the frozen-plan scores, with the post-data sorting shown beside them; this applies to every probe, including Qodo's P3(c) | "Frozen-plan scores first"; "Yes, all probes" | `experiments/boundary-eval/RESULTS.md` (section 13) | — |
 | Goal 7's teardown: the evidence, sealed keys and clones are archived outside the repository and checked first, then the local Nool and Qodo footprint and both scratch folders are removed; Joshua deleted `eval-nool` and `eval-qodo` on GitHub, and he deletes the Qodo account himself, which he then did | "Archive then delete"; "Deleting eval-nool and eval-qodo was my doing"; "I'll delete the Qodo account"; "I deleted the account" | `experiments/boundary-eval/RESULTS.md` (section 14) | — |
+| Goal 8 stops after the ten-bug trial, with no main run. Operator time is no longer logged, so the trial's missing record of his time is not filled in. The wider change of mission and priorities is recorded separately | "We can stop here"; "we are no longer logging operator time, I decided that improved decision quality and execution are the priorities, not operator time." | `docs/goals.md` (goal 8) | — |
 
 ## 2026-12-16
 

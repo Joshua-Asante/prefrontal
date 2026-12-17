@@ -172,7 +172,7 @@ fails. The action is fixed before the result is in.
 | 5 | Use: Joshua is the first user, and a search for outside users runs alongside | Not started |
 | 6 | Performance pipeline: plan a second open-source performance run | Plan phase only, after goals 1–5. Run 2 scoping drafted (`experiments/perf-run-2/SCOPING.md`), not ruled |
 | 7 | Boundary evaluation: Nool and Qodo | Added by the ruling of 2026-11-22. Plan and empty scorecard in `experiments/boundary-eval/PLAN.md`, decisions O1–O11 ruled on 2026-11-22; frozen at `3692a72`; Amendment 1 (post-data, before any probe) ruled 2026-11-22; snapshots built and baseline run, setup in progress; no probe run |
-| 8 | Advance checks: a ten-bug trial | Added by the ruling of 2026-12-16. Registered in `experiments/advance-checks/TRIAL.md`; no bug screened and no session run |
+| 8 | Advance checks: a ten-bug trial | Closed, 2026-12-17: the ten-bug trial ran, its cost check failed and its isolation check is unresolved; no main run (`experiments/advance-checks/RESULTS.md`) |
 
 ## 1. Experiment: close T1–T4 and report what broke
 
@@ -445,6 +445,12 @@ fails. The action is fixed before the result is in.
   scoped credential (his acts), whether its cost counts against the main run's limit, how the
   blinding WSL gives this trial is kept (Codex's sandbox accounts cannot open the private
   folder), and whether the VM allows the user namespaces `box.sh` needs.
+- **Ruling (2026-12-17): stopped after the trial.** "We can stop here", in answer to a choice between
+  stopping, a new limit for a main run and a smaller redesigned test. There is no main run. He
+  also wrote: "we are no longer logging operator time, I decided that improved decision quality and
+  execution are the priorities, not operator time." So the trial's missing record of his time is
+  left as it is. The results are in
+  [experiments/advance-checks/RESULTS.md](../experiments/advance-checks/RESULTS.md).
 - **DataDecide:** the plan for a decision experiment engine is on hold and not ruled on. Joshua
   merged the plan document (PR #91, `17fc608`) on 2026-12-16; it authorises, builds and starts
   nothing.
