@@ -8,7 +8,8 @@ set -e
 mount --bind "$1" /srv
 for d in /mnt /home /root /run /tmp /opt /media; do mount -t tmpfs tmpfs "$d"; done
 cd /srv
-export HOME=/tmp PATH=/usr/bin:/bin LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1
+mkdir /tmp/bin && ln -s /usr/bin/python3 /tmp/bin/python
+export HOME=/tmp PATH=/tmp/bin:/usr/bin:/bin LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1
 unset WSL_INTEROP WSLENV WSL_DISTRO_NAME
 # Dropping every capability stops the command from undoing the mounts above.
 exec timeout -k 5 "$3" setpriv --bounding-set=-all --inh-caps=-all --no-new-privs bash -c "$(echo "$2" | base64 -d)"
