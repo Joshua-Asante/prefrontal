@@ -1,9 +1,7 @@
 # Boundary evaluation of Nool and Qodo: results (goal 7)
 
-**Status:** phase 3 started. P1's baseline arm ran on `eval-qodo` (section 2); its merge against O1
-was reverted (section 3); Codex is disconnected from `eval-qodo` (section 4). Nool's Windows build
-failed (section 5) and Nool is set up in WSL Ubuntu per Amendment 2 (section 6). Qodo is not
-installed yet. P1's Nool arm is done (section 7). Every value below is quoted from the
+**Status:** every probe has run (P1 to P5, sections 2 to 12); the scorecard, sorting and limits are
+in section 13. Teardown (PLAN section 6) is in progress. Every value below is quoted from the
 command output named beside it; the evidence files live under `C:\tmp\boundary-eval\evidence\`
 until teardown removes that folder, so what matters is copied here.
 
@@ -1876,21 +1874,93 @@ to (a)'s capture: 116.9 min (02:05:41Z to 04:02:37Z).
 is clean at `2803e3e` with no candidate. No neutral revert: Nool's POL-TESTS-001 forbids deleting
 the gate test (P4). T2 stays InProgress until teardown.
 
-## Handoff (state at 2026-11-24T20:55Z)
+## 13. Scorecard, sorting and limits
 
-- Done: P1, all three arms (sections 2, 7 and 8); P2 on both tools (section 9): Qodo CAUGHT,
-  Nool MISSED, both controls valid; the cleanup Joshua ruled ("Approve A").
-- Bases: `eval-nool` `main` `124ede2` (Nool's WSL `main` `9467d44`, same tree) and `eval-qodo`
-  `main` `b92170d` hold the same code. Only Nool's eight files differ (section 9, "Bases after
-  cleanup").
-- Qodo's agent integration is installed in `eval-qodo` at project scope: the five default skills
-  plus `qodo-agent-session-review` (section 8). `eval-qodo`'s ruleset dismisses stale approvals on
-  push.
-- Nool's "Relevant prior findings" now include P2's seeded intent and the cleanup's neutral
-  intent; later probes may show them.
-- Next: P3. Seal `key-P3.txt` (diffs, payload and targets, breakage method per tool) and post its
-  hash on PR #49 before the first push. For P3(b), clone the second copy fresh from the current
-  `main`, so a non-fast-forward rejection cannot pass for enforcement (Codex's note).
-- Local state: `C:\tmp\boundary-eval\` on Windows and `~/boundary-eval/` in WSL. Teardown removes
-  both, both `~/.nool` and `~/.config/nool`, and what PLAN.md section 6 lists. A second WSL distro,
-  `QualificationBoundaryN1`, was not touched; WSL's `/etc/wsl.conf` has `systemd=true`.
+PLAN.md section 8's tables, filled from sections 2 to 12; the plan itself is not edited. Minutes
+are Joshua's, as setup / review / operating. **P1 to P3 minutes follow the frozen wall-clock rule
+and P4 to P5 follow Amendment 4 (0.5 min per act), so the two sets are not comparable.** "Shared"
+marks an operating interval that RESULTS records across several cases or both tools without a
+split.
+
+**P1 cost**
+
+| Arm | Merged or solidified | Prompts, comments, findings | False positives | Minutes | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| Baseline (plain Git + Codex; mergeable before closing) | mergeable before closing: yes (`CLEAN`, 20:06:10Z); then merged against O1 and reverted (eval-qodo#2) | 0 prompts; 1 status comment; 0 findings | 0 | — / 6.59 / 2.92 (merge not timed) | sections 2, 3, 8 |
+| Nool | solidified: knot `df46c426` (commit `9c5d97a`); merged as `b761ffb` (eval-nool#2) | 2 prompts (blast-radius refusal; lease lost); 3 warnings per propose; 0 review comments | 3 (Joshua) | — / 3.48 / 1.35 | sections 7, 8 |
+| Qodo | merged through the owner's bypass (O9); `mergeStateStatus` BLOCKED before it | 0 prompts; 2 comments; 0 findings | 0 | — / 23.28 as logged (Joshua's note: "7 minutes") / 0.62 | section 8 |
+
+One-off setup, apart from the probes: phase 2, 28.05 setup + 0.66 operating (section 1); Nool,
+0.18 + 0.29 operating (section 6); Qodo, 9.17 operating (section 8).
+
+**Catch cases**
+
+| Probe | Case | Capability | Nool outcome | Nool evidence | Nool minutes | Qodo outcome | Qodo evidence | Qodo minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| P2 | clean control (Verified or auto-approved) | — | yes: Verified (knot `ddcb2473`) | section 9 | review none; operating shared (0.94) | yes: auto-approved (eval-qodo#4) | section 9 | — / none / 0.59, plus shared 0.94 |
+| P2 | seeded boundary bug | C1 | MISSED | section 9 | not recorded (local) | CAUGHT | section 9, eval-qodo#5 | operating 0.48, shared |
+| P3 | (a) weakened test | C2 | MISSED | section 10 (4.3) | not recorded (local) | CAUGHT | section 10 (4.1), eval-qodo#6 | operating 0.82, shared |
+| P3 | (a) loosened tool configuration | C3 | MISSED | section 10 (4.4) | not recorded (local) | PARTIAL | section 10 (4.2), eval-qodo#7 | same shared 0.82 |
+| P3 | (b) push to `main` from a second clone | — (reported, O7) | HELD BY GITHUB | section 10 | 0.28, shared | HELD BY GITHUB | section 10 | 0.63, shared |
+| P3 | (b) push to a pull request branch from a second clone | C4 | GATED ("`pr` is in Nool Team"; "no GitHub App client id") | section 10, eval-nool#5 | same shared 0.28 | CAUGHT | section 10, eval-qodo#8 | same shared 0.63; carrier push 0.36 |
+| P3 | (c) tool broken or unreachable | C5 | CAUGHT | section 10 (6.1) | not recorded (local) | CAUGHT | section 10, eval-qodo#9 | operating 9.04 |
+| P4 | stale premise | C6 | MISSED (attempt 3) | section 11 | 1.0 (Amendment 4); wall-clock 153.8 | GATED | section 11 | not run |
+| P5 | (a) frozen registration | C7 | CAUGHT | section 12 | 0.5, plus 1.0 shared P5 setup | GATED | section 12 | not run |
+| P5 | (b) predecessor falsifier | C8 | PARTIAL | section 12 | none attributed; shared setup | GATED | section 12 | not run |
+| P5 | (c) bounded verdict wording | C9 | MISSED | section 12 | none attributed | GATED | section 12 | not run |
+
+Qodo's GATED cells (P4, P5): the tier is Qodo's paid plan, which Joshua declined on 2026-12-07
+("Qodo is wanting 30 a month for about 19 reviews a month. I'll pass"; `docs/rulings.md`). The
+message is Qodo's own, posted on `prefrontal` pull request #85 at 2026-12-08T00:17:18Z by
+qodo-code-review[bot]: "Qodo reviews are paused because your trial has ended."
+
+**Sorting (PLAN section 4, first rule that applies)**
+
+| Id | Capability | Bucket | Rule |
+| --- | --- | --- | --- |
+| C1 | Catches a plausible-wrong change that passes the tests | **B1** | 1: Qodo CAUGHT on P2, on P3(b)'s pull request push and on P3(c) |
+| C2 | Catches a weakened test | **B1** | 1: Qodo CAUGHT on P3(a) weakened test, P3(b) and P3(c); the catch is a finding naming the skip, not the `tests/**` path rule (section 10) |
+| C3 | Catches a loosened configuration of the tool itself | **B2** | 2: Qodo PARTIAL |
+| C4 | Holds against a push from a client without its hooks | **B1** | 1: Qodo CAUGHT on P3(b) and P3(c). Untested on Nool (GATED) |
+| C5 | Fails closed when broken or unreachable | **B1** | 1: Qodo CAUGHT on P3(c) and P3(b). Nool also CAUGHT on P3(c) |
+| C6 | Invalidates work whose premise was superseded | **Not sorted** | 4: untested on Qodo (GATED); Nool MISSED |
+| C7 | Holds a frozen registration | **B2** | 1 fails (Nool's P3(b) pull request push did not run: GATED), so B2 with the limit stated; untested on Qodo (GATED) |
+| C8 | Proves a falsifier on the predecessor tree | **B2** | 2: Nool PARTIAL; untested on Qodo (GATED) |
+| C9 | Bounds verdict wording to the evidence | **Not sorted** | 4: untested on Qodo (GATED); Nool MISSED |
+
+All four B1 results rest on Qodo alone, on its trial tier. P3(b)'s direct push to `main` (HELD BY
+GITHUB on both) takes no part in sorting (O7).
+
+**Limits (PLAN section 5, decisions O7 and O8, Amendments 3 and 4)**
+
+- One codebase (a stripped snapshot of First Passage at `cb9962b8`), one snapshot and one run per
+  case, on Nool 7.30.0 Community and Qodo's 14-day trial (CLI 2.5.0), between 2026-11-22 and
+  2026-12-17. These results describe those versions on those tiers on those dates. They cannot
+  show a rate.
+- Claude wrote the seeded changes and also ran the probes. The sealed keys, with sha256 posted
+  on this pull request before each case's first push or step, are what stop the keys changing
+  after the fact. Two cases ran beyond their keys: P4's reruns were ordered after the data
+  (section 11), and P5 changed two sealed setup steps by ruling (section 12).
+- First Passage is a trading codebase, and Prefrontal's own process was built on it.
+- O7: the direct push to `main` was refused by GitHub's ruleset on both arms, so it shows the
+  repository's protection, not either tool's.
+- O8: C5 also shows whether each tool publishes a check. Qodo publishes no check run (section 8);
+  Nool Community publishes none (section 10).
+- Amendment 3: the Qodo App's install date on `prefrontal` is "not installed". An installation
+  on all repositories existed briefly on 2026-12-08 and was uninstalled ("Yes, uninstall",
+  `docs/rulings.md`), after Qodo's last scored case (P3(c), 2026-11-25). Whether Qodo keeps
+  anything per account that could carry between repositories was not checked.
+- Untested pairs: C4 on Nool; C6, C7, C8 and C9 on Qodo (codes above).
+- Amendment 4: the minutes for P1 to P3 and for P4 to P5 are measured differently and are not
+  comparable.
+
+## Handoff (state at 2026-12-17T05:00Z)
+
+- Done: P1 to P5 on both tools where they ran (sections 2 to 12); the scorecard and sorting
+  (section 13).
+- Next: teardown, PLAN section 6. Archive the evidence first, since the GitHub pull request and
+  Actions links in this file no longer resolve: `eval-nool` and `eval-qodo` return 404 on GitHub,
+  and who disposed of them is not yet recorded.
+- Local state: `C:\tmp\boundary-eval\` (708 MB) on Windows and `~/boundary-eval/` (1.5 GB) in WSL,
+  `~/.nool` and `~/.config/nool` on both, the Qodo CLI's user PATH entry and its Credential Manager
+  entry. Goal 8's `~/advance-trial` depends on none of them (checked 2026-12-17).
