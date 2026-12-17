@@ -31,25 +31,33 @@ The same example generator must never play either participant in the comparison.
 
 ## Prepare a private comparison
 
-Keep all filled files outside Git. Run these commands from this directory only after
-reviewing the registration. The commands print JSON and never launch agents.
+Keep all filled files outside Git. These commands print JSON and never launch agents.
+The [registration](REGISTRATION.md) requires independent records of the draw and both
+pins. Use a separate private directory for each approved stage.
 
-```sh
-python comparison.py template controlled
-python comparison.py prepare /path/to/design.json
-python comparison.py score /path/to/completed.json --pin PIN_SAVED_BEFORE_RUNNING
-```
+1. Save the template privately. For a live comparison use `template live`, name the
+   controlled report and complete each match. Provide evidence references for the
+   ruling, goal 7, tool comparison, review and conditions, including approved packet
+   hashes. Supply positive integers for K and `action_limit_seconds` and a UTC deadline.
+   The checker runs `commit-draw` once in private, saves that JSON privately as
+   `draw.json` and shares only `commitment`. Copy that field into the design.
 
-1. Save the template privately. Use evidence references for the ruling, goal 7,
-   tool comparison, review and conditions. Include the approved external packet hashes
-   in the conditions reference. Supply positive integer K, UTC deadline, positive integer
-   `action_limit_seconds` and the sealed
-   random seed as text. For a later live stage use `template live`, name the controlled
-   report and complete each match before assignment.
-2. Save the prepared worksheet. Preserve its pin separately. It binds the design,
-   assignment, protocol, code and fixtures. The order of rows gives the randomized
-   order within each controlled pair. For live pairs it assigns arms to the prelisted
-   tasks. Never give the worksheet to participants.
+   ```sh
+   python comparison.py template controlled
+   python comparison.py commit-draw
+   python comparison.py freeze /path/to/design.json
+   ```
+
+2. Record the design pin independently. It covers the design, protocol, code, fixtures
+   and draw commitment. Only then may the checker release `draw.json`. Prepare the
+   worksheet, save the seed and its assignment pin (`pin`) separately and keep them
+   from participants. The order of rows gives the randomized order in controlled
+   pairs. In live pairs it assigns arms to the prelisted tasks.
+
+   ```sh
+   python comparison.py prepare /path/to/design.json --design-pin DESIGN_PIN --draw /path/to/draw.json
+   ```
+
 3. Fill the rows from primary evidence and the independent assessment. Record UTC
    timestamps (`started` and `completed`, e.g. `2026-12-17T12:00:00Z`), numeric cost in USD
    and integer counts. Use handoff events, including retries, without timing human work.
@@ -61,14 +69,19 @@ python comparison.py score /path/to/completed.json --pin PIN_SAVED_BEFORE_RUNNIN
    reused and whether the control continued. Live rows require a follow-up timestamp
    and a reference covering corrections even when there were none.
 4. Set `conditions_met` to true only after independent confirmation of the frozen
-   conditions, including isolation and permitted spend. Missing or broken conditions
-   preclude advancement. Score with the preserved pin. An invalid worksheet exits 2. A completed
-   calculation exits 0 even for a stop. Read the verdict. No script authenticates
+   conditions, including isolation, permitted spend and the single draw sequence.
+   Missing or broken conditions preclude advancement. Use both independently saved pins.
+   An invalid worksheet exits 2. A completed calculation exits 0 even for a stop. Read the verdict. No script authenticates
    approvals, confirms external evidence or grants permission to proceed.
+
+   ```sh
+   python comparison.py score /path/to/completed.json --design-pin DESIGN_PIN --pin ASSIGNMENT_PIN
+   ```
 
 Count wrong builds, repeated investigations, unjustified holds, missed required
 escalations and interruptions outside ordinary review. Mark the unnecessary subset
 of interruptions separately. Record zero only when observed. The [protocol](REGISTRATION.md)
 defines these outcomes and the comparison rule. Positive values in `improvements`
-favor B. A tie retains A. Use the [report form](REPORT.md) to explain what changed.
-The revised design requires a new pin. Do not reuse older worksheets.
+favor B. Inspect `by_pair` for regressions. Three different pairs must improve,
+with none worse. Use the [report form](REPORT.md) to explain what changed.
+The revised design requires new pins. Do not reuse older worksheets.

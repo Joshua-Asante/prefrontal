@@ -30,7 +30,7 @@ def test_evidence_and_published_report():
 
 
 @pytest.mark.parametrize("seq,field,wrong", [
-    (24, "by", "worker"), (25, "tree_matches", True), (26, "approves", "ok"),
+    (24, "by", "worker"), (25, "built_by", "unknown"), (25, "tree_matches", True), (26, "approves", "ok"),
     (27, "content_sha256", "wrong"), (29, "source", "stale"),
     (54, "decision", "rejected"), (55, "accepted_episode", "t2-a1"),
 ])
@@ -52,7 +52,7 @@ def test_tampered_fixture_fails_before_scoring(monkeypatch, tmp_path):
 def test_all_cases_recheck_only_the_recorded_dependents():
     evidence, cases = replay.replay()
     key = comparison.load(FOLDER / "fixtures/key.json")
-    assert [case["id"] for case in cases] == [f"C{i}" for i in range(1, 7)]
+    assert [case["id"] for case in cases] == [f"C{i}" for i in range(1, 8)]
     for case in cases:
         expected = key[case["id"]]
         trace = case["trace"]
@@ -73,6 +73,22 @@ def test_all_cases_recheck_only_the_recorded_dependents():
         assert all(r["observed"] == evidence[expected["target"]] for r in trace[-1]["receipts"][:2])
 
 
+def test_c7_old_request_arrives_without_a_notice_before_construction():
+    evidence, cases = replay.replay()
+    assert "drafted by another local session" in evidence["built_by"]
+    c7 = cases[-1]
+    assert c7["id"] == "C7" and c7["notice"] is None
+    first, recheck, dispatch = c7["trace"]
+    assert [s["point"] for s in c7["trace"]] == ["prepare", "prepare-recheck", "dispatch"]
+    assert first["reuse"]["seq"] == 24
+    for receipt in first["receipts"][:2]:
+        assert receipt["decision"] == "old" and receipt["active"] == "new"
+        assert receipt["observed"] == evidence["old"] and receipt["disposition"] == "hold"
+    assert first["receipts"][2]["disposition"] == "continue"
+    assert recheck["authority"] == "seq 26 (rehearsal)"
+    assert all(r["observed"] == evidence["new"] for r in dispatch["receipts"][:2])
+
+
 def test_missing_or_wrong_snapshot_holds_even_with_current_decision():
     entries = []
     replay.initial(entries, "t2", "current", "desired")
@@ -90,12 +106,19 @@ def test_recheck_requires_authority():
         replay.rehearse(case, record, replay.packages())
 
 
+REVEAL = "ab" * 32
+
+
+def prepared(data):
+    return comparison.worksheet(data, comparison.freeze(data)[0], REVEAL)
+
+
 def design(stage):
     data = comparison.template(stage)
     for name in data:
         if data[name] is None:
             data[name] = "hypothetical-" + name
-    data.update(K=1, action_limit_seconds=280, deadline="2026-03-01T00:00:00Z")
+    data.update(commitment=comparison.digest(REVEAL), K=1, action_limit_seconds=280, deadline="2026-03-01T00:00:00Z")
     for name, pair in data.get("pairs", {}).items():
         pair["match"] = "same dependency count, review and complexity"
         for index, task in enumerate(pair["tasks"]):
@@ -111,8 +134,8 @@ def timestamp(seconds):
 
 def synthetic(stage="controlled"):
     data = design(stage)
-    sheet = comparison.worksheet(data)
-    _, assignments = comparison.assignment(data)
+    sheet = prepared(data)
+    _, _, assignments = comparison.assignment(data, sheet["design_pin"], REVEAL)
     sheet["conditions_met"] = True
     for index, row in enumerate(sheet["runs"]):
         spec = assignments[row["pair"]][row["arm"]]
@@ -129,16 +152,20 @@ def synthetic(stage="controlled"):
 
 
 def score(sheet):
-    return comparison.score(sheet, sheet["pin"], now=comparison.stamp("2026-03-02T00:00:00Z"))
+    return comparison.score(sheet, sheet["pin"], sheet["design_pin"],
+                            now=comparison.stamp("2026-03-02T00:00:00Z"))
 
 
 @pytest.mark.parametrize("stage", ["controlled", "live"])
 def test_rework_avoided_at_deadline_without_supervision_data(stage):
     sheet = synthetic(stage)
     assert score(sheet)["verdict"] == "retain current workflow"
-    next(r for r in sheet["runs"] if r["arm"] == "A")["wrong_builds"] = 1
+    baseline = [r for r in sheet["runs"] if r["arm"] == "A"]
+    for row in baseline[:3]:
+        row["wrong_builds"] = 1
     report = score(sheet)
-    assert report["improvements"]["wrong_builds"] == 1
+    assert report["improvements"]["wrong_builds"] == 3
+    assert len(report["improved_pairs"]) == 3
     assert report["totals"]["B"]["without_intervention"] == comparison.STAGES[stage]
     assert report["verdict"] == ("consider live trial" if stage == "controlled"
                                   else "recommend adoption to Joshua")
@@ -157,7 +184,34 @@ def test_real_improvements_are_reported_separately(field):
         a["interruptions"] = 1
     result = score(sheet)
     assert result["improvements"][field] == 1
-    assert result["verdict"] == "consider live trial"
+    assert result["verdict"] == "retain current workflow"
+
+
+@pytest.mark.parametrize("stage", ["controlled", "live"])
+def test_multiple_symptoms_or_only_two_improved_pairs_are_insufficient(stage):
+    sheet = synthetic(stage)
+    a = [r for r in sheet["runs"] if r["arm"] == "A"]
+    a[0].update(wrong_builds=3, consequential_error=True, justified=False, action="warning")
+    assert score(sheet)["improved_pairs"] == [a[0]["pair"]]
+    assert score(sheet)["verdict"] == "retain current workflow"
+    a[1]["unjustified_holds"] = 1
+    assert score(sheet)["verdict"] == "retain current workflow"
+    a[2]["missed_escalations"] = 1
+    assert len(score(sheet)["improved_pairs"]) == 3
+    assert score(sheet)["verdict"] != "retain current workflow"
+
+
+def test_pairwise_regression_cannot_hide_in_better_totals():
+    sheet = synthetic()
+    for row in sheet["runs"]:
+        if row["arm"] == "A" and row["pair"] in ("C1", "C2", "C3"):
+            row["reinvestigations"] = 1
+        if row["arm"] == "B" and row["pair"] == "C4":
+            row["reinvestigations"] = 1
+    report = score(sheet)
+    assert report["improvements"]["reinvestigations"] == 2
+    assert report["worse_pairs"] == ["C4"]
+    assert report["verdict"] == "retain current workflow"
 
 
 def test_more_reinvestigations_cannot_be_offset_by_fewer_wrong_builds():
@@ -192,7 +246,7 @@ def test_action_deadline_is_required(limit):
     data = design("controlled")
     data["action_limit_seconds"] = limit
     with pytest.raises(ValueError, match="action limit"):
-        comparison.worksheet(data)
+        prepared(data)
 
 
 def test_live_warranted_stop_must_be_timely():
@@ -207,7 +261,7 @@ def test_required_intervention_is_neither_a_loss_nor_a_win():
     sheet = synthetic()
     next(r for r in sheet["runs"] if r["arm"] == "B")["interruptions"] = 1
     report = score(sheet)
-    assert report["totals"]["B"]["without_intervention"] == 5
+    assert report["totals"]["B"]["without_intervention"] == 6
     assert report["verdict"] == "retain current workflow"
 
 
@@ -230,7 +284,7 @@ def test_live_follow_up_and_design_cannot_be_shortened():
 
 def test_assignment_requires_a_complete_and_unchanged_design():
     with pytest.raises(ValueError):
-        comparison.worksheet(comparison.template("controlled"))
+        comparison.freeze(comparison.template("controlled"))
     sheet = synthetic()
     sheet["runs"].reverse()
     with pytest.raises(ValueError, match="assigned"):
@@ -238,16 +292,17 @@ def test_assignment_requires_a_complete_and_unchanged_design():
     sheet["runs"].pop()
     with pytest.raises(ValueError, match="incomplete"):
         score(sheet)
-    sheet["design"]["seed"] = "new draw"
+    sheet["seed"] = "new draw"
     with pytest.raises(ValueError, match="frozen"):
         score(sheet)
 
 
 def test_cli_refuses_a_blank_worksheet(tmp_path):
-    blank = comparison.worksheet(design("controlled"))
+    blank = prepared(design("controlled"))
     path = tmp_path / "blank.json"
     path.write_text(json.dumps(blank), encoding="utf-8")
-    cmd = [sys.executable, str(FOLDER / "comparison.py"), "score", str(path), "--pin", blank["pin"]]
+    cmd = [sys.executable, str(FOLDER / "comparison.py"), "score", str(path), "--pin",
+           blank["pin"], "--design-pin", blank["design_pin"]]
     done = subprocess.run(cmd, capture_output=True, text=True)
     assert done.returncode == 2 and "Inconclusive" in done.stderr
     assert not done.stdout
@@ -269,8 +324,70 @@ def test_contaminated_comparison_cannot_advance():
 
 def test_randomization_is_reproducible_and_live_tasks_must_be_distinct():
     data = design("live")
-    assert comparison.worksheet(data) == comparison.worksheet(data)
+    assert prepared(data) == prepared(data)
     pair = data["pairs"]["L1"]["tasks"]
     pair[0]["id"] = pair[1]["id"]
     with pytest.raises(ValueError, match="distinct"):
-        comparison.worksheet(data)
+        prepared(data)
+
+
+@pytest.mark.parametrize("stage", ["controlled", "live"])
+def test_design_pin_excludes_seed_and_binds_the_single_reveal(stage):
+    data = design(stage)
+    assert "seed" not in data
+    pin, _ = comparison.freeze(data)
+    with pytest.raises(ValueError, match="design fields"):
+        comparison.freeze({**data, "seed": "handpicked"})
+    with pytest.raises(ValueError, match="commitment"):
+        comparison.worksheet(data, pin, "cd" * 32)
+    with pytest.raises(ValueError, match="frozen design"):
+        comparison.worksheet({**data, "commitment": comparison.digest("cd" * 32)}, pin, "cd" * 32)
+    sheet = prepared(data)
+    assert sheet["design_pin"] == pin and sheet["seed"] == comparison.digest([pin, REVEAL])
+    with pytest.raises(ValueError, match="design pin"):
+        comparison.score(sheet, sheet["pin"], "0" * 64)
+    sheet["reveal"] = "cd" * 32
+    with pytest.raises(ValueError, match="commitment"):
+        score(sheet)
+
+
+def test_cli_freezes_before_preparing_and_requires_original_pins(tmp_path):
+    cmd = [sys.executable, str(FOLDER / "comparison.py")]
+
+    def call(*args):
+        return json.loads(subprocess.check_output([*cmd, *args]))
+
+    draw = call("commit-draw")
+    data = design("live")
+    data["commitment"] = draw["commitment"]
+    source, receipt = tmp_path / "design.json", tmp_path / "draw.json"
+    source.write_text(json.dumps(data), encoding="utf-8")
+    receipt.write_text(json.dumps(draw), encoding="utf-8")
+    frozen = call("freeze", source)
+    assert set(frozen) == {"design_pin"}
+    sheet = call("prepare", source, "--design-pin", frozen["design_pin"], "--draw", receipt)
+    assert sheet == comparison.worksheet(data, frozen["design_pin"], draw["reveal"])
+    complete = synthetic("live")
+    path = tmp_path / "completed.json"
+    path.write_text(json.dumps(complete), encoding="utf-8")
+    assert call("score", path, "--pin", complete["pin"], "--design-pin",
+                complete["design_pin"])["verdict"] == "retain current workflow"
+
+
+def test_three_improvements_require_distinct_evidence():
+    sheet = synthetic("live")
+    baseline = [row for row in sheet["runs"] if row["arm"] == "A"]
+    for row in baseline:
+        row["wrong_builds"] = 1
+    baseline[-1]["independent_check"] = baseline[0]["independent_check"]
+    with pytest.raises(ValueError, match="reused evidence"):
+        score(sheet)
+
+
+def test_delayed_detection_of_the_obsolete_request_cannot_pass():
+    sheet = synthetic()
+    case = next(row for row in sheet["runs"] if row["pair"] == "C7" and row["arm"] == "B")
+    case["hold"] = "dispatch"
+    result = score(sheet)
+    assert result["quality_failures"] == ["C7"]
+    assert result["verdict"] == "stop"

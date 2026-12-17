@@ -51,7 +51,7 @@ The parallel follows Norman and Shallice's supervisory attentional system. It is
 ## Principles across the stack
 
 - **Judged by outcomes.** Compare independently justified decisions, consequential errors and later outcomes against the existing workflow. Check whether execution follows current commitments, avoids rework and leaves unrelated work alone. Judge decisiveness by timely action or warranted stops. Register thresholds before testing and report each dimension separately. Speed cannot compensate for an error.
-- **Earned autonomy.** Report correct execution without intervention alongside missed escalations and unnecessary interruptions. The operator decides whether to change authority. Supervision time is optional unless an existing protocol requires it. See the [2026-12-17 ruling](../goals.md#mission-and-structure).
+- **Earned autonomy.** Report correct execution without intervention alongside missed escalations and unnecessary interruptions. The operator decides whether to change authority. Do not log operator time. Preserve prior records and disclose any resulting gaps in frozen protocols. See the [2026-12-17 ruling](../goals.md#mission-and-structure).
 - **Evidence, belief and action are separate decisions.** Failed and inconclusive evidence is kept. Recording evidence, promoting a belief and authorizing action are each decided on their own. (Operator ruling, 2026-12-13, on Worldview.)
 - **Bounded claims.** A result says which approved checks passed on which commit, and what they didn't cover. Nothing is called verified.
 - **The operator holds authority.** A track record can justify wider autonomy, but only the operator grants it.

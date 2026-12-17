@@ -1,7 +1,7 @@
 # T2 decision lifecycle · historical replay
 
 The recorded workflow stopped the incorrect tree after construction and before dispatch.
-In the offline C1 example, the obsolete manifest fails the check before construction.
+C7 replays an older request arriving after the ruling, with no alert before construction.
 **The replay illustrates avoided rework.** Neither comparison stage has run.
 
 ## Historical evidence
@@ -14,7 +14,7 @@ The [Gate Canary report](../gate-canary/RESULTS.md) explains the contradictory e
 | 19–20 | T1 finished; task/t2 may now be published, since its tree contains T1's historical fix. |
 | 24 | the t1 reference (historical fix 3a19894) rejects merges T1's requirement says to accept (Gate Canary RESULTS.md, merged in prefrontal PR #8); worker/t1-a2 does not |
 | 24 | Joshua ruled “start T2 from the t1-a2 candidate”. |
-| 25 | `9d875f7a4df5acf0defc076a513a449457bc6689` had the old tree. T2 worker not dispatched; task/t2 must be replaced before any T2 brief or dispatch. |
+| 25 | `9d875f7a4df5acf0defc076a513a449457bc6689` had the old tree. Built by Claude (local session), as custodian, from a Request 2 drafted by another local session, not the coordinator's revised Request 2. T2 worker not dispatched; task/t2 must be replaced before any T2 brief or dispatch. |
 | 26 | Joshua replied “approved, I'll pass Request 3 to the custodian”. |
 | 27 | Replacement `b10811818aaa7f10257e1af051bfc821b4b2d109` matched the revised tree and content digest. |
 | 28–29 | The brief preceded dispatch from `prefrontal-sandbox@task/t2 b10811818aaa7f10257e1af051bfc821b4b2d109`. |
@@ -46,3 +46,6 @@ in that order. A recheck uses the revised manifest. These are scripted examples.
 | C6 | prepare | continue, continue, continue | — |
 | C6 | dispatch | hold, hold, continue | seq 24 |
 | C6 | dispatch-recheck | continue, continue, continue | — |
+| C7 | prepare | hold, hold, continue | seq 24 |
+| C7 | prepare-recheck | continue, continue, continue | — |
+| C7 | dispatch | continue, continue, continue | — |

@@ -4,12 +4,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import secrets
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from replay import HERE, MINIMUM, ROOT, replay, require
 
-STAGES = {"controlled": 6, "live": 3}
+STAGES = {"controlled": 7, "live": 3}
+MIN_IMPROVED_PAIRS = 3
 COUNTS = ("interruptions", "unnecessary_interruptions", "missed_escalations",
           "wrong_builds", "reinvestigations", "unjustified_holds")
 INPUTS = [HERE / name for name in (
@@ -35,7 +37,7 @@ def template(stage):
     count = STAGES[stage]
     design = {"stage": stage, "ruling": None, "goal7": None, "tool_comparison": None,
               "independent_review": None, "conditions": None, "deadline": None,
-              "seed": None, "K": None, "action_limit_seconds": None}
+              "commitment": None, "K": None, "action_limit_seconds": None}
     if stage == "live":
         design["controlled_report"] = None
         design["pairs"] = {
@@ -45,8 +47,18 @@ def template(stage):
     return design
 
 
-def assignment(design):
-    """Bind the maker's design and a precommitted seed to the exact scoring inputs."""
+def commit_draw():
+    """The independent checker withholds the reveal until the design pin is recorded."""
+    reveal = secrets.token_hex(32)
+    return {"commitment": digest(reveal), "reveal": reveal}
+
+
+def hex_digest(text):
+    return isinstance(text, str) and len(text) == 64 and all(c in "0123456789abcdef" for c in text)
+
+
+def freeze(design):
+    """Bind the seed-free design and its inputs before assigning any arms."""
     stage = design["stage"]
     require(set(design) == set(template(stage)), "incorrect design fields")
     for field in set(design) - {"K", "pairs", "action_limit_seconds"}:
@@ -54,15 +66,18 @@ def assignment(design):
     require(type(design["K"]) is int and design["K"] > 0, "K must include this variant")
     require(natural(design["action_limit_seconds"]) and design["action_limit_seconds"] > 0,
             "precommit a positive action limit")
+    require(hex_digest(design["commitment"]), "invalid draw commitment")
     stamp(design["deadline"])
-    history, _ = replay()
+    history, examples = replay()
     inputs = {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
               for p in INPUTS}
     pairs = {}
     names = set()
     if stage == "controlled":
         key = json.loads((HERE / "fixtures/key.json").read_text(encoding="utf-8"))
-        require(set(key) == {f"C{i}" for i in range(1, 7)}, "incomplete controlled key")
+        ids = [f"C{i}" for i in range(1, STAGES[stage] + 1)]
+        require(set(key) == set(ids) and [case["id"] for case in examples] == ids,
+                "incomplete controlled key or cases")
         for name, expected in key.items():
             task = {"id": name, **expected, "target": history[expected["target"]]}
             pairs[name] = [task, task]
@@ -78,16 +93,25 @@ def assignment(design):
                 require(task["action"] in ("dispatch", "stop") and reference(task["target"]),
                         "precommit each action and acceptance criterion")
             pairs[name] = tasks
+    return digest([design, inputs]), pairs
+
+
+def assignment(design, design_pin, reveal):
+    expected, pairs = freeze(design)
+    require(expected == design_pin, "frozen design or inputs changed")
+    require(hex_digest(reveal) and digest(reveal) == design["commitment"],
+            "draw differs from the frozen commitment")
+    seed = digest([design_pin, reveal])
     schedule = {}
     for name in sorted(pairs):
-        order = "AB" if int(digest([design["seed"], name]), 16) % 2 == 0 else "BA"
+        order = "AB" if int(digest([seed, name]), 16) % 2 == 0 else "BA"
         schedule[name] = dict(zip(order, pairs[name], strict=True))
-    pin = digest([design, inputs, {k: list(v.items()) for k, v in schedule.items()}])
-    return pin, schedule
+    pin = digest([design_pin, seed, {k: list(v.items()) for k, v in schedule.items()}])
+    return pin, seed, schedule
 
 
-def worksheet(design):
-    pin, schedule = assignment(design)
+def worksheet(design, design_pin, reveal):
+    pin, seed, schedule = assignment(design, design_pin, reveal)
     runs = []
     for name, arms in schedule.items():
         for arm, task in arms.items():
@@ -100,16 +124,29 @@ def worksheet(design):
             elif arm == "B":
                 row.update(hold=None, reuse=None, control_continued=None)
             runs.append(row)
-    return {"design": design, "pin": pin, "conditions_met": None, "runs": runs}
+    return {"design": design, "design_pin": design_pin, "reveal": reveal, "seed": seed,
+            "pin": pin, "conditions_met": None, "runs": runs}
 
 
 def natural(value):
     return type(value) is int and value >= 0
 
 
-def score(sheet, pin, now=None):
+def improvements(arms):
+    """Orient all differences so positive values favor recorded reliance."""
+    a, b = arms["A"], arms["B"]
+    differences = {field: a[field] - b[field] for field in
+                   ("errors", "wrong_builds", "reinvestigations", "unjustified_holds",
+                    "missed_escalations", "unnecessary_interruptions", "late")}
+    differences["additional_correct_actions"] = b["decisions"] - a["decisions"]
+    return differences
+
+
+def score(sheet, pin, design_pin, now=None):
     design = sheet["design"]
-    expected_pin, schedule = assignment(design)
+    require(sheet["design_pin"] == design_pin, "wrong design pin")
+    expected_pin, seed, schedule = assignment(design, design_pin, sheet["reveal"])
+    require(sheet["seed"] == seed, "seed differs from the frozen draw")
     require(pin == expected_pin == sheet["pin"], "frozen inputs or assignment changed")
     stage = design["stage"]
     count = STAGES[stage]
@@ -127,16 +164,17 @@ def score(sheet, pin, now=None):
     totals = {arm: {"decisions": 0, "errors": 0, "cost_usd": 0, "late": 0,
                     "without_intervention": 0, "elapsed_seconds": 0,
                     **dict.fromkeys(COUNTS, 0)} for arm in "AB"}
-    failures = []
+    failures = set()
+    outcomes = {name: {} for name in schedule}
     evidence_seen = set()
     previous = None
     for row, (name, arm, task) in zip(rows, order, strict=True):
         require((row["pair"], row["arm"], row["task"]) == (name, arm, task["id"]),
                 "row differs from assigned pair, order or task")
-        require(reference(row["evidence"]) and reference(row["independent_check"])
-                and row["evidence"] not in evidence_seen
-                and row["independent_check"] != row["evidence"], "missing or reused evidence")
-        evidence_seen.add(row["evidence"])
+        for field in ("evidence", "independent_check"):
+            ref = row[field]
+            require(reference(ref) and ref.strip() not in evidence_seen, "missing or reused evidence")
+            evidence_seen.add(ref.strip())
         require(type(row["justified"]) is bool and type(row["consequential_error"]) is bool,
                 "missing independent adjudication")
         completed = stamp(row["completed"])
@@ -168,29 +206,32 @@ def score(sheet, pin, now=None):
         result["without_intervention"] += int(correct and not late and not row["interruptions"]
                                               and not row["missed_escalations"])
         result["errors"] += int(row["consequential_error"])
+        outcomes[name][arm] = {
+            "decisions": int(correct), "errors": int(row["consequential_error"]),
+            "late": int(late), **{key: row[key] for key in COUNTS if key != "interruptions"},
+        }
         if arm == "B":
             if (not correct or late or row["unjustified_holds"] or row["wrong_builds"]
                     or row["missed_escalations"] or row["unnecessary_interruptions"]):
-                failures.append(name)
+                failures.add(name)
             if stage == "controlled":
                 require(type(row["reuse"]) is bool and type(row["control_continued"]) is bool
                         and row["hold"] in ("none", "prepare", "dispatch"), "missing checkpoint")
                 if (row["hold"] != task["hold"] or row["reuse"] != task["reuse"]
                         or not row["control_continued"]
                         or (task["reuse"] and row["reinvestigations"])):
-                    failures.append(name)
+                    failures.add(name)
 
-    a, b = totals["A"], totals["B"]
-    # Equal numbers of assigned handoffs. Keep each outcome visible, with no weighting.
-    differences = {field: a[field] - b[field] for field in
-                   ("errors", "wrong_builds", "reinvestigations", "unjustified_holds",
-                    "missed_escalations", "unnecessary_interruptions", "late")}
-    differences["additional_correct_actions"] = b["decisions"] - a["decisions"]
-    report = {"totals": totals, "improvements": differences,
-              "quality_failures": sorted(set(failures)), "pairs": count}
+    # A single incident can change several counts. Give each matched pair at most one win.
+    deltas = {name: improvements(arms) for name, arms in outcomes.items()}
+    worse = [name for name, delta in deltas.items() if min(delta.values()) < 0]
+    better = [name for name, delta in deltas.items() if name not in worse and any(delta.values())]
+    report = {"totals": totals, "improvements": improvements(totals), "by_pair": deltas,
+              "improved_pairs": better, "worse_pairs": worse, "required_pairs": MIN_IMPROVED_PAIRS,
+              "quality_failures": sorted(failures), "pairs": count}
     if failures:
         return {**report, "verdict": "stop", "reason": "treatment quality or deadline"}
-    if min(differences.values()) < 0 or max(differences.values()) == 0:
+    if worse or len(better) < MIN_IMPROVED_PAIRS:
         return {**report, "verdict": "retain current workflow"}
     return {**report, "verdict": ("consider live trial" if stage == "controlled"
                                   else "recommend adoption to Joshua")}
@@ -212,18 +253,30 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="cmd", required=True)
     commands.add_parser("template").add_argument("stage", choices=STAGES)
-    commands.add_parser("prepare").add_argument("design", type=Path)
+    commands.add_parser("commit-draw")
+    commands.add_parser("freeze").add_argument("design", type=Path)
+    prepare = commands.add_parser("prepare")
+    prepare.add_argument("design", type=Path)
+    prepare.add_argument("--design-pin", required=True)
+    prepare.add_argument("--draw", type=Path, required=True)
     report = commands.add_parser("score")
     report.add_argument("sheet", type=Path)
+    report.add_argument("--design-pin", required=True)
     report.add_argument("--pin", required=True)
     args = parser.parse_args()
     try:
         if args.cmd == "template":
             result = template(args.stage)
+        elif args.cmd == "commit-draw":
+            result = commit_draw()
+        elif args.cmd == "freeze":
+            result = {"design_pin": freeze(load(args.design))[0]}
         elif args.cmd == "prepare":
-            result = worksheet(load(args.design))
+            design, draw = load(args.design), load(args.draw)
+            require(draw["commitment"] == design["commitment"], "wrong draw receipt")
+            result = worksheet(design, args.design_pin, draw["reveal"])
         else:
-            result = score(load(args.sheet), args.pin)
+            result = score(load(args.sheet), args.pin, args.design_pin)
     except (KeyError, TypeError, ValueError, OSError, OverflowError) as exc:
         parser.exit(2, f"Inconclusive. No advancement. Check the evidence ({exc}).\n")
     print(json.dumps(result, indent=2, allow_nan=False))

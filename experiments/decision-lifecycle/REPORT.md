@@ -1,7 +1,8 @@
 # Decision lifecycle comparison · blank report
 
-Complete separately for each stage. Attach the preserved design pin, start approval,
-source revisions, independent evidence and scoring output. Keep private data out of Git.
+Complete separately for each stage. Attach start approval, source revisions,
+independent evidence and scoring output. Include the dated commitment, design pin,
+subsequent reveal, seed and assignment pin in order. Record who checked the single draw. Keep private data out of Git.
 
 | Measure | Existing workflow | With recorded reliance |
 | --- | --- | --- |
@@ -18,7 +19,9 @@ source revisions, independent evidence and scoring output. Keep private data out
 artifact and independent check. Include missed catches, false alarms and uncertainties.
 
 **Did it earn the next step?** List each outcome difference, failed requirements,
-missing evidence and the prescribed action. Explain any rework avoided in each pair.
+missing evidence and the prescribed action. List improved, tied and worse pair IDs.
+Explain any rework avoided in each pair. Require three distinct improvements and no
+worse pair. Give the limits of the comparison alongside the counts.
 
 **What happened next?** Record the verdict date, actual action, actor, authority,
 artifact and any departure. Include seven-day corrections for live work. Return the

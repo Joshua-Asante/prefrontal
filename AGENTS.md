@@ -1,6 +1,10 @@
 # Prefrontal: agent instructions
 
-**Mission:** The mission of Prefrontal is to improve the quality of consequential decisions over time and ensure their consistent execution by humans and autonomous agents. See [the current priorities](docs/goals.md#mission-and-structure).
+**Mission:** Prefrontal is an executive decision-making system for humans and autonomous
+agents. Its mission is to improve the quality of consequential decisions over time and
+ensure their consistent execution by humans and autonomous agents. See the
+[current priorities](docs/goals.md#mission-and-structure), [README.md](README.md) and
+[docs/plans/README.md](docs/plans/README.md).
 
 **How to work:** do the task, check it, and report the commands you ran and their real
 results. Never call a result "verified": say which checks ran on which commit and what

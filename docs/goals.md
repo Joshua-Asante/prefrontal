@@ -47,7 +47,9 @@ was added with goal 7's ruling of 2026-11-22.
 Joshua wrote in the Codex conversation on #96, "For these reasons, we can drop reduced
 human supervision time as a priority". After Codex proposed the wording above and the
 priorities below, he directed, "Go ahead and update the mission and priorities in the repo
-and revise PR #96 accordingly." The proposed wording is adopted here.
+and revise PR #96 accordingly." On the [review of #96](https://github.com/Joshua-Asante/prefrontal/pull/96#issuecomment-7805666475),
+including the request to remove remaining operator time requirements, he replied in the
+same conversation, "Agreed. Address them".
 
 | Priority | What to compare against the existing workflow |
 | --- | --- |
@@ -55,7 +57,7 @@ and revise PR #96 accordingly." The proposed wording is adopted here.
 | Primary — execution reliability | Commitments met, obsolete instructions acted on, incorrect acceptances and avoidable rework |
 | Primary — decisiveness | Timely execution or warranted stops, missed deadlines and unnecessary delays |
 | Secondary — earned autonomy | Correct completions without intervention, required escalations and the scope the operator explicitly permits |
-| Deferred — supervision savings | Optional observations only. No baseline of operator hours is needed for new comparisons. |
+| Deferred — supervision savings | Do not log operator time or use savings to decide whether to proceed. |
 
 Avoid unnecessary interruptions and preserve required review. Report the primary outcomes
 separately, register thresholds before testing and show what each capability costs.
@@ -64,12 +66,18 @@ Faster execution cannot excuse worse decisions. Evidence for wider autonomy neve
 This replaces the mission sentence and the supervision and per-operator-hour requirements
 of December 13. The four faculties, holds, build scope and existing registrations, limits
 and safety rules stand. Goal 4 tests whether changed decisions reach dependent work.
-Goal 7 identifies gaps in existing tools and keeps its registered accounting. Goal 8
-tests feasibility before any claim about advance checks beating review. The
+Keep goal 7's recorded figures and frozen rules as historical evidence. Record missing
+values as unknown, without reconstructing them. Where a frozen protocol requires a
+missing observation, disclose the gap. Never count it as a pass. Goal 8 concerns the
+feasibility of comparing advance checks with review. The
 [T2 comparison](../experiments/decision-lifecycle/REGISTRATION.md) remains a proposal.
 No run, spend or expansion of agent authority follows from this change.
 
-### Historical rulings through 2026-12-16
+### Earlier rulings and their continuing scope
+
+The four faculties, Worldview integration, First Passage hold and measurement safeguards
+below remain in force. These rulings grant no permission to implement, spend or start
+experiments. The former mission wording and supervision measures explain the change.
 
 **Mission (Joshua's, 2026-12-13):** "The mission of Prefrontal is to improve the quality of
 consequential decisions over time while reducing the human attention required to make and
@@ -327,7 +335,7 @@ fails. The action is fixed before the result is in.
 - **Self-use test:** the pilot build (goal 4) runs under Prefrontal's own receipts. Count what it
   catches that review alone missed. Record correct dispositions, rework, delayed actions,
   missed escalations and unnecessary interruptions for each handoff. Under the 2026-12-17
-  priorities, supervision time is optional.
+  priorities, do not log operator time.
 - **Done when (self-use):** that count exists for at least three pilot handoffs, and Joshua
   rules on whether it is worth having.
 - **In parallel, a search for users** (seq 31). It looks for people who would use Prefrontal,

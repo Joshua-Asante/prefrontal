@@ -77,6 +77,8 @@ def reconstruct(rows: list[dict], packs: dict) -> dict:
     require(old != new and stale["git_tree"] == old and stale["tree_matches"] is False
             and stale["expected_git_tree"] == ruling["task_tree"]["git_tree"] == new,
             "stale tree or ruling mismatch")
+    require("from a Request 2 drafted by another local session" in stale["built_by"],
+            "missing source of the obsolete request")
     require(approval["by"] == "operator" and stale["commit"][:7] in approval["approves"]
             and new[:8] in approval["approves"] and stale["commit"] in fixed["replaces"],
             "replacement lacks its recorded authority")
@@ -90,7 +92,7 @@ def reconstruct(rows: list[dict], packs: dict) -> dict:
     return {"original": previous["note"], "reason": ruling["reason_offered"],
             "ruling": ruling["words"], "old": stale["git_tree"],
             "new": ruling["task_tree"]["git_tree"], "stale": stale["commit"],
-            "hold": stale["action"], "authorization": approval["words"],
+            "built_by": stale["built_by"], "hold": stale["action"], "authorization": approval["words"],
             "corrected": fixed["commit"], "digest": fixed["content_sha256"],
             "dispatch": dispatched["source"], "outcome": closed["accepted_episode"]}
 
@@ -202,7 +204,7 @@ def summary(record, examples):
         "# T2 decision lifecycle · historical replay",
         "",
         "The recorded workflow stopped the incorrect tree after construction and before dispatch.",
-        "In the offline C1 example, the obsolete manifest fails the check before construction.",
+        "C7 replays an older request arriving after the ruling, with no alert before construction.",
         "**The replay illustrates avoided rework.** Neither comparison stage has run.",
         "",
         "## Historical evidence",
@@ -215,7 +217,7 @@ def summary(record, examples):
         f"| 19–20 | {record['original']} |",
         f"| 24 | {record['reason']} |",
         f"| 24 | Joshua ruled “{record['ruling']}”. |",
-        f"| 25 | `{record['stale']}` had the old tree. {record['hold']}. |",
+        f"| 25 | `{record['stale']}` had the old tree. Built by {record['built_by']}. {record['hold']}. |",
         f"| 26 | Joshua replied “{record['authorization']}”. |",
         f"| 27 | Replacement `{record['corrected']}` matched the revised tree and content digest. |",
         f"| 28–29 | The brief preceded dispatch from `{record['dispatch']}`. |",
