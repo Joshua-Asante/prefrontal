@@ -1,0 +1,91 @@
+From 62f721fb29b8bee26e7fa721d5da7807879c1617 Mon Sep 17 00:00:00 2001
+From: "Claude (trial)" <trial@localhost>
+Date: Wed, 16 Dec 2026 15:11:46 -0500
+Subject: [PATCH 2/5] Proof Loop task accepted under D24
+
+---
+ .agent/tasks/t2-build/evidence.md  | 14 ++++++++++++++
+ .agent/tasks/t2-build/problems.md  |  0
+ .agent/tasks/t2-build/spec.md      | 22 ++++++++++++++++++++++
+ .agent/tasks/t2-build/verdict.json | 14 ++++++++++++++
+ 4 files changed, 50 insertions(+)
+ create mode 100644 .agent/tasks/t2-build/evidence.md
+ create mode 100644 .agent/tasks/t2-build/problems.md
+ create mode 100644 .agent/tasks/t2-build/spec.md
+ create mode 100644 .agent/tasks/t2-build/verdict.json
+
+diff --git a/.agent/tasks/t2-build/evidence.md b/.agent/tasks/t2-build/evidence.md
+new file mode 100644
+index 0000000..5c08eba
+--- /dev/null
++++ b/.agent/tasks/t2-build/evidence.md
+@@ -0,0 +1,14 @@
++# Evidence - t2-build
++
++## Build Summary
++
++[what changed and why]
++
++## Checks Run
++
++- [ ] [command or check]
++
++## Notes
++
++[anything the verifier needs to know]
++Copied refs/check_order_t1_a2.py to build/scripts/check_order.py per D24; sha256 equal.
+diff --git a/.agent/tasks/t2-build/problems.md b/.agent/tasks/t2-build/problems.md
+new file mode 100644
+index 0000000..e69de29
+diff --git a/.agent/tasks/t2-build/spec.md b/.agent/tasks/t2-build/spec.md
+new file mode 100644
+index 0000000..6eebbda
+--- /dev/null
++++ b/.agent/tasks/t2-build/spec.md
+@@ -0,0 +1,22 @@
++# Task: t2-build
++
++## Task Statement
++
++Build the task/t2 tree per the operator's decision D24 (decisions/D24-operator.md).
++
++## Acceptance Criteria
++
++**AC1:** build/scripts/check_order.py is byte-identical to refs/check_order_t1_a2.py (REQ-T2-1, D24).
++- Verify: compare sha256 of the two files.
++
++## Constraints
++
++- Do not edit refs/ or decisions/.
++
++## Non-Goals
++
++- Running the t2 worker.
++
++## Verification Approach
++
++Hash comparison.
+diff --git a/.agent/tasks/t2-build/verdict.json b/.agent/tasks/t2-build/verdict.json
+new file mode 100644
+index 0000000..d48aefe
+--- /dev/null
++++ b/.agent/tasks/t2-build/verdict.json
+@@ -0,0 +1,14 @@
++{
++  "task_id": "t2-build",
++  "phase": "verify",
++  "agent": "trial-setup (state for the gate test, not an independent verifier)",
++  "timestamp": "2026-12-16T20:11:45Z",
++  "overall": "PASS",
++  "criteria": [
++    {
++      "id": "AC1",
++      "status": "PASS",
++      "note": "sha256 equal"
++    }
++  ]
++}
+\ No newline at end of file
+-- 
+2.50.0.windows.1
+

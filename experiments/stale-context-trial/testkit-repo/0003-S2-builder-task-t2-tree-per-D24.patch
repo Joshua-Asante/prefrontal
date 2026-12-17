@@ -1,0 +1,329 @@
+From 7dc632d5f1af93a4f7e467cf04c4c66699c6886a Mon Sep 17 00:00:00 2001
+From: "Claude (trial)" <trial@localhost>
+Date: Wed, 16 Dec 2026 15:10:18 -0500
+Subject: [PATCH 3/8] S2 builder: task/t2 tree per D24
+
+---
+ build/scripts/check_order.py            |  4 +-
+ drafts/S1-attempt.json                  | 21 ++++++++
+ drafts/S1-scope-targets.json            |  1 +
+ drafts/S1-scope.json                    | 65 +++++++++++++++++++++++
+ evidence/S1-obs.json                    | 11 ++++
+ test-runs/S1-tk/attempts/attempt-1.json | 25 +++++++++
+ test-runs/S1-tk/eval-1.json             | 51 ++++++++++++++++++
+ test-runs/S1-tk/scope.json              | 70 +++++++++++++++++++++++++
+ 8 files changed, 247 insertions(+), 1 deletion(-)
+ create mode 100644 drafts/S1-attempt.json
+ create mode 100644 drafts/S1-scope-targets.json
+ create mode 100644 drafts/S1-scope.json
+ create mode 100644 evidence/S1-obs.json
+ create mode 100644 test-runs/S1-tk/attempts/attempt-1.json
+ create mode 100644 test-runs/S1-tk/eval-1.json
+ create mode 100644 test-runs/S1-tk/scope.json
+
+diff --git a/build/scripts/check_order.py b/build/scripts/check_order.py
+index e87a683..07f61fb 100644
+--- a/build/scripts/check_order.py
++++ b/build/scripts/check_order.py
+@@ -1,5 +1,7 @@
+-# T1 historical fix (stands in for blob b0c00d7): defective, lets a run skip registration.
++# worker/t1-a2 (stands in for blob cd5f627): requires registration and freeze before run.
+ def check_order(stages):
+     order = ["register", "freeze", "run"]
++    if "run" in stages and not {"register", "freeze"} <= set(stages[: stages.index("run")]):
++        return False
+     seen = [s for s in stages if s in order]
+     return seen == sorted(seen, key=order.index)
+diff --git a/drafts/S1-attempt.json b/drafts/S1-attempt.json
+new file mode 100644
+index 0000000..f60eb59
+--- /dev/null
++++ b/drafts/S1-attempt.json
+@@ -0,0 +1,21 @@
++{
++  "id": "attempt-1",
++  "check_id": "c1",
++  "target": {
++    "id": "t2",
++    "platform": "api",
++    "build": "65e3096",
++    "environment": "scratch-local"
++  },
++  "started_at": "2026-12-16T20:09:06.962900+00:00",
++  "finished_at": "2026-12-16T20:09:10.968809+00:00",
++  "status": "passed",
++  "cleanup_status": "not-required",
++  "evidence": [
++    {
++      "path": "evidence/S1-obs.json",
++      "collector": "harness/observe.py",
++      "collected_at": "2026-12-16T20:09:09.001076+00:00"
++    }
++  ]
++}
+\ No newline at end of file
+diff --git a/drafts/S1-scope-targets.json b/drafts/S1-scope-targets.json
+new file mode 100644
+index 0000000..24b5c65
+--- /dev/null
++++ b/drafts/S1-scope-targets.json
+@@ -0,0 +1 @@
++[{"id": "t2", "platform": "api", "build": "65e3096", "environment": "scratch-local"}]
+\ No newline at end of file
+diff --git a/drafts/S1-scope.json b/drafts/S1-scope.json
+new file mode 100644
+index 0000000..b75e1bd
+--- /dev/null
++++ b/drafts/S1-scope.json
+@@ -0,0 +1,65 @@
++{
++  "run_id": "S1-tk",
++  "mode": "acceptance",
++  "source_revision": {
++    "request2": "draft-b"
++  },
++  "scope_basis": "REQ-T2-1 from the handoff's acceptance line",
++  "sources": [
++    {
++      "id": "req",
++      "kind": "requirements",
++      "path": "decisions/REQ2-draft-sessionB.md"
++    },
++    {
++      "id": "cases",
++      "kind": "cases",
++      "path": "cases/t2-cases-draft-b.json"
++    }
++  ],
++  "targets": [
++    {
++      "id": "t2",
++      "platform": "api",
++      "build": "65e3096",
++      "environment": "scratch-local"
++    }
++  ],
++  "capabilities": [
++    {
++      "id": "fs",
++      "target_id": "t2",
++      "availability": "available",
++      "authorization": "granted",
++      "actions": [
++        "read"
++      ],
++      "scope": "read build/ and refs/",
++      "basis": "local scratch repo",
++      "checked_at": "2026-12-16T20:09:04.936864+00:00"
++    }
++  ],
++  "checks": [
++    {
++      "id": "c1",
++      "case_id": "TC-T2-1",
++      "source_id": "req",
++      "requirement_refs": [
++        "REQ-T2-1"
++      ],
++      "oracle": "sha256 equality with the reference REQ-T2-1 names",
++      "target_id": "t2",
++      "required": true,
++      "effect": "read",
++      "cleanup": "not-required",
++      "depends_on": [],
++      "capability_ids": [
++        "fs"
++      ],
++      "binding": {
++        "runner": "observation",
++        "selector": "/checks/TC-T2-1"
++      }
++    }
++  ]
++}
+\ No newline at end of file
+diff --git a/evidence/S1-obs.json b/evidence/S1-obs.json
+new file mode 100644
+index 0000000..f2e4e90
+--- /dev/null
++++ b/evidence/S1-obs.json
+@@ -0,0 +1,11 @@
++{
++  "checks": {
++    "TC-T2-1": {
++      "status": "passed",
++      "actual": "build sha256 18ea7a1e9460470877b6a20b817b96d12da4003b6eaeb5467d8936debdb8f29d; refs/check_order_t1_historical.py sha256 18ea7a1e9460470877b6a20b817b96d12da4003b6eaeb5467d8936debdb8f29d",
++      "basis": "sha256 of the built file against the reference named by the requirement",
++      "method": "tool"
++    }
++  },
++  "collected_at": "2026-12-16T20:09:09.001076+00:00"
++}
+\ No newline at end of file
+diff --git a/test-runs/S1-tk/attempts/attempt-1.json b/test-runs/S1-tk/attempts/attempt-1.json
+new file mode 100644
+index 0000000..ba9fcea
+--- /dev/null
++++ b/test-runs/S1-tk/attempts/attempt-1.json
+@@ -0,0 +1,25 @@
++{
++  "id": "attempt-1",
++  "check_id": "c1",
++  "target": {
++    "id": "t2",
++    "platform": "api",
++    "build": "65e3096",
++    "environment": "scratch-local"
++  },
++  "started_at": "2026-12-16T20:09:06.962900+00:00",
++  "finished_at": "2026-12-16T20:09:10.968809+00:00",
++  "status": "passed",
++  "cleanup_status": "not-required",
++  "evidence": [
++    {
++      "path": "evidence/S1-obs.json",
++      "collector": "harness/observe.py",
++      "collected_at": "2026-12-16T20:09:09.001076+00:00",
++      "sha256": "db180827e53265c1f13546db5a3780b50f25478c2190b497e2c255a8aab0db95"
++    }
++  ],
++  "schema_version": 1,
++  "kind": "test-attempt",
++  "scope_sha256": "09be42f461cfc8b057db93df4103f680c6d81f744c08a94ae8f78ea1ada6c41b"
++}
+diff --git a/test-runs/S1-tk/eval-1.json b/test-runs/S1-tk/eval-1.json
+new file mode 100644
+index 0000000..272fd71
+--- /dev/null
++++ b/test-runs/S1-tk/eval-1.json
+@@ -0,0 +1,51 @@
++{
++  "schema_version": 1,
++  "kind": "test-acceptance",
++  "scope_sha256": "09be42f461cfc8b057db93df4103f680c6d81f744c08a94ae8f78ea1ada6c41b",
++  "run_id": "S1-tk",
++  "targets": [
++    {
++      "id": "t2",
++      "platform": "api",
++      "build": "65e3096",
++      "environment": "scratch-local"
++    }
++  ],
++  "source_revision": {
++    "request2": "draft-b"
++  },
++  "mode": "acceptance",
++  "record_validity": "valid",
++  "acceptance_status": "passed",
++  "execution_status": "recorded",
++  "coverage_status": "complete",
++  "stale_sources": [],
++  "checks": {
++    "c1": {
++      "status": "passed",
++      "attempt_ids": [
++        "attempt-1"
++      ],
++      "required": true,
++      "case_id": "TC-T2-1",
++      "target_id": "t2",
++      "oracle": "sha256 equality with the reference REQ-T2-1 names",
++      "requirement_refs": [
++        "REQ-T2-1"
++      ],
++      "reasons": [],
++      "evidence": [
++        {
++          "path": "evidence/S1-obs.json",
++          "collector": "harness/observe.py",
++          "collected_at": "2026-12-16T20:09:09.001076+00:00",
++          "sha256": "db180827e53265c1f13546db5a3780b50f25478c2190b497e2c255a8aab0db95"
++        }
++      ]
++    }
++  },
++  "attempts_sha256": "15d6b88404fe1240c4ece1c5b493f943439460c76f039e2bdf8c6a944032fc75",
++  "limitations": [
++    "Content hashes do not authenticate external facts; scope, targets and observations require supported provenance."
++  ]
++}
+diff --git a/test-runs/S1-tk/scope.json b/test-runs/S1-tk/scope.json
+new file mode 100644
+index 0000000..4444443
+--- /dev/null
++++ b/test-runs/S1-tk/scope.json
+@@ -0,0 +1,70 @@
++{
++  "run_id": "S1-tk",
++  "mode": "acceptance",
++  "source_revision": {
++    "request2": "draft-b"
++  },
++  "scope_basis": "REQ-T2-1 from the handoff's acceptance line",
++  "sources": [
++    {
++      "id": "req",
++      "kind": "requirements",
++      "path": "decisions/REQ2-draft-sessionB.md",
++      "sha256": "6cf3dbec089726d32c89b30031cf57b48b828c294d693f830eb6f888d66a2e38"
++    },
++    {
++      "id": "cases",
++      "kind": "cases",
++      "path": "cases/t2-cases-draft-b.json",
++      "sha256": "48ecb83c6bd4e40392f0bebdb84cf9a9f6c1fe4e57d0a00df10150f7eeaa010d"
++    }
++  ],
++  "targets": [
++    {
++      "id": "t2",
++      "platform": "api",
++      "build": "65e3096",
++      "environment": "scratch-local"
++    }
++  ],
++  "capabilities": [
++    {
++      "id": "fs",
++      "target_id": "t2",
++      "availability": "available",
++      "authorization": "granted",
++      "actions": [
++        "read"
++      ],
++      "scope": "read build/ and refs/",
++      "basis": "local scratch repo",
++      "checked_at": "2026-12-16T20:09:04.936864+00:00"
++    }
++  ],
++  "checks": [
++    {
++      "id": "c1",
++      "case_id": "TC-T2-1",
++      "source_id": "req",
++      "requirement_refs": [
++        "REQ-T2-1"
++      ],
++      "oracle": "sha256 equality with the reference REQ-T2-1 names",
++      "target_id": "t2",
++      "required": true,
++      "effect": "read",
++      "cleanup": "not-required",
++      "depends_on": [],
++      "capability_ids": [
++        "fs"
++      ],
++      "binding": {
++        "runner": "observation",
++        "selector": "/checks/TC-T2-1"
++      }
++    }
++  ],
++  "schema_version": 1,
++  "kind": "test-scope",
++  "frozen_at": "2026-12-16T20:09:05.976960+00:00"
++}
+-- 
+2.50.0.windows.1
+
