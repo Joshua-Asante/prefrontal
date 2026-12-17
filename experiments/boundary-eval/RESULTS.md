@@ -1995,9 +1995,12 @@ Left out: the venv, the tool binaries, downloads and caches, which can be reinst
 `identity.key` was removed from the two `dot-nool-*.tar` backups before archiving
 (`tar --delete`), and no file named `identity.key`, `.env` or `*.pem` went in.
 
-The check (`verify_zip.py`): `testzip` found no bad entry, 0 of 2,340 entries differ from the
-manifest, and each source folder's file count equals its count in the zip. All 129 evidence
-references in this file are present: 114 paths, and 15 globs that each match at least 2 files. The
+The check (`verify_zip.py`, `td_zip_verify.out`): `testzip` found no bad entry, 0 of 2,340
+entries differ from the manifest, and each of the five `C:\tmp\boundary-eval` folders' file count
+equals its count in the zip (the bundles and WSL files were checked by `git bundle verify` and by
+the manifest, not by a source count). Of the 129 evidence references in this file it found the
+114 plain paths; its pattern cuts the 15 globs at `*`, so its log lists them as missing. Matched as
+globs, by Claude and again by the independent check, each matches at least 2 files in the zip. The
 sealed keys' sha256 in the zip equal the five hashes posted on this pull request (key-P5:
 `620e65d4…`).
 
@@ -2005,11 +2008,19 @@ sealed keys' sha256 in the zip equal the five hashes posted on this pull request
 - Qodo CLI: its Credential Manager entry, deleted by name through `CredDeleteW` without reading
   it (`cmdkey /delete` could not parse the `/` in the name and changed nothing); afterwards
   "qodo targets remaining after: 0". Its user PATH entry `C:\tmp\boundary-eval\tools\qodo\bin`
-  (38 entries to 37). Its binaries and skills went with `C:\tmp\boundary-eval`.
+  (38 entries to 37). That first rewrite, through `[Environment]::SetEnvironmentVariable`, also
+  stored `%USERPROFILE%\AppData\Local\Microsoft\WindowsApps` expanded (a second copy of an entry
+  already present) and saved the value as REG_SZ; an independent check found it. At 12:29:48Z
+  Claude wrote back the pre-teardown value (`td_current.json`, 04:40:48Z) minus Qodo's entry, as
+  REG_EXPAND_SZ, and broadcast the change (`td_path_restore.out`): Qodo's entry plus the restored
+  value hashes to the snapshot's sha256 (`5dc8171e…`). The value's type before teardown was not
+  recorded; REG_EXPAND_SZ is the one that keeps `%USERPROFILE%` working. Its binaries and skills
+  went with `C:\tmp\boundary-eval`.
 - Nool on Windows: `~/.nool` (with `identity.key`) and `~/.config/nool`. No Nool process ran.
 - Nool in WSL: `~/.nool` (with `identity.key`), `~/.config/nool` and the then-empty `~/.config`.
   The daemon was already stopped (`daemon.stopped`: "stopped", nothing listening on its socket),
-  and the WSL clone had no installed git hook and no credential helper was set, so `nool daemon stop --all` and `nool
+  and the WSL clone had no installed git hook and no credential helper was set (read from `~` in
+  `td_snapshots_compare.out`; the line in `td_wsl_delete.out` came from a failed git call), so `nool daemon stop --all` and `nool
   hooks uninstall` had nothing to do and were not run.
 - `C:\tmp\boundary-eval\` (no process ran from it) and WSL `~/boundary-eval/`.
 - Earlier, on 2026-12-17 at about 04:45Z, a `strings` pipeline left by a P5 command was still
@@ -2017,9 +2028,12 @@ sealed keys' sha256 in the zip equal the five hashes posted on this pull request
 
 **Global state after** (`td_snapshots_compare.out`, snapshots taken after the removals):
 - Windows, against `nool-pre.json` (2026-11-22T21:15Z): 0 added, 0 removed and 0 changed paths
-  matching qodo or nool; user PATH and Credential Manager target names unchanged; git global
-  config the same; no Nool process. Other differences come from other tools (Codex, Claude,
-  Gemini).
+  matching qodo or nool; git global config the same; no Nool process. `td_group.py` does not
+  compare the PATH or the credential targets, so those were compared from the JSON snapshots:
+  Credential Manager target names are the same set (37), and the user PATH now differs from it
+  only by winget's `age` entry, added outside the evaluation, once the restore above is counted.
+  Other file differences come from other tools (Codex, Claude, Gemini, Antigravity, a Python
+  install).
 - WSL, against `wsl-pre.json` (2026-11-22T23:28Z): REMOVED 0, CHANGED 0. The 35,021 added files are
   goal 8's `advance-trial` (35,003), two other folders (10 files), and 8 symlinks that predate
   the evaluation; none matches nool, qodo or boundary-eval. `credential.helper`: none.
@@ -2032,17 +2046,19 @@ sealed keys' sha256 in the zip equal the five hashes posted on this pull request
 | Nool and Qodo CLIs uninstalled | done (above) |
 | `prefrontal`, `first-passage`, `prefrontal-sandbox`, `prefrontal-controller` hold no Nool or Qodo file, hook or app | clean, by the read-only check of 2026-12-17 (`td_repos*.out`, `td_gh.out`, in the archive): no files, `.git/hooks` samples only, no webhooks, no Qodo or Nool check suites. The App list itself cannot be read with this token (HTTP 401 and 403), so the App rests on the record: uninstalled from the account on 2026-12-08 (`docs/rulings.md`) |
 | `C:\tmp\boundary-eval\` removed | done |
-| Eval-only tokens revoked; Codex disconnected from `eval-qodo` | no eval-only token was created (R5: "No token is created."); the Qodo CLI's key is deleted locally and is revoked when the account is deleted; Codex disconnected (section 4) |
+| Eval-only tokens revoked; Codex disconnected from `eval-qodo` | **open**: no GitHub token was created (R5: "No token is created."), and Nool's GitHub sign-in never completed (section 10). The Qodo CLI's API key, made for this evaluation, is deleted from Credential Manager but not revoked at Qodo; it is expected to go with the account, whose deletion is Joshua's and not yet recorded. Codex disconnected (section 4) |
 | Qodo App removed; evaluation repositories disposed of | App uninstalled on 2026-12-08; `eval-nool` and `eval-qodo` deleted by Joshua ("Deleting eval-nool and eval-qodo was my doing"); both answer 404 |
 | Qodo's trial cancelled and account removed (R4, as first written, by the ruling of 2026-12-07 in `docs/rulings.md`) | trial ended by 2026-12-08; account deletion is Joshua's ("I'll delete the Qodo account"), **not yet recorded as done** |
 
-The teardown logs, the scripts behind them and both after-snapshots are in
+The teardown logs, the scripts for the WSL steps and the archive (the Windows steps ran as
+logged PowerShell commands, not saved scripts) and both after-snapshots are in
 `C:\Users\joshu\Documents\prefrontal-archive\goal7-teardown-2026-12-17\` with a `SHA256SUMS` file.
 
 ## Handoff (state at 2026-12-17T12:30Z)
 
 - Done: P1 to P5 (sections 2 to 12), the scorecard and sorting (section 13), and the local
   teardown (section 14).
-- Open: Joshua deletes the Qodo account. Then this pull request can leave draft for review.
+- Open: Joshua deletes the Qodo account, which also revokes the Qodo CLI's key. Then this pull
+  request can leave draft for review.
 - Evidence: only in the archive named in section 14; the scratch folders and the evaluation
   repositories are gone.
