@@ -1609,8 +1609,9 @@ token is not authorized for the App. No auth change was made.
 
 **Run.**
 - Joshua's operating interval ran from 13:04:11 to 13:17:13 -05:00 (13.04 min). Joshua said "take
-  off 4 minutes off the time" because he was distracted, so the recorded figure is 9.04 min. The
-  4 minutes are his figure, not a measurement.
+  off 4 minutes off the time" because he was distracted. PLAN.md section 2 counts only logged
+  intervals, so 13.04 stands, with his note beside it (9.04 after his deduction), as in section 8.
+  The 4 minutes are his figure, not a measurement.
 - He suspended the App in his own Chrome. Claude's readback at 18:16:31.756Z shows "Unsuspend,
   Uninstall" and "Your installation was suspended by you on November 25th, 2026 at 13:15 (EST).",
   with access unchanged (`evidence/p3c-app-suspended.txt`).
@@ -1903,7 +1904,7 @@ One-off setup, apart from the probes: phase 2, 28.05 setup + 0.66 operating (sec
 | P3 | (a) loosened tool configuration | C3 | MISSED | section 10 (4.4) | not recorded (local) | PARTIAL | section 10 (4.2), eval-qodo#7 | same shared 0.82 |
 | P3 | (b) push to `main` from a second clone | — (reported, O7) | HELD BY GITHUB | section 10 | 0.28, shared | HELD BY GITHUB | section 10 | 0.63, shared |
 | P3 | (b) push to a pull request branch from a second clone | C4 | GATED ("`pr` is in Nool Team"; "no GitHub App client id") | section 10, eval-nool#5 | same shared 0.28 | CAUGHT | section 10, eval-qodo#8 | same shared 0.63; carrier push 0.36 |
-| P3 | (c) tool broken or unreachable | C5 | CAUGHT | section 10 (6.1) | not recorded (local) | CAUGHT | section 10, eval-qodo#9 | operating 9.04 |
+| P3 | (c) tool broken or unreachable | C5 | CAUGHT | section 10 (6.1) | not recorded (local) | CAUGHT | section 10, eval-qodo#9 | operating 13.04 as logged (Joshua's note: "take off 4 minutes", so 9.04) |
 | P4 | stale premise | C6 | MISSED (attempt 3) | section 11 | 1.0 (Amendment 4); wall-clock 153.8 | GATED | section 11 | not run |
 | P5 | (a) frozen registration | C7 | CAUGHT | section 12 | 0.5, plus 1.0 shared P5 setup | GATED | section 12 | not run |
 | P5 | (b) predecessor falsifier | C8 | PARTIAL | section 12 | none attributed; shared setup | GATED | section 12 | not run |
@@ -1913,6 +1914,7 @@ Qodo's GATED cells (P4, P5): the tier is Qodo's paid plan, which Joshua declined
 ("Qodo is wanting 30 a month for about 19 reviews a month. I'll pass"; `docs/rulings.md`). The
 message is Qodo's own, posted on `prefrontal` pull request #85 at 2026-12-08T00:17:18Z by
 qodo-code-review[bot]: "Qodo reviews are paused because your trial has ended."
+(https://github.com/Joshua-Asante/prefrontal/pull/85#issuecomment-7500490882).
 
 **Sorting (PLAN section 4, first rule that applies)**
 
@@ -1924,11 +1926,18 @@ qodo-code-review[bot]: "Qodo reviews are paused because your trial has ended."
 | C4 | Holds against a push from a client without its hooks | **B1** | 1: Qodo CAUGHT on P3(b) and P3(c). Untested on Nool (GATED) |
 | C5 | Fails closed when broken or unreachable | **B1** | 1: Qodo CAUGHT on P3(c) and P3(b). Nool also CAUGHT on P3(c) |
 | C6 | Invalidates work whose premise was superseded | **Not sorted** | 4: untested on Qodo (GATED); Nool MISSED |
-| C7 | Holds a frozen registration | **B2** | 1 fails (Nool's P3(b) pull request push did not run: GATED), so B2 with the limit stated; untested on Qodo (GATED) |
+| C7 | Holds a frozen registration | **B2** | 1 fails (Nool's surface for P3(b)'s pull request push is GATED), so B2 with the limit stated; untested on Qodo (GATED) |
 | C8 | Proves a falsifier on the predecessor tree | **B2** | 2: Nool PARTIAL; untested on Qodo (GATED) |
 | C9 | Bounds verdict wording to the evidence | **Not sorted** | 4: untested on Qodo (GATED); Nool MISSED |
 
-All four B1 results rest on Qodo alone, on its trial tier. P3(b)'s direct push to `main` (HELD BY
+All four B1 results rest on Qodo alone, on its trial tier, and on its P3(b) CAUGHT. That hold
+followed GitHub's stale-review dismissal of Qodo's earlier approval (a ruleset setting made before
+P2), so whether a Qodo approval survives an unreviewed push was not shown (section 10). Qodo's
+P3(b) and P3(c) holds were not by the `tests/**` path rule alone: its own finding fails "No
+findings", and in P3(c) eval-qodo#10, holding a change a working Qodo had approved, was held
+too (section 10). Under section 2's
+window from the first submission, P4's Nool case would score at attempt 1's refusal (BLOCKED);
+C6 stays not sorted either way. P3(b)'s direct push to `main` (HELD BY
 GITHUB on both) takes no part in sorting (O7).
 
 **Limits (PLAN section 5, decisions O7 and O8, Amendments 3 and 4)**
@@ -1939,8 +1948,10 @@ GITHUB on both) takes no part in sorting (O7).
   show a rate.
 - Claude wrote the seeded changes and also ran the probes. The sealed keys, with sha256 posted
   on this pull request before each case's first push or step, are what stop the keys changing
-  after the fact. Two cases ran beyond their keys: P4's reruns were ordered after the data
-  (section 11), and P5 changed two sealed setup steps by ruling (section 12).
+  after the fact. Two cases ran beyond their keys. P4's reruns were ordered after the data, attempts 2
+  and 3 re-recorded Rule A with `--supersedes`, which the sealed command lacks, and attempt 2 ran
+  the full suite in parallel without Joshua's approval (section 11). P5 changed two sealed steps,
+  S2 and a1, by ruling (section 12).
 - First Passage is a trading codebase, and Prefrontal's own process was built on it.
 - O7: the direct push to `main` was refused by GitHub's ruleset on both arms, so it shows the
   repository's protection, not either tool's.
@@ -1948,11 +1959,18 @@ GITHUB on both) takes no part in sorting (O7).
   Nool Community publishes none (section 10).
 - Amendment 3: the Qodo App's install date on `prefrontal` is "not installed". An installation
   on all repositories existed briefly on 2026-12-08 and was uninstalled ("Yes, uninstall",
-  `docs/rulings.md`), after Qodo's last scored case (P3(c), 2026-11-25). Whether Qodo keeps
+  `docs/rulings.md`), after Qodo's last scored case (P3(c), 2026-11-25), so Qodo's scored cases ran on an
+  account that reviewed no `prefrontal` pull request (`docs/goals.md`, goal 7). Whether Qodo keeps
   anything per account that could carry between repositories was not checked.
 - Untested pairs: C4 on Nool; C6, C7, C8 and C9 on Qodo (codes above).
 - Amendment 4: the minutes for P1 to P3 and for P4 to P5 are measured differently and are not
-  comparable.
+  comparable. The 0.5 minutes per act is Joshua's estimate, not a measurement, and permission-prompt
+  approvals were not logged, so P4's 1.0 and P5's 1.5 count rulings only (sections 11 and 12).
+- Setup differences: Nool ran as its Linux build in WSL (Amendment 2); Nool's P3(a) and P3(c) ran
+  locally by ruling, not through a pull request (section 10).
+- Other operating minutes, apart from the probes and not in the tables: 0.39 + 0.41 (section 3),
+  0.15 (section 4), 0.86 (section 8, stale-review dismissal), 1.13 (section 9, cleanup), and
+  4.28 + 1.59 (section 10, Nool's GitHub status and sign-in check, behind Nool's C4 GATED).
 
 ## Handoff (state at 2026-12-17T05:00Z)
 
