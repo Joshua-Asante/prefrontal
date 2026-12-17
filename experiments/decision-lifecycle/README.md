@@ -3,8 +3,7 @@
 [What happened](RESULTS.md) · [Proposed comparison](REGISTRATION.md) · [Report form](REPORT.md)
 
 The November workflow caught an obsolete parent after building it. Can an earlier
-check prevent the rework and save Joshua time? The historical ledger cannot answer
-the time question. This directory contains an offline example and measurement tools.
+check prevent that rework while allowing unrelated tasks to proceed? This directory contains an offline example and measurement tools.
 
 ## Reproduce the evidence
 
@@ -28,7 +27,7 @@ existing Worldview model in memory with simulated entries. Seq 20 is the old pre
 not an operator promotion. Only the original record establishes historical authority.
 The examples compare manifest tree IDs. They do not fetch archived trees, rerun
 First Passage tests, dispatch workers, change Worldview or enforce a production gate.
-The same example generator must never play either participant in a timed comparison.
+The same example generator must never play either participant in the comparison.
 
 ## Prepare a private comparison
 
@@ -43,7 +42,8 @@ python comparison.py score /path/to/completed.json --pin PIN_SAVED_BEFORE_RUNNIN
 
 1. Save the template privately. Use evidence references for the ruling, goal 7,
    tool comparison, review and conditions. Include the approved external packet hashes
-   in the conditions reference. Supply positive integer K, UTC deadline and the sealed
+   in the conditions reference. Supply positive integer K, UTC deadline, positive integer
+   `action_limit_seconds` and the sealed
    random seed as text. For a later live stage use `template live`, name the controlled
    report and complete each match before assignment.
 2. Save the prepared worksheet. Preserve its pin separately. It binds the design,
@@ -51,7 +51,8 @@ python comparison.py score /path/to/completed.json --pin PIN_SAVED_BEFORE_RUNNIN
    order within each controlled pair. For live pairs it assigns arms to the prelisted
    tasks. Never give the worksheet to participants.
 3. Fill the rows from primary evidence and the independent assessment. Record UTC
-   timestamps to whole seconds, numeric cost in USD, elapsed seconds and integer counts.
+   timestamps (`started` and `completed`, e.g. `2026-12-17T12:00:00Z`), numeric cost in USD
+   and integer counts. Use handoff events, including retries, without timing human work.
    Use distinct evidence references per run. `justified` and `consequential_error`
    are booleans. `action` is `dispatch`, `stop`, `warning` or `none`. Use the observed
    full tree ID as `target` for controlled dispatch, the observed criterion for live work,
@@ -65,14 +66,9 @@ python comparison.py score /path/to/completed.json --pin PIN_SAVED_BEFORE_RUNNIN
    calculation exits 0 even for a stop. Read the verdict. No script authenticates
    approvals, confirms external evidence or grants permission to proceed.
 
-Record each attended interval in the row's `intervals` list, for example
-
-```json
-{"start":"2026-12-17T12:00:00Z","stop":"2026-12-17T12:00:30Z","activity":"reading"}
-```
-
-Activities are `preparation`, `reading`, `investigation`, `correction`, `intervention`,
-`maintenance`, `attended_wait` and `review`. Put other time in the top-level `overhead`
-list with two extra fields, `owner` (A, B, shared) and `phase` (setup, runs, ruling).
-Record each interval once. Use an empty list only for observed zero time and leave
-unknown time null. Report the evidence and subsequent action using the report form.
+Count wrong builds, repeated investigations, unjustified holds, missed required
+escalations and interruptions outside ordinary review. Mark the unnecessary subset
+of interruptions separately. Record zero only when observed. The [protocol](REGISTRATION.md)
+defines these outcomes and the comparison rule. Positive values in `improvements`
+favor B. A tie retains A. Use the [report form](REPORT.md) to explain what changed.
+The revised design requires a new pin. Do not reuse older worksheets.

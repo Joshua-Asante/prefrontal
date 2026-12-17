@@ -42,6 +42,35 @@ was added with goal 7's ruling of 2026-11-22.
 
 ## Mission and structure
 
+**Current mission (2026-12-17).** The mission of Prefrontal is to improve the quality of consequential decisions over time and ensure their consistent execution by humans and autonomous agents.
+
+Joshua wrote in the Codex conversation on #96, "For these reasons, we can drop reduced
+human supervision time as a priority". After Codex proposed the wording above and the
+priorities below, he directed, "Go ahead and update the mission and priorities in the repo
+and revise PR #96 accordingly." The proposed wording is adopted here.
+
+| Priority | What to compare against the existing workflow |
+| --- | --- |
+| Primary — decision quality | Independently justified decisions, consequential errors and later outcomes |
+| Primary — execution reliability | Commitments met, obsolete instructions acted on, incorrect acceptances and avoidable rework |
+| Primary — decisiveness | Timely execution or warranted stops, missed deadlines and unnecessary delays |
+| Secondary — earned autonomy | Correct completions without intervention, required escalations and the scope the operator explicitly permits |
+| Deferred — supervision savings | Optional observations only. No baseline of operator hours is needed for new comparisons. |
+
+Avoid unnecessary interruptions and preserve required review. Report the primary outcomes
+separately, register thresholds before testing and show what each capability costs.
+Faster execution cannot excuse worse decisions. Evidence for wider autonomy never grants it.
+
+This replaces the mission sentence and the supervision and per-operator-hour requirements
+of December 13. The four faculties, holds, build scope and existing registrations, limits
+and safety rules stand. Goal 4 tests whether changed decisions reach dependent work.
+Goal 7 identifies gaps in existing tools and keeps its registered accounting. Goal 8
+tests feasibility before any claim about advance checks beating review. The
+[T2 comparison](../experiments/decision-lifecycle/REGISTRATION.md) remains a proposal.
+No run, spend or expansion of agent authority follows from this change.
+
+### Historical rulings through 2026-12-16
+
 **Mission (Joshua's, 2026-12-13):** "The mission of Prefrontal is to improve the quality of
 consequential decisions over time while reducing the human attention required to make and
 execute them." It replaces the mission he gave before: generalise the best of First Passage
@@ -296,7 +325,9 @@ fails. The action is fixed before the result is in.
   Plain review by a second agent already catches wrong code (Codex: 4 of 4). So the value shown
   so far is in keeping a multi-agent process honest for its operator.
 - **Self-use test:** the pilot build (goal 4) runs under Prefrontal's own receipts. Count what it
-  catches that review alone missed, against the minutes of Joshua's attention it costs.
+  catches that review alone missed. Record correct dispositions, rework, delayed actions,
+  missed escalations and unnecessary interruptions for each handoff. Under the 2026-12-17
+  priorities, supervision time is optional.
 - **Done when (self-use):** that count exists for at least three pilot handoffs, and Joshua
   rules on whether it is worth having.
 - **In parallel, a search for users** (seq 31). It looks for people who would use Prefrontal,

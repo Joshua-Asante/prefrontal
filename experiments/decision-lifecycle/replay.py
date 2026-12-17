@@ -203,7 +203,7 @@ def summary(record, examples):
         "",
         "The recorded workflow stopped the incorrect tree after construction and before dispatch.",
         "In the offline C1 example, the obsolete manifest fails the check before construction.",
-        "**Supervision savings remain unknown.** Neither timed stage has run.",
+        "**The replay illustrates avoided rework.** Neither comparison stage has run.",
         "",
         "## Historical evidence",
         "",

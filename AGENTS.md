@@ -1,7 +1,6 @@
 # Prefrontal: agent instructions
 
-**Mission:** Prefrontal is an executive-function stack for AI agents. See
-[README.md](README.md) and [docs/plans/README.md](docs/plans/README.md).
+**Mission:** The mission of Prefrontal is to improve the quality of consequential decisions over time and ensure their consistent execution by humans and autonomous agents. See [the current priorities](docs/goals.md#mission-and-structure).
 
 **How to work:** do the task, check it, and report the commands you ran and their real
 results. Never call a result "verified": say which checks ran on which commit and what

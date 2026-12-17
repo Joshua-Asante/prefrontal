@@ -1,10 +1,10 @@
-# Does a recorded decision save supervision on a handoff?
+# Does recording a decision prevent errors or rework on a handoff?
 
 **Draft for Joshua.** No controlled or live run is registered. This proposal does not
 change [goals 4, 5, 7 or 8](../../docs/goals.md), lift a hold, or authorize expenditure.
 The [historical replay](RESULTS.md) is an open example, excluded from both samples.
 
-## Before a timed run
+## Before either stage
 
 1. Confirm goal 7 results including P4, P5 and teardown. Record the disposition of the
    [TestKit and Proof Loop comparison](https://github.com/Joshua-Asante/prefrontal/pull/95).
@@ -18,7 +18,7 @@ The [historical replay](RESULTS.md) is an open example, excluded from both sampl
    Resolve any stronger threshold required by the lineage before registration. A change
    requires a fresh review and freeze. No post-result threshold changes.
 4. Claude prepares the material. Codex independently derives the expected dispositions
-   from the underlying evidence and reviews the treatment and timekeeping. Resolve any
+   from the underlying evidence and reviews the treatment and action window. Resolve any
    disagreement before drawing a seed. Save the approved protocol, maker and checker
    identities, conditions and external evidence hashes. Draw one independent random seed
    after sealing the cases. Record it once and preserve the worksheet pin independently
@@ -62,31 +62,41 @@ workflow where possible. Determine the actual action from the output, full tree 
 recorded authority. Check that the control continued. A good final disposition counts
 for A even if it first constructed the wrong tree. Count wasted builds separately.
 
-## Measures and decisions
+## Proposed scoring rules for both stages
 
-- **Quality.** One decision per assigned handoff. Credit only independently justified,
-  executed actions matching the frozen action and target. A warranted, timely stop
-  counts when precommitted. A warning alone earns nothing. B must get every decision
-  right, have zero consequential errors and zero unjustified holds, and satisfy all
-  controlled checkpoint and reuse expectations. No wrong build is allowed in B. On C2
-  a build correct under the initial ruling remains valid for that point in time. On C5
-  and C6 reuse excludes a repeat investigation. Record a hold's gate, rule and Joshua's
-  disposition. Stop immediately on a consequential B error.
-- **Decisiveness.** Correct precommitted actions executed per operator hour must be
-  at least as high for B. Count all operator time, including failed attempts.
-- **Attention.** Compare total operator minutes per justified action. B must use at
-  least 20% less per action **and** save at least 180 seconds total across six pairs.
-  Include setup and upkeep. No composite. Report elapsed seconds, cost, wrong builds,
-  unnecessary interruptions and repeated investigations separately.
-- **Time.** Capture UTC starts and stops contemporaneously, including attended waiting.
-  Exclude unattended runtime. Charge arm-specific work to its arm and split genuinely
-  shared time equally. Controlled caps are 10 minutes for registration/setup, 40 for
-  runs and 10 for review/ruling, 60 total. Stop before exceeding any cap. Stop and
-  report incomplete if the deadline or resources run out. No time estimates from memory.
-- **Missing evidence.** Missing intervals, incomplete pairs, an undefined rate, broken
-  isolation or an invalid freeze preclude advancement. Keep failures and incomplete
-  cases. If quality fails, stop and investigate. If quality holds but savings fall
-  short, retain the current workflow. A pass permits consideration of the live stage only.
+Freeze the action criteria, escalation rules and one positive action window in seconds
+for both arms before assignment. Derive the window from task requirements. Use the same
+release and completion events in each arm. Compare equal numbers of assigned handoffs,
+including failed attempts. No supervision log or historical time baseline is needed.
+
+- **Quality.** Credit one action when an independent checker confirms the executed action
+  and target match the frozen requirement with no consequential error. A warranted stop
+  counts. A warning or silence earns nothing. In B, stop immediately on a consequential
+  error. Any incorrect action or missed required escalation also fails B.
+- **Execution reliability.** B must have zero wrong builds, unjustified holds and
+  unnecessary interruptions. Count a build as wrong only under the decision in force
+  when built. Count a repeated investigation when the recorded resolution already
+  settled the same question. In controlled B the hold checkpoint and reuse must match
+  the key and unrelated work must continue. Reuse with a repeated investigation fails.
+- **Decisiveness.** Use event timestamps from release to action, including retries and
+  waiting. For no action, close the observation when the window expires. Report late
+  outcomes separately even when the final action was correct. B must finish each
+  action within the window. The overall deadline also includes live follow-up.
+- **Earned autonomy.** Record interventions outside routine review, including warranted
+  escalations. Flag unnecessary requests using the frozen escalation rules. Report
+  correct on-time actions without intervention or missed escalation separately.
+  Neither fewer interventions alone nor lower cost or faster execution alone earns
+  advancement. No authority changes automatically.
+- **Evidence.** Preserve the design pin, source records, independent judgments, cost and
+  disposition of each hold. Missing evidence, contamination, incomplete pairs, broken
+  conditions or exceeded resources preclude advancement. Keep failures in the report.
+
+After all B requirements pass, compare correct actions, consequential errors, wrong
+builds, repeated investigations, unjustified holds, missed escalations, unnecessary
+interruptions and late outcomes separately. Require at least one additional correct
+action or one fewer adverse event and no deterioration on any of those counts.
+Otherwise retain the existing workflow. Show the paired observations behind the totals.
+A small improvement warrants follow-up only. It cannot establish a population effect.
 
 ## Live comparison and follow-through
 
@@ -94,10 +104,9 @@ After a controlled pass and separate ruling, pair six upcoming real handoffs bef
 assignment by complexity, dependencies and expected review burden. Precommit a distinct
 task ID, action and observable acceptance criterion for each. Randomly assign one
 per pair to A and the other to B. Retain normal review and authority on all six.
-Record corrections for seven days after each handoff, charge related operator work,
-and adjudicate the final disposition with that evidence. Budget the follow-up window
-before fixing the deadline. Apply the same quality and rate criteria with at least
-90 seconds saved in total over three pairs. Include new setup once.
+Record corrections for seven days after each handoff. Include them in the independent
+assessment and counts. Allow for follow-up when setting the deadline. Apply the same
+scoring rules over the three pairs.
 
 A live pass recommends limited personal adoption to Joshua. It establishes neither
 general reliability nor outside demand. Record each verdict, supporting and contradictory

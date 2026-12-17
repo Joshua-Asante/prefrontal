@@ -1,10 +1,14 @@
 # Prefrontal
 
-Prefrontal is, in Joshua's words, "an executive decision-making system for humans and autonomous agents", the umbrella for one unified system. Its mission, in his words of 2026-12-13: "The mission of Prefrontal is to improve the quality of consequential decisions over time while reducing the human attention required to make and execute them." Its objective covers both decisiveness and decision quality. It is judged by whether it helps its operator make better decisions, execute them more consistently, and need less supervision over time, and every capability must eventually show which of these it improves and at what cost. Quality, decisiveness and operator attention are measured separately, with no composite score. The rulings are in [docs/goals.md](docs/goals.md#mission-and-structure).
+The mission of Prefrontal is to improve the quality of consequential decisions over time and ensure their consistent execution by humans and autonomous agents.
 
-The part built so far is Control. It keeps the operator's plan in front of the agent, checks the agent's work against evidence the operator approved in advance, and governs how much the agent may do on its own. It works during the run, on snapshots of the agent's work checked by a runner the agent can't control, so any cloud agent or agent with its own computer that can push can be governed. A result never reads "verified". It says which approved checks passed on which snapshot, and what they didn't cover.
+The [primary measures](docs/goals.md#mission-and-structure) are decision quality, execution reliability and decisiveness. Evidence of reliable performance can support a decision to grant more autonomy. Reducing supervision time is a possible benefit, outside the success criteria.
+
+Prefrontal is an executive decision-making system for humans and autonomous agents. The minimum experiment tested parts of Control on four tasks. Its receipts record which approved checks passed on a particular snapshot and what they left uncovered. The [experiment report](experiments/min-experiment/REPORT.md) describes the limits of those checks and the work still needed for the pilot.
 
 **Start here:** [docs/goals.md](docs/goals.md) (the goals) and [docs/rulings.md](docs/rulings.md) (the operator's rulings). Every session reads both before working.
+
+[Replay the T2 handoff](experiments/decision-lifecycle/README.md) to see how a changed decision affects a request, a worker brief and an unrelated task. The replay is an offline example.
 
 ## The four faculties
 
@@ -21,7 +25,7 @@ The part built so far is Control. It keeps the operator's plan in front of the a
 
 | Function | What it does | Status |
 | --- | --- | --- |
-| [Attention](attention/README.md) | Keeps the operator's goals, decisions, and constraints in front of the agent, within a fixed budget | Deferred |
+| [Attention](attention/README.md) | Keeps the operator's goals, decisions, and constraints in front of the agent, within a fixed budget | Stale-context checks planned under goal 4 |
 | [Reflection](reflection/README.md) | Checks a claimed result against checks approved in advance, and issues a receipt bound to one snapshot | Built in the pilot, as the acceptance layer |
 | [Judgment](judgment/README.md) | Decides whether the agent continues, retries, or stops, and turns repeated episodes into rules only the operator promotes | Partly in the pilot: acceptance rules and milestone continuation |
 
@@ -50,7 +54,7 @@ experiments/         the minimum experiment (T1–T4) with its run ledger, and G
 kit/                 the process kit for outside users (goal 5): practice, templates, skills, optional hooks
 reflection/          the pilot acceptance layer (scaffolding only)
 judgment/            the pilot's acceptance rules and milestone continuation (scaffolding only)
-attention/           deferred
+attention/           stale-context checks planned under goal 4
 ```
 
 The pilot's code does not exist yet. The minimum experiment's harness, which runs the whole construction once on four tasks, is in [experiments/min-experiment/](experiments/min-experiment/README.md). For the pilot, start with [docs/plans/README.md](docs/plans/README.md).

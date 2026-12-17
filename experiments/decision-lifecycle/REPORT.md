@@ -6,19 +6,19 @@ source revisions, independent evidence and scoring output. Keep private data out
 | Measure | Existing workflow | With recorded reliance |
 | --- | --- | --- |
 | Justified actions executed / assigned | | |
-| Consequential errors and unjustified holds | | |
-| Operator minutes including setup and upkeep | | |
-| Setup minutes included above | | |
-| Executed decisions per operator hour | | |
-| Operator minutes per justified decision | | |
-| Wrong builds, interruptions and repeated investigations | | |
+| Consequential errors and later corrections | | |
+| Wrong builds and repeated investigations | | |
+| Unjustified holds and missed required escalations | | |
+| Interruptions and unnecessary subset | | |
+| Late outcomes against frozen action window | | |
+| Correct on-time actions without intervention or missed escalation | | |
 | Agent cost and elapsed time | | |
 
 **Where did the outcome change?** Identify the checkpoint, affected tasks, control,
 artifact and independent check. Include missed catches, false alarms and uncertainties.
 
-**Did it earn the next step?** Give both the relative reduction and total seconds saved,
-the quality and rate checks, missing evidence and the prescribed action.
+**Did it earn the next step?** List each outcome difference, failed requirements,
+missing evidence and the prescribed action. Explain any rework avoided in each pair.
 
 **What happened next?** Record the verdict date, actual action, actor, authority,
 artifact and any departure. Include seven-day corrections for live work. Return the

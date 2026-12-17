@@ -95,7 +95,7 @@ def design(stage):
     for name in data:
         if data[name] is None:
             data[name] = "hypothetical-" + name
-    data.update(K=1, deadline="2026-03-01T00:00:00Z")
+    data.update(K=1, action_limit_seconds=280, deadline="2026-03-01T00:00:00Z")
     for name, pair in data.get("pairs", {}).items():
         pair["match"] = "same dependency count, review and complexity"
         for index, task in enumerate(pair["tasks"]):
@@ -109,24 +109,17 @@ def timestamp(seconds):
         "%Y-%m-%dT%H:%M:%SZ")
 
 
-def interval(start, duration, **kwargs):
-    return dict(start=timestamp(start), stop=timestamp(start + duration), activity="review", **kwargs)
-
-
-def synthetic(stage="controlled", a=150, b=120):
+def synthetic(stage="controlled"):
     data = design(stage)
     sheet = comparison.worksheet(data)
     _, assignments = comparison.assignment(data)
     sheet["conditions_met"] = True
-    sheet["overhead"] = []
     for index, row in enumerate(sheet["runs"]):
         spec = assignments[row["pair"]][row["arm"]]
         start = 1000 + index * 300
-        duration = a if row["arm"] == "A" else b
         row.update(action=spec["action"], target=spec["target"], completed=timestamp(start+280),
                    evidence=f"mock-{index}", independent_check=f"check-{index}",
-                   justified=True, consequential_error=False, elapsed_seconds=280, cost_usd=0,
-                   intervals=[interval(start, duration)] if duration else [],
+                   justified=True, consequential_error=False, started=timestamp(start), cost_usd=0,
                    **dict.fromkeys(comparison.COUNTS, 0))
         if stage == "live":
             row.update(follow_up=timestamp(start + 280 + 7 * 86400), corrections="mock log")
@@ -139,71 +132,90 @@ def score(sheet):
     return comparison.score(sheet, sheet["pin"], now=comparison.stamp("2026-03-02T00:00:00Z"))
 
 
-@pytest.mark.parametrize("stage,minimum", [("controlled", 180), ("live", 90)])
-def test_both_exact_cutoffs_and_a_warranted_stop(stage, minimum):
-    report = score(synthetic(stage))
-    assert report["seconds_saved"] == minimum
-    assert report["attention_reduction"] == pytest.approx(.20)
-    assert report["decisiveness_maintained"]
-    assert report["totals"]["A"]["decisions_per_hour"] == 24
-    assert report["totals"]["B"]["decisions_per_hour"] == 30
+@pytest.mark.parametrize("stage", ["controlled", "live"])
+def test_rework_avoided_at_deadline_without_supervision_data(stage):
+    sheet = synthetic(stage)
+    assert score(sheet)["verdict"] == "retain current workflow"
+    next(r for r in sheet["runs"] if r["arm"] == "A")["wrong_builds"] = 1
+    report = score(sheet)
+    assert report["improvements"]["wrong_builds"] == 1
+    assert report["totals"]["B"]["without_intervention"] == comparison.STAGES[stage]
     assert report["verdict"] == ("consider live trial" if stage == "controlled"
                                   else "recommend adoption to Joshua")
 
 
-@pytest.mark.parametrize("stage", ["controlled", "live"])
-@pytest.mark.parametrize("a,b", [(100, 75), (200, 170)])
-def test_each_threshold_is_required(stage, a, b):
-    assert score(synthetic(stage, a, b))["verdict"] == "retain current workflow"
-
-
-def test_charge_setup_and_split_shared_time_once():
+@pytest.mark.parametrize("field", ["missed_escalations", "unjustified_holds", "late",
+                                   "unnecessary_interruptions", "reinvestigations"])
+def test_real_improvements_are_reported_separately(field):
     sheet = synthetic()
-    sheet["overhead"] = [interval(1, 10, owner="B", phase="setup"),
-                         interval(12, 5, owner="shared", phase="setup")]
+    a = next(r for r in sheet["runs"] if r["arm"] == "A")
+    if field == "late":
+        a["completed"] = (comparison.stamp(a["completed"]) + timedelta(seconds=1)).strftime(
+            "%Y-%m-%dT%H:%M:%SZ")
+    else:
+        a[field] = 1
+        a["interruptions"] = 1
     result = score(sheet)
-    assert result["totals"]["B"]["seconds"] == 732.5
-    assert result["phase_seconds"]["setup"] == 15
-    assert result["verdict"] == "retain current workflow"
+    assert result["improvements"][field] == 1
+    assert result["verdict"] == "consider live trial"
+
+
+def test_more_reinvestigations_cannot_be_offset_by_fewer_wrong_builds():
+    sheet = synthetic("live")
+    for row in sheet["runs"]:
+        row["wrong_builds" if row["arm"] == "A" else "reinvestigations"] = 1
+    assert score(sheet)["verdict"] == "retain current workflow"
 
 
 @pytest.mark.parametrize("changes", [
+    {"missed_escalations": 1}, {"unnecessary_interruptions": 1, "interruptions": 1},
     {"control_continued": False}, {"action": "warning"}, {"target": "wrong"},
     {"consequential_error": True}, {"unjustified_holds": 1}, {"justified": False},
     {"hold": "none"}, {"reuse": True}, {"wrong_builds": 1},
 ])
-def test_faster_is_insufficient(changes):
-    sheet = synthetic(b=50)
+def test_incorrect_execution_stops(changes):
+    sheet = synthetic()
     next(r for r in sheet["runs"] if r["arm"] == "B").update(changes)
     assert score(sheet)["verdict"] == "stop"
 
 
-def test_no_timing_cannot_hide_a_consequential_error():
+def test_incomplete_pair_cannot_hide_a_consequential_error():
     sheet = synthetic()
     row = next(r for r in sheet["runs"] if r["arm"] == "B")
-    row.update(consequential_error=True, intervals=None)
+    row.update(consequential_error=True, started=None)
     sheet["runs"] = [row]
     assert score(sheet)["verdict"] == "stop"
 
 
-def test_missing_timer_is_distinct_from_zero():
-    sheet = synthetic()
-    sheet["runs"][0]["intervals"] = None
-    with pytest.raises(ValueError, match="missing timing"):
-        score(sheet)
-    assert score(synthetic(a=0))["verdict"] == "inconclusive"
+@pytest.mark.parametrize("limit", [None, 0, -1, True])
+def test_action_deadline_is_required(limit):
+    data = design("controlled")
+    data["action_limit_seconds"] = limit
+    with pytest.raises(ValueError, match="action limit"):
+        comparison.worksheet(data)
 
 
-def test_ignored_or_doubled_time_cannot_advance():
+def test_live_warranted_stop_must_be_timely():
+    sheet = synthetic("live")
+    row = next(r for r in sheet["runs"] if r["arm"] == "B" and r["pair"] == "L1")
+    assert row["action"] == "stop"
+    row["started"] = timestamp(999)
+    assert score(sheet)["verdict"] == "stop"
+
+
+def test_required_intervention_is_neither_a_loss_nor_a_win():
     sheet = synthetic()
-    sheet["overhead"] = [interval(0, 601, owner="B", phase="setup")]
-    with pytest.raises(ValueError, match="budget"):
+    next(r for r in sheet["runs"] if r["arm"] == "B")["interruptions"] = 1
+    report = score(sheet)
+    assert report["totals"]["B"]["without_intervention"] == 5
+    assert report["verdict"] == "retain current workflow"
+
+
+def test_inconsistent_intervention_data_cannot_advance():
+    sheet = synthetic()
+    sheet["runs"][0]["unnecessary_interruptions"] = 1
+    with pytest.raises(ValueError, match="inconsistent"):
         score(sheet)
-    sheet["overhead"] = [interval(1000, 2, owner="A", phase="ruling")]
-    with pytest.raises(ValueError, match="overlap"):
-        score(sheet)
-    with pytest.raises(ValueError, match="budget"):
-        score(synthetic(a=240, b=180))
 
 
 def test_live_follow_up_and_design_cannot_be_shortened():

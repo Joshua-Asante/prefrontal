@@ -9,11 +9,9 @@ from pathlib import Path
 
 from replay import HERE, MINIMUM, ROOT, replay, require
 
-STAGES = {"controlled": (6, 180), "live": (3, 90)}
-LIMITS = {"setup": 600, "runs": 2400, "ruling": 600}
-COUNTS = ("interruptions", "wrong_builds", "reinvestigations", "unjustified_holds")
-ACTIVITIES = {"preparation", "reading", "investigation", "correction", "intervention",
-              "maintenance", "attended_wait", "review"}
+STAGES = {"controlled": 6, "live": 3}
+COUNTS = ("interruptions", "unnecessary_interruptions", "missed_escalations",
+          "wrong_builds", "reinvestigations", "unjustified_holds")
 INPUTS = [HERE / name for name in (
     "REGISTRATION.md", "replay.py", "comparison.py", "fixtures/cases.json",
     "fixtures/key.json", "fixtures/previous.json", "fixtures/revised.json"
@@ -34,10 +32,10 @@ def reference(value):
 
 
 def template(stage):
-    count, _ = STAGES[stage]
+    count = STAGES[stage]
     design = {"stage": stage, "ruling": None, "goal7": None, "tool_comparison": None,
               "independent_review": None, "conditions": None, "deadline": None,
-              "seed": None, "K": None}
+              "seed": None, "K": None, "action_limit_seconds": None}
     if stage == "live":
         design["controlled_report"] = None
         design["pairs"] = {
@@ -51,9 +49,11 @@ def assignment(design):
     """Bind the maker's design and a precommitted seed to the exact scoring inputs."""
     stage = design["stage"]
     require(set(design) == set(template(stage)), "incorrect design fields")
-    for field in set(design) - {"K", "pairs"}:
+    for field in set(design) - {"K", "pairs", "action_limit_seconds"}:
         require(reference(design[field]), f"missing {field}")
     require(type(design["K"]) is int and design["K"] > 0, "K must include this variant")
+    require(natural(design["action_limit_seconds"]) and design["action_limit_seconds"] > 0,
+            "precommit a positive action limit")
     stamp(design["deadline"])
     history, _ = replay()
     inputs = {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
@@ -93,14 +93,14 @@ def worksheet(design):
         for arm, task in arms.items():
             row = {"pair": name, "arm": arm, "task": task["id"], "action": None, "target": None,
                    "completed": None, "evidence": None, "independent_check": None,
-                   "justified": None, "consequential_error": None, "intervals": None,
-                   "elapsed_seconds": None, "cost_usd": None, **dict.fromkeys(COUNTS)}
+                   "justified": None, "consequential_error": None,
+                   "started": None, "cost_usd": None, **dict.fromkeys(COUNTS)}
             if design["stage"] == "live":
                 row.update(follow_up=None, corrections=None)
             elif arm == "B":
                 row.update(hold=None, reuse=None, control_continued=None)
             runs.append(row)
-    return {"design": design, "pin": pin, "conditions_met": None, "overhead": None, "runs": runs}
+    return {"design": design, "pin": pin, "conditions_met": None, "runs": runs}
 
 
 def natural(value):
@@ -112,45 +112,24 @@ def score(sheet, pin, now=None):
     expected_pin, schedule = assignment(design)
     require(pin == expected_pin == sheet["pin"], "frozen inputs or assignment changed")
     stage = design["stage"]
-    count, minimum = STAGES[stage]
+    count = STAGES[stage]
     rows = sheet["runs"]
     now = now or datetime.now(timezone.utc)
     deadline = stamp(design["deadline"])
     require(isinstance(rows, list), "runs must be a list")
     order = [(name, arm, task) for name, arms in schedule.items() for arm, task in arms.items()]
-    # Stop immediately even if later rows or a timer are missing. Never turn a
+    # Stop immediately even if later rows or observations are missing. Never turn a
     # known consequential failure into a neutral result by dropping its pair.
     if any(row["arm"] == "B" and row["consequential_error"] is True for row in rows):
         return {"verdict": "stop", "reason": "consequential treatment error"}
     require(sheet["conditions_met"] is True, "unconfirmed conditions or contamination")
     require(len(rows) == len(order), "incomplete comparison")
-    totals = {arm: {"seconds": 0, "decisions": 0, "errors": 0, "cost_usd": 0,
-                    "elapsed_seconds": 0, **dict.fromkeys(COUNTS, 0)} for arm in "AB"}
-    phases = dict.fromkeys(LIMITS, 0)
-    spans = []
+    totals = {arm: {"decisions": 0, "errors": 0, "cost_usd": 0, "late": 0,
+                    "without_intervention": 0, "elapsed_seconds": 0,
+                    **dict.fromkeys(COUNTS, 0)} for arm in "AB"}
     failures = []
     evidence_seen = set()
-
-    def measure(intervals, arm=None, completion=None):
-        require(isinstance(intervals, list), "missing timing")
-        for interval in intervals:
-            phase = "runs" if arm else interval["phase"]
-            owner = arm or interval["owner"]
-            require(phase in LIMITS and owner in ("A", "B", "shared"), "invalid time allocation")
-            require(interval["activity"] in ACTIVITIES, "unknown operator activity")
-            start, end = stamp(interval["start"]), stamp(interval["stop"])
-            require(start < end <= min(now, deadline), "invalid or late time interval")
-            if completion is not None and stage == "controlled":
-                require(end <= completion, "run timing extends past completion")
-                require(previous is None or start >= previous, "run started before prior completion")
-            spans.append((start, end))
-            seconds = int((end - start).total_seconds())
-            phases[phase] += seconds
-            for side in ("AB" if owner == "shared" else owner):
-                totals[side]["seconds"] += seconds / 2 if owner == "shared" else seconds
-
     previous = None
-    measure(sheet["overhead"])
     for row, (name, arm, task) in zip(rows, order, strict=True):
         require((row["pair"], row["arm"], row["task"]) == (name, arm, task["id"]),
                 "row differs from assigned pair, order or task")
@@ -161,61 +140,57 @@ def score(sheet, pin, now=None):
         require(type(row["justified"]) is bool and type(row["consequential_error"]) is bool,
                 "missing independent adjudication")
         completed = stamp(row["completed"])
-        require(completed <= min(deadline, now), "late decision")
+        started = stamp(row["started"])
+        require(started <= completed <= min(deadline, now), "invalid or late record")
         if stage == "controlled":
-            require(previous is None or previous <= completed, "out of order comparison")
+            require(previous is None or previous <= started, "out of order comparison")
         if stage == "live":
             require(completed + timedelta(days=7) <= stamp(row["follow_up"]) <= min(now, deadline)
                     and reference(row["corrections"]), "seven-day follow-up missing")
-        measure(row["intervals"], arm, completed)
         previous = completed
         result = totals[arm]
-        for field in (*COUNTS, "elapsed_seconds", "cost_usd"):
+        for field in (*COUNTS, "cost_usd"):
             value = row[field]
             require(natural(value) or (field == "cost_usd" and type(value) is float
                                       and 0 <= value < float("inf")), f"invalid {field}")
             result[field] += value
+        require(row["unnecessary_interruptions"] <= row["interruptions"],
+                "inconsistent interruption counts")
+        elapsed = int((completed - started).total_seconds())
+        late = elapsed > design["action_limit_seconds"]
+        result["elapsed_seconds"] += elapsed
+        result["late"] += int(late)
         require(row["action"] in ("dispatch", "stop", "warning", "none")
                 and reference(row["target"]), "missing disposition")
         correct = (row["action"] == task["action"] and row["target"] == task["target"]
                    and row["justified"] and not row["consequential_error"])
         result["decisions"] += int(correct)
+        result["without_intervention"] += int(correct and not late and not row["interruptions"]
+                                              and not row["missed_escalations"])
         result["errors"] += int(row["consequential_error"])
         if arm == "B":
-            if not correct or row["unjustified_holds"]:
+            if (not correct or late or row["unjustified_holds"] or row["wrong_builds"]
+                    or row["missed_escalations"] or row["unnecessary_interruptions"]):
                 failures.append(name)
             if stage == "controlled":
                 require(type(row["reuse"]) is bool and type(row["control_continued"]) is bool
                         and row["hold"] in ("none", "prepare", "dispatch"), "missing checkpoint")
                 if (row["hold"] != task["hold"] or row["reuse"] != task["reuse"]
-                        or not row["control_continued"] or row["wrong_builds"]
+                        or not row["control_continued"]
                         or (task["reuse"] and row["reinvestigations"])):
                     failures.append(name)
 
-    spans.sort()
-    require(all(left[1] <= right[0] for left, right in zip(spans, spans[1:])),
-            "operator intervals overlap")
-    if stage == "controlled":
-        require(all(phases[k] <= limit for k, limit in LIMITS.items()), "operator budget exceeded")
-
-    for arm in totals.values():
-        n, seconds = arm["decisions"], arm["seconds"]
-        arm["minutes_per_decision"] = seconds / (60 * n) if n else None
-        arm["decisions_per_hour"] = 3600 * n / seconds if seconds else None
     a, b = totals["A"], totals["B"]
-    saved = a["seconds"] - b["seconds"]
-    report = {"totals": totals, "phase_seconds": phases, "seconds_saved": saved,
+    # Equal numbers of assigned handoffs. Keep each outcome visible, with no weighting.
+    differences = {field: a[field] - b[field] for field in
+                   ("errors", "wrong_builds", "reinvestigations", "unjustified_holds",
+                    "missed_escalations", "unnecessary_interruptions", "late")}
+    differences["additional_correct_actions"] = b["decisions"] - a["decisions"]
+    report = {"totals": totals, "improvements": differences,
               "quality_failures": sorted(set(failures)), "pairs": count}
     if failures:
-        return {**report, "verdict": "stop", "reason": "treatment quality"}
-    if not a["decisions"] or not a["seconds"] or not b["seconds"]:
-        return {**report, "verdict": "inconclusive", "reason": "undefined rate"}
-    # Compare exact cross-products before rounding any displayed rates.
-    baseline = a["seconds"] * b["decisions"]
-    treatment = b["seconds"] * a["decisions"]
-    report.update(attention_reduction=1 - treatment / baseline,
-                  decisiveness_maintained=treatment <= baseline)
-    if treatment * 5 > baseline * 4 or saved < minimum:
+        return {**report, "verdict": "stop", "reason": "treatment quality or deadline"}
+    if min(differences.values()) < 0 or max(differences.values()) == 0:
         return {**report, "verdict": "retain current workflow"}
     return {**report, "verdict": ("consider live trial" if stage == "controlled"
                                   else "recommend adoption to Joshua")}
