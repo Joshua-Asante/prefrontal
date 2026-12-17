@@ -4,6 +4,7 @@ The private folder is inside WSL, outside C:, and holds:
   bugs/<bug>/REPORT.md, bugs/<bug>/code/   the report and the unfixed code
   deps/                                    pytest, pure Python, for the sessions on Windows
   deps-linux/                              the same, with the packages the project's tests import
+  deps-linux-<bug>/                        used instead for one bug, where its old tests need it
   project.json                             {"tests": "<pytest arguments>", "seconds": <limit>}
   records/<bug>/, ledger.jsonl             everything the sessions produce
 """
@@ -51,8 +52,11 @@ def checks_verdict(exit_code: int, output: str) -> str:
 
 def results(text: str) -> list[tuple[str, str, str]]:
     """Every (test, subtest or "", PASSED or FAILED) that `run_tests.py --results` listed."""
-    return [tuple(json.loads(line.removeprefix("RESULT ")))
+    rows = [json.loads(line.removeprefix("RESULT "))
             for line in text.splitlines() if line.startswith("RESULT [")]
+    # A name that shows a Python object holds its memory address, which differs in every run.
+    return [(test, re.sub(r"\bat 0x[0-9a-fA-F]+", "at 0x", case), outcome)
+            for test, case, outcome in rows]
 
 
 def cases(text: str) -> dict[tuple[str, str], Counter]:
@@ -124,9 +128,14 @@ def make_patch(before: Path, after: Path) -> bytes:
         remove(stage)
 
 
+def linux_packages(bug: str) -> Path:
+    own = PRIVATE / f"deps-linux-{bug}"
+    return own if own.exists() else PRIVATE / "deps-linux"
+
+
 def attempt(bug: str, reviews: int = 2) -> dict:
     source, records = PRIVATE / "bugs" / bug, PRIVATE / "records" / bug
-    ledger, deps = PRIVATE / "ledger.jsonl", PRIVATE / "deps-linux"
+    ledger, deps = PRIVATE / "ledger.jsonl", linux_packages(bug)
     project = json.loads((PRIVATE / "project.json").read_text())
     records.mkdir(parents=True, exist_ok=True)
     # A folder left by a killed run could hold the checks, where a later session might read them.

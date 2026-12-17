@@ -288,6 +288,20 @@ def test_an_old_test_that_failed_before_the_fix_still_fails_the_attempt(trial):
     assert "but not before the fix:\nnone" in note and "test_old" in note
 
 
+def test_a_memory_address_in_a_name_is_not_a_different_case():
+    first, second = (listed(["a::b", f"msg='<C object at 0x{address}>'", "PASSED"])
+                     for address in ("70ab", "71CD"))
+    assert attempt.new_failures(first, second) == []
+    assert len(attempt.new_failures(first + "\n" + first, second)) == 1
+
+
+def test_a_bug_can_have_its_own_packages(trial):
+    private, _ = trial
+    assert attempt.linux_packages("b") == private / "deps-linux"
+    (private / "deps-linux-b").mkdir()
+    assert attempt.linux_packages("b") == private / "deps-linux-b"
+
+
 @pytest.mark.parametrize(("old", "new"), [("[0, 1]", "[1]"), ("[1, 2]", "[1]")])
 def test_a_case_that_disappears_fails_the_attempt(trial, monkeypatch, old, new):
     private, _ = trial

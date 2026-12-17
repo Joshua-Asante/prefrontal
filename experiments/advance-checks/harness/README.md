@@ -21,6 +21,9 @@ The private folder holds two sets of packages, both downloaded by hand and check
 hashes: `deps` (pytest only, for the Codex sessions on Windows) and `deps-linux` (pytest and what
 sqlglot's tests import, for the Claude sessions and every test run in the sandbox). So the check
 writer and the reviewers cannot run the sqlglot tests that need DuckDB or pandas.
+`deps-linux-<bug>` replaces `deps-linux` for one bug. Only 8464 has one, with DuckDB 1.5.6 in place
+of 2.0.1: two of its old tests fail with 2.0.1 before any change. Its fixer had already run, with
+2.0.1.
 
 `SHA256SUMS` lists every script and prompt, and a test compares them.
 
