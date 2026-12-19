@@ -50,7 +50,8 @@ def rerun(repo: Path, example_id: str, commit: str, *, timeout: float = 600) -> 
 
     Returns the ``example_rerun`` entry as written to ``<repo>/.prefrontal/ledger.jsonl``.
     """
-    repo = Path(repo)
+    # One ledger per repository: resolve its top level, so a subdirectory never gets a second.
+    repo = Path(_git(Path(repo), "rev-parse", "--show-toplevel").strip())
     path = repo / LEDGER
     entries = ledger.read(path)
     example = stale.examples(entries).get(example_id)

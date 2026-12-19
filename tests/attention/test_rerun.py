@@ -121,6 +121,13 @@ def test_a_test_id_pytest_cannot_collect_is_recorded_as_an_error(tmp_path, capsy
     assert body["outcome"] == "error" and body["exit_code"] not in (0, 1)
 
 
+def test_a_subdirectory_reruns_against_the_repositorys_one_ledger(p4):
+    repo, built, _ = p4
+    assert rerun.rerun(repo / "core", "ex-b", built)["body"]["outcome"] == "failed"
+    assert not (repo / "core" / ".prefrontal").exists()
+    assert stale.examples(entries(repo))["ex-b"].premise == "rule-b"
+
+
 def test_an_unknown_example_is_refused_before_anything_runs(p4):
     repo, built, _ = p4
     with pytest.raises(stale.StaleContextError, match="no example 'nope'"):
