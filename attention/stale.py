@@ -1,4 +1,4 @@
-"""Attention's stale-context slice: which premises each run relied on (plan 10, PRs A and B).
+"""Attention's stale-context slice: which premises each run relied on (plan 10, PRs A, B, E).
 
 Goal 4's ruling of 2026-11-22 (``docs/goals.md``): from a record of which premises (Worldview
 beliefs) each run was shown, the slice flags at run setup any premise the operator has
@@ -20,6 +20,12 @@ Ledger entry kinds, beside Worldview's own:
 * ``example_rerun``: ``example, commit, outcome, exit_code``. One run of an example on an exact
   commit. ``outcome`` must agree with pytest's exit code: passed only on 0, failed only on 1,
   error on anything but 1 (on 0 when the example was skipped or not executed).
+* ``hold_ruling``: ``attempt, gate, rule, verdict, words, by``. The operator's ruling on any hold,
+  named as text, so it covers holds from outside the slice too (audit exclusions, needs-review,
+  refused scope). ``verdict`` is ``wrong_hold`` or ``right_catch``, ``words`` are his, and ``by``
+  must be ``operator`` (Joshua, 2026-12-18). It is a record only: no receipt reads it, a held run
+  is released only by setting it up again or by a passing re-run, and nothing is learned from it
+  (decision 2 of 2026-12-07).
 
 A receipt (``checkpoint``, ``after_supersession``) says ``continue`` or ``hold`` for one run at
 one commit. It holds on a premise that is not standing, or on a linked example that did not pass
@@ -47,12 +53,15 @@ RUN_DISPATCHED = "run_dispatched"
 OUTPUT_ACCEPTED = "output_accepted"
 EXAMPLE_LINKED = "example_linked"
 EXAMPLE_RERUN = "example_rerun"
-KINDS = (RUN_SETUP, RUN_DISPATCHED, OUTPUT_ACCEPTED, EXAMPLE_LINKED, EXAMPLE_RERUN)
+HOLD_RULING = "hold_ruling"
+KINDS = (RUN_SETUP, RUN_DISPATCHED, OUTPUT_ACCEPTED, EXAMPLE_LINKED, EXAMPLE_RERUN, HOLD_RULING)
 
 PREPARE, DISPATCH, SUPERSESSION = "prepare", "dispatch", "supersession"
 CONTINUE, HOLD = "continue", "hold"
 PASSED, FAILED, ERROR, UNTESTED = "passed", "failed", "error", "untested"
 UNKNOWN = "unknown"
+WRONG_HOLD, RIGHT_CATCH = "wrong_hold", "right_catch"
+VERDICTS = (WRONG_HOLD, RIGHT_CATCH)
 
 _SCHEMAS: dict[str, dict[str, type]] = {
     RUN_SETUP: {"run": str, "premises": list, "commit": str, "by": str},
@@ -61,6 +70,8 @@ _SCHEMAS: dict[str, dict[str, type]] = {
     EXAMPLE_LINKED: {"id": str, "premise": str, "path": str, "blob": str, "test_id": str,
                      "by": str},
     EXAMPLE_RERUN: {"example": str, "commit": str, "outcome": str, "exit_code": int},
+    HOLD_RULING: {"attempt": str, "gate": str, "rule": str, "verdict": str, "words": str,
+                  "by": str},
 }
 # A full SHA-1 or SHA-256 object id. An abbreviation can come to name a second object later.
 _FULL_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
@@ -132,11 +143,24 @@ class Receipt:
     disposition: str
 
 
+@dataclass(frozen=True)
+class HoldRuling:
+    """The operator's ruling on one hold, in his words. Changes no receipt."""
+
+    seq: int
+    attempt: str
+    gate: str
+    rule: str
+    verdict: str  # wrong_hold | right_catch
+    words: str
+
+
 @dataclass
 class _State:
     runs: dict[str, Reliance] = field(default_factory=dict)
     examples: dict[str, Example] = field(default_factory=dict)
     reruns: dict[tuple[str, str], str] = field(default_factory=dict)
+    rulings: list[HoldRuling] = field(default_factory=list)
 
 
 def _successor(beliefs: dict[str, model.Belief], belief: model.Belief) -> str | None:
@@ -252,6 +276,13 @@ def _check_body(kind: str, body: object, seq: int) -> dict:
         if body["outcome"] != said and not (body["outcome"] == ERROR and said == PASSED):
             raise StaleContextError(f"seq {seq} {kind}: exit code {body['exit_code']} is "
                                     f"{said!r}, not {body['outcome']!r}")
+    elif kind == HOLD_RULING:
+        if body["verdict"] not in VERDICTS:
+            raise StaleContextError(f"seq {seq} {kind}: 'verdict' must be one of {VERDICTS}, "
+                                    f"not {body['verdict']!r}")
+        if body["by"] != model.OPERATOR:
+            raise StaleContextError(f"seq {seq} {kind}: a ruling on a hold is recorded as the "
+                                    f"operator's (by {model.OPERATOR!r}), not {body['by']!r}")
     return body
 
 
@@ -265,6 +296,11 @@ def _run(state: _State, name: str, seq: int, kind: str) -> Reliance:
 
 def _apply(state: _State, entries: list[dict], seq: int, kind: str, body: dict) -> None:
     body = _check_body(kind, body, seq)
+    if kind == HOLD_RULING:
+        state.rulings.append(HoldRuling(seq=seq, attempt=body["attempt"], gate=body["gate"],
+                                        rule=body["rule"], verdict=body["verdict"],
+                                        words=body["words"]))
+        return
     if kind == EXAMPLE_LINKED:
         if body["id"] in state.examples:
             raise StaleContextError(f"seq {seq} {kind}: example {body['id']!r} is already "
@@ -333,6 +369,11 @@ def runs(entries: list[dict]) -> list[Reliance]:
 def examples(entries: list[dict]) -> dict[str, Example]:
     """Every linked example by id, in the order they were linked."""
     return dict(_replay(entries).examples)
+
+
+def hold_rulings(entries: list[dict]) -> list[HoldRuling]:
+    """The operator's rulings on holds, in the order recorded. No receipt reads them."""
+    return list(_replay(entries).rulings)
 
 
 def relied_on(entries: list[dict], belief_id: str) -> list[Reliance]:

@@ -1,4 +1,4 @@
-"""``python -m attention``: the stale-context slice's command line (plan 10, PR C).
+"""``python -m attention``: the stale-context slice's command line (plan 10, PRs C to E).
 
 The ledger is ``<repo>/.prefrontal/ledger.jsonl`` with its ``.head`` anchor, one per target
 repository (Joshua, 2026-12-18). Every write is checked first (``stale.check_next`` or
@@ -119,7 +119,17 @@ def _parser() -> argparse.ArgumentParser:
     again.add_argument("--commit", default="HEAD")
     again.add_argument("--timeout", type=float, default=600, help="seconds (default 600)")
 
+    ruling = sub.add_parser("rule-hold", help="record the operator's ruling on a hold; it "
+                                              "releases nothing")
+    ruling.add_argument("--attempt", required=True, help="what was held, as text")
+    ruling.add_argument("--gate", required=True, help="the gate that held it")
+    ruling.add_argument("--rule", required=True, help="the rule that fired")
+    ruling.add_argument("--verdict", required=True, choices=stale.VERDICTS)
+    ruling.add_argument("--words", required=True, help="his words")
+    ruling.add_argument("--by", required=True)
+
     sub.add_parser("runs", help="every recorded run; writes nothing")
+    sub.add_parser("hold-rulings", help="every ruling on a hold; writes nothing")
     return parser
 
 
@@ -130,6 +140,8 @@ def _execute(args: argparse.Namespace) -> tuple[int, object]:
     command = args.command
     if command == "runs":
         return 0, stale.runs(ledger.read(path))
+    if command == "hold-rulings":
+        return 0, stale.hold_rulings(ledger.read(path))
     if command == "check":
         if args.point == stale.PREPARE and args.commit is not None:
             raise UsageError("prepare uses the setup commit; give no --commit")
@@ -162,6 +174,10 @@ def _execute(args: argparse.Namespace) -> tuple[int, object]:
             "id": args.id, "premise": args.premise, "path": test_path,
             "blob": _blob(repo, args.commit, test_path), "test_id": args.test_id,
             "by": args.by}
+    elif command == "rule-hold":
+        kind, body = stale.HOLD_RULING, {"attempt": args.attempt, "gate": args.gate,
+                                         "rule": args.rule, "verdict": args.verdict,
+                                         "words": args.words, "by": args.by}
     elif command == "setup":
         kind, body = stale.RUN_SETUP, {"run": args.run, "premises": args.premise,
                                        "commit": _commit(repo, args.commit), "by": args.by}
