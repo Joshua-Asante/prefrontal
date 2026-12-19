@@ -53,7 +53,7 @@ They line up with PR #96's `Reliance(task, decision, example, pack_commit)` and 
 | B | `run_dispatched`, `example_linked`, `example_rerun`, the hold-or-continue receipt (pure) | A |
 | C | ledger copied to `worldview/ledger.py` (minexp untouched), kept at `.prefrontal/ledger.jsonl`; CLI `python -m attention` | B |
 | D | `attention/rerun.py`: the example on a temporary `git worktree` at the commit (fires B8) | B, C |
-| E | `hold_ruling` | C |
+| E | `hold_ruling`: any hold, as text; record only (Joshua, 2026-12-18) | C |
 
 ## Done check for the slice
 
@@ -73,3 +73,5 @@ All pass in CI (`pytest`, `pytest-windows`) on one head:
 - The records, hold rulings included, are kept in `.prefrontal/ledger.jsonl` with its `.head`
   anchor, one per target repository. Changes there fire rule A5.
 - Proof Loop's model verifier is not used as a second line.
+- A ruling on a hold names any hold as text (attempt, gate, rule) with his verdict and words,
+  and changes nothing: a held run is released only mechanically.
