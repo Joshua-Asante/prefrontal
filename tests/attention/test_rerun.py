@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -126,6 +127,97 @@ def test_a_subdirectory_reruns_against_the_repositorys_one_ledger(p4):
     assert rerun.rerun(repo / "core", "ex-b", built)["body"]["outcome"] == "failed"
     assert not (repo / "core" / ".prefrontal").exists()
     assert stale.examples(entries(repo))["ex-b"].premise == "rule-b"
+
+
+def one_example(tmp_path: Path, capsys, files: dict[str, str], test: str) -> tuple[Path, str]:
+    """A repository whose HEAD holds ``files``, with ``test`` frozen as example ``ex-a``."""
+    repo = tmp_path / "target"
+    repo.mkdir()
+    git(repo, "init", "-q")
+    frozen = commit_file(repo, TEST, test)
+    git(repo, "rm", "-q", TEST)
+    git(repo, "commit", "-q", "-m", "drop the example")
+    for argv in (["propose", "rule-a", "--scope", "t2", "--claim", "c", "--reopening", "r"],
+                 ["promote", "rule-a", "--by", "operator"],
+                 ["link", "ex-a", "--premise", "rule-a", "--test-id",
+                  f"{TEST}::test_example", "--commit", frozen, "--by", "claude"]):
+        assert cli_run(repo, capsys, *argv)[0] == 0
+    head = frozen
+    for path, text in files.items():
+        head = commit_file(repo, path, text)
+    return repo, head
+
+
+def rerun_count(repo: Path) -> int:
+    return sum(entry["kind"] == stale.EXAMPLE_RERUN for entry in entries(repo))
+
+
+def test_inherited_pytest_options_cannot_skip_the_run(tmp_path, capsys, monkeypatch):
+    # Codex's review of 4f0a3b3: PYTEST_ADDOPTS=--collect-only recorded a failing example passed.
+    repo, head = one_example(tmp_path, capsys, {"README.md": "x\n"},
+                             "def test_example():\n    assert False\n")
+    monkeypatch.setenv("PYTEST_ADDOPTS", "--collect-only")
+    assert rerun.rerun(repo, "ex-a", head)["body"]["outcome"] == "failed"
+
+
+def test_an_example_the_commit_skips_is_an_error_not_a_pass(tmp_path, capsys):
+    conftest = ("import pytest\n\n\n"
+                "def pytest_collection_modifyitems(items):\n"
+                "    for item in items:\n"
+                "        item.add_marker(pytest.mark.skip(reason='commit skips it'))\n")
+    repo, head = one_example(tmp_path, capsys, {"conftest.py": conftest},
+                             "def test_example():\n    assert True\n")
+    body = rerun.rerun(repo, "ex-a", head)["body"]
+    assert (body["outcome"], body["exit_code"]) == ("error", 0)
+
+
+def test_only_collecting_by_the_commits_own_config_is_an_error(tmp_path, capsys):
+    repo, head = one_example(tmp_path, capsys, {"pytest.ini": "[pytest]\naddopts = --collect-only\n"},
+                             "def test_example():\n    assert False\n")
+    body = rerun.rerun(repo, "ex-a", head)["body"]
+    assert body["outcome"] in ("failed", "error") and body["outcome"] != "passed"
+
+
+def test_a_file_where_the_example_needs_a_directory_is_refused_unrecorded(tmp_path, capsys):
+    repo, head = one_example(tmp_path, capsys, {"tests": "not a directory\n"},
+                             "def test_example():\n    assert True\n")
+    code, out = cli_run(repo, capsys, "rerun", "ex-a", "--commit", head)
+    assert code == 2 and "tests" in out["error"]
+    assert rerun_count(repo) == 0
+
+
+def test_a_symlink_on_the_example_path_is_refused_unrecorded(tmp_path, capsys):
+    repo, head = one_example(tmp_path, capsys, {"README.md": "x\n"},
+                             "def test_example():\n    assert True\n")
+    # A symlink entry named tests/ pointing outside the tree, made in git's index so the test
+    # needs no symlink privilege. A checkout without symlink support writes a plain file instead,
+    # which is refused the same way.
+    link_blob = subprocess.run(["git", "-C", str(repo), "hash-object", "-w", "--stdin"],
+                               input=b"../outside", capture_output=True, check=True)
+    git(repo, "update-index", "--add", "--cacheinfo",
+        f"120000,{link_blob.stdout.decode().strip()},tests")
+    git(repo, "commit", "-q", "-m", "tests is a symlink")
+    head = git(repo, "rev-parse", "HEAD")
+    with pytest.raises(rerun.RerunError):
+        rerun.rerun(repo, "ex-a", head)
+    assert rerun_count(repo) == 0
+    assert not (tmp_path / "outside").exists()
+
+
+def test_a_timeout_stops_the_tests_children_too(tmp_path, capsys):
+    marker = tmp_path / "child-finished"
+    child = (f"import pathlib, time; time.sleep(6); "
+             f"pathlib.Path({str(marker)!r}).write_text('x')")
+    test = ("import subprocess, sys, time\n\n\n"
+            "def test_example():\n"
+            f"    subprocess.Popen([sys.executable, '-c', {child!r}])\n"
+            "    time.sleep(60)\n")
+    repo, head = one_example(tmp_path, capsys, {"README.md": "x\n"}, test)
+    with pytest.raises(rerun.RerunError, match="ran past"):
+        rerun.rerun(repo, "ex-a", head, timeout=4)
+    time.sleep(8)
+    assert not marker.exists()
+    assert rerun_count(repo) == 0
 
 
 def test_an_unknown_example_is_refused_before_anything_runs(p4):
