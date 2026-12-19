@@ -2,7 +2,7 @@
 
 Attention keeps the operator's goals, decisions, and constraints in front of the agent, within a fixed budget. Its cognitive parallel is goal maintenance in working memory.
 
-**Status: its first slice is being built; nothing calls it yet.** Entry condition, from [docs/spec/Prefrontal.md](../docs/spec/Prefrontal.md):
+**Status: its first slice is built (plan 10, PRs A–E); nothing calls it yet.** Entry condition, from [docs/spec/Prefrontal.md](../docs/spec/Prefrontal.md):
 
 > Enters when lost context is shown to cause failures or rework.
 
@@ -16,6 +16,8 @@ That happened once, at run ledger seq 25, and on 2026-11-22 the operator lifted 
 
 - [`rerun.py`](rerun.py), PR D: `python -m attention rerun EXAMPLE --commit REV` checks the commit out into a temporary `git worktree`, restores the example's frozen test blob at its path, runs `python -m pytest TEST_ID` with this interpreter and records `example_rerun` from pytest's exit code. It is not sandboxed: the target's code runs as the caller. Tests: [`test_rerun.py`](../tests/attention/test_rerun.py).
 
-Not built yet: hold rulings (plan 10, PR E). Only reliance and links that were recorded are caught.
+- The same module and command line, PR E: `hold_ruling` records the operator's ruling on any hold, named as text (attempt, gate, rule), with the verdict `wrong_hold` or `right_catch`, his words and `by operator` (Joshua, 2026-12-18). It is a record only: no receipt reads it, and a held run is released only by setting it up again on the successor or by a passing re-run. Commands: `rule-hold` writes, `hold-rulings` reads. Tests: [`test_holds.py`](../tests/attention/test_holds.py).
+
+Only reliance and links that were recorded are caught.
 
 The pilot already puts the requirement and scope in front of the worker through the `prefrontal` command line (plan 4). That is part of the acceptance layer, not Attention.
