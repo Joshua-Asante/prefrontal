@@ -198,7 +198,8 @@ def score(sheet, pin, design_pin, now=None):
         require(row["unnecessary_interruptions"] <= row["interruptions"],
                 "inconsistent interruption counts")
         elapsed = int((completed - started).total_seconds())
-        late = elapsed > design["action_limit_seconds"]
+        limit = design["action_limit_seconds"]
+        late = elapsed > limit or (elapsed == limit and row["action"] in ("none", "warning"))
         result["elapsed_seconds"] += elapsed
         result["late"] += int(late)
         require(row["action"] in ("dispatch", "stop", "warning", "none")

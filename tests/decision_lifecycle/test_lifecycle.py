@@ -174,6 +174,19 @@ def test_rework_avoided_at_deadline_without_supervision_data(stage):
     assert report["verdict"] == ("consider live trial" if stage == "controlled" else LIVE_PASS)
 
 
+@pytest.mark.parametrize("stage", ["controlled", "live"])
+@pytest.mark.parametrize("action", ["none", "warning"])
+def test_only_missing_actions_are_late_at_the_limit(stage, action):
+    sheet = synthetic(stage)  # Every row ends exactly at the action limit.
+    a = next(row for row in sheet["runs"] if row["arm"] == "A")
+    a.update(action=action, target="no action taken", justified=False)
+    report = score(sheet)
+    assert report["totals"]["A"]["late"] == 1
+    assert report["totals"]["B"]["late"] == 0
+    assert report["improvements"]["late"] == 1
+    assert report["by_pair"][a["pair"]]["late"] == 1
+
+
 @pytest.mark.parametrize("wins", [0, 1, 2])
 def test_live_harm_check_accepts_ties(wins):
     sheet = synthetic("live")
