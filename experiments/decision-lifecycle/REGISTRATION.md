@@ -123,6 +123,13 @@ stage, any worse measure in any pair rules out advancement.
 distinct improved pairs out of seven**. Only this stage can show benefit. A pass
 allows Joshua to consider a separate live trial. Otherwise keep the current workflow.
 
+**How often could B pass by chance?** Suppose the arms are identical, handoffs are
+independent and the only possible error has probability p in either arm. With q = 1 − p,
+the chance that B stays clean in all seven pairs and A errs in at least three is
+q⁷ × [1 − q⁷ − 7pq⁶ − 21p²q⁵]. This false-pass rate peaks near 3.27%. The figure is
+illustrative and does not bound the risk across several outcomes, related cases or
+repeated variants.
+
 **How often could this miss a benefit?** Suppose B is faultless and each independent
 handoff has the same chance of a problem in A. B passes when A has problems in at
 least three of seven pairs. At problem rates of 20%, 30% and 50%, the chances of a
