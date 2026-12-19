@@ -327,6 +327,11 @@ def runs(entries: list[dict]) -> list[Reliance]:
     return sorted(_replay(entries).runs.values(), key=lambda run: run.setup_seq)
 
 
+def examples(entries: list[dict]) -> dict[str, Example]:
+    """Every linked example by id, in the order they were linked."""
+    return dict(_replay(entries).examples)
+
+
 def relied_on(entries: list[dict], belief_id: str) -> list[Reliance]:
     """The recorded runs whose setup named ``belief_id``, with their accepted outputs.
 

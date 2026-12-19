@@ -5,8 +5,9 @@ repository (Joshua, 2026-12-18). Every write is checked first (``stale.check_nex
 ``model.check_next``) and only then appended; a refused write leaves the ledger as it was.
 Committing the ledger is left to the caller, through a reviewed pull request.
 
-Output is one JSON document on stdout. Exit status: 0 recorded, or the receipt says ``continue``;
-1 refused, or a receipt says ``hold``; 2 a usage error or a commit or path git cannot resolve.
+Output is one JSON document on stdout. Exit status: 0 recorded, or the receipt says ``continue``
+(for ``rerun``: the example passed); 1 refused, a receipt says ``hold``, or the example did not
+pass; 2 a usage error, a commit or path git cannot resolve, or an example that could not be run.
 
 Limits: ``--by operator`` is Worldview's accident guard, not authentication; the operator's
 words are what settle that he said it. One writer at a time is assumed, as in the ledger.
@@ -20,7 +21,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from attention import stale
+from attention import rerun, stale
 from worldview import ledger, model
 
 LEDGER = Path(".prefrontal") / "ledger.jsonl"
@@ -112,6 +113,12 @@ def _parser() -> argparse.ArgumentParser:
                                                 "superseded belief; writes nothing")
     affected.add_argument("id")
 
+    again = sub.add_parser("rerun", help="run a frozen example on an exact commit and record "
+                                         "the outcome")
+    again.add_argument("example")
+    again.add_argument("--commit", default="HEAD")
+    again.add_argument("--timeout", type=float, default=600, help="seconds (default 600)")
+
     sub.add_parser("runs", help="every recorded run; writes nothing")
     return parser
 
@@ -128,6 +135,12 @@ def _execute(args: argparse.Namespace) -> tuple[int, object]:
         commit = None if args.point == stale.PREPARE else _commit(repo, args.commit or "HEAD")
         receipt = stale.checkpoint(ledger.read(path), args.run, args.point, commit)
         return (1 if receipt.disposition == stale.HOLD else 0), receipt
+    if command == "rerun":
+        entry = rerun.rerun(repo, args.example, _commit(repo, args.commit),
+                            timeout=args.timeout)
+        outcome = entry["body"]["outcome"]
+        return (0 if outcome == stale.PASSED else 1), {
+            "recorded": True, "seq": entry["seq"], "kind": entry["kind"], **entry["body"]}
     if command == "affected":
         receipts = stale.after_supersession(ledger.read(path), args.id)
         return (1 if any(r.disposition == stale.HOLD for r in receipts) else 0), receipts
@@ -168,7 +181,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2 if exc.code else 0
     try:
         code, result = _execute(args)
-    except UsageError as exc:
+    except (UsageError, rerun.RerunError) as exc:
         code, result = 2, {"recorded": False, "error": str(exc)}
     except (stale.StaleContextError, model.WorldviewError, ledger.LedgerError) as exc:
         code, result = 1, {"recorded": False, "error": str(exc)}
