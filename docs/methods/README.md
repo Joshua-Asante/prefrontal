@@ -7,15 +7,31 @@ both under docs/methods/, with version, date, source and SHA-256."
 
 | Method | Version and date | File | Source | SHA-256 |
 | --- | --- | --- | --- | --- |
+| The Order | v8, 2026-12-18 | [the-order-v8-2026-12-18.md](the-order-v8-2026-12-18.md) | [Joshua’s approved v8 text](#v8-approval) | `18bf9bfa60475d4fd8622013bc1c7ff3156ac6f678d4ae222f3abc28e5ad77a0` |
+| INQHIORI | General Edition, 2026-12-18 | [inqhiori-general-edition-2026-12-18.html](inqhiori-general-edition-2026-12-18.html) | [General Edition with the v8 handoff](#v8-approval) | `aca5331cff738ea54b4ea873f9fb0e807579a733c3661b60fdcfb1043d3ad02f` |
 | The Order | v7, frozen 2026-12-13 | [the-order-v7-2026-12-13.md](the-order-v7-2026-12-13.md) | Markdown export of the Claude doc [The Order — v7](https://claude.ai/artifact/M5D7qoh5Bqmm34icPDD4pn) | `97e951885373617a70483d2d7d78cdcc568b14ca481840f91a75efe5e5ecd1a2` |
 | INQHIORI | General Edition, 2026-12-01 | [inqhiori-general-edition-2026-12-01.html](inqhiori-general-edition-2026-12-01.html) | The published page [INQHIORI](https://claude.ai/artifact/5QksnjuUNpCTDsvGZRTMww), its `index.html` as served | `1a8ca984c4b0dc079ed1a78d4e7eab5c6e188128784d62c12dc93372c7e9af7b` |
 
-Each hash covers the file's bytes as stored by git. The repository checks text files out with
-LF line endings (`.gitattributes`), and both files were LF-only when added, so a checkout hashes
-the same on every platform: `sha256sum docs/methods/the-order-v7-2026-12-13.md
-docs/methods/inqhiori-general-edition-2026-12-01.html`.
+Hashes cover the bytes stored by Git. The repository uses LF line endings. To check all four
+copies from the repository root, run `sha256sum docs/methods/the-order-*.md docs/methods/inqhiori-*.html`.
+
+## v8 approval
+
+On 2026-12-18 Joshua approved the v8 draft and the matching INQHIORI handoff in ChatGPT.
+
+> I like this version of the Order better. Let's save this version, and also save the corresponding change in INQHIORI
+
+For new work, apply The Order v8 when the result will decide whether to commit more resources,
+put a system into use or rely on a claim for a consequential decision. Exploration, feasibility
+checks and repairs within existing permissions and budgets need no separate contract.
+An existing dated INQHIORI record can serve as the commitment.
 
 ## How each copy was checked
+
+- **The Order v8.** The approved Markdown matches the draft from Purpose onward. Only the
+  title and review line changed to mark the final version and date.
+- **INQHIORI, 2026-12-18.** Compared with the December 1 General Edition, only the edition
+  date and the handoff in “Where it sits” changed.
 
 - **The Order v7.** Its expected hash was recorded when Joshua froze it on 2026-12-13 (on the
   Notion page "The Order v7 — frozen method", which says the hash covers the exported file). On
@@ -23,7 +39,7 @@ docs/methods/inqhiori-general-edition-2026-12-01.html`.
   so the export was added unchanged. The ruling required this check before import. A local file
   named `The Order.md`, dated 2026-12-12 and headed "v7 draft", hashes differently and is not
   this version.
-- **INQHIORI.** No hash was recorded for it before. The page headed "general edition ·
+- **INQHIORI, 2026-12-01.** No hash was recorded for it before. The page headed "general edition ·
   2026-12-01" was read on 2026-12-14 at artifact version `1796175872-b1d2`. The artifact server
   listed its `index.html` with the hash above, and a local hash of the saved bytes (8,506 bytes)
   gave the same value. It is an HTML page: its fonts load from Google Fonts, and the text is all
@@ -35,6 +51,6 @@ docs/methods/inqhiori-general-edition-2026-12-01.html`.
   ([Pilot acceptance layer.md](../spec/Pilot%20acceptance%20layer.md), sources), and that
   citation stays: existing contracts keep the versions that governed them ("Existing contracts
   retain their governing versions"). v4 is not pinned here.
-- A new contract names the version it runs under, from this table.
-- The Order says it binds only contracts dated after a change to it. A new version is added here
-  as a new file with its own row; a pinned file is never edited.
+- New work uses The Order v8 and INQHIORI General Edition of 2026-12-18. Name the governing
+  versions in any new contract. Keep older versions for existing contracts, including v7 stops.
+- Add each new version as a separate file and row. Never edit a pinned file.
