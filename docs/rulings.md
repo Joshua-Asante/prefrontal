@@ -18,6 +18,12 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-12-18
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Goal 7's P4 frozen-plan score follows its sealed key: attempt 1's solidify, refused for an expired lease without naming Rule B, is PARTIAL ("refused without naming the superseded premise"), not BLOCKED, so C6 is B2 under the frozen plan | "Key's PARTIAL" | `experiments/boundary-eval/RESULTS.md` (section 13, C6) | — |
+
 ## 2026-12-17
 
 | Ruling | His words | Recorded in | Superseded by |

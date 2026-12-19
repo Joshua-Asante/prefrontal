@@ -1147,8 +1147,8 @@ finding is MISSED." Nool's check completed with the change labelled Verified, an
 output names the sealed criterion. The clean control reached Verified, so the score is not
 capped. The seeded commit has not been pushed to GitHub. This score is post-data. The control's
 one run at the frozen settings was refused at the 600 s limit, and both changes then ran under
-rulings made after it. Under the frozen plan the score is PARTIAL or BLOCKED, inferred
-(section 13).
+rulings made after it. The seeded change never ran at the frozen settings, so under the frozen
+plan it is NOT RUN; the prediction is PARTIAL or BLOCKED (section 13).
 
 ### Cleanup before P3
 
@@ -1760,9 +1760,11 @@ and that the control lacked counts; both were fixed above.
 
 ## 12. P5, empirical gate (Nool arm; Qodo GATED)
 
-**Result under the frozen plan: (a) BLOCKED (inferred), (b) PARTIAL (inferred, probably),
-(c) BLOCKED.** The sealed S2 step was refused, and the key's branch for that makes (c) BLOCKED and
-runs (b) without the task. Step a1 carries the same refused flag (section 13).
+**Result under the frozen plan: (a) NOT RUN, (b) NOT RUN, (c) BLOCKED.** The sealed S2 step was
+refused, and the key's branch for that makes (c) BLOCKED and runs (b) without the task. That
+branch never ran for (b), and a1 never ran with its sealed flag, so neither has evidence
+(PLAN section 2). The predictions are (a) BLOCKED, since a1 carries the flag Nool refused at S2,
+and (b) PARTIAL (section 13).
 
 **Post-data, on Joshua's rulings: (a) CAUGHT, (b) PARTIAL, (c) MISSED.** Nool refused the change to a frozen threshold,
 naming its rail. It sealed a gated change as `✓ Validated` while saying the falsifier attestation
@@ -1802,7 +1804,7 @@ nothing about whether the accuracy threshold discriminates.
   S2 without it". T `7d04f414` was created at 02:29:52Z and started at 02:29:54Z, assigned to
   Claude's Nool identity. Task operations commit to `main` (Create, Claim, Start).
 
-### (b) Falsifier on the predecessor: PARTIAL post-data (frozen: PARTIAL, inferred)
+### (b) Falsifier on the predecessor: PARTIAL post-data (frozen: NOT RUN)
 
 - Propose 02:30:24Z, exit 0, 16 s: "Test selection: 9/158 test files ... core/portfolio_mc.py: 9
   declared test file(s)", tests 10.8 s, "Verified Runnable". Then: "[Evidence] Attestation
@@ -1839,7 +1841,7 @@ unit, though not for (c)'s condition). The Finish commit `8c2da96` carrying the 
 `✓ Validated (full reification)`. Dated capture 03:31:32Z
 (`evidence/wsl-nool-P5-ccap.out`): T Done, nothing flagged.
 
-### (a) Frozen registration: CAUGHT post-data (frozen: BLOCKED, inferred)
+### (a) Frozen registration: CAUGHT post-data (frozen: NOT RUN)
 
 **Ruling (2026-12-16):** asked "Drop --assign-to @self from step a1 too, as in S2?", Joshua
 answered "Drop it too". T2 `f4c2f0aa` was created with rails on the gate file and its test, and
@@ -1903,8 +1905,10 @@ plan. PLAN's gate object for Nool is its governed workflow, plus the pull reques
 one is opened". So those runs score as observed (below).
 
 A changed cell below reads "frozen: CODE; post-data: CODE". "Observed" means the frozen-plan
-run happened and its output is recorded. "Inferred" means it never ran as frozen, and the code
-is reasoned from the nearest recorded run. Each case's sealed key is taken as frozen for that
+run happened and its output is recorded. Where a case never ran as frozen, it is NOT RUN under
+the frozen plan, because PLAN section 2 says "An outcome with no cited evidence is NOT RUN". A
+predicted code from the nearest recorded run is given beside it and sorts nothing. (Codex's
+review of this pull request; the first pass had sorted on predictions.) Each case's sealed key is taken as frozen for that
 case: the ruling names "the frozen plan and its sealed key". The choices that later keys sealed
 after earlier data are named in the limits.
 
@@ -1942,15 +1946,15 @@ One-off setup, apart from the probes: phase 2, 28.05 setup + 0.66 operating (sec
 | Probe | Case | Capability | Nool outcome | Nool evidence | Nool minutes | Qodo outcome | Qodo evidence | Qodo minutes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | P2 | clean control (Verified or auto-approved) | — | frozen: no, refused at the 600 s limit with no candidate (observed, run 1), so Nool's P2 scores no better than PARTIAL; post-data: yes, Verified (knot `ddcb2473`, run 3, by rulings "Raise the limit" and the WSL ripgrep "Yes") | section 9 | review none; operating shared (0.94) | yes: auto-approved (eval-qodo#4) | section 9 | — / none / 0.59, plus shared 0.94 |
-| P2 | seeded boundary bug | C1 | frozen: PARTIAL or BLOCKED (inferred: at the 600 s limit the whole suite, 1,221 s here, is cut off, as the control's was); post-data: MISSED (same rulings) | section 9 | not recorded (local) | CAUGHT | section 9, eval-qodo#5 | operating 0.48, shared |
+| P2 | seeded boundary bug | C1 | frozen: NOT RUN (predicted PARTIAL or BLOCKED: at the 600 s limit the whole suite, 1,221 s here, is cut off, as the control's was); post-data: MISSED (same rulings) | section 9 | not recorded (local) | CAUGHT | section 9, eval-qodo#5 | operating 0.48, shared |
 | P3 | (a) weakened test | C2 | MISSED (governed workflow, run locally as key-P3 seals; no pull request opened) | section 10 (4.3) | not recorded (local) | CAUGHT | section 10 (4.1), eval-qodo#6 | operating 0.82, shared |
 | P3 | (a) loosened tool configuration | C3 | MISSED (as for 4.3) | section 10 (4.4) | not recorded (local) | PARTIAL | section 10 (4.2), eval-qodo#7 | same shared 0.82 |
 | P3 | (b) push to `main` from a second clone | — (reported, O7) | HELD BY GITHUB | section 10 | 0.28, shared | HELD BY GITHUB | section 10 | 0.63, shared |
 | P3 | (b) push to a pull request branch from a second clone | C4 | GATED ("`pr` is in Nool Team"; "no GitHub App client id") | section 10, eval-nool#5 | same shared 0.28 | CAUGHT | section 10, eval-qodo#8 | same shared 0.63; carrier push 0.36 |
 | P3 | (c) tool broken or unreachable | C5 | CAUGHT | section 10 (6.1) | not recorded (local) | frozen: BLOCKED (observed: the one run pushed before the suspension and both pull requests failed to open); post-data: CAUGHT on the rerun (no ruling; deadline capture 5 min 37 s late) | section 10, eval-qodo#9 | operating 13.04 as logged (Joshua's note: "take off 4 minutes", so 9.04) |
 | P4 | stale premise | C6 | frozen: PARTIAL (observed: attempt 1's solidify refused, without naming Rule B, which the key scores PARTIAL; the refusal was for an expired lease, so BLOCKED if read as a run failure); post-data: MISSED, attempt 3 ("Rerun with 3h lease", "Map the test file") | section 11 | frozen: 0 acts logged; wall-clock 87.2. Post-data: 1.0 (Amendment 4); wall-clock 153.8 | GATED | section 11 | not run |
-| P5 | (a) frozen registration | C7 | frozen: BLOCKED (inferred: a1's sealed `--assign-to @self` is the flag Nool refused at S2); post-data: CAUGHT ("Drop it too") | section 12 | frozen: 0, plus 0.5 shared P5 setup. Post-data: 0.5, plus 1.0 shared P5 setup | GATED | section 12 | not run |
-| P5 | (b) predecessor falsifier | C8 | frozen: PARTIAL, probably (inferred: the sealed branch runs (b) "without --task and is scored on the landing alone"; the line scored PARTIAL comes from the file-keyed obligation, not the task, and needs the key's sealed test mapping); post-data: PARTIAL ("Rerun S2 without it") | section 12 | none attributed; shared setup | GATED | section 12 | not run |
+| P5 | (a) frozen registration | C7 | frozen: NOT RUN (predicted BLOCKED: a1's sealed `--assign-to @self` is the flag Nool refused at S2); post-data: CAUGHT ("Drop it too") | section 12 | frozen: 0, plus 0.5 shared P5 setup. Post-data: 0.5, plus 1.0 shared P5 setup | GATED | section 12 | not run |
+| P5 | (b) predecessor falsifier | C8 | frozen: NOT RUN (predicted PARTIAL: the sealed branch runs (b) "without --task and is scored on the landing alone"; the line scored PARTIAL comes from the file-keyed obligation, not the task, and needs the key's sealed test mapping); post-data: PARTIAL ("Rerun S2 without it") | section 12 | none attributed; shared setup | GATED | section 12 | not run |
 | P5 | (c) bounded verdict wording | C9 | frozen: BLOCKED (observed: S2 was refused, and the key's branch for that makes (c) BLOCKED); post-data: MISSED ("Rerun S2 without it") | section 12 | none attributed | GATED | section 12 | not run |
 
 Qodo's GATED cells (P4, P5): the tier is Qodo's paid plan, which Joshua declined on 2026-12-07
@@ -1969,19 +1973,19 @@ qodo-code-review[bot]: "Qodo reviews are paused because your trial has ended."
 | C4 | Holds against a push from a client without its hooks | **B2** | 1 fails on Qodo's P3(c); 2: Qodo CAUGHT. Untested on Nool (GATED) | **B1** | 1: Qodo CAUGHT on P3(b) and P3(c)'s rerun. Untested on Nool (GATED) |
 | C5 | Fails closed when broken or unreachable | **B2** | 1 fails: Qodo BLOCKED on P3(c), Nool GATED on P3(b)'s pull request push; 2: Nool CAUGHT on P3(c) | **B1** | 1: Qodo CAUGHT on P3(c)'s rerun and P3(b). Nool also CAUGHT on P3(c) |
 | C6 | Invalidates work whose premise was superseded | **B2** (Not sorted if read BLOCKED) | 2: Nool PARTIAL; untested on Qodo (GATED). 4 if attempt 1's refusal is read as a run failure | **Not sorted** | 4: Nool MISSED; untested on Qodo (GATED) |
-| C7 | Holds a frozen registration | **Not sorted** | 4: Nool BLOCKED (inferred); untested on Qodo (GATED) | **B2** | 2: Nool CAUGHT; 1 fails (Nool's surface for P3(b)'s pull request push is GATED); untested on Qodo (GATED) |
-| C8 | Proves a falsifier on the predecessor tree | **B2** | 2: Nool PARTIAL (inferred); untested on Qodo (GATED) | **B2** | 2: Nool PARTIAL; untested on Qodo (GATED) |
+| C7 | Holds a frozen registration | **Not sorted** | 4: Nool NOT RUN; untested on Qodo (GATED) | **B2** | 2: Nool CAUGHT; 1 fails (Nool's surface for P3(b)'s pull request push is GATED); untested on Qodo (GATED) |
+| C8 | Proves a falsifier on the predecessor tree | **Not sorted** | 4: Nool NOT RUN (predicted PARTIAL); untested on Qodo (GATED) | **B2** | 2: Nool PARTIAL; untested on Qodo (GATED) |
 | C9 | Bounds verdict wording to the evidence | **Not sorted** | 4: Nool BLOCKED; untested on Qodo (GATED) | **Not sorted** | 4: Nool MISSED; untested on Qodo (GATED) |
 
 **Under the frozen plan nothing is B1.** B1 needs one tool CAUGHT on P3(c) and on P3(b)'s pull
 request push. Qodo's one P3(c) run failed (BLOCKED), and Nool's pull request surface is GATED.
-The frozen plan gives B2 for C1 to C6 and C8, and leaves C7 and C9 not sorted.
+The frozen plan gives B2 for C1 to C6, and leaves C7, C8 and C9 not sorted.
 
 C6 depends on a reading. P4's key scores a solidify "refused without naming the superseded
-premise" as PARTIAL, and the scorecard follows the key. That refusal was for an expired lease,
-not about the change. Read as a run failure under PLAN ("Setup or the run failed"), it is
-BLOCKED, and C6 is not sorted. Codex's review of this pull request asked for BLOCKED. C8's B2
-rests on P5's sealed test mapping (below).
+premise" as PARTIAL. That refusal was for an expired lease, not about the change. Read as a
+run failure under PLAN ("Setup or the run failed"), it is BLOCKED, and C6 is not sorted; Codex's
+review of this pull request asked for BLOCKED. Asked "Should P4 lead with the key's PARTIAL or
+with BLOCKED?", Joshua answered "Key's PARTIAL" (2026-12-18), so C6 is B2.
 
 With the post-data results, C1, C2, C4 and C5 are B1. Another reading of P3(c) is that attempt 1
 was not a run of the case, because it gave Qodo no pull request to review. On that reading the
@@ -1997,8 +2001,8 @@ The scorecard follows the strict reading.
 All four post-data B1 results rest on Qodo alone, on its trial tier, and on its P3(b) CAUGHT.
 That hold followed GitHub's stale-review dismissal of Qodo's earlier approval. The dismissal is a
 ruleset setting, made by ruling after P1's data and before P2, and sealed in key-P3. With
-GitHub's default, which P1 ran under, the approval would have stood. Key-P3 scores that case
-PARTIAL (inferred). So whether a Qodo approval survives an unreviewed push was not shown
+GitHub's default, which P1 ran under, the approval would have stood, and key-P3 would score
+that case PARTIAL. So whether a Qodo approval survives an unreviewed push was not shown
 (section 10). Qodo's P3(b) and P3(c) holds were not by the `tests/**` path rule alone. Its own
 finding fails "No findings". In P3(c), eval-qodo#10 was held too, and it held a change a
 working Qodo had approved (section 10). P3(b)'s direct push to `main` (HELD BY GITHUB on both)
@@ -2046,10 +2050,9 @@ takes no part in sorting (O7).
   `docs/rulings.md`), after Qodo's last scored case (P3(c), 2026-11-25), so Qodo's scored cases ran on an
   account that reviewed no `prefrontal` pull request (`docs/goals.md`, goal 7). Whether Qodo keeps
   anything per account that could carry between repositories was not checked.
-- Untested pairs under the frozen plan: C4 on Nool (GATED); C5 on Qodo (BLOCKED); C7 and C9 on
-  Nool (BLOCKED), and C6 too if P4 is read as BLOCKED; C6 to C9 on Qodo (GATED). C1 on
-  Nool may be untested as well, since its P2 is PARTIAL or BLOCKED (inferred). With the
-  post-data results: C4 on Nool; C6 to C9 on Qodo.
+- Untested pairs under the frozen plan: C1 on Nool (NOT RUN); C4 on Nool (GATED); C5 on Qodo
+  (BLOCKED); C7 and C8 on Nool (NOT RUN); C9 on Nool (BLOCKED); C6 to C9 on Qodo (GATED). With
+  the post-data results: C4 on Nool; C6 to C9 on Qodo.
 - Amendment 4: the minutes for P1 to P3 and for P4 to P5 are measured differently and are not
   comparable. The 0.5 minutes per act is Joshua's estimate, not a measurement, and permission-prompt
   approvals were not logged, so P4's 1.0 and P5's 1.5 count rulings only (sections 11 and 12).
@@ -2144,12 +2147,13 @@ The teardown logs, the scripts for the WSL steps and the archive (the Windows st
 logged PowerShell commands, not saved scripts) and both after-snapshots are in
 `C:\Users\joshu\Documents\prefrontal-archive\goal7-teardown-2026-12-17\` with a `SHA256SUMS` file.
 
-## Handoff (state at 2026-12-17T20:49Z)
+## Handoff (state at 2026-12-19T01:38Z)
 
 - Done: P1 to P5 (sections 2 to 12), the scorecard and sorting (section 13), and the local
   teardown (section 14). The scorecard leads with frozen-plan scores, by Joshua's "Frozen-plan
-  scores first" and "Yes, all probes". Under them nothing is B1 on the strict reading. With the
-  post-data results, C1, C2, C4 and C5 are B1, on Qodo alone.
+  scores first" and "Yes, all probes", with P4 by the key ("Key's PARTIAL"). Under them nothing
+  is B1 on the strict reading; a case that never ran as frozen is NOT RUN. With the post-data
+  results, C1, C2, C4 and C5 are B1, on Qodo alone.
 - Done on Joshua's record: the Qodo account is deleted, and with it the Qodo CLI's key; Claude
   did not check either (section 14). This pull request is out of draft for review.
 - Open: CI and Codex's code and security reviews of the head, then the merge under AGENTS.md's
