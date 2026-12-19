@@ -12,8 +12,11 @@ forecast has been made or requested.
   F6 subject to the draft's rule for turning the control off.
 - **F12:** ruled by Joshua, 2026-11-25: "$200 limit" (relayed by the coordinator session;
   `docs/rulings.md`). Creating the key and setting the limit at the provider are still his.
-- **The freeze:** awaits Joshua. The registration takes effect only on his approval in his
-  own words.
+- **The freeze:** approved by Joshua, 2026-12-18: "Approve the freeze", covering F1–F11 too;
+  F7 kept ("Keep F7 (Recommended)"); the counted run waits for a separate start ("Separate
+  start (Recommended)"). Options he picked from the coordinator session's questions
+  (`docs/rulings.md`, 2026-12-18). The registration is not frozen yet: see the draft's
+  "Freezing".
 
 **Written by:** Claude (local session), 2026-11-24, on a brief from the coordinator session.
 **Revision 2** combines the first version (head `8ff08c2`) with two advisory reviews of it:
