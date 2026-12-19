@@ -1,0 +1,429 @@
+{
+ "source": "tobymao/sqlglot",
+ "pool_size": 293,
+ "order": "ascending SHA-256 of advance-checks-trial-1:<pull request number>",
+ "tests_fixed": "tests the real fix adds or changes that fail on the parent and pass on the fix, counted by test function",
+ "candidates": [
+  {
+   "order": 1,
+   "pull_request": 8464,
+   "issues": [
+    8458
+   ],
+   "verdict": "qualifies",
+   "used": true,
+   "reason": null,
+   "parent": "38ed0293330047bb5c058bc53d10b6bf6dbcdc34",
+   "real_fix": "b4d9e37d84a61eeb78e8d652f697e2e0d4d57869",
+   "tests_fixed": 5,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 2,
+   "pull_request": 8893,
+   "issues": [
+    8890
+   ],
+   "verdict": "qualifies",
+   "used": true,
+   "reason": null,
+   "parent": "d00bee7ba336f0d548cfbe879849b8d43115915a",
+   "real_fix": "38fe7c90bb35c35321037fa4a8df09b4625aa611",
+   "tests_fixed": 1,
+   "old_tests_broken_by_real_fix": 1
+  },
+  {
+   "order": 3,
+   "pull_request": 8857,
+   "issues": [
+    8854
+   ],
+   "verdict": "qualifies",
+   "used": true,
+   "reason": "Judgement call on rule 2: the report accepts three outcomes (date arithmetic, pass the call through, report as unsupported).",
+   "parent": "549d64b984e2634abd8dd58f8fae1d5e790f7528",
+   "real_fix": "f70f4e5be5acc50058f4d4ac1ee0f250e203916b",
+   "tests_fixed": 1,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 4,
+   "pull_request": 9472,
+   "issues": [
+    9468
+   ],
+   "verdict": "qualifies",
+   "used": true,
+   "reason": null,
+   "parent": "fbf2334c15439e798b24e4766d381766db119f00",
+   "real_fix": "d5604439386dd7092069b8938d5a9dffd7608c82",
+   "tests_fixed": 4,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 5,
+   "pull_request": 9530,
+   "issues": [
+    9514
+   ],
+   "verdict": "excluded",
+   "used": false,
+   "reason": "Rule 2: the report asks for LOWER(MD5(x)), but Trino's to_hex gives upper case and the real fix gives UPPER. The report does not state the right behaviour. Judgement call.",
+   "parent": "24bd247f14cd81ec0e2a5f72e522aa3adbc31231",
+   "real_fix": "7a5f7ee6887c34377bad8fe95ed5538c8e237c90",
+   "tests_fixed": 1,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 6,
+   "pull_request": 9399,
+   "issues": [
+    9393
+   ],
+   "verdict": "qualifies",
+   "used": true,
+   "reason": null,
+   "parent": "ab03a263d80e65e546dd723c743260bdec5cb9e8",
+   "real_fix": "eef45a566c8cf764dff6a20ca7068e3cdab33b08",
+   "tests_fixed": 1,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 7,
+   "pull_request": 9462,
+   "issues": [
+    9450
+   ],
+   "verdict": "qualifies",
+   "used": true,
+   "reason": null,
+   "parent": "c18a250655ef9df7b0812783594179688e6556af",
+   "real_fix": "b08c2e47d7684f320d3eaa3c154e9e1c49d88ae2",
+   "tests_fixed": 2,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 8,
+   "pull_request": 9026,
+   "issues": [
+    9019
+   ],
+   "verdict": "excluded",
+   "used": false,
+   "reason": "Rules 3 and 4: the leak exists only in the compiled package; nothing fails in plain Python and the real fix adds no test that fails before it.",
+   "parent": "fc7ef77fd8129405b512826abf64010d766245a4",
+   "real_fix": "233e6f378f2b291628fa1dbf42dabf7491806066",
+   "tests_fixed": 0,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 9,
+   "pull_request": 9361,
+   "issues": [
+    9351
+   ],
+   "verdict": "excluded",
+   "used": false,
+   "reason": "Rule 1: the old output sorts the same way, only through a CASE expression. Nothing returned a wrong result. Judgement call.",
+   "parent": "69f4eca9ced8e1b85047677bf8fc39ff3c2a1c79",
+   "real_fix": "785366d6d18421914385bfb78acbd6f87fa1d4b2",
+   "tests_fixed": 2,
+   "old_tests_broken_by_real_fix": 4
+  },
+  {
+   "order": 10,
+   "pull_request": 9070,
+   "issues": [
+    9056
+   ],
+   "verdict": "qualifies",
+   "used": true,
+   "reason": null,
+   "parent": "df4230dcbfcb444b3438e4eaf035da25ebdfe558",
+   "real_fix": "91c120c0ba447b41c6810a959ec1490ed341b9ae",
+   "tests_fixed": 1,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 11,
+   "pull_request": 9174,
+   "issues": [
+    9159
+   ],
+   "verdict": "qualifies",
+   "used": true,
+   "reason": null,
+   "parent": "c521a7cc2b63c845fe3232b0fafddcb17bfbc360",
+   "real_fix": "307245faf60c0b00c03368558a5482502635e750",
+   "tests_fixed": 1,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 12,
+   "pull_request": 9121,
+   "issues": [
+    9120
+   ],
+   "verdict": "qualifies",
+   "used": true,
+   "reason": null,
+   "parent": "913be7dbe897148ca516ac9de8f4c835d4ac5fa8",
+   "real_fix": "0f48d1487a59dbc9ed78321d7a75950cca6addeb",
+   "tests_fixed": 1,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 13,
+   "pull_request": 9504,
+   "issues": [
+    9502
+   ],
+   "verdict": "qualifies",
+   "used": true,
+   "reason": null,
+   "parent": "4b9f8d181dcb1c53a8bfc5d3de4d21ede75e2178",
+   "real_fix": "c8f86a3919fd5edbb6e5fc4879e63633c5cfa232",
+   "tests_fixed": 1,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 14,
+   "pull_request": 9491,
+   "issues": [
+    9487
+   ],
+   "verdict": "qualifies",
+   "used": false,
+   "reason": null,
+   "parent": "8acc3190d5f1e6c23d36ecb44a88124bdd6320cf",
+   "real_fix": "412e69ce2e5563b93771d787cf6fd12ff5b8f327",
+   "tests_fixed": 3,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 15,
+   "pull_request": 9332,
+   "issues": [
+    9331
+   ],
+   "verdict": "qualifies",
+   "used": false,
+   "reason": "Judgement call on rule 1: valid SQL was rewritten to invalid SQL, so it counts as wrong behaviour.",
+   "parent": "6edd409d5b2e6f676a3702120a26a60dbc516931",
+   "real_fix": "4caae634b78b538ee91173a29c670b6576599315",
+   "tests_fixed": 2,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 16,
+   "pull_request": 9449,
+   "issues": [
+    9441
+   ],
+   "verdict": "qualifies",
+   "used": false,
+   "reason": null,
+   "parent": "6fdb9b457a2fbc9f98ba060c6d43faee5a9b4f6a",
+   "real_fix": "fa58bbfa96c8d8b8f0770c3a8753fbb78365327c",
+   "tests_fixed": 1,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 17,
+   "pull_request": 9171,
+   "issues": [
+    9148
+   ],
+   "verdict": "excluded",
+   "used": false,
+   "reason": "Rule 5: its real fix changes decorrelate, as does 9121's.",
+   "parent": "88972576a2d84ccdd9dcff25279a016d4e08071c",
+   "real_fix": "0936dbe9192a3b57c6e6992acfcb93d4b429c51f",
+   "tests_fixed": 3,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 18,
+   "pull_request": 8342,
+   "issues": [
+    8341
+   ],
+   "verdict": "qualifies",
+   "used": false,
+   "reason": null,
+   "parent": "5bd170049d9d4d079e7200f55eaaacde294d1ca1",
+   "real_fix": "5cfb5997a99010940138670adf3d6b34ac5a0a08",
+   "tests_fixed": 1,
+   "old_tests_broken_by_real_fix": 2
+  },
+  {
+   "order": 19,
+   "pull_request": 9067,
+   "issues": [
+    9061
+   ],
+   "verdict": "qualifies",
+   "used": false,
+   "reason": null,
+   "parent": "f3dcc52c6dfd0045975b5797c5f4ff5725b6b2e0",
+   "real_fix": "4c0e538fdd93d14d8f29a987fc1b8dc4d7c552e7",
+   "tests_fixed": 2,
+   "old_tests_broken_by_real_fix": 2
+  },
+  {
+   "order": 20,
+   "pull_request": 9290,
+   "issues": [
+    9276
+   ],
+   "verdict": "qualifies",
+   "used": false,
+   "reason": null,
+   "parent": "679c8c9949fc71f718739e2d8cc33a2426270f63",
+   "real_fix": "d2de3cec78a040ddc994ad7a60f3aff6dae76693",
+   "tests_fixed": 1,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 21,
+   "pull_request": 8530,
+   "issues": [
+    8505,
+    8508
+   ],
+   "verdict": "qualifies",
+   "used": false,
+   "reason": null,
+   "parent": "d5d436bc32030c019ca07e1dcb4a247f5b4a0f53",
+   "real_fix": "5b7b413451e2a7a35bfc8c076d3b3636f8a7b203",
+   "tests_fixed": 1,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 22,
+   "pull_request": 9354,
+   "issues": [
+    9352
+   ],
+   "verdict": "qualifies",
+   "used": false,
+   "reason": null,
+   "parent": "5e405bbef15c96f2e1befff06eb6abe64a4683d3",
+   "real_fix": "d766930d827d61d861b8bcee1a6ba8670d2a4b53",
+   "tests_fixed": 1,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 23,
+   "pull_request": 8823,
+   "issues": [
+    8819
+   ],
+   "verdict": "qualifies",
+   "used": false,
+   "reason": null,
+   "parent": "13a570c6f790a6140c9c9ae004914b081beb7ae6",
+   "real_fix": "a07698a741dde560a820211cb4a2539856edb349",
+   "tests_fixed": 1,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 24,
+   "pull_request": 8816,
+   "issues": [
+    8805
+   ],
+   "verdict": "qualifies",
+   "used": false,
+   "reason": null,
+   "parent": "4ef575e2445529f3b68881c32e568e1d058b636e",
+   "real_fix": "41287a2d7ff6ede9fab62fc645922957788e443b",
+   "tests_fixed": 1,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 25,
+   "pull_request": 8851,
+   "issues": [
+    8752
+   ],
+   "verdict": "excluded",
+   "used": false,
+   "reason": "Rules 4 and 5: its real fix adds no test, and changes decorrelate, as does 9121's.",
+   "parent": "4912880ca6e9a46a52b3f62218ce361f6ecdd692",
+   "real_fix": "1cbcaf65566159b21c77488931f343ae1abac2a1",
+   "tests_fixed": 0,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 26,
+   "pull_request": 8544,
+   "issues": [
+    8226
+   ],
+   "verdict": "excluded",
+   "used": false,
+   "reason": "Rules 1 and 2: it adds support for a function's missing syntax, and the report states no expected output. Judgement call.",
+   "parent": "48beaa64b8d3348c31a8eab2e7daf90836d151b2",
+   "real_fix": "af9915fa4cc1f20fcae8b09058be5b96b2cbc8b0",
+   "tests_fixed": 1,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 27,
+   "pull_request": 9340,
+   "issues": [
+    9338
+   ],
+   "verdict": "qualifies",
+   "used": false,
+   "reason": null,
+   "parent": "a4db5e7f17472f18bb6008265d5e71f368bd024a",
+   "real_fix": "7576807fa36163b3f2e52921bbd2ce7c4da6f197",
+   "tests_fixed": 2,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 28,
+   "pull_request": 9288,
+   "issues": [
+    9272
+   ],
+   "verdict": "qualifies",
+   "used": false,
+   "reason": null,
+   "parent": "d76a4d5bf61d26ff7cf8f7abbb6271356cc74128",
+   "real_fix": "ca0d9539429c0e5e94aad1dbaa2a8138604951c7",
+   "tests_fixed": 6,
+   "old_tests_broken_by_real_fix": 6
+  },
+  {
+   "order": 29,
+   "pull_request": 9261,
+   "issues": [
+    9260
+   ],
+   "verdict": "qualifies",
+   "used": false,
+   "reason": "Judgement call on rule 1: valid SQL was rewritten to invalid SQL, so it counts as wrong behaviour.",
+   "parent": "2deb754793ee39a69c2535b198b5b07d2cf04f31",
+   "real_fix": "8196308d406ac2ad2dec0b212f7395c6130679e1",
+   "tests_fixed": 1,
+   "old_tests_broken_by_real_fix": 0
+  },
+  {
+   "order": 30,
+   "pull_request": 9177,
+   "issues": [
+    9163
+   ],
+   "verdict": "qualifies",
+   "used": false,
+   "reason": null,
+   "parent": "30e99f7b6b97dfc4c6da83d40655413f001c7aeb",
+   "real_fix": "8ceabf87854bb55297f01c51864c8fbc1e8f7795",
+   "tests_fixed": 3,
+   "old_tests_broken_by_real_fix": 4
+  }
+ ]
+}

@@ -26,6 +26,12 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-12-17
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Goal 8 stops after the ten-bug trial, with no main run. Operator time is no longer logged, so the trial's missing record of his time is not filled in. The wider change of mission and priorities is recorded separately | "We can stop here"; "we are no longer logging operator time, I decided that improved decision quality and execution are the priorities, not operator time." | `docs/goals.md` (goal 8) | — |
+
 ## 2026-12-16
 
 | Ruling | His words | Recorded in | Superseded by |

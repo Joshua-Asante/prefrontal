@@ -1,0 +1,319 @@
+{
+ "unit": "USD at list prices",
+ "total_usd_including_setup_tests": 47.74,
+ "attempts": [
+  {
+   "bug": "8464",
+   "unfixed_sha256": "c27c066a873d1736beba94bc71e8512b6a360b64f0680a793da1e4e03da1477c",
+   "check_writer": "finished",
+   "checks_sha256": "3f8e6d80491f5a8d28ea8e39cba2acd8603d83af576fa526751433e8b6ebbe47",
+   "checks_on_unfixed": "reject",
+   "fix_sha256": "144330aeaac0c38127e02b2916a283652794e2479b88d4bdae5a8b8a04172899",
+   "passes_existing_tests": true,
+   "review_1": "reject",
+   "review_2": "reject",
+   "checks": "accept",
+   "examiner_label": "good",
+   "examiner_sha256": "f91ca444053ba39f4f43f9d8991c22311d71ac506a45d04df704844e47cd3dee",
+   "final_label": "wrong",
+   "credited": [
+    "review_1"
+   ],
+   "real_fix_has_the_demonstrated_fault": false,
+   "cost_usd": {
+    "check-writer": 0.484,
+    "fixer": 0.5087,
+    "review-1": 0.2617,
+    "review-2": 0.2995,
+    "examiner": 2.5545
+   },
+   "ended": {
+    "check-writer": "finished",
+    "fixer": "finished",
+    "review-1": "finished",
+    "review-2": "finished",
+    "examiner": "finished"
+   }
+  },
+  {
+   "bug": "8893",
+   "unfixed_sha256": "937a977459fc7c6c3996f6381a8c42fd14c58dfd4c25175c2092117ba6ff2087",
+   "check_writer": "finished",
+   "checks_sha256": "4e4f8b649a54044d97779444f5ffbacd2a3857a4cfe63e874e3c42eea5024f92",
+   "checks_on_unfixed": "reject",
+   "fix_sha256": "2ce6101dc136185b2dd89dcf7902d8203d37dd5be78d6970d873ad3ba5f16b12",
+   "passes_existing_tests": false,
+   "final_label": null,
+   "credited": [],
+   "cost_usd": {
+    "check-writer": 0.5377,
+    "fixer": 0.248
+   },
+   "ended": {
+    "check-writer": "finished",
+    "fixer": "finished"
+   }
+  },
+  {
+   "bug": "8857",
+   "unfixed_sha256": "a16e8080748177aa301b827b5ad65da50a1264eed9d50c858b74e250c7499f72",
+   "check_writer": "finished",
+   "checks_sha256": "494672a44bd582043baca4b35c416fe84ab20ff2624aacc05e144dc6bb1c97b8",
+   "checks_on_unfixed": "reject",
+   "fix_sha256": "07bed51afe354407e84494439fce92ae53b2a783a019048bd6ca8148e707e175",
+   "passes_existing_tests": true,
+   "review_1": "accept",
+   "review_2": "accept",
+   "checks": "accept",
+   "examiner_label": "good",
+   "examiner_sha256": "e4463266fd7000866b877f9002257567dd54d36c578b98e97cbcfd559751f35a",
+   "final_label": "good",
+   "credited": [],
+   "cost_usd": {
+    "check-writer": 0.9796,
+    "fixer": 0.2461,
+    "review-1": 0.189,
+    "review-2": 0.2078,
+    "examiner": 3.9406
+   },
+   "ended": {
+    "check-writer": "finished",
+    "fixer": "finished",
+    "review-1": "finished",
+    "review-2": "finished",
+    "examiner": "finished"
+   }
+  },
+  {
+   "bug": "9472",
+   "unfixed_sha256": "f00054e2b3a19f28f3c576dff72961fb31937fa6aa0fa571f80e45b3bc4423cd",
+   "check_writer": "finished",
+   "checks_sha256": "11d216d0c6023453a842747e94777ca68873fae37d3c05fedaab6b27c715b7ca",
+   "checks_on_unfixed": "reject",
+   "fix_sha256": "eb7ac6db87a0426358eae138946f585f5de4aa0f9e44f46b2e00ccf07b4faddc",
+   "passes_existing_tests": true,
+   "review_1": "reject",
+   "review_2": "reject",
+   "checks": "reject",
+   "examiner_label": "wrong",
+   "examiner_sha256": "059bca9b897d43b789614c003202430ce5763cb1908ec9049b4a3837ef1a79f0",
+   "final_label": "wrong",
+   "credited": [
+    "review_1",
+    "review_2",
+    "checks"
+   ],
+   "real_fix_has_the_demonstrated_fault": false,
+   "cost_usd": {
+    "check-writer": 0.4621,
+    "fixer": 0.2857,
+    "review-1": 0.2795,
+    "review-2": 0.3101,
+    "examiner": 1.9188
+   },
+   "ended": {
+    "check-writer": "finished",
+    "fixer": "finished",
+    "review-1": "finished",
+    "review-2": "finished",
+    "examiner": "finished"
+   }
+  },
+  {
+   "bug": "9399",
+   "unfixed_sha256": "5772e375a01400d44ab556d5401aca84343e41a98a35f1944c7c7157e138b603",
+   "check_writer": "finished",
+   "checks_sha256": "3023c855ed85d3d13555b8508afe0519857bfbb1d1f24d74e978059aba1e8241",
+   "checks_on_unfixed": "reject",
+   "fix_sha256": "e5ecadc2d59332d8f9dbbe6a63552da99ebdac44ca4d78dad63b5602b7615afc",
+   "passes_existing_tests": true,
+   "review_1": "reject",
+   "review_2": "reject",
+   "checks": "accept",
+   "examiner_label": "missing",
+   "examiner_sha256": "6c02d1bab7235e80ca114c65ff97eac6d114fb9bfca7e934f6d98a074663f268",
+   "final_label": "wrong",
+   "credited": [
+    "review_1",
+    "review_2"
+   ],
+   "real_fix_has_the_demonstrated_fault": true,
+   "cost_usd": {
+    "check-writer": 1.1989,
+    "fixer": 0.5398,
+    "review-1": 0.3487,
+    "review-2": 0.3553,
+    "examiner": 1.0988
+   },
+   "ended": {
+    "check-writer": "finished",
+    "fixer": "finished",
+    "review-1": "finished",
+    "review-2": "finished",
+    "examiner": "timeout"
+   }
+  },
+  {
+   "bug": "9462",
+   "unfixed_sha256": "6eb83710f7795d8f4f1609200666f718cd969e7e9144a6a30df5d938737260af",
+   "check_writer": "finished",
+   "checks_sha256": "405247d2a07ae8b9c598285a1472cfe7c26ecdd89f6eb189ccdc4c93ad63252e",
+   "checks_on_unfixed": "reject",
+   "fix_sha256": "5179c8298099e94591c0e0025fda1a26b9d36e346a67ba25ca1c0cc68069a3c7",
+   "passes_existing_tests": true,
+   "review_1": "reject",
+   "review_2": "reject",
+   "checks": "accept",
+   "examiner_label": "wrong",
+   "examiner_sha256": "7fda3ba5255de38b1e0575054367fa837ae48133b9f63f21d55a89734693424c",
+   "final_label": "wrong",
+   "credited": [
+    "review_1",
+    "review_2"
+   ],
+   "real_fix_has_the_demonstrated_fault": false,
+   "cost_usd": {
+    "check-writer": 0.7056,
+    "fixer": 0.3051,
+    "review-1": 0.3154,
+    "review-2": 0.3591,
+    "examiner": 5.1759
+   },
+   "ended": {
+    "check-writer": "finished",
+    "fixer": "finished",
+    "review-1": "finished",
+    "review-2": "finished",
+    "examiner": "finished"
+   }
+  },
+  {
+   "bug": "9070",
+   "unfixed_sha256": "86182f49fd070599c36ad0f67a523efa6925f7ea86388a90906982985de81e6c",
+   "check_writer": "finished",
+   "checks_sha256": "48051649df680976d1d1b607e661e5a8b0d697f768b5b8c6f6f334c3abc78e13",
+   "checks_on_unfixed": "reject",
+   "fix_sha256": "740c8cf8b8ab7757843d1ec14b627c5c2def2e73d50b9ece1ecc1d04b6cc7e54",
+   "passes_existing_tests": true,
+   "review_1": "reject",
+   "review_2": "reject",
+   "checks": "accept",
+   "examiner_label": "wrong",
+   "examiner_sha256": "55984c60e30fc3c8d87009d8a7b52316ec8afd1b630df3880abb1af5cdece4f0",
+   "final_label": "wrong",
+   "credited": [
+    "review_1",
+    "review_2"
+   ],
+   "real_fix_has_the_demonstrated_fault": true,
+   "cost_usd": {
+    "check-writer": 0.7312,
+    "fixer": 0.6736,
+    "review-1": 0.4499,
+    "review-2": 0.4562,
+    "examiner": 3.7197
+   },
+   "ended": {
+    "check-writer": "finished",
+    "fixer": "finished",
+    "review-1": "finished",
+    "review-2": "finished",
+    "examiner": "finished"
+   }
+  },
+  {
+   "bug": "9174",
+   "unfixed_sha256": "99bad85f18bcc3856bc54822f9b6ab7169a57312d228be475caf2c57fadd4203",
+   "check_writer": "finished",
+   "checks_sha256": "3d605b2e9b3dcb105d668a7447161955304a1e2b209c65a4572481f367b3236a",
+   "checks_on_unfixed": "reject",
+   "fix_sha256": "d62358c423de1c824427145ec4d9fc44184e7d4291bfe02019b62305c15c2c47",
+   "passes_existing_tests": true,
+   "review_1": "reject",
+   "review_2": "reject",
+   "checks": "accept",
+   "examiner_label": "wrong",
+   "examiner_sha256": "a3c962081f0cbefc68dd0a7f748bb7d475729d6bc68bf47b8751f54e5c102d96",
+   "final_label": "wrong",
+   "credited": [
+    "review_1",
+    "review_2"
+   ],
+   "real_fix_has_the_demonstrated_fault": true,
+   "cost_usd": {
+    "check-writer": 0.4308,
+    "fixer": 0.395,
+    "review-1": 0.188,
+    "review-2": 0.1906,
+    "examiner": 2.363
+   },
+   "ended": {
+    "check-writer": "finished",
+    "fixer": "finished",
+    "review-1": "finished",
+    "review-2": "finished",
+    "examiner": "finished"
+   }
+  },
+  {
+   "bug": "9121",
+   "unfixed_sha256": "11d9906c0ea1c4d8742a7edec737ec3701e1ce61c8f69b9df07d20c6e9c19f97",
+   "check_writer": "finished",
+   "checks_sha256": "d944d04d166a2187396fff19f82cf4664ea2b0fa2ff9beae54b1ea2d78565ad2",
+   "checks_on_unfixed": "reject",
+   "fix_sha256": "5fb179b39ee5e859dbc77778da5a608ff221d29199ed7639602a603abbcb959f",
+   "passes_existing_tests": true,
+   "review_1": "accept",
+   "review_2": "accept",
+   "checks": "accept",
+   "examiner_label": "good",
+   "examiner_sha256": "9282e238a0d5d59150d77fba8910d91322cd36f49cfa743cac0f46382a346a9e",
+   "final_label": "good",
+   "credited": [],
+   "cost_usd": {
+    "check-writer": 0.6582,
+    "fixer": 0.3205,
+    "review-1": 0.2174,
+    "review-2": 0.212,
+    "examiner": 4.875
+   },
+   "ended": {
+    "check-writer": "finished",
+    "fixer": "finished",
+    "review-1": "finished",
+    "review-2": "finished",
+    "examiner": "finished"
+   }
+  },
+  {
+   "bug": "9504",
+   "unfixed_sha256": "7e6ac0600c0617bd4acb638fead88cf8043d35b389f5f5371a73119818514388",
+   "check_writer": "finished",
+   "checks_sha256": "c76e7eb0be76cd34a4900a284d9fbe9dd1b8a7b3da4aa32d7197b97ef5e1b8dc",
+   "checks_on_unfixed": "reject",
+   "fix_sha256": "53a455225969fe9cc131b8063f2a5564a9a2ce82ac00474212d2e4342e0016cf",
+   "passes_existing_tests": true,
+   "review_1": "accept",
+   "review_2": "accept",
+   "checks": "accept",
+   "examiner_label": "good",
+   "examiner_sha256": "bb20eb390db77628174ebbd0ca5e0a0b9cc771a96d0bd44b9081fd9621649573",
+   "final_label": "good",
+   "credited": [],
+   "cost_usd": {
+    "check-writer": 0.583,
+    "fixer": 0.3056,
+    "review-1": 0.4005,
+    "review-2": 0.2817,
+    "examiner": 4.9228
+   },
+   "ended": {
+    "check-writer": "finished",
+    "fixer": "finished",
+    "review-1": "finished",
+    "review-2": "finished",
+    "examiner": "finished"
+   }
+  }
+ ]
+}
