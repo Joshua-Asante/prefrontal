@@ -12,6 +12,8 @@ That happened once, at run ledger seq 25, and on 2026-11-22 the operator lifted 
 
 - The same module, PR B: the `dispatch` checkpoint (`run_dispatched`), frozen acceptance examples linked to decisions (`example_linked`) and their recorded re-runs on exact commits (`example_rerun`). `checkpoint` gives a run's `continue` or `hold` receipt at `prepare` or `dispatch`; `after_supersession` gives one per accepted output, checked against the successor's examples. A hold stops only the affected run. Tests: [`test_receipts.py`](../tests/attention/test_receipts.py).
 
-Not built yet: the ledger on disk and the command line, executing the re-runs, and hold rulings (plan 10, PRs C to E). Only reliance and links that were recorded are caught.
+- [`__main__.py`](__main__.py), PR C: `python -m attention --repo DIR <command>` writes and reads `DIR/.prefrontal/ledger.jsonl` and its `.head` anchor (Joshua, 2026-12-18), through [`worldview/ledger.py`](../worldview/ledger.py), a copy of the minimum experiment's ledger. Commands: `propose`, `promote`, `supersede`, `link`, `setup`, `dispatch`, `accept` write; `check`, `affected`, `runs` only read. Exit 0 recorded or `continue`, 1 refused or `hold`, 2 usage or git error. Tests: [`test_cli.py`](../tests/attention/test_cli.py), on throwaway git repositories.
+
+Not built yet: executing the re-runs, and hold rulings (plan 10, PRs D and E). Only reliance and links that were recorded are caught.
 
 The pilot already puts the requirement and scope in front of the worker through the `prefrontal` command line (plan 4). That is part of the acceptance layer, not Attention.
