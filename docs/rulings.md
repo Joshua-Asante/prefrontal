@@ -18,6 +18,14 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-12-18
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Goal 4's stale-context slice build starts now, on P4's result, before goal 7's results pull request (#49) merges. Amends the 2026-11-22 rows that make goal 4's build wait on goal 7, and replaces neither. The second quote is the option he picked from those a local Claude session offered, relayed to the session that records it | "dispatch a separate session to start goal 4's slice build"; "Yes, start now (Recommended)" | `docs/goals.md` (goal 4, ruling of 2026-12-18) | — |
+| The slice keeps its records (beliefs, which runs relied on which premises, links from examples to decisions, and his rulings on holds) in one append-only, hash-chained ledger per target repository at `.prefrontal/ledger.jsonl`, in the minimum experiment's format, with a `.head` anchor. Answers where decision 2's hold entries are kept (2026-12-07). Changes there fire rule A5. The option he picked from those a local Claude session offered | ".prefrontal/ledger.jsonl (Recommended)" | `docs/goals.md` (goal 4, ruling of 2026-12-18) | — |
+| Proof Loop's model-based verifier does not run as a second line of checking in the slice, under the 2026-12-12 ruling that no model judges conflicts. The option he picked from those a local Claude session offered | "No (Recommended)" | `docs/goals.md` (goal 4, ruling of 2026-12-18) | — |
+
 ## 2026-12-17
 
 | Ruling | His words | Recorded in | Superseded by |
