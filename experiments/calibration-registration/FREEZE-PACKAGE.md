@@ -3,9 +3,11 @@
 **Status: nothing is frozen.** It fills no value in `tasks.json` and builds no bundle. No seeded
 forecast has been made or requested.
 
-- **F13:** approved by Joshua, 2026-11-24: "Approve F13" (`docs/rulings.md`); built in PR #64.
+- **F13:** approved by Joshua, 2026-11-24: "Approve F13" (`docs/rulings.md`, 2026-11-24
+  section, added by `65aa17d`); built in PR #64, merged 2026-11-25.
 - **F1–F11:** decided under the delegation of 2026-11-25 (`docs/operator-delegation.md`, log row
-  05:10, in PR #74), Claude and Codex agreeing; not Joshua's words. Codex's four conditions are
+  05:10, in PR #74), Claude and Codex agreeing; not Joshua's words. PR #74 is still open on
+  2026-12-18, so neither that file nor a delegation row is on `main`. Codex's four conditions are
   applied: seven dispatches, no fixed date for his availability, F1's wording in the draft, and
   F6 subject to the draft's rule for turning the control off.
 - **F12:** ruled by Joshua, 2026-11-25: "$200 limit" (relayed by the coordinator session;
@@ -206,7 +208,8 @@ procedure, and its pair is not right.
 ## Pre-freeze PR (F13)
 
 One PR, reviewed by Codex (code and security) and merged before the freeze. It changes frozen
-files, so it must land before `REGISTRATION.sha256` is computed.
+files, so it must land before `REGISTRATION.sha256` is computed. **Landed:** PR #64 (merged
+2026-11-25), with follow-up fixes on `main` up to `5c47011`.
 
 | Item | Change | Raised by |
 |---|---|---|
@@ -232,12 +235,32 @@ files, so it must land before `REGISTRATION.sha256` is computed.
   "admission_cutoff": "<freeze date + 14 days>T23:59:59Z",
   "run_deadline": "<admission cutoff + 10 days>T23:59:59Z",
   "control": true,
+  "spend_limit_usd": 200,
   "forecasters": [{"name": "registered", "registered": true, "model": "claude-opus-5-5", "effort": "high"}]
 }
 ```
 
+## Rulings since this package (read 2026-12-18)
+
+This section changes no registered or proposed value. It lists what Joshua may want to weigh.
+
+- **2026-12-13, Calibration:** "a cross-cutting, experimental mechanism"; "Preserve Goal 2’s
+  existing criteria". The test, threshold and cut rule this package fills stand unchanged.
+- **2026-12-13, First Passage hold:** "Retain T1–T4 for Goal 2’s instrument check" covers the
+  instrument run. The same ruling says "Prefer independent codebases for future validation".
+  F7 counts four First Passage tasks (`g2-02`, `g2-04`, `g2-06`, `g2-08`), built from its
+  merged history. Whether that fits the hold is open; F7 is not changed here.
+- **2026-12-13, no experiment starts:** approving the freeze registers the test. Whether it
+  also starts the counted run, or that needs a separate start, is his to say.
+- **2026-12-17, operator time no longer logged:** no value here uses operator minutes. His
+  steps (F4's review time, F10's cue table) are steps, not measured time.
+- **Draft PR #96** would replace the 2026-12-13 mission. Nothing here depends on the mission's
+  wording.
+
 ## Checks behind this revision
 
+- 2026-12-18: merged `origin/main` at `74b7353`; read `docs/rulings.md` and `docs/goals.md`
+  there for the section above; `gh pr view` for PRs #64, #74 and #96.
 - Read `AGENTS.md`, `docs/goals.md`, `docs/rulings.md`, `REGISTRATION-DRAFT.md`, `tasks.json`,
   `elicit.py`, `score.py` and `tests/calibration_registration/test_frozen.py` at `8ff08c2`.
 - Re-checked the reviews' findings with `git show` on the lines cited in "Review changes".
