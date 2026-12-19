@@ -221,6 +221,10 @@ fails. The action is fixed before the result is in.
   tasks stay. The freeze: "Approve the freeze", covering F1 to F11 as well as F12 and F13. The
   run: "Separate start (Recommended)", so the counted run waits for its own go-ahead after the
   frozen registration is merged. No counted or instrument request is sent until then.
+  Asked how to run the draft's pre-freeze transport check, which needs goal 2's own scoped
+  key: "I'll create the key (Recommended)". He creates the key with its $200 limit, names only
+  its environment variable, and authorises that one non-seeded request; the freeze commit
+  follows its output.
 
 ## 3. Record: put the design, the goals and the rulings in the repository
 
