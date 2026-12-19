@@ -124,7 +124,8 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _execute(args: argparse.Namespace) -> tuple[int, object]:
-    repo = Path(args.repo)
+    # One ledger per repository: resolve its top level, so a subdirectory never gets a second.
+    repo = Path(_git(Path(args.repo), "rev-parse", "--show-toplevel"))
     path = repo / LEDGER
     command = args.command
     if command == "runs":
