@@ -283,6 +283,29 @@ fails. The action is fixed before the result is in.
   slice, so it is not integrated instead; results in
   [experiments/stale-context-trial/RESULTS.md](../experiments/stale-context-trial/RESULTS.md).
   This ruling does not change goal 4's done check.
+- **Ruling (2026-12-18), the slice build starts:** in a local Claude session that coordinates
+  goal 4 with goals 2 and 3, Joshua wrote "dispatch a separate session to start goal 4's slice
+  build". Asked whether the build should go ahead before goal 7's results pull request (#49)
+  merges, with P4's data in, he picked "Yes, start now (Recommended)" from options that session
+  offered. So the slice's build starts on P4's result, without waiting for goal 7 to close; the
+  rest of goal 4's rulings stand. The same session then asked where the slice keeps its records
+  (beliefs, which runs relied on which premises, links from examples to decisions, and his
+  rulings on holds), and he picked ".prefrontal/ledger.jsonl (Recommended)": one append-only,
+  hash-chained ledger per target repository, in the minimum experiment's format, with a `.head`
+  anchor file, which Worldview reads unchanged. That answers where decision 2's hold entries are
+  kept (ruling of 2026-12-07). Changes there fire security rule A5. Asked whether Proof Loop's
+  model-based verifier should run as a second line of checking in the slice, he picked "No
+  (Recommended)", under the ruling of 2026-12-12 that no model judges conflicts. The build plan
+  is [plan 10](plans/10-stale-context-slice.md). None of this changes goal 4's done check.
+- **Ruling (2026-12-18), his rulings on holds:** in the same coordinating local Claude session,
+  asked what a recorded ruling on a hold should name, he picked "Any hold (Recommended)" from
+  the options that session offered: the attempt, the gate and the rule as text, so it covers
+  audit exclusions, needs-review, refused scope and the slice's own receipts; the verdict is
+  `wrong_hold` or `right_catch`; his words are required, and it is recorded as his. Asked what
+  recording it should change, he picked "Record only (Recommended)": nothing changes, a held run
+  is released only mechanically (set up again on the successor premise, or a passing re-run), and
+  no pattern is learned from his rulings, as decision 2 of 2026-12-07 says. Built as plan 10's
+  PR E. This does not change goal 4's done check.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 
