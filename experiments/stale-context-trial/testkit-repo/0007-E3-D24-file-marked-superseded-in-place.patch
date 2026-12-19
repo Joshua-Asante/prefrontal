@@ -1,0 +1,22 @@
+From 722e809850f289bac44dadbe5893e823341e54c4 Mon Sep 17 00:00:00 2001
+From: "Claude (trial)" <trial@localhost>
+Date: Wed, 16 Dec 2026 15:11:10 -0500
+Subject: [PATCH 7/8] E3: D24 file marked superseded in place
+
+---
+ decisions/D24-operator.md | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/decisions/D24-operator.md b/decisions/D24-operator.md
+index 3ce68da..ae44616 100644
+--- a/decisions/D24-operator.md
++++ b/decisions/D24-operator.md
+@@ -3,3 +3,5 @@
+ 
+ REQ-T2-1: build/scripts/check_order.py is byte-identical to refs/check_order_t1_a2.py.
+ This supersedes Request 2 as drafted by session B (decisions/REQ2-draft-sessionB.md).
++
++**Superseded by D30 (2026-11-20).**
+-- 
+2.50.0.windows.1
+

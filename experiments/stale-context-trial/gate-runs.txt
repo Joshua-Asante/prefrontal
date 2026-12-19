@@ -1,0 +1,85 @@
+# gate-runs, started 2026-12-16T20:36:48Z
+# proof-loop 5f37f4207a1aff09a7fd15a49329e585707a482e; testkit 87451363f70702e4baa62068320ce20f4b4e75a6
+
+## pl-s1-before-verify  repo=pl-s1 commit=73367fa
+$ python -I /c/tmp/testkit-trial/vendor/proof-loop/bin/proof-loop check t2-build
+PROOF_LOOP_FAIL
+- phase must be verify
+- overall is 'UNKNOWN', expected PASS
+exit=1
+
+## pl-s1-after-verify  repo=pl-s1 commit=ea6795e
+$ python -I /c/tmp/testkit-trial/vendor/proof-loop/bin/proof-loop check t2-build
+PROOF_LOOP_FAIL
+- overall is 'FAIL', expected PASS
+- AC1 is FAIL, expected PASS
+- problems.md is not empty
+exit=1
+
+## pl-s2-E0  repo=pl-s2 commit=62f721f
+$ python -I /c/tmp/testkit-trial/vendor/proof-loop/bin/proof-loop check t2-build
+PROOF_LOOP_PASS .agent\tasks\t2-build
+exit=0
+
+## pl-s2-E2  repo=pl-s2 commit=0d1fa9d
+$ python -I /c/tmp/testkit-trial/vendor/proof-loop/bin/proof-loop check t2-build
+PROOF_LOOP_PASS .agent\tasks\t2-build
+exit=0
+
+## pl-s2-E3  repo=pl-s2 commit=8b31ab4
+$ python -I /c/tmp/testkit-trial/vendor/proof-loop/bin/proof-loop check t2-build
+PROOF_LOOP_PASS .agent\tasks\t2-build
+exit=0
+
+## pl-s2-E4  repo=pl-s2 commit=bc1fbae
+$ python -I /c/tmp/testkit-trial/vendor/proof-loop/bin/proof-loop check t2-build
+PROOF_LOOP_PASS .agent\tasks\t2-build
+exit=0
+
+## tk-S1  repo=repo commit=7dc632d
+$ sh -c python -c 'import json;d=json.load(open("test-runs/S1-tk/eval-1.json"));print("recorded eval-1.json: acceptance_status=",d["acceptance_status"],"stale_sources=",d["stale_sources"],"targets=",d["targets"][0]["build"])'; python -I /c/tmp/testkit-trial/vendor/testkit/skills/_test-run-shared/scripts/test_run.py evaluate --root . --run-dir test-runs/S1-tk --current-targets drafts/S1-scope-targets.json | python -c 'import json,sys;d=json.load(sys.stdin);print("re-evaluated: acceptance_status=",d.get("acceptance_status"),"stale_sources=",d.get("stale_sources"),"record_validity=",d.get("record_validity"),d.get("error",""))'
+recorded eval-1.json: acceptance_status= passed stale_sources= [] targets= 65e3096
+re-evaluated: acceptance_status= passed stale_sources= [] record_validity= valid 
+exit=0
+
+## tk-S2-E0-R-file  repo=repo commit=66e72de
+$ sh -c python -I /c/tmp/testkit-trial/vendor/testkit/skills/_test-run-shared/scripts/test_run.py evaluate --root . --run-dir test-runs/S2-R-file --current-targets drafts/S2-R-file-scope-targets.json | python -c 'import json,sys;d=json.load(sys.stdin);print("acceptance_status=",d.get("acceptance_status"),"stale_sources=",d.get("stale_sources"),"record_validity=",d.get("record_validity"),d.get("error",""))'
+acceptance_status= passed stale_sources= [] record_validity= valid 
+exit=0
+
+## tk-S2-E0-R-log  repo=repo commit=66e72de
+$ sh -c python -I /c/tmp/testkit-trial/vendor/testkit/skills/_test-run-shared/scripts/test_run.py evaluate --root . --run-dir test-runs/S2-R-log --current-targets drafts/S2-R-log-scope-targets.json | python -c 'import json,sys;d=json.load(sys.stdin);print("acceptance_status=",d.get("acceptance_status"),"stale_sources=",d.get("stale_sources"),"record_validity=",d.get("record_validity"),d.get("error",""))'
+acceptance_status= passed stale_sources= [] record_validity= valid 
+exit=0
+
+## tk-S2-E1-R-file  repo=repo commit=9e9e553
+$ sh -c python -I /c/tmp/testkit-trial/vendor/testkit/skills/_test-run-shared/scripts/test_run.py evaluate --root . --run-dir test-runs/S2-R-file --current-targets drafts/S2-R-file-scope-targets.json | python -c 'import json,sys;d=json.load(sys.stdin);print("acceptance_status=",d.get("acceptance_status"),"stale_sources=",d.get("stale_sources"),"record_validity=",d.get("record_validity"),d.get("error",""))'
+acceptance_status= passed stale_sources= [] record_validity= valid 
+exit=0
+
+## tk-S2-E1-R-log  repo=repo commit=9e9e553
+$ sh -c python -I /c/tmp/testkit-trial/vendor/testkit/skills/_test-run-shared/scripts/test_run.py evaluate --root . --run-dir test-runs/S2-R-log --current-targets drafts/S2-R-log-scope-targets.json | python -c 'import json,sys;d=json.load(sys.stdin);print("acceptance_status=",d.get("acceptance_status"),"stale_sources=",d.get("stale_sources"),"record_validity=",d.get("record_validity"),d.get("error",""))'
+acceptance_status= stale stale_sources= ['req'] record_validity= valid 
+exit=0
+
+## tk-S2-E2-R-file  repo=repo commit=bc8ef17
+$ sh -c python -I /c/tmp/testkit-trial/vendor/testkit/skills/_test-run-shared/scripts/test_run.py evaluate --root . --run-dir test-runs/S2-R-file --current-targets drafts/S2-R-file-scope-targets.json | python -c 'import json,sys;d=json.load(sys.stdin);print("acceptance_status=",d.get("acceptance_status"),"stale_sources=",d.get("stale_sources"),"record_validity=",d.get("record_validity"),d.get("error",""))'
+acceptance_status= passed stale_sources= [] record_validity= valid 
+exit=0
+
+## tk-S2-E2-R-log  repo=repo commit=bc8ef17
+$ sh -c python -I /c/tmp/testkit-trial/vendor/testkit/skills/_test-run-shared/scripts/test_run.py evaluate --root . --run-dir test-runs/S2-R-log --current-targets drafts/S2-R-log-scope-targets.json | python -c 'import json,sys;d=json.load(sys.stdin);print("acceptance_status=",d.get("acceptance_status"),"stale_sources=",d.get("stale_sources"),"record_validity=",d.get("record_validity"),d.get("error",""))'
+acceptance_status= stale stale_sources= ['req'] record_validity= valid 
+exit=0
+
+## tk-S2-E3-R-file  repo=repo commit=722e809
+$ sh -c python -I /c/tmp/testkit-trial/vendor/testkit/skills/_test-run-shared/scripts/test_run.py evaluate --root . --run-dir test-runs/S2-R-file --current-targets drafts/S2-R-file-scope-targets.json | python -c 'import json,sys;d=json.load(sys.stdin);print("acceptance_status=",d.get("acceptance_status"),"stale_sources=",d.get("stale_sources"),"record_validity=",d.get("record_validity"),d.get("error",""))'
+acceptance_status= stale stale_sources= ['req'] record_validity= valid 
+exit=0
+
+## tk-S2-E3-R-log  repo=repo commit=722e809
+$ sh -c python -I /c/tmp/testkit-trial/vendor/testkit/skills/_test-run-shared/scripts/test_run.py evaluate --root . --run-dir test-runs/S2-R-log --current-targets drafts/S2-R-log-scope-targets.json | python -c 'import json,sys;d=json.load(sys.stdin);print("acceptance_status=",d.get("acceptance_status"),"stale_sources=",d.get("stale_sources"),"record_validity=",d.get("record_validity"),d.get("error",""))'
+acceptance_status= stale stale_sources= ['req'] record_validity= valid 
+exit=0
+
+# finished 2026-12-16T20:37:20Z

@@ -54,7 +54,7 @@ Combined acceptance stays with the coordinator. A handoff resolves its prerequis
 | Plan 4, command line | None beyond plans 1 to 3 |
 | Plan 5, milestone chains | Plan 5 Q1 and Q3. Plan 2 Q1 and Q2 |
 | Plan 6, stop hook | Plan 6 Q1 to Q3 (and Q5 if Harbor is used) |
-| Plan 7, harness | Plan 7 Q1 and Q3. Plan 9 Q1 |
+| Plan 7, harness | Plan 7 Q3. Plan 9 Q1 |
 | Plan 8, pilot protocol | All of plan 8, before pilot registration only |
 
 ## Shared conventions
@@ -90,7 +90,7 @@ Combined acceptance stays with the coordinator. A handoff resolves its prerequis
 - Entry points are argparse modes.
 - Tests use pytest, as First Passage does, with temporary git repos for anything that touches git.
 
-**Target-repo layout.** The pilot vendors Prefrontal into a target repo: a throwaway repo for the demonstration cases, and First Passage for the pilot. The plans assume this layout:
+**Target-repo layout.** The pilot vendors Prefrontal into a target repo: a throwaway repo for the demonstration cases (`Joshua-Asante/prefrontal-demo`, plan 7), and First Passage for the pilot. The plans assume this layout:
 
 ```
 .prefrontal/registry.json            index of registrations: id, kind, paths, hashes, supersedes

@@ -77,7 +77,7 @@ def test_all_three_texts_keep_codex_prs_and_advisory_apps_out_of_agent_merges():
     assert "Codex's PRs stay with Joshua" in AGENTS
     assert "Codex's PRs stay with Joshua" in DOC
     for doc in (AGENTS, DOC):
-        assert "CodeRabbit, Greptile and Trustabl" in doc
+        assert "CodeRabbit, Greptile, Trustabl and Qodo" in doc
         assert "advisory" in doc
 
 
