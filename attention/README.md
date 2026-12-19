@@ -10,6 +10,8 @@ That happened once, at run ledger seq 25, and on 2026-11-22 the operator lifted 
 
 - [`stale.py`](stale.py): the `run_setup` and `output_accepted` records. `check_setup` flags any premise (Worldview belief) that is not standing, naming the standing successor of a superseded one. `relied_on` lists the recorded runs, and their accepted outputs, that relied on a premise. An output is not accepted once a premise of its run has been superseded. Tests: [`tests/attention/`](../tests/attention/test_stale.py).
 
-Not built yet: frozen examples re-run on the exact commit, the command line, the ledger on disk and hold rulings (plan 10, PRs B to E). Only reliance that was recorded is caught.
+- The same module, PR B: the `dispatch` checkpoint (`run_dispatched`), frozen acceptance examples linked to decisions (`example_linked`) and their recorded re-runs on exact commits (`example_rerun`). `checkpoint` gives a run's `continue` or `hold` receipt at `prepare` or `dispatch`; `after_supersession` gives one per accepted output, checked against the successor's examples. A hold stops only the affected run. Tests: [`test_receipts.py`](../tests/attention/test_receipts.py).
+
+Not built yet: the ledger on disk and the command line, executing the re-runs, and hold rulings (plan 10, PRs C to E). Only reliance and links that were recorded are caught.
 
 The pilot already puts the requirement and scope in front of the worker through the `prefrontal` command line (plan 4). That is part of the acceptance layer, not Attention.
