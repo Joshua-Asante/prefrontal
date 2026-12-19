@@ -17,10 +17,11 @@ commit has none), runs ``python -m pytest <test_id>`` there with this interprete
 * **What is refused, unrecorded.** A symlink, or something that is not a directory, on the
   example's path or its parents at that commit; any other failure to restore the frozen file; a
   test id starting with ``-``. The example then stays untested, so a receipt holds.
-* **Timeout.** A run past ``timeout`` records nothing and raises. pytest runs in its own process
-  group (POSIX) or process tree (Windows, ``taskkill /T``), which is killed before the worktree is
-  removed. On POSIX the group is also killed after a normal exit, so a test's leftover children
-  stop. On Windows, a child that outlives pytest's normal exit is not tracked.
+* **Timeout and interrupts.** A run past ``timeout`` records nothing and raises. pytest runs in
+  its own process group (POSIX) or process tree (Windows, ``taskkill /T``), which is killed
+  before the worktree is removed, on a timeout, an interrupt or any other exception. On POSIX the
+  group is also killed after a normal exit, so a test's leftover children stop. On Windows, a
+  child that outlives pytest's normal exit is not tracked.
 
 Limits, stated because they are easy to assume away: the test runs the target commit's code,
 with this interpreter and its installed packages, as the person running the command. It is not
@@ -42,6 +43,7 @@ from attention import stale
 from worldview import ledger
 
 LEDGER = Path(".prefrontal") / "ledger.jsonl"
+_popen = subprocess.Popen  # one name for starting pytest, so a test can interrupt it
 
 
 class RerunError(RuntimeError):
@@ -80,7 +82,10 @@ def _restore(tree: Path, relative: str, content: bytes) -> None:
 def _stop(process: subprocess.Popen) -> None:
     """Kill pytest and the processes it started."""
     if os.name == "nt":
-        subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True)
+        # Only while pytest lives: an exited process's id may already name another process.
+        if process.poll() is None:
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)],
+                           capture_output=True)
     else:
         try:
             os.killpg(process.pid, signal.SIGKILL)
@@ -131,7 +136,7 @@ def rerun(repo: Path, example_id: str, commit: str, *, timeout: float = 600) -> 
         environment["PYTHONDONTWRITEBYTECODE"] = "1"
         group = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt"
                  else {"start_new_session": True})
-        process = subprocess.Popen(
+        process = _popen(
             [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
              f"--junitxml={report}", example.test_id], cwd=tree, env=environment,
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -139,11 +144,12 @@ def rerun(repo: Path, example_id: str, commit: str, *, timeout: float = 600) -> 
         try:
             code = process.wait(timeout=timeout)
         except subprocess.TimeoutExpired as exc:
-            _stop(process)
             raise RerunError(f"{example_id} on {commit} ran past {timeout} s; nothing recorded "
                              f"and the example stays untested") from exc
-        if os.name != "nt":
-            _stop(process)  # the group may still hold a test's leftover children
+        finally:
+            # Always, before the worktree goes: on a timeout, an interrupt (Codex's review of
+            # 50e3e63) or a normal exit, whose group may still hold a test's leftover children.
+            _stop(process)
         passed = code == 0 and _ran_and_passed(report)
     finally:
         subprocess.run(["git", "-C", str(repo), "worktree", "remove", "--force", str(tree)],

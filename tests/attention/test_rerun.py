@@ -220,6 +220,34 @@ def test_a_timeout_stops_the_tests_children_too(tmp_path, capsys):
     assert rerun_count(repo) == 0
 
 
+def test_an_interrupt_stops_pytest_before_the_worktree_goes(tmp_path, capsys, monkeypatch):
+    # Codex's review of 50e3e63: Ctrl-C during wait() skipped the cleanup of pytest's group.
+    test = "import time\n\n\ndef test_example():\n    time.sleep(60)\n"
+    repo, head = one_example(tmp_path, capsys, {"README.md": "x\n"}, test)
+    started = []
+
+    class Interrupted(subprocess.Popen):
+        calls = 0
+
+        def wait(self, timeout=None):
+            Interrupted.calls += 1
+            if Interrupted.calls == 1:
+                time.sleep(3)  # let pytest start
+                raise KeyboardInterrupt
+            return super().wait(timeout)
+
+    def popen(*args, **kwargs):
+        process = Interrupted(*args, **kwargs)
+        started.append(process)
+        return process
+
+    monkeypatch.setattr(rerun, "_popen", popen)
+    with pytest.raises(KeyboardInterrupt):
+        rerun.rerun(repo, "ex-a", head)
+    assert started and started[0].poll() is not None
+    assert rerun_count(repo) == 0
+
+
 def test_an_unknown_example_is_refused_before_anything_runs(p4):
     repo, built, _ = p4
     with pytest.raises(stale.StaleContextError, match="no example 'nope'"):
