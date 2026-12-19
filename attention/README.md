@@ -14,6 +14,8 @@ That happened once, at run ledger seq 25, and on 2026-11-22 the operator lifted 
 
 - [`__main__.py`](__main__.py), PR C: `python -m attention --repo DIR <command>` writes and reads `DIR/.prefrontal/ledger.jsonl` and its `.head` anchor (Joshua, 2026-12-18), through [`worldview/ledger.py`](../worldview/ledger.py), a copy of the minimum experiment's ledger. Commands: `propose`, `promote`, `supersede`, `link`, `setup`, `dispatch`, `accept` write; `check`, `affected`, `runs` only read. Exit 0 recorded or `continue`, 1 refused or `hold`, 2 usage or git error. Tests: [`test_cli.py`](../tests/attention/test_cli.py), on throwaway git repositories.
 
-Not built yet: executing the re-runs, and hold rulings (plan 10, PRs D and E). Only reliance and links that were recorded are caught.
+- [`rerun.py`](rerun.py), PR D: `python -m attention rerun EXAMPLE --commit REV` checks the commit out into a temporary `git worktree`, restores the example's frozen test blob at its path, runs `python -m pytest TEST_ID` with this interpreter and records `example_rerun` from pytest's exit code. It is not sandboxed: the target's code runs as the caller. Tests: [`test_rerun.py`](../tests/attention/test_rerun.py).
+
+Not built yet: hold rulings (plan 10, PR E). Only reliance and links that were recorded are caught.
 
 The pilot already puts the requirement and scope in front of the worker through the `prefrontal` command line (plan 4). That is part of the acceptance layer, not Attention.

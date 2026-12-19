@@ -298,6 +298,7 @@ def test_an_example_is_linked_once_and_not_to_an_ended_decision():
     ("ex-a", "passed", 1, "exit code 1 is 'failed', not 'passed'"),
     ("ex-a", "failed", 0, "exit code 0 is 'passed', not 'failed'"),
     ("ex-a", "error", 1, "exit code 1 is 'failed', not 'error'"),
+    ("ex-a", "passed", 2, "exit code 2 is 'error', not 'passed'"),
     ("ex-a", "skipped", 5, "'outcome' must be one of"),
     ("ex-a", "passed", True, "'exit_code' must be int"),
 ])
@@ -308,6 +309,17 @@ def test_a_rerun_must_say_what_its_exit_code_says(example, outcome, exit_code, m
     with pytest.raises(stale.StaleContextError, match=message):
         stale.check_next(entries, stale.EXAMPLE_RERUN, {
             "example": example, "commit": BUILT, "outcome": outcome, "exit_code": exit_code})
+
+
+def test_an_error_may_be_recorded_on_exit_0_when_the_example_did_not_run():
+    # pytest exits 0 when every test was skipped or only collected; that is not a pass.
+    entries: list[dict] = []
+    premise(entries, "rule-a", "16:00 ET")
+    link(entries, "ex-a", "rule-a")
+    add(entries, stale.EXAMPLE_RERUN, example="ex-a", commit=BUILT, outcome="error", exit_code=0)
+    setup(entries, "p4", ["rule-a"])
+    receipt = stale.checkpoint(entries, "p4", stale.DISPATCH, BUILT)
+    assert (results(receipt), receipt.disposition) == ([("ex-a", "error")], stale.HOLD)
 
 
 def test_a_dispatch_of_an_unrecorded_run_is_refused():

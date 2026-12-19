@@ -18,7 +18,8 @@ Ledger entry kinds, beside Worldview's own:
 * ``example_linked``: ``id, premise, path, blob, test_id, by``. A frozen acceptance example for a
   decision: a test file's git blob at ``path`` and the pytest id to run in it.
 * ``example_rerun``: ``example, commit, outcome, exit_code``. One run of an example on an exact
-  commit. ``outcome`` must be what pytest's exit code says: 0 passed, 1 failed, else error.
+  commit. ``outcome`` must agree with pytest's exit code: passed only on 0, failed only on 1,
+  error on anything but 1 (on 0 when the example was skipped or not executed).
 
 A receipt (``checkpoint``, ``after_supersession``) says ``continue`` or ``hold`` for one run at
 one commit. It holds on a premise that is not standing, or on a linked example that did not pass
@@ -246,7 +247,9 @@ def _check_body(kind: str, body: object, seq: int) -> dict:
             raise StaleContextError(f"seq {seq} {kind}: 'outcome' must be one of {outcomes}, "
                                     f"not {body['outcome']!r}")
         said = {0: PASSED, 1: FAILED}.get(body["exit_code"], ERROR)
-        if body["outcome"] != said:
+        # An error may also stand on exit 0: pytest exits 0 when it skipped or only collected
+        # the example, and a run that executed nothing is not a pass.
+        if body["outcome"] != said and not (body["outcome"] == ERROR and said == PASSED):
             raise StaleContextError(f"seq {seq} {kind}: exit code {body['exit_code']} is "
                                     f"{said!r}, not {body['outcome']!r}")
     return body
@@ -325,6 +328,11 @@ def runs(entries: list[dict]) -> list[Reliance]:
     skipped.
     """
     return sorted(_replay(entries).runs.values(), key=lambda run: run.setup_seq)
+
+
+def examples(entries: list[dict]) -> dict[str, Example]:
+    """Every linked example by id, in the order they were linked."""
+    return dict(_replay(entries).examples)
 
 
 def relied_on(entries: list[dict], belief_id: str) -> list[Reliance]:
