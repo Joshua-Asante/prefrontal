@@ -171,6 +171,23 @@ def test_link_refuses_a_path_that_is_not_a_file_at_the_commit(repo, capsys):
     assert code == 2 and "tests/missing.py" in out["error"]
 
 
+def test_a_subdirectory_uses_the_repositorys_one_ledger(repo, capsys):
+    # Codex's review of 778e1bf: from a subdirectory the CLI read a second, empty ledger.
+    standing_premise(repo, capsys, "rule-a", "16:00 ET")
+    commit_file(repo, "core/x.py", "X = 1\n")
+    code, out = run(repo / "core", capsys, "setup", "p4", "--premise", "rule-a", "--by", "c")
+    assert code == 0 and out["recorded"]
+    assert not (repo / "core" / ".prefrontal").exists()
+    assert [r.run for r in stale.runs(ledger_entries(repo))] == ["p4"]
+
+
+def test_a_directory_outside_any_repository_is_a_usage_error(tmp_path, capsys):
+    outside = tmp_path / "plain"
+    outside.mkdir()
+    code, out = run(outside, capsys, "runs")
+    assert code == 2 and not (outside / ".prefrontal").exists()
+
+
 def test_runs_lists_what_was_recorded(repo, capsys):
     standing_premise(repo, capsys, "rule-a", "16:00 ET")
     run(repo, capsys, "setup", "p4", "--premise", "rule-a", "--by", "claude")
