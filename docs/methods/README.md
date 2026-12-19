@@ -7,7 +7,7 @@ both under docs/methods/, with version, date, source and SHA-256."
 
 | Method | Version and date | File | Source | SHA-256 |
 | --- | --- | --- | --- | --- |
-| The Order | v8, 2026-12-18 | [the-order-v8-2026-12-18.md](the-order-v8-2026-12-18.md) | [Joshua’s approved v8 text](#v8-approval) | `18bf9bfa60475d4fd8622013bc1c7ff3156ac6f678d4ae222f3abc28e5ad77a0` |
+| The Order | v8, 2026-12-18 | [the-order-v8-2026-12-18.md](the-order-v8-2026-12-18.md) | [Original v8 draft](sources/The-Order-v8-draft.md) | `18bf9bfa60475d4fd8622013bc1c7ff3156ac6f678d4ae222f3abc28e5ad77a0` |
 | INQHIORI | General Edition, 2026-12-18 | [inqhiori-general-edition-2026-12-18.html](inqhiori-general-edition-2026-12-18.html) | [General Edition with the v8 handoff](#v8-approval) | `aca5331cff738ea54b4ea873f9fb0e807579a733c3661b60fdcfb1043d3ad02f` |
 | The Order | v7, frozen 2026-12-13 | [the-order-v7-2026-12-13.md](the-order-v7-2026-12-13.md) | Markdown export of the Claude doc [The Order — v7](https://claude.ai/artifact/M5D7qoh5Bqmm34icPDD4pn) | `97e951885373617a70483d2d7d78cdcc568b14ca481840f91a75efe5e5ecd1a2` |
 | INQHIORI | General Edition, 2026-12-01 | [inqhiori-general-edition-2026-12-01.html](inqhiori-general-edition-2026-12-01.html) | The published page [INQHIORI](https://claude.ai/artifact/5QksnjuUNpCTDsvGZRTMww), its `index.html` as served | `1a8ca984c4b0dc079ed1a78d4e7eab5c6e188128784d62c12dc93372c7e9af7b` |
@@ -28,11 +28,16 @@ An existing dated INQHIORI record can serve as the commitment.
 
 ## How each copy was checked
 
-- **The Order v8.** The approved Markdown matches the draft from Purpose onward. Only the
-  title and review line changed to mark the final version and date.
+- **The Order v8.** The source link preserves the draft saved before Joshua’s approval.
+  The draft and the final text differ only on lines 1 and 3, which remove the draft label
+  and replace the review notice with the date. Lines 5–37, starting at **Purpose**, match
+  byte for byte (2,306 bytes including the final newline). To reproduce the comparison,
+  run `git diff --no-index docs/methods/sources/The-Order-v8-draft.md docs/methods/the-order-v8-2026-12-18.md`.
+  The draft’s SHA-256 was measured during review, after approval. It is
+  `c593157b66f83f3847e143246545ea9b745af8e910750da2fbfd7bbf52e32991`.
+  The comparison checks the text. The quote above records the decision.
 - **INQHIORI, 2026-12-18.** Compared with the December 1 General Edition, only the edition
   date and the handoff in “Where it sits” changed.
-
 - **The Order v7.** Its expected hash was recorded when Joshua froze it on 2026-12-13 (on the
   Notion page "The Order v7 — frozen method", which says the hash covers the exported file). On
   2026-12-14 the doc was exported again as Markdown (4,950 bytes) and hashed: the hash matched,
