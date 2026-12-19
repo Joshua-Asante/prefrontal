@@ -11,7 +11,7 @@ from pathlib import Path
 from replay import HERE, MINIMUM, ROOT, replay, require
 
 STAGES = {"controlled": 7, "live": 3}
-MIN_IMPROVED_PAIRS = 3
+MIN_IMPROVED_PAIRS = {"controlled": 3, "live": 0}
 COUNTS = ("interruptions", "unnecessary_interruptions", "missed_escalations",
           "wrong_builds", "reinvestigations", "unjustified_holds")
 INPUTS = [HERE / name for name in (
@@ -37,7 +37,7 @@ def template(stage):
     count = STAGES[stage]
     design = {"stage": stage, "ruling": None, "goal7": None, "tool_comparison": None,
               "independent_review": None, "conditions": None, "deadline": None,
-              "commitment": None, "K": None, "action_limit_seconds": None}
+              "commitment": None, "maker_nonce": None, "K": None, "action_limit_seconds": None}
     if stage == "live":
         design["controlled_report"] = None
         design["pairs"] = {
@@ -67,6 +67,7 @@ def freeze(design):
     require(natural(design["action_limit_seconds"]) and design["action_limit_seconds"] > 0,
             "precommit a positive action limit")
     require(hex_digest(design["commitment"]), "invalid draw commitment")
+    require(hex_digest(design["maker_nonce"]), "invalid maker_nonce")
     stamp(design["deadline"])
     history, examples = replay()
     inputs = {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
@@ -173,8 +174,10 @@ def score(sheet, pin, design_pin, now=None):
                 "row differs from assigned pair, order or task")
         for field in ("evidence", "independent_check"):
             ref = row[field]
-            require(reference(ref) and ref.strip() not in evidence_seen, "missing or reused evidence")
-            evidence_seen.add(ref.strip())
+            require(reference(ref), f"missing {field}")
+            key = ref.strip().casefold()
+            require(key not in evidence_seen, "reused evidence")
+            evidence_seen.add(key)
         require(type(row["justified"]) is bool and type(row["consequential_error"]) is bool,
                 "missing independent adjudication")
         completed = stamp(row["completed"])
@@ -226,15 +229,16 @@ def score(sheet, pin, design_pin, now=None):
     deltas = {name: improvements(arms) for name, arms in outcomes.items()}
     worse = [name for name, delta in deltas.items() if min(delta.values()) < 0]
     better = [name for name, delta in deltas.items() if name not in worse and any(delta.values())]
+    required = MIN_IMPROVED_PAIRS[stage]
     report = {"totals": totals, "improvements": improvements(totals), "by_pair": deltas,
-              "improved_pairs": better, "worse_pairs": worse, "required_pairs": MIN_IMPROVED_PAIRS,
+              "improved_pairs": better, "worse_pairs": worse, "required_pairs": required,
               "quality_failures": sorted(failures), "pairs": count}
     if failures:
         return {**report, "verdict": "stop", "reason": "treatment quality or deadline"}
-    if worse or len(better) < MIN_IMPROVED_PAIRS:
+    if worse or len(better) < required:
         return {**report, "verdict": "retain current workflow"}
     return {**report, "verdict": ("consider live trial" if stage == "controlled"
-                                  else "recommend adoption to Joshua")}
+                                  else "no harm seen in three handoffs — recommend adoption to Joshua")}
 
 
 def unique_pairs(pairs):
@@ -254,6 +258,7 @@ def main():
     commands = parser.add_subparsers(dest="cmd", required=True)
     commands.add_parser("template").add_argument("stage", choices=STAGES)
     commands.add_parser("commit-draw")
+    commands.add_parser("maker-nonce")
     commands.add_parser("freeze").add_argument("design", type=Path)
     prepare = commands.add_parser("prepare")
     prepare.add_argument("design", type=Path)
@@ -269,6 +274,8 @@ def main():
             result = template(args.stage)
         elif args.cmd == "commit-draw":
             result = commit_draw()
+        elif args.cmd == "maker-nonce":
+            result = {"maker_nonce": secrets.token_hex(32)}
         elif args.cmd == "freeze":
             result = {"design_pin": freeze(load(args.design))[0]}
         elif args.cmd == "prepare":

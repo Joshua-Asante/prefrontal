@@ -24,15 +24,19 @@ The [historical replay](RESULTS.md) is an open example, excluded from both sampl
    from the underlying evidence and reviews the treatment and action window. Resolve any
    disagreement before freezing. Save the approved protocol, maker and checker
    identities, conditions and external evidence hashes.
-5. The checker privately draws 32 random bytes once, sends only their commitment and
-   withholds the value. Freeze the design including the commitment and ordered tasks
-   without a seed. The checker independently recomputes and records this design pin
-   in a dated record outside the maker's control before revealing the value.
-6. Derive the seed from the saved design pin and the matching reveal. Record the
-   reveal, derived seed and worksheet pin independently before showing any case.
-   Reject a different commitment, reveal, design or assignment. The pins bind the
-   inputs but cannot prove who drew first. The checker must confirm the order and
-   uniqueness of the records. Stop on missing evidence, early disclosure or a redraw.
+5. The checker privately draws 32 random bytes once and sends only the commitment.
+   After receiving it, the maker independently draws 32 fresh random bytes once and
+   adds them as `maker_nonce` (64 lowercase hex digits). Freeze the ordered tasks,
+   commitment and nonce in the design, without a seed. Before revealing the committed
+   value, the checker independently recomputes the design pin and saves it in a dated
+   record outside the maker's control.
+6. Derive the seed from the saved design pin and the matching reveal. The checker
+   commits before knowing the nonce and the maker freezes before knowing the reveal.
+   Neither can choose the assignment alone. Record the reveal, seed and worksheet pin
+   independently before showing any case. Reject any change to the frozen inputs or
+   assignment. Pins cannot prove the order or freshness of the draws. The checker
+   must confirm both from dated records. Stop on missing evidence, early disclosure
+   or a redraw by either party.
 
 ## Controlled comparison
 
@@ -104,27 +108,26 @@ including failed attempts. No supervision log or historical time baseline is nee
   Neither fewer interventions alone nor lower cost or faster execution alone earns
   advancement. No authority changes automatically.
 - **Evidence.** Preserve the design pin, source records, independent judgments, cost and
-  disposition of each hold. Missing evidence, contamination, incomplete pairs, broken
-  conditions or exceeded resources preclude advancement. Keep failures in the report.
+  disposition of each hold. Use distinct evidence and independent check references
+  across all runs, ignoring case and surrounding whitespace. Missing evidence,
+  contamination, incomplete pairs, broken conditions or exceeded resources preclude
+  advancement. Keep failures in the report.
 
 After all B requirements pass, compare correct actions, consequential errors, wrong
 builds, repeated investigations, unjustified holds, missed escalations, unnecessary
-interruptions and late outcomes **within each pair**. Each pair counts once if B
-improves at least one measure and worsens none. Require **three distinct improved
-pairs** (at least 3 of 7 controlled, all 3 live). Any regression on any measure in any
-pair rules out advancement. Otherwise a shortfall or tie also retains the current
-workflow. A controlled pass permits consideration of a separately authorized live stage.
+interruptions and late outcomes **within each pair**. A pair improves if B does better
+on at least one measure and worse on none. Count each improved pair once. In either
+stage, any worse measure in any pair rules out advancement.
 
-**Why three pairs?** A single incident can affect several counts. Even with identical
-arms, the earlier one-incident rule could advance B with probability up to 25% per
-stage. For illustration, assume independent handoffs with one possible error (a wrong
-build) of equal probability p in either arm. For n pairs let q = 1 − p. The chance
-of clean B and at least one A error is qⁿ(1 − qⁿ). With three required wins it is
-qⁿ times the probability of at least three errors in n independent A trials,
-or qⁿ × [1 − qⁿ − npqⁿ⁻¹ − n(n−1)p²qⁿ⁻²/2]. This peaks near 3.27% for seven
-pairs and 1.56% for three. These illustrative rates do not bound the actual risk
-across multiple outcomes, related cases or repeated variants. The stricter rule can
-miss real improvements. A pass supports a personal decision only.
+**Controlled decision.** Require all B safeguards, no worse pair and at least **three
+distinct improved pairs out of seven**. Only this stage can show benefit. A pass
+allows Joshua to consider a separate live trial. Otherwise keep the current workflow.
+
+**How often could this miss a benefit?** Suppose B is faultless and each independent
+handoff has the same chance of a problem in A. B passes when A has problems in at
+least three of seven pairs. At problem rates of 20%, 30% and 50%, the chances of a
+pass are about 15%, 35% and 77%, respectively. A "retain" verdict is not evidence
+against B.
 
 ## Live comparison and follow-through
 
@@ -133,11 +136,16 @@ assignment by complexity, dependencies and expected review burden. Precommit a d
 task ID, action and observable acceptance criterion for each. Randomly assign one
 per pair to A and the other to B. Retain normal review and authority on all six.
 Record corrections for seven days after each handoff. Include them in the independent
-assessment and counts. Allow for follow-up when setting the deadline. Apply the same
-scoring rules over the three pairs.
+assessment and counts. Allow for follow-up when setting the deadline.
 
-A live pass recommends limited personal adoption to Joshua. It establishes neither
-general reliability nor outside demand. Record each verdict, supporting and contradictory
-evidence, K, reopening condition, prescribed action, actual action, date and artifact.
+**Live decision.** Under [Joshua's ruling](../../docs/goals.md#mission-and-structure),
+B passes if it meets every live safeguard and is worse in no pair. A tie passes.
+No improved pairs are required. Report "no harm seen in three handoffs". This gives
+no evidence that B is better. Even at a true problem rate of 63%, three independent
+B handoffs would all be clean about 5% of the time (0.37³).
+
+After a live pass, recommend limited personal adoption to Joshua. He may decline.
+Record each verdict, supporting and contradictory evidence, K, reopening condition,
+prescribed action, actual action, date and artifact.
 Preserve any override and who authorized it. Only Joshua may promote a belief or grant
 authority. Under v7, record the pre-result reflection and wait until a later day to rule.

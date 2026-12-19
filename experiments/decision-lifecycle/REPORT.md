@@ -1,8 +1,9 @@
 # Decision lifecycle comparison · blank report
 
 Complete separately for each stage. Attach start approval, source revisions,
-independent evidence and scoring output. Include the dated commitment, design pin,
-subsequent reveal, seed and assignment pin in order. Record who checked the single draw. Keep private data out of Git.
+independent evidence and scoring output. Include dated records of the commitment,
+maker nonce, design pin, reveal, seed and assignment pin in order. Record who checked
+that each party drew once. Keep private data out of Git.
 
 | Measure | Existing workflow | With recorded reliance |
 | --- | --- | --- |
@@ -20,8 +21,15 @@ artifact and independent check. Include missed catches, false alarms and uncerta
 
 **Did it earn the next step?** List each outcome difference, failed requirements,
 missing evidence and the prescribed action. List improved, tied and worse pair IDs.
-Explain any rework avoided in each pair. Require three distinct improvements and no
-worse pair. Give the limits of the comparison alongside the counts.
+Explain any rework avoided in each pair. Both stages require all B safeguards and
+no worse pair. Give the limits alongside the counts.
+
+- **Controlled.** Only this stage tests for benefit. Require at least three distinct
+  improved pairs out of seven. A "retain" verdict is not evidence against B.
+- **Live.** Ties pass. No improvements are required. Report a pass as
+  "no harm seen in three handoffs".
+  Even at a 63% problem rate, three independent B handoffs are clean about 5% of the time.
+  Joshua may decline the recommendation to adopt B for personal use.
 
 **What happened next?** Record the verdict date, actual action, actor, authority,
 artifact and any departure. Include seven-day corrections for live work. Return the

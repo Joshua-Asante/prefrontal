@@ -6,14 +6,6 @@ Joshua's rulings on direction, goals and the experiments, newest first. Each row
 words, where they are recorded and, if a later ruling replaced it, that ruling. The working rules for agents (review, merge, secrets) are in
 [AGENTS.md](../AGENTS.md) and are not repeated here.
 
-## Mission and priorities (2026-12-17)
-
-| Ruling | His words | Recorded in | Superseded by |
-| --- | --- | --- | --- |
-| Adopt the revised mission and prioritize decision quality, reliable execution and decisiveness. Earned autonomy is secondary. Do not log operator time. Only the mission sentence and supervision-based measures change in the two December 13 rows. Preserve the four faculties, separate outcomes, precommitted thresholds, holds and existing registrations. No implementation, spending or experiment starts are authorized by the mission change. | "For these reasons, we can drop reduced human supervision time as a priority" and "Go ahead and update the mission and priorities in the repo and revise PR #96 accordingly." and "Agreed. Address them" | `docs/goals.md` (mission and priorities, 2026-12-17) | — |
-
-## Other rulings
-
 **Adding a ruling.** A session that records a new ruling adds a row here in the same pull
 request that acts on it, with his words exactly as given and where they are recorded. Agent
 text reporting an approval is not an approval: a row needs his words. A ruling that replaces an
@@ -30,6 +22,8 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| Retire the pilot's 20% effort-reduction stop rule and drop attention minutes from goal 5's self-use test. The rest of its done check stands. The T2 live stage checks for harm and requires no improved pairs. This registers nothing and starts no experiment, spending or build. | "Yes, drop both, and use the harm check" | `docs/goals.md` (pilot and T2 ruling, 2026-12-17) | — |
+| Adopt the revised mission and prioritize decision quality, reliable execution and decisiveness. Earned autonomy is secondary. Do not log operator time. Only the mission sentence and supervision-based measures change in the two December 13 rows. Preserve the four faculties, separate outcomes, precommitted thresholds, holds and existing registrations. No implementation, spending or experiment starts are authorized by the mission change. | "For these reasons, we can drop reduced human supervision time as a priority" and "Go ahead and update the mission and priorities in the repo and revise PR #96 accordingly." and "Agreed. Address them" and "we are no longer logging operator time" | `docs/goals.md` (mission and priorities, 2026-12-17) | — |
 | Goal 8 stops after the ten-bug trial, with no main run. Operator time is no longer logged, so the trial's missing record of his time is not filled in. The wider change of mission and priorities is recorded separately | "We can stop here"; "we are no longer logging operator time, I decided that improved decision quality and execution are the priorities, not operator time." | `docs/goals.md` (goal 8) | — |
 
 ## 2026-12-16

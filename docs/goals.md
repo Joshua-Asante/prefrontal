@@ -49,7 +49,8 @@ human supervision time as a priority". After Codex proposed the wording above an
 priorities below, he directed, "Go ahead and update the mission and priorities in the repo
 and revise PR #96 accordingly." On the [review of #96](https://github.com/Joshua-Asante/prefrontal/pull/96#issuecomment-7805666475),
 including the request to remove remaining operator time requirements, he replied in the
-same conversation, "Agreed. Address them".
+same conversation, "Agreed. Address them". In a local Claude session on 2026-12-17
+he also wrote "we are no longer logging operator time".
 
 | Priority | What to compare against the existing workflow |
 | --- | --- |
@@ -68,10 +69,18 @@ of December 13. The four faculties, holds, build scope and existing registration
 and safety rules stand. Goal 4 tests whether changed decisions reach dependent work.
 Keep goal 7's recorded figures and frozen rules as historical evidence. Record missing
 values as unknown, without reconstructing them. Where a frozen protocol requires a
-missing observation, disclose the gap. Never count it as a pass. Goal 8 concerns the
-feasibility of comparing advance checks with review. The
-[T2 comparison](../experiments/decision-lifecycle/REGISTRATION.md) remains a proposal.
+missing observation, disclose the gap. Never count it as a pass. Goal 8 is closed.
+The ten-bug trial ran and there is no main run.
 No run, spend or expansion of agent authority follows from this change.
+
+**Pilot and T2 ruling (2026-12-17).** Claude asked whether to drop both time measures
+and offered more live pairs or a harm check. [Joshua answered on PR #96](https://github.com/Joshua-Asante/prefrontal/pull/96#issuecomment-7820443118),
+"Yes, drop both, and use the harm check". This retires the 20% effort-reduction stop
+rule adopted on 2026-11-13 in the [pilot spec](spec/Pilot%20acceptance%20layer.md).
+Goal 5's self-use test drops "the minutes of Joshua's attention it costs". The rest of
+its done check stands. The proposed [T2 comparison](../experiments/decision-lifecycle/REGISTRATION.md)
+checks only for harm in the live stage. It requires no improved live pairs.
+This ruling registers nothing and starts no experiment, spending or build.
 
 ### Earlier rulings and their continuing scope
 
@@ -334,8 +343,9 @@ fails. The action is fixed before the result is in.
   so far is in keeping a multi-agent process honest for its operator.
 - **Self-use test:** the pilot build (goal 4) runs under Prefrontal's own receipts. Count what it
   catches that review alone missed. Record correct dispositions, rework, delayed actions,
-  missed escalations and unnecessary interruptions for each handoff. Under the 2026-12-17
-  priorities, do not log operator time.
+  missed escalations and unnecessary interruptions for each handoff.
+- **Ruling (2026-12-17).** "Yes, drop both, and use the harm check" (pilot and T2 ruling
+  above). For self-use this removes only the comparison with Joshua's attention minutes.
 - **Done when (self-use):** that count exists for at least three pilot handoffs, and Joshua
   rules on whether it is worth having.
 - **In parallel, a search for users** (seq 31). It looks for people who would use Prefrontal,
