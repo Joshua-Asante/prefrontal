@@ -95,6 +95,7 @@ beyond trading and combine it with Worldview into Prefrontal, the flagship.
     SHA-256." and "Use INQHIORI General Edition (2026-12-01) and The Order v7 (2026-12-13).
     Preserve v4 as historical context. Existing contracts retain their governing versions.
     Confirm the exact frozen v7 export matches its recorded hash before importing it."
+    For new work, see the [December 18 update to The Order v8 and INQHIORI](methods/README.md#v8-approval).
   - **Worldview:** "Import the original v0.1 specification unchanged under docs/spec/worldview/.
     Add a README distinguishing the original vision, existing prototype, authorized scope and
     deferred capabilities." and "Preserve failed and inconclusive evidence. Recording evidence,

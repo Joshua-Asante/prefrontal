@@ -16,9 +16,9 @@ Prefrontal is the umbrella for one unified system. Its four faculties, in Joshua
 
 | Faculty | Function | Framework | Status |
 | --- | --- | --- | --- |
-| **Inquiry** | What should we investigate? | INQHIORI | General Edition (2026-12-01), pinned in [../methods/](../methods/README.md) |
+| **Inquiry** | What should we investigate? | INQHIORI | General Edition (2026-12-18), pinned in [../methods/](../methods/README.md) |
 | **Knowledge** | What can we reasonably believe? | Worldview: a store of beliefs, each with its evidence, scope and reopening criteria. Control reads standing beliefs into the brief | Two prototypes: one in use in the minimum experiment (`minexp/beliefs.py`), and a standalone store with supersession and point-in-time retrieval, implemented but not wired in ([worldview/](../../worldview/README.md)). Worldview merged into Prefrontal on 2026-12-13; its v0.1 product specification is in [../spec/worldview/](../spec/worldview/README.md) (proposed, implementation not authorized). Its wiring no longer waits for the pilot (operator ruling, 2026-11-22): it enters through Attention's stale-context slice, which is part of goal 4's build |
-| **Discipline** | What should we commit to doing? | The Order | v7 (frozen 2026-12-13), pinned in [../methods/](../methods/README.md). v4 stays as history: the pilot spec cites it, and existing contracts keep their governing versions |
+| **Discipline** | What should we commit to doing? | The Order | v8 (2026-12-18), pinned in [../methods/](../methods/README.md). Existing contracts keep their governing versions, including the pilot’s v4 and any v7 commitments |
 | **Control** | Did we execute within our commitments? | Attention, Reflection, Judgment: the three functions below. Attention builds the worker's brief, Reflection snapshots the work, runs checks approved in advance and issues a receipt, and Judgment applies the accept, retry or stop rule | As in the table below |
 
 **Calibration** is not a faculty: it is a cross-cutting, experimental mechanism for measuring and improving judgment across all four (operator ruling, 2026-12-13). **Prediction:** a forecast recorded before the work, settled twice, against the receipt and against what happened later. **Interoception:** whether a forecast moves when the work changes and the task does not. **Consolidation:** episodes become a candidate belief only after three firings, and only the operator promotes it into Worldview. Status: on trial. Goal 2 decides whether Prediction and Interoception stay: a sized test registered before it runs, at least 8 tasks, passing at 7 of 8 informative pairs. If it fails, Prediction and Interoception are cut from the flagship and kept as internal checks (operator ruling, run ledger seq 30). Consolidation stays experimental either way and is judged on the candidate beliefs it produces (operator ruling, 2026-11-21).
@@ -66,5 +66,5 @@ Attention and Judgment both depend on knowing which results to trust. Wider auto
 - Pilot: acceptance layer: the pilot spec, the acceptance layer with milestone chains.
 - Deferred and history: deferred functions, the cuts, and the review history.
 - v0.1 (superseded): the first draft of the full stack, kept for reference.
-- [Pinned methods](../methods/README.md): INQHIORI General Edition and The Order v7, with their hashes.
+- [Pinned methods](../methods/README.md): INQHIORI General Edition (2026-12-18) and The Order v8, with their hashes.
 - [Worldview](worldview/README.md): the v0.1 product specification, unchanged, and what of it exists or is authorized.
