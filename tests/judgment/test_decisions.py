@@ -227,8 +227,31 @@ def test_missing_critical_check_pauses_only_dependent_work():
     critical = judgment.judge({**facts, "requirements": [requirement()]})
     best_effort = judgment.judge({**facts, "requirements": [requirement(False)]})
     assert critical["action"] == "check" and "actual route" in critical["missing"][0]
+    assert len(critical["missing"]) == 1
     assert best_effort["action"] == "proceed"
     assert any("actual route" in item for item in best_effort["warnings"])
+
+
+@pytest.mark.parametrize("facts, action", [
+    (context(decision="settled"), "finish"), (context(decision="invariant"), "park"),
+    (count(5, 1), "finish"), (count(1, 2), "park"),
+    (context(stop=True), "stop"), (context(budget={"limit": 1, "used": 1}), "stop"),
+])
+def test_critical_gaps_survive_closure_and_stops(facts, action):
+    checks = [{**requirement(evidence=evidence), "name": name} for name, evidence in [
+        ("unknown", None), ("failure", proof(outcome="failed")),
+        ("sensor", proof(outcome="error")), ("old", proof(revision=OTHER)),
+        ("proxy", proof(representative=False)), ("valid", proof()),
+    ]]
+    advice = judgment.judge({**facts, "requirements": checks})
+    assert advice["action"] == action
+    assert [gap.split()[0] for gap in advice["missing"]] == [
+        "unknown", "failure", "sensor", "old", "proxy"]
+    assert "failed under representative conditions" in advice["missing"][1]
+    assert "measurement failed" in advice["missing"][2]
+    from judgment.__main__ import render
+    plain = render(advice)
+    assert all("Missing — " + gap in plain for gap in advice["missing"])
 
 
 def test_representative_failure_beats_simplified_pass():

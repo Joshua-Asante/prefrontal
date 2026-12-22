@@ -160,10 +160,13 @@ def judge(context: dict, *, progress: Progress = Progress()) -> dict:
     methods, step = route(context, now)
 
     def advise(action: str, reason: str, trigger: str, *missing: str) -> dict:
+        # A higher-priority action can settle the question or stop work without
+        # satisfying its prerequisites. Keep every critical gap in both views.
+        gaps = list(missing) + [message for _, message in blockers]
         return {
             "schema": 1, "advisory": True, "scope": context["scope"], "goal": context["goal"],
             "step": context["step"], "revision": commit, "owed": owed, "decision": decision,
-            "action": action, "reason": reason, "trigger": trigger, "missing": list(missing),
+            "action": action, "reason": reason, "trigger": trigger, "missing": gaps,
             "remaining": remaining, "assessment": assessment, "warnings": warnings,
             "methods": methods, "commitment_source": context.get("commitment", {}).get("source"),
             "deadline": context.get("deadline"), "stop_condition": context.get("commitment", {}).get("stop"),
@@ -228,8 +231,7 @@ def judge(context: dict, *, progress: Progress = Progress()) -> dict:
                       "Identify a distinct next step for the remaining work.", "New step")
     if blockers:
         action, reason = blockers[0]
-        return advise(action, reason, "Obtain a passing check on the current route.",
-                      *(message for _, message in blockers))
+        return advise(action, reason, "Obtain a passing check on the current route.")
     if decision == "uncertain":
         gap = explanation or "The decision rule or remaining opportunities are uncertain."
         if not owed:

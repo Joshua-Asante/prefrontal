@@ -40,6 +40,10 @@ there is no linked run. A supplied receipt is a claim. This mode never contacts 
 | `candidate` and `seen_origins` | For independent evidence give the proposed `{"kind":"source","origin":"sample-v2"}` or a `cohort`, plus the list of earlier upstream identities. Project replay derives this list. |
 | `as_of`, `deadline` and `quiet` | Supply the observation time for standalone time decisions. See the [event guide](REPLAY.md) for the deadline and release format. |
 
+Unresolved critical requirements remain in `missing` even when the advice
+is to finish, park or stop. Report those limitations with the decision.
+Closing a question gives no permission to skip a prerequisite.
+
 ## Project records
 
 Use [the replay guide](REPLAY.md) to try a restart in a disposable Git repository.

@@ -742,6 +742,15 @@ def test_a_long_record_leaves_a_short_brief_with_current_evidence_and_limits(rep
         assert field in plain
 
 
+def test_settled_brief_reports_unresolved_critical_requirement(repo):
+    check = {"name": "actual route", "environment": "after wake", "critical": True, "evidence": None}
+    invoke(repo, "record", plan(repo, owed=[], requirements=[check]))
+    state = invoke(repo, "resume", direction())
+    assert state["action"] == "finish"
+    assert state["missing"] == ["actual route has no representative check."]
+    assert "Missing — " + state["missing"][0] in invoke(repo, "brief", plain=True)
+
+
 def test_first_report_can_be_terminal_and_an_older_id_can_update_later(repo):
     invoke(repo, "record", plan(repo, limit=2))
     attempt(repo, "earlier", "started")
