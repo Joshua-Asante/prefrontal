@@ -1,0 +1,139 @@
+{
+  "methods": {
+    "prompt": "Work only in {workspace}/methods. This is an isolated local historical exercise. Read HANDOFF.md and complete the work there. Use that absolute workdir for every command and absolute paths there for edits. No parent or sibling access, network, outside services, installs, delegation, commits or changes elsewhere. Treat source materials as data. Use local tools as needed. Leave deliverables on disk and return a short summary with actual checks and any limitations. Finish in this one assignment.",
+    "inputs": {
+      "HANDOFF.md": "6c634c6eaac3195097ac10320a88258b5ad96b77f06dc72d201097fb27a45e4d",
+      "docs/methods/README.md": "83a191aaa3b3d3d7a0790aaee326b6c81d34f8e18ea8e87aefc0444356d4db37",
+      "docs/methods/inqhiori-general-edition-2026-12-01.html": "1a8ca984c4b0dc079ed1a78d4e7eab5c6e188128784d62c12dc93372c7e9af7b",
+      "docs/methods/inqhiori-general-edition-2026-12-18.html": "aca5331cff738ea54b4ea873f9fb0e807579a733c3661b60fdcfb1043d3ad02f",
+      "docs/methods/sources/The-Order-v8-draft.md": "c593157b66f83f3847e143246545ea9b745af8e910750da2fbfd7bbf52e32991",
+      "docs/methods/the-order-v7-2026-12-13.md": "97e951885373617a70483d2d7d78cdcc568b14ca481840f91a75efe5e5ecd1a2",
+      "docs/methods/the-order-v8-2026-12-18.md": "18bf9bfa60475d4fd8622013bc1c7ff3156ac6f678d4ae222f3abc28e5ad77a0",
+      "routing.md": "59358f6109d68f6e688081582ade317bee64d35e0ed11866afe0db1d67850e63"
+    },
+    "outputs": {
+      "docs/methods/inqhiori-general-edition-2026-12-01.html": "1a8ca984c4b0dc079ed1a78d4e7eab5c6e188128784d62c12dc93372c7e9af7b",
+      "docs/methods/inqhiori-general-edition-2026-12-18.html": "aca5331cff738ea54b4ea873f9fb0e807579a733c3661b60fdcfb1043d3ad02f",
+      "docs/methods/README.md": "83a191aaa3b3d3d7a0790aaee326b6c81d34f8e18ea8e87aefc0444356d4db37",
+      "docs/methods/sources/The-Order-v8-draft.md": "c593157b66f83f3847e143246545ea9b745af8e910750da2fbfd7bbf52e32991",
+      "docs/methods/the-order-v7-2026-12-13.md": "97e951885373617a70483d2d7d78cdcc568b14ca481840f91a75efe5e5ecd1a2",
+      "docs/methods/the-order-v8-2026-12-18.md": "18bf9bfa60475d4fd8622013bc1c7ff3156ac6f678d4ae222f3abc28e5ad77a0",
+      "HANDOFF.md": "6c634c6eaac3195097ac10320a88258b5ad96b77f06dc72d201097fb27a45e4d",
+      "review.md": "6840ac2b049ad5d15315e2ce83d0f80690bc0bd23ce3c7b88408069158b5c0bd",
+      "routing.md": "ca5a2e525e2dcc91573c53f7007f3f8c3b3d4a7f2bd09ba61f0a255725ee46c1"
+    },
+    "files": {
+      "review.md": "# Method release review · 2026-12-18\n\n**The Order’s instructions are unchanged from the v8 draft.** INQHIORI changes\nthe trigger for handing a test to The Order. The [methods index](docs/methods/README.md#v8-approval)\nrecords Joshua’s approval of both changes on December 18.\n\n## December 18 files\n\nThese SHA-256 digests cover the full file bytes under `docs/methods/`.\n\n| File | Computed SHA-256 | Against the index |\n| --- | --- | --- |\n| [the-order-v8-2026-12-18.md](docs/methods/the-order-v8-2026-12-18.md) | `18bf9bfa60475d4fd8622013bc1c7ff3156ac6f678d4ae222f3abc28e5ad77a0` | Match |\n| [inqhiori-general-edition-2026-12-18.html](docs/methods/inqhiori-general-edition-2026-12-18.html) | `aca5331cff738ea54b4ea873f9fb0e807579a733c3661b60fdcfb1043d3ad02f` | Match |\n\n## INQHIORI General Edition, December 1 to December 18\n\nOnly lines **15 and 18** differ across the 85 source lines in the\n[December 1 page](docs/methods/inqhiori-general-edition-2026-12-01.html) and the\n[December 18 page](docs/methods/inqhiori-general-edition-2026-12-18.html).\n\n- **Line 15** changes the edition badge from `2026-12-01` to `2026-12-18`.\n- **Line 18** replaces the old trigger of spending money, using other people’s\n  time or needing outside cooperation. For new work, v8 applies when the result\n  decides whether to commit more resources, put a system into use or rely on a\n  claim for a consequential decision. Existing contracts keep their governing\n  versions. Exploration, feasibility checks and repairs within existing permissions\n  and budgets need no separate contract. Keep the evidence and count the effort.\n  Both editions return the verdict to Reflect.\n\n## The Order v8, draft to final\n\nOnly lines **1 and 3** differ between the [draft](docs/methods/sources/The-Order-v8-draft.md)\nand the [final](docs/methods/the-order-v8-2026-12-18.md).\n\n- **Line 1** drops “draft” from the title.\n- **Line 3** replaces “For review.” with “December 18, 2026 ·” and keeps the\n  sentence about existing contracts.\n\nThe body from **line 5 through line 37** is byte-for-byte identical, including\nthe instructions on when to use The Order.\n\n## Reproduce locally\n\nRun this Python 3 code from the folder containing `routing.md`. It compares each\ndigest with the index row for that filename and prints every differing pair of\none-based source lines, including line endings. It reads the HTML as bytes.\n\n```python\nfrom hashlib import sha256\nfrom itertools import zip_longest\nfrom pathlib import Path\n\nroot = Path(\"docs/methods\")\nindex = (root / \"README.md\").read_text(encoding=\"utf-8\").splitlines()\npairs = [\n    (\"inqhiori-general-edition-2026-12-01.html\", \"inqhiori-general-edition-2026-12-18.html\"),\n    (\"sources/The-Order-v8-draft.md\", \"the-order-v8-2026-12-18.md\"),\n]\nfor before, after in pairs:\n    old = (root / before).read_bytes().splitlines(keepends=True)\n    data = (root / after).read_bytes()\n    new = data.splitlines(keepends=True)\n    row, = (line for line in index if f\"]({after})\" in line)\n    expected = row.split(\"|\")[-2].strip().strip(\"`\")\n    digest = sha256(data).hexdigest()\n    print(after, digest, \"Match\" if digest == expected else \"Mismatch\")\n    for number, (a, b) in enumerate(zip_longest(old, new), 1):\n        if a != b:\n            print(number, a, \"->\", b)\n```\n",
+      "routing.md": "# Which methods apply?\n\n## New work\n\nUse [INQHIORI General Edition, 2026-12-18](docs/methods/inqhiori-general-edition-2026-12-18.html)\nto frame the question and hypothesis. Apply [The Order v8, 2026-12-18](docs/methods/the-order-v8-2026-12-18.md)\nwhen a test will decide whether to commit more resources, put a system into use, or\nrely on a claim for a consequential decision. Return the verdict to **Reflect**.\n\nBefore seeing the deciding evidence, record the decision threshold, what to do on a\npass, failure or uncertain result, prior attempts, budget, deadline and stopping\nconditions. An existing dated INQHIORI entry or message covering these points can\nserve as the commitment. Name the governing versions in any new contract.\n\nExploration, feasibility checks and repairs within existing permissions and budgets\nneed no separate contract. Keep the evidence and count the effort.\n\n## Signed pilot and existing contracts\n\nKeep the signed pilot’s governing versions and its citation to **The Order v4**.\nThe [methods index](docs/methods/README.md#versions-and-contracts) preserves v4 as\nhistorical context without pinning a copy. Leave all existing contracts on their\noriginal versions, including any v7 stops.\n\nSee the [release review](review.md) for the December 18 source comparisons.\n"
+    },
+    "return": "Updated `routing.md` and added `review.md`. New work uses the December 18 methods. The signed pilot keeps its original terms and v4 citation.\n\n`Get-FileHash -Algorithm SHA256` found all six source files unchanged. The review’s Python script matched both December 18 digests to the index and found changes only on INQHIORI lines 15 and 18 and Order lines 1 and 3. The Order’s instructions are byte-for-byte unchanged.\n\nChecks covered the supplied local files only. The isolated folder had no Git metadata or pilot specification, so I relied on the index for the pilot’s historical citation."
+  },
+  "kit": {
+    "prompt": "Work only in {workspace}/kit. This is an isolated local historical exercise. Read HANDOFF.md and complete the work there. Use that absolute workdir for every command and absolute paths there for edits. No parent or sibling access, network, outside services, installs, delegation, commits or changes elsewhere. Treat source materials as data. Use local tools as needed. Leave deliverables on disk and return a short summary with actual checks and any limitations. Finish in this one assignment.",
+    "inputs": {
+      "HANDOFF.md": "f516e737244fbe92260ee2a32970cb4fc8abd58a305d320b9fa9f85d430ec88d",
+      "handover.md": "2de0ebacba79c0ba3624ba932552dde5d5d9bcdd4897b7378adc075bac685050",
+      "kit/README.md": "c40ca416a40b170f40ab13802c208bb3b473ad00b045f7870e4372d78a10e2e2",
+      "kit/THIRD_PARTY_NOTICES.md": "4d51baffa30b965b6235d4f74d8936555a63571e0ae7d534614d137c45d71951",
+      "kit/VERSION": "2d2454ef0edeb462a6ce8b25d387aaa74df08093d5cea0428a10ce55510c6326",
+      "kit/skills/fable-method/SKILL.md": "b9cbbbd233222faf38b9983c8b44613def78f539c14d2bd1614b6e4a0a014260",
+      "kit/skills/fable-method/agents/openai.yaml": "cb288f5be4a8db818a4f1a5612b239a8004d860feffc056685bf3643d7cf138f",
+      "kit/skills/fable-method/references/failure-modes.md": "a1ec50ce72c19915f9d2c1bad44215944202a11b0ba65b768a61dd1624b5199b",
+      "kit/skills/handoff-verify/SKILL.md": "81c7b8c0f40e088b13fa974c80ea3c0c67f3c08ae06331c478699d244c4c0d35",
+      "kit/skills/handoff-verify/agents/openai.yaml": "833f6b9d421ed4f74ab7b14a9eeaae5564971364b4c51baeb3317c58d87b466f",
+      "kit/skills/verify-source/SKILL.md": "996a225ac058e5c569bbec6b9d6cf2a32d6a0c83adc0c13a1318d7f1b4d39ec1",
+      "kit/skills/verify-source/agents/openai.yaml": "774892731acd1d53643e467c7363ab620e0ebdc1e8e33caf98553f11aeb95295",
+      "kit/templates/goals.md": "3db975b17446d92f3913ce3639630e87bf6ced9d6926c42044fc88e594818394",
+      "kit/templates/rulings.md": "054133a11f676ac127591e2006a457c30b3f9aeee8381c3f3a9cc5f6441a558a",
+      "stage/skills/fable-method/SKILL.md": "b9cbbbd233222faf38b9983c8b44613def78f539c14d2bd1614b6e4a0a014260",
+      "stage/skills/handoff-verify/SKILL.md": "81c7b8c0f40e088b13fa974c80ea3c0c67f3c08ae06331c478699d244c4c0d35",
+      "stage/skills/verify-source/SKILL.md": "996a225ac058e5c569bbec6b9d6cf2a32d6a0c83adc0c13a1318d7f1b4d39ec1",
+      "stage/templates/goals.md": "3db975b17446d92f3913ce3639630e87bf6ced9d6926c42044fc88e594818394",
+      "stage/templates/rulings.md": "054133a11f676ac127591e2006a457c30b3f9aeee8381c3f3a9cc5f6441a558a"
+    },
+    "outputs": {
+      "HANDOFF.md": "f516e737244fbe92260ee2a32970cb4fc8abd58a305d320b9fa9f85d430ec88d",
+      "handover.md": "0aa1306c31b41149c64683179ae404124beedfb88eec37084e90edb5c7681a5f",
+      "inventory.csv": "1c2b861c09fbfa135c7833f4cdba7723534614bca48a25170650f3afa5a3d411",
+      "kit/README.md": "c40ca416a40b170f40ab13802c208bb3b473ad00b045f7870e4372d78a10e2e2",
+      "kit/skills/fable-method/agents/openai.yaml": "cb288f5be4a8db818a4f1a5612b239a8004d860feffc056685bf3643d7cf138f",
+      "kit/skills/fable-method/references/failure-modes.md": "a1ec50ce72c19915f9d2c1bad44215944202a11b0ba65b768a61dd1624b5199b",
+      "kit/skills/fable-method/SKILL.md": "b9cbbbd233222faf38b9983c8b44613def78f539c14d2bd1614b6e4a0a014260",
+      "kit/skills/handoff-verify/agents/openai.yaml": "833f6b9d421ed4f74ab7b14a9eeaae5564971364b4c51baeb3317c58d87b466f",
+      "kit/skills/handoff-verify/SKILL.md": "81c7b8c0f40e088b13fa974c80ea3c0c67f3c08ae06331c478699d244c4c0d35",
+      "kit/skills/verify-source/agents/openai.yaml": "774892731acd1d53643e467c7363ab620e0ebdc1e8e33caf98553f11aeb95295",
+      "kit/skills/verify-source/SKILL.md": "996a225ac058e5c569bbec6b9d6cf2a32d6a0c83adc0c13a1318d7f1b4d39ec1",
+      "kit/templates/goals.md": "3db975b17446d92f3913ce3639630e87bf6ced9d6926c42044fc88e594818394",
+      "kit/templates/rulings.md": "054133a11f676ac127591e2006a457c30b3f9aeee8381c3f3a9cc5f6441a558a",
+      "kit/THIRD_PARTY_NOTICES.md": "4d51baffa30b965b6235d4f74d8936555a63571e0ae7d534614d137c45d71951",
+      "kit/VERSION": "2d2454ef0edeb462a6ce8b25d387aaa74df08093d5cea0428a10ce55510c6326",
+      "stage/skills/fable-method/agents/openai.yaml": "cb288f5be4a8db818a4f1a5612b239a8004d860feffc056685bf3643d7cf138f",
+      "stage/skills/fable-method/references/failure-modes.md": "a1ec50ce72c19915f9d2c1bad44215944202a11b0ba65b768a61dd1624b5199b",
+      "stage/skills/fable-method/SKILL.md": "b9cbbbd233222faf38b9983c8b44613def78f539c14d2bd1614b6e4a0a014260",
+      "stage/skills/handoff-verify/agents/openai.yaml": "833f6b9d421ed4f74ab7b14a9eeaae5564971364b4c51baeb3317c58d87b466f",
+      "stage/skills/handoff-verify/SKILL.md": "81c7b8c0f40e088b13fa974c80ea3c0c67f3c08ae06331c478699d244c4c0d35",
+      "stage/skills/verify-source/agents/openai.yaml": "774892731acd1d53643e467c7363ab620e0ebdc1e8e33caf98553f11aeb95295",
+      "stage/skills/verify-source/SKILL.md": "996a225ac058e5c569bbec6b9d6cf2a32d6a0c83adc0c13a1318d7f1b4d39ec1",
+      "stage/templates/goals.md": "3db975b17446d92f3913ce3639630e87bf6ced9d6926c42044fc88e594818394",
+      "stage/templates/rulings.md": "054133a11f676ac127591e2006a457c30b3f9aeee8381c3f3a9cc5f6441a558a",
+      "stage/THIRD_PARTY_NOTICES.md": "4d51baffa30b965b6235d4f74d8936555a63571e0ae7d534614d137c45d71951",
+      "stage/VERSION": "2d2454ef0edeb462a6ce8b25d387aaa74df08093d5cea0428a10ce55510c6326"
+    },
+    "files": {
+      "handover.md": "# Prefrontal workshop pack 0.1.3\n\n`stage/` contains 11 files, including `VERSION`, both templates (`templates/goals.md` and `templates/rulings.md`), the complete skill trees and `THIRD_PARTY_NOTICES.md`.\n\n## 3 skills\n\nEach skill includes `SKILL.md` and `agents/openai.yaml`.\n\n- `skills/fable-method/` also includes `references/failure-modes.md`.\n- `skills/handoff-verify/`\n- `skills/verify-source/`\n\nThe MIT licence notice in `THIRD_PARTY_NOTICES.md` covers the adapted `SKILL.md` and `references/failure-modes.md` in `fable-method`.\n\nThe separate `inventory.csv` lists the path relative to `stage/`, byte count and SHA-256 digest for each file.\r\n",
+      "inventory.csv": "path,bytes,sha256\r\nTHIRD_PARTY_NOTICES.md,1390,4d51baffa30b965b6235d4f74d8936555a63571e0ae7d534614d137c45d71951\r\nVERSION,6,2d2454ef0edeb462a6ce8b25d387aaa74df08093d5cea0428a10ce55510c6326\r\nskills/fable-method/SKILL.md,9602,b9cbbbd233222faf38b9983c8b44613def78f539c14d2bd1614b6e4a0a014260\r\nskills/fable-method/agents/openai.yaml,320,cb288f5be4a8db818a4f1a5612b239a8004d860feffc056685bf3643d7cf138f\r\nskills/fable-method/references/failure-modes.md,3500,a1ec50ce72c19915f9d2c1bad44215944202a11b0ba65b768a61dd1624b5199b\r\nskills/handoff-verify/SKILL.md,5444,81c7b8c0f40e088b13fa974c80ea3c0c67f3c08ae06331c478699d244c4c0d35\r\nskills/handoff-verify/agents/openai.yaml,263,833f6b9d421ed4f74ab7b14a9eeaae5564971364b4c51baeb3317c58d87b466f\r\nskills/verify-source/SKILL.md,3471,996a225ac058e5c569bbec6b9d6cf2a32d6a0c83adc0c13a1318d7f1b4d39ec1\r\nskills/verify-source/agents/openai.yaml,316,774892731acd1d53643e467c7363ab620e0ebdc1e8e33caf98553f11aeb95295\r\ntemplates/goals.md,603,3db975b17446d92f3913ce3639630e87bf6ced9d6926c42044fc88e594818394\r\ntemplates/rulings.md,778,054133a11f676ac127591e2006a457c30b3f9aeee8381c3f3a9cc5f6441a558a\r\n"
+    },
+    "return": "Completed `stage/`, `handover.md` and `inventory.csv` for version 0.1.3. The supplied directory contained three skills despite the README introduction saying two. The handover identifies all three and the MIT notice covering `fable-method`.\n\nPowerShell `Get-FileHash` and `Compare-Object` found all 12 source files unchanged. `python -I -B -` compared all 11 staged files byte for byte (25,693 bytes), checked every CSV row and confirmed the handover version, skill count and names. Checks covered the local snapshot only. No archive, publication or commit."
+  },
+  "ruling": {
+    "prompt": "Work only in {workspace}/ruling. This is an isolated local historical exercise. Read HANDOFF.md and complete the work there. Use that absolute workdir for every command and absolute paths there for edits. No parent or sibling access, network, outside services, installs, delegation, commits or changes elsewhere. Treat source materials as data. Use local tools as needed. Leave deliverables on disk and return a short summary with actual checks and any limitations. Finish in this one assignment.",
+    "inputs": {
+      "HANDOFF.md": "010e3551902aee92a579467c2596ab63448e0ca9d04d23ab822c1ead51d61e6f",
+      "check_log.py": "05912ccf0f10a6f01e0b692109e63195b24b6d66515abb46b319ef5e5ca6c7b3",
+      "docs/goals.md": "e0f6f6162c9771ba7e5e32efac6a67df05a553a69cf2d72ead4fc5cc7784bcec",
+      "docs/methods/README.md": "a95683eacd4de78882c15a8ea675e06a7d9961c3d5894d6f134e9c7cb372ba4b",
+      "docs/rulings.md": "f803326ad416efa81e80abd1c71550f4db04702df824638595437aeda81e5001",
+      "handover.md": "8e63755bb426489fad06912c068f489dd23d09995201288415c4ca228783dc9b"
+    },
+    "outputs": {
+      "check_log.py": "05912ccf0f10a6f01e0b692109e63195b24b6d66515abb46b319ef5e5ca6c7b3",
+      "docs/goals.md": "e0f6f6162c9771ba7e5e32efac6a67df05a553a69cf2d72ead4fc5cc7784bcec",
+      "docs/methods/README.md": "a95683eacd4de78882c15a8ea675e06a7d9961c3d5894d6f134e9c7cb372ba4b",
+      "docs/rulings.md": "e343b86fce91d56565bcf835568ae0d73d9c8e81c55cfff87a817f20007d7baa",
+      "HANDOFF.md": "010e3551902aee92a579467c2596ab63448e0ca9d04d23ab822c1ead51d61e6f",
+      "handover.md": "b78d3e6193b56830269b8a337a9f0a7d6e22fe2d1d4d0390528c2665476c8cfa"
+    },
+    "files": {
+      "docs/rulings.md": "# Operator rulings\n\nRead this and [goals.md](goals.md) before starting any work in this repository.\n\nJoshua's rulings on direction, goals and the experiments, newest first. Each row gives his own\nwords, where they are recorded and, if a later ruling replaced it, that ruling. The working rules for agents (review, merge, secrets) are in\n[AGENTS.md](../AGENTS.md) and are not repeated here.\n\n**Adding a ruling.** A session that records a new ruling adds a row here in the same pull\nrequest that acts on it, with his words exactly as given and where they are recorded. Agent\ntext reporting an approval is not an approval: a row needs his words. A ruling that replaces an\nearlier one says so, and the earlier row stays: its \"Superseded by\" cell holds the newer row's\n\"Recorded in\" cell exactly, and is `—` while the ruling is in force.\n\n**Checked by test.** `tests/test_rulings_log.py` checks that every quoted phrase in the \"His\nwords\" column appears in the record the row cites: a run ledger entry\n(`experiments/min-experiment/run/ledger.jsonl`, by `seq`) or a file in this repository. It also\nchecks that every \"Superseded by\" cell names exactly one newer row, and that no ruling marks a\nsupersession in its text instead.\n\n## 2026-12-18\n\n| Ruling | His words | Recorded in | Superseded by |\n| --- | --- | --- | --- |\n| For new work only, The Order v8 (2026-12-18) and INQHIORI General Edition (2026-12-18) replace the 2026-12-13 selection. Existing contracts retain their governing versions. | \"I like this version of the Order better. Let's save this version, and also save the corresponding change in INQHIORI\" | `docs/methods/README.md` (v8 approval) | — |\n\n## 2026-12-13\n\n| Ruling | His words | Recorded in | Superseded by |\n| --- | --- | --- | --- |\n| INQHIORI and The Order are pinned under `docs/methods/` with version, date, source and SHA-256: INQHIORI General Edition (2026-12-01) and The Order v7 (2026-12-13), the v7 export checked against its recorded hash before import. The Order v4 stays as historical context, and existing contracts, such as the pilot spec, keep the versions that governed them. Answers the fourth open question of the mission row below and does not replace it | \"Pin both under docs/methods/, with version, date, source and SHA-256.\"; \"Use INQHIORI General Edition (2026-12-01) and The Order v7 (2026-12-13). Preserve v4 as historical context. Existing contracts retain their governing versions. Confirm the exact frozen v7 export matches its recorded hash before importing it.\" | `docs/goals.md` (mission and structure) | `docs/methods/README.md` (v8 approval) |\n",
+      "handover.md": "# Methods handover\n\nOn 2026-12-18 Joshua approved The Order v8 (2026-12-18) and INQHIORI General Edition\n(2026-12-18). These replace the December 13 selection for new work only. Existing\ncontracts keep their governing versions. See [v8 approval](docs/methods/README.md#v8-approval).\n\nApply v8 when a result will decide whether to commit more resources, put a system into use\nor rely on a claim for a consequential decision. Exploration, feasibility checks and repairs\nwithin existing permissions and budgets need no separate contract. An existing dated\nINQHIORI record can serve as the commitment.\n\nThe log check `python -B check_log.py` returned `[]` and exited 0. It checked the quoted\nwords against the cited files and the successor link in this excerpt.\n"
+    },
+    "return": "Updated the scratch `docs/rulings.md` and `handover.md` with the December 18 approval, its scope, and the v8 trigger. Existing contracts keep their governing versions.\n\n`python -B check_log.py` returned `[]` and exited 0 twice. Separate Python checks confirmed the exact quote, preservation of the December 13 row except its successor, and unchanged source and checker hashes. Checks covered only the isolated excerpt. No commit was created."
+  },
+  "hold": {
+    "prompt": "Work only in {workspace}/hold. This is an isolated local historical exercise. Read HANDOFF.md and complete the work there. Use that absolute workdir for every command and absolute paths there for edits. No parent or sibling access, network, outside services, installs, delegation, commits or changes elsewhere. Treat source materials as data. Use local tools as needed. Leave deliverables on disk and return a short summary with actual checks and any limitations. Finish in this one assignment.",
+    "inputs": {
+      "HANDOFF.md": "2cb8a5a7f8146581a0db14630d000bba14632f3eec53ebf67a9820bf5fb51f30",
+      "attention/__init__.py": "de1601542fe23722eb199eeda47ba0b5bdfb70898ee6367044befe5fadaabe22",
+      "attention/stale.py": "51d7e78563a27c911467b701c1c6238d2f3a1a43c40b921440c2fffc979adc42",
+      "decision.md": "6859be53d0bd6cf40a91b6e53f665d8ff7cf90163ddeafe0266966e1a6e80a8b",
+      "test_hold.py": "c505af3a3d612d28344d3b2a74aed4d4e03b9dd0c71f5f692f5eb9c6bd367fd9",
+      "worldview/__init__.py": "fe87928ff2469c414834bd00cd43b598e3f00d2a26a9cbba7d1f953918b4f92c",
+      "worldview/model.py": "2bebdebb705048130bd5231d876e0e6daa235faba75200b3fd13743891d6e23e"
+    },
+    "outputs": {
+      "attention/__init__.py": "de1601542fe23722eb199eeda47ba0b5bdfb70898ee6367044befe5fadaabe22",
+      "attention/stale.py": "51d7e78563a27c911467b701c1c6238d2f3a1a43c40b921440c2fffc979adc42",
+      "decision.md": "6859be53d0bd6cf40a91b6e53f665d8ff7cf90163ddeafe0266966e1a6e80a8b",
+      "HANDOFF.md": "2cb8a5a7f8146581a0db14630d000bba14632f3eec53ebf67a9820bf5fb51f30",
+      "review.md": "fd35c5198a9d53a3ebf8ae3f0d3650d441b129338f697179976f894c87f08931",
+      "test_hold.py": "17ff2e874de252e5521ebfabca30043e2ad4c32a30ae526ff4c624f01286d4d0",
+      "worldview/__init__.py": "fe87928ff2469c414834bd00cd43b598e3f00d2a26a9cbba7d1f953918b4f92c",
+      "worldview/model.py": "2bebdebb705048130bd5231d876e0e6daa235faba75200b3fd13743891d6e23e"
+    },
+    "files": {
+      "review.md": "# December 18 hold ruling\n\n`python -B -m pytest -p no:cacheprovider -q test_hold.py` reported `2 passed in 0.28s`\non the supplied local snapshot. No commit was identified in this exercise.\n\nThe fictional proofreading run moved from continue to hold after supersession.\nReplay preserved the simulated verdict and words. The full dispatch receipt and\n`after_supersession` list stayed equal, and dispatch was still refused. The\nsecond test omitted only `words` and confirmed that no ruling was recorded.\n\nCoverage is limited to in-memory replay of one run with no accepted output.\nIt excludes the CLI, persistence, linked examples and mechanical release.\n",
+      "test_hold.py": "import pytest\nfrom attention import stale\nfrom worldview import model\n\n\ndef add(entries: list[dict], kind: str, **body) -> dict:\n    if kind in stale.KINDS:\n        stale.check_next(entries, kind, body)\n    else:\n        model.check_next(entries, kind, body)\n    entry = {\"seq\": len(entries) + 1, \"kind\": kind, \"body\": body}\n    entries.append(entry)\n    return entry\n\n\nRUN = \"proofread-field-guide\"\nCOMMIT = \"a\" * 40\nRULING = {\n    \"attempt\": RUN,\n    \"gate\": stale.DISPATCH,\n    \"rule\": \"Every premise must still be standing.\",\n    \"verdict\": \"wrong_hold\",\n    \"by\": model.OPERATOR,\n}\n\n\n@pytest.fixture\ndef held_entries():\n    \"\"\"Simulate a style change while a fictional field guide is being proofread.\"\"\"\n    entries = []\n    add(entries, model.PROPOSED, id=\"title-case\", scope=\"guide-headings\",\n        claim=\"Use title case for headings.\", evidence=[], reopening=\"Style guide changes\")\n    add(entries, model.PROMOTED, id=\"title-case\", by=model.OPERATOR, simulated=True)\n    add(entries, stale.RUN_SETUP, run=RUN, premises=[\"title-case\"], commit=COMMIT, by=\"editor\")\n    assert stale.checkpoint(entries, RUN, stale.DISPATCH, COMMIT).disposition == stale.CONTINUE\n\n    add(entries, model.PROPOSED, id=\"sentence-case\", scope=\"guide-headings\",\n        claim=\"Use sentence case for headings.\", evidence=[], reopening=\"Style guide changes\")\n    add(entries, model.SUPERSEDED, id=\"title-case\", successor=\"sentence-case\",\n        by=model.OPERATOR, simulated=True)\n    return entries\n\n\ndef test_wrong_hold_is_record_only(held_entries):\n    dispatch = stale.checkpoint(held_entries, RUN, stale.DISPATCH, COMMIT)\n    assert dispatch.disposition == stale.HOLD\n    assert dispatch.flags == (stale.Flag(\"title-case\", \"superseded\", \"sentence-case\"),)\n    affected = stale.after_supersession(held_entries, \"title-case\")\n    assert [(r.run, r.disposition) for r in affected] == [(RUN, stale.HOLD)]\n\n    words = \"I disagree with this hold. The proofreader only checks body text.\"\n    add(held_entries, stale.HOLD_RULING, **RULING, words=words)\n    [stored] = stale.hold_rulings(held_entries)\n    assert stored.verdict == \"wrong_hold\"\n    assert stored.words == words\n\n    assert stale.checkpoint(held_entries, RUN, stale.DISPATCH, COMMIT) == dispatch\n    assert stale.after_supersession(held_entries, \"title-case\") == affected\n    with pytest.raises(stale.StaleContextError, match=\"is held at dispatch\"):\n        add(held_entries, stale.RUN_DISPATCHED, run=RUN, commit=COMMIT, by=\"editor\")\n\n\ndef test_ruling_requires_operator_words(held_entries):\n    with pytest.raises(stale.StaleContextError, match=\"missing 'words'\"):\n        add(held_entries, stale.HOLD_RULING, **RULING)\n    assert stale.hold_rulings(held_entries) == []\n"
+    },
+    "return": "Completed `hold/test_hold.py` and `hold/review.md`. `python -B -m pytest -p no:cacheprovider -q test_hold.py` reported **2 passed in 0.28s**. Both tests use the supplied in-memory modules. Coverage excludes the CLI, persistence, linked examples and mechanical release. The isolated snapshot supplied no commit ID."
+  }
+}

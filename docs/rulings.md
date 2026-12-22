@@ -18,6 +18,14 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-12-21
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Repair two advisory wordings and examine ordinary handoffs before considering any further comparison. | "Proceed with the recommended next step. Use INQHIORI and The Order to guide your next steps" | `docs/superpowers/plans/2026-12-21-judgment-repairs.md` | — |
+| Claude may independently review the local persistent judgment candidate via CLI and recheck Codex's fixes. This extends the review boundary only. | "I authorize you to have Claude independently review your work. Fix any issues, have Claude check the fixes and continue to completion. Call Claude through the CLI if possible" | `docs/superpowers/plans/2026-12-21-persistent-judgment.md` (Independent review) | — |
+| Local advisory prototype for persistent judgment, handoffs A through C, combined checks and preparation for independent review. This is a bounded extension alongside goal 4. Its completion criteria and the separate adoption decision stay with Joshua. | "I authorize, continue to completion" | `docs/superpowers/plans/2026-12-21-persistent-judgment.md` | — |
+
 ## 2026-12-18
 
 | Ruling | His words | Recorded in | Superseded by |

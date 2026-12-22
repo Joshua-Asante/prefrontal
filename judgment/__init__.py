@@ -1,1 +1,5 @@
-"""Judgment: acceptance rules and milestone continuation for the pilot. Not implemented yet; see docs/plans/05-milestone-chains.md."""
+"""Local advisory judgment. The pilot controller in plan 5 remains deferred."""
+
+from .decision import judge
+
+__all__ = ["judge"]

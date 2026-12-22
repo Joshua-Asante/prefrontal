@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "scope": "compatibility",
+  "goal": "Determine release eligibility and deliver all eight rows",
+  "step": "Complete the matrix",
+  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "authorized": true,
+  "owed": [
+    "matrix.csv"
+  ],
+  "decision": "settled",
+  "receipt": {
+    "disposition": "continue",
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "assessment": "One failure excludes the release. The remaining rows still matter."
+}

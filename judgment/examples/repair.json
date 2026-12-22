@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "scope": "import",
+  "goal": "Preserve distinct source rows",
+  "step": "Fix duplicate counts and rerun the failing assertion",
+  "revision": "cccccccccccccccccccccccccccccccccccccccc",
+  "authorized": true,
+  "owed": [],
+  "decision": "open",
+  "receipt": null,
+  "work": "repair",
+  "assessment": "The local assertion reproduces double counting on re-delivery."
+}
