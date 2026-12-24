@@ -1,4 +1,6 @@
-"""``python -m attention``: the stale-context slice's command line (plan 10, PRs C to E).
+"""``prefrontal``, or ``python -m attention``: the stale-context slice's command line.
+
+Built by plan 10 (PRs C to E); installed as a command by plan 11 (PR 11C).
 
 The ledger is ``<repo>/.prefrontal/ledger.jsonl`` with its ``.head`` anchor, one per target
 repository (Joshua, 2026-12-18). Every write is checked first (``stale.check_next`` or
@@ -21,10 +23,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from attention import rerun, stale
+from attention import place, rerun, stale
 from worldview import ledger, model
 
-LEDGER = Path(".prefrontal") / "ledger.jsonl"
+LEDGER = place.LEDGER
 
 
 class UsageError(Exception):
@@ -63,7 +65,7 @@ def _plain(value):
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="python -m attention", description=__doc__.split("\n")[0])
+    parser = argparse.ArgumentParser(prog="prefrontal", description=__doc__.split("\n")[0])
     parser.add_argument("--repo", default=".", help="the target repository (default: here)")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -118,6 +120,8 @@ def _parser() -> argparse.ArgumentParser:
     again.add_argument("example")
     again.add_argument("--commit", default="HEAD")
     again.add_argument("--timeout", type=float, default=600, help="seconds (default 600)")
+    again.add_argument("--python", help="the interpreter to run pytest with (default: the one "
+                                        "running this command)")
 
     ruling = sub.add_parser("rule-hold", help="record the operator's ruling on a hold; it "
                                               "releases nothing")
@@ -134,8 +138,7 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _execute(args: argparse.Namespace) -> tuple[int, object]:
-    # One ledger per repository: resolve its top level, so a subdirectory never gets a second.
-    repo = Path(_git(Path(args.repo), "rev-parse", "--show-toplevel"))
+    repo = place.repository(Path(args.repo))
     path = repo / LEDGER
     command = args.command
     if command == "runs":
@@ -150,7 +153,7 @@ def _execute(args: argparse.Namespace) -> tuple[int, object]:
         return (1 if receipt.disposition == stale.HOLD else 0), receipt
     if command == "rerun":
         entry = rerun.rerun(repo, args.example, _commit(repo, args.commit),
-                            timeout=args.timeout)
+                            timeout=args.timeout, python=args.python)
         outcome = entry["body"]["outcome"]
         return (0 if outcome == stale.PASSED else 1), {
             "recorded": True, "seq": entry["seq"], "kind": entry["kind"], **entry["body"]}
@@ -198,7 +201,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2 if exc.code else 0
     try:
         code, result = _execute(args)
-    except (UsageError, rerun.RerunError) as exc:
+    except (UsageError, place.PlaceError, rerun.RerunError) as exc:
         code, result = 2, {"recorded": False, "error": str(exc)}
     except (stale.StaleContextError, model.WorldviewError, ledger.LedgerError) as exc:
         code, result = 1, {"recorded": False, "error": str(exc)}

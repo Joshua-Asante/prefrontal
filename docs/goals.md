@@ -141,6 +141,7 @@ beyond trading and combine it with Worldview into Prefrontal, the flagship.
     SHA-256." and "Use INQHIORI General Edition (2026-12-01) and The Order v7 (2026-12-13).
     Preserve v4 as historical context. Existing contracts retain their governing versions.
     Confirm the exact frozen v7 export matches its recorded hash before importing it."
+    For new work, see the [December 18 update to The Order v8 and INQHIORI](methods/README.md#v8-approval).
   - **Worldview:** "Import the original v0.1 specification unchanged under docs/spec/worldview/.
     Add a README distinguishing the original vision, existing prototype, authorized scope and
     deferred capabilities." and "Preserve failed and inconclusive evidence. Recording evidence,
@@ -352,6 +353,20 @@ fails. The action is fixed before the result is in.
   is released only mechanically (set up again on the successor premise, or a passing re-run), and
   no pattern is learned from his rulings, as decision 2 of 2026-12-07 says. Built as plan 10's
   PR E. This does not change goal 4's done check.
+- **Ruling (2026-12-23), the slice in agent sessions:** in a local Claude session, after Codex's
+  review of [plan 11](plans/11-slice-in-sessions.md), Joshua was asked "Do you approve building
+  stage 1 with the plan's three recommendations?" and answered "Approve stage 1". So plan 11's PRs
+  11A, 11C, 11D and 11E are built before the trial on an independent codebase: an installable
+  `prefrontal` command and Claude Code hooks that show the standing decisions at session start and
+  check a `git push`. The three recommendations he accepted: (1) the trial uses one checkout in
+  sequence, so it says nothing about parallel worktrees; (2) a run is held only for the decisions
+  the agent names, with everything it was shown also recorded, which narrows the 2026-11-22 wording
+  ("shown"); (3) after a decision ends, a new setup alone no longer releases earlier work on the
+  branch: every example linked to the successor must pass on the commit, and only where there is
+  none may the agent record a reassessment with its reason. The third amends the 2026-12-18 ruling
+  on holds, that a held run is released only mechanically. Stage 2 (shared ledger, Codex hooks,
+  mid-session warnings), the trial and any spending are not authorized. This does not change goal
+  4's done check.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 

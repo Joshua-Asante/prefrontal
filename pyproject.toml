@@ -1,0 +1,19 @@
+# Installs the stale-context slice as one command, `prefrontal` (plan 11, PR 11C). Only the two
+# packages it needs are included, and nothing is needed at run time beyond Python and git.
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prefrontal"
+version = "0.1.0"
+description = "Flags agent work that rests on a superseded decision."
+# The only version CI runs.
+requires-python = ">=3.14"
+classifiers = ["Private :: Do Not Upload"]
+
+[project.scripts]
+prefrontal = "attention.__main__:main"
+
+[tool.setuptools]
+packages = ["attention", "worldview"]
