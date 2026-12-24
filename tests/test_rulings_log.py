@@ -132,3 +132,18 @@ def test_a_superseded_row_must_name_one_newer_successor():
                     ROOT)  # names two rows
     free_text = '| A, **Superseded by seq 2** | "yes" | ledger seq 1 | — |'
     assert problems(f"{newer}\n{free_text}", ledger_texts, ROOT)
+
+
+def test_december_17_replaces_only_the_mission_sentence_and_supervision_measures():
+    rows = _rows(RULINGS.read_text(encoding="utf-8"))
+    successor = "`docs/goals.md` (mission and priorities, 2026-12-17)"
+    retired = [words for _, words, _, target in rows if target == successor]
+    assert len(retired) == 2
+    assert any("while reducing the human attention" in words for words in retired)
+    assert any("per operator hour" in words and "operator minutes" in words for words in retired)
+    for phrase in ("umbrella for this unified system", "Worldview is merging with Prefrontal",
+                   "Avoid composite scores", "Register concrete thresholds",
+                   "No additional implementation, spending or experiment starts"):
+        assert all(phrase not in words for words in retired)
+        assert any(phrase in words and target == NOT_SUPERSEDED
+                   for _, words, _, target in rows)

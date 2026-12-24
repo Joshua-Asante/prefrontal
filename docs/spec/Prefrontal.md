@@ -2,7 +2,9 @@
 
 Nov 13, 2026 · @Joshua
 
-Prefrontal is an executive decision-making system for humans and autonomous agents (Joshua's words, 2026-12-13). Its mission, in his words: "The mission of Prefrontal is to improve the quality of consequential decisions over time while reducing the human attention required to make and execute them." Its objective covers both decisiveness and decision quality. The rulings are in [docs/goals.md](../goals.md#mission-and-structure).
+The mission of Prefrontal is to improve the quality of consequential decisions over time and ensure their consistent execution by humans and autonomous agents.
+
+The [primary measures](../goals.md#mission-and-structure) are decision quality, execution reliability and decisiveness. Evidence of reliable performance can support a decision to grant more autonomy. Reducing supervision time is a possible benefit, outside the success criteria.
 
 Its Control faculty keeps the operator's plan in front of the agent, checks the agent's work against evidence approved in advance, and governs how much the agent may do on its own. It works during the run, for cloud agents and agents with their own computer.
 
@@ -48,8 +50,8 @@ The parallel follows Norman and Shallice's supervisory attentional system. It is
 
 ## Principles across the stack
 
-- **Judged by outcomes.** Prefrontal is judged by whether it helps its operator make better decisions, execute them more consistently, and require progressively less supervision to do so. Every proposed capability should eventually show which of these it improves and at what cost. (Operator ruling, 2026-12-13.)
-- **Three measures, kept apart.** Quality: independently justified decisions, consequential errors and later outcomes. Decisiveness: executed, precommitted decisions per operator hour; a timely, warranted stop counts. Attention: total operator minutes per independently justified decision carried out, including preparation, review, correction and upkeep. Higher throughput must never hide worse decision quality. Each is compared against the existing workflow, with no composite score for now, and concrete thresholds are registered before any test. (Operator ruling, 2026-12-13.)
+- **Judged by outcomes.** Compare independently justified decisions, consequential errors and later outcomes against the existing workflow. Check whether execution follows current commitments, avoids rework and leaves unrelated work alone. Judge decisiveness by timely action or warranted stops. Register thresholds before testing and report each dimension separately. Speed cannot compensate for an error.
+- **Earned autonomy.** Report correct execution without intervention alongside missed escalations and unnecessary interruptions. The operator decides whether to change authority. Do not log operator time. Preserve prior records and disclose any resulting gaps in frozen protocols. See the [2026-12-17 ruling](../goals.md#mission-and-structure).
 - **Evidence, belief and action are separate decisions.** Failed and inconclusive evidence is kept. Recording evidence, promoting a belief and authorizing action are each decided on their own. (Operator ruling, 2026-12-13, on Worldview.)
 - **Bounded claims.** A result says which approved checks passed on which commit, and what they didn't cover. Nothing is called verified.
 - **The operator holds authority.** A track record can justify wider autonomy, but only the operator grants it.
