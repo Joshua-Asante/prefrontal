@@ -106,6 +106,14 @@ def _parser() -> argparse.ArgumentParser:
     none.add_argument("--commit", default="HEAD")
     none.add_argument("--by", required=True)
 
+    again = sub.add_parser("reassess", help="record that work resting on an ended decision was "
+                                            "checked against what stands now, at a commit")
+    again.add_argument("run")
+    again.add_argument("--ended", required=True)
+    again.add_argument("--reason", required=True)
+    again.add_argument("--commit", default="HEAD")
+    again.add_argument("--by", required=True)
+
     show = sub.add_parser("show", help="show a session the standing decisions and its run id")
     show.add_argument("--session", required=True)
 
@@ -208,6 +216,14 @@ def _execute(args: argparse.Namespace) -> tuple[int, object]:
         flags = stale.check_setup(ledger.read(path), args.premise)
         if flags:
             return 1, {"recorded": False, "flags": flags, **body}
+    elif command == "reassess":
+        kind, body = stale.REASSESSED, {"run": args.run, "ended": args.ended,
+                                        "reason": args.reason,
+                                        "commit": _commit(repo, args.commit), "by": args.by}
+        beliefs = model.replay(ledger.read(path))
+        successor = (stale.successor_of(beliefs, args.ended) if args.ended in beliefs else None)
+        if successor is not None:
+            body["successor"] = successor
     elif command == "no-premise":
         kind, body = stale.RUN_NO_PREMISE, {"run": args.run, "reason": args.reason,
                                             "commit": _commit(repo, args.commit), "by": args.by}

@@ -22,6 +22,9 @@ That happened once, at run ledger seq 25, and on 2026-11-22 the operator lifted 
 
 - [`sessions.py`](sessions.py) and [`hooks.py`](hooks.py), plan 11's PR 11D: `prefrontal init` prints the Claude Code user settings that call the hooks, and changes nothing. At session start the hook records every standing decision as shown (`decisions_shown`) and tells the agent its run id and how to record which ones it relies on (`setup`) or that none apply (`no-premise`). A run that was shown decisions can only be recorded while they are still the whole standing set. In a repository with no ledger the hook does nothing. Tests: [`test_sessions.py`](../tests/attention/test_sessions.py).
 
-Only reliance and links that were recorded are caught.
+- [`push.py`](push.py) and two more hooks, plan 11's PR 11E: before a `git push` in the Bash or PowerShell tool, the push is refused, with what to do next, unless the session recorded what it relies on under the decisions standing now, every example linked to those passes on HEAD, and earlier work on the branch that rested on a decision since ended was checked again: by the successor's linked examples or, where there are none, by `reassess` with a reason. After a git command, the hooks record commits by branch (`work_committed`) and pushes that a remote-tracking ref confirms (`run_dispatched`, `push_checked`). Tests: [`test_push.py`](../tests/attention/test_push.py).
+  - **Not caught:** a push from a script, an alias, a GitHub tool or another program; commits made outside the session's own git commands; work whose branch was renamed or moved; a reassessment that is not true. If the hook is missing, crashes or times out, the push goes through.
+
+Only reliance and links that were recorded are caught, except that a session which committed without saying what it relied on counts as relying on every decision it was shown.
 
 The pilot already puts the requirement and scope in front of the worker through the `prefrontal` command line (plan 4). That is part of the acceptance layer, not Attention.

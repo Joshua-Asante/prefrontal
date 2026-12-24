@@ -1,0 +1,368 @@
+"""The push check (plan 11, PR 11E): what is read, what is refused, and what releases it."""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from attention import __main__ as cli  # noqa: E402
+from attention import hooks, push, stale  # noqa: E402
+from worldview import ledger  # noqa: E402
+
+
+# Reading the command -----------------------------------------------------------------------
+
+@pytest.mark.parametrize("command", [
+    "git status", 'git commit -m "push it"', "git stash push -m x", "git log --grep push",
+    'git commit -m "$(cat <<\'EOF\'\nexplain git push\nEOF\n)"', "echo push", "npm run push",
+])
+def test_not_a_push(command):
+    assert push.read(command) is None
+
+
+@pytest.mark.parametrize("command, remote, source", [
+    ("git push", None, None),
+    ("git push origin HEAD", "origin", "HEAD"),
+    ("git push -u origin feature 2>&1 | tail -3", "origin", "feature"),
+    ("git push --force-with-lease=x:abc origin +HEAD:feature", "origin", "HEAD"),
+    ("git push && gh pr create --fill", None, None),
+    ("git push > out.txt 2>&1", None, None),
+    ("git.exe push -q origin HEAD", "origin", "HEAD"),
+])
+def test_a_plain_push_is_read(command, remote, source):
+    for powershell in (False, True):
+        assert push.read(command, powershell=powershell) == push.Push(None, remote, source, True)
+
+
+@pytest.mark.parametrize("command", [
+    "git push --dry-run", "git push -n origin x", "git push origin --delete old",
+    "git push origin :old",
+])
+def test_a_push_that_sends_no_work_is_let_through(command):
+    assert push.read(command).sends is False
+
+
+@pytest.mark.parametrize("command", [
+    "git commit -m x && git push", "cd sub && git push", "git add .\ngit push",
+    "git -c push.default=matching push", "git --git-dir=x push", "GIT_DIR=x git push",
+    "timeout 60 git push", "env A=1 git push", 'bash -c "git push"', "eval 'git push'",
+    "git push origin a b", "git push --all", "git push --mirror", "git push --tags",
+    "git push --follow-tags", "git push --some-new-flag", "git push origin $BRANCH",
+    "git push origin $(git branch --show-current)", "git push origin `x`",
+    "git push; git push", 'git push origin "unclosed',
+])
+def test_a_push_that_cannot_be_read_with_confidence_is_refused(command):
+    with pytest.raises(push.Unreadable):
+        push.read(command)
+
+
+@pytest.mark.parametrize("command, makes", [
+    ("git commit -m x", True), ("git add . && git commit -m x", True), ("git pull", True),
+    ("git -c a=b cherry-pick x", True), ("git switch main", False), ("git log", False),
+])
+def test_commands_that_make_commits(command, makes):
+    assert push.makes_commits(command) is makes
+
+
+# The rules, on a repository with a remote --------------------------------------------------
+
+def git(repo: Path, *args: str) -> str:
+    return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t",
+                           "-c", "user.email=t@example.invalid", "-c", "core.autocrlf=false",
+                           *args], capture_output=True, text=True, check=True).stdout.strip()
+
+
+class Project:
+    """A target repository, driven as Claude Code would drive it."""
+
+    def __init__(self, root: Path, capsys):
+        self.repo, self.capsys = root / "main", capsys
+        self.repo.mkdir()
+        git(root, "init", "-q", "--bare", str(root / "remote.git"))
+        git(self.repo, "init", "-q", "-b", "main")
+        git(self.repo, "remote", "add", "origin", str(root / "remote.git"))
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "start")
+
+    def run(self, *argv: str) -> tuple[int, dict]:
+        code = cli.main(["--repo", str(self.repo), *argv])
+        return code, json.loads(self.capsys.readouterr().out)
+
+    def ok(self, *argv: str) -> None:
+        code, out = self.run(*argv)
+        assert code == 0, out
+
+    def decide(self, name: str, old: str | None = None) -> None:
+        self.ok("propose", name, "--scope", "s", "--claim", f"claim {name}", "--reopening", "r")
+        self.ok(*(("supersede", old, name) if old else ("promote", name)), "--by", "operator")
+
+    def start(self, session: str, source: str = "startup") -> None:
+        hooks.session_start({"cwd": str(self.repo), "session_id": session, "source": source})
+
+    def rely(self, run: str, *premises: str) -> None:
+        flags = [word for premise in premises for word in ("--premise", premise)]
+        self.ok("setup", run, *flags, "--by", "claude")
+
+    def payload(self, session: str, command: str, tool: str = "Bash", cwd=None) -> dict:
+        return {"cwd": str(cwd or self.repo), "session_id": session, "tool_name": tool,
+                "tool_input": {"command": command}}
+
+    def held(self, session: str, command: str = "git push origin HEAD", **more) -> str | None:
+        answer = hooks.before_git(self.payload(session, command, **more))
+        if answer is None:
+            return None
+        said = answer["hookSpecificOutput"]
+        assert said["permissionDecision"] == "deny"
+        return said["permissionDecisionReason"]
+
+    def commit(self, session: str, path: str = "a.txt", text: str | None = None) -> str:
+        target = self.repo / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes((text or f"{len(self.entries())}\n").encode())
+        git(self.repo, "add", path)
+        git(self.repo, "commit", "-q", "-m", "work")
+        assert hooks.after_git(self.payload(session, "git commit -m work")) is None
+        return git(self.repo, "rev-parse", "HEAD")
+
+    def push(self, session: str) -> None:
+        assert self.held(session) is None
+        git(self.repo, "push", "-q", "origin", "HEAD")
+        assert hooks.after_git(self.payload(session, "git push origin HEAD")) is None
+
+    def entries(self) -> list[dict]:
+        return ledger.read(self.repo / ".prefrontal" / "ledger.jsonl")
+
+
+@pytest.fixture
+def project(tmp_path: Path, capsys) -> Project:
+    made = Project(tmp_path, capsys)
+    made.decide("d1")
+    return made
+
+
+def test_a_session_that_recorded_nothing_is_held_then_released_by_recording(project):
+    assert "not recorded" in project.held("s")
+    project.start("s")
+    assert "setup s:1" in project.held("s")
+    project.rely("s:1", "d1")
+    assert project.held("s") is None
+
+
+def test_two_commits_and_two_pushes_are_one_run(project):
+    project.start("s")
+    project.rely("s:1", "d1")
+    first = project.commit("s")
+    project.push("s")
+    second = project.commit("s")
+    project.push("s")
+    [run] = stale.runs(project.entries())
+    assert run.dispatches == (first, second)
+    assert [check.commit for check in stale.push_checks(project.entries())] == [first, second]
+
+
+def test_a_push_with_no_premises_is_let_through_and_recorded(project):
+    project.start("s")
+    project.ok("no-premise", "s:1", "--reason", "docs", "--by", "claude")
+    project.commit("s")
+    project.push("s")
+    assert len(stale.push_checks(project.entries())) == 1
+
+
+def test_any_change_to_the_standing_decisions_asks_for_a_new_record(project):
+    project.start("s")
+    project.ok("no-premise", "s:1", "--reason", "docs", "--by", "claude")
+    project.decide("d2")
+    assert "have changed" in project.held("s")
+    project.start("s", "resume")  # being shown is not enough
+    assert "s:2 has not recorded" in project.held("s")
+
+
+def stale_work(project: Project) -> None:
+    """Session s builds on d1 on a branch made after it started; d2 then replaces d1."""
+    project.start("s")
+    project.rely("s:1", "d1")
+    git(project.repo, "switch", "-q", "-c", "feature")
+    project.commit("s")
+    project.decide("d2", old="d1")
+
+
+@pytest.mark.parametrize("session", ["s", "later"])
+def test_recording_again_does_not_release_work_built_on_the_old_decision(project, session):
+    # Found by Codex on the plan: a new setup alone released the same commit. A later session,
+    # which never saw d1, must not release it either.
+    stale_work(project)
+    project.ok("show", "--session", session)
+    run = "s:2" if session == "s" else "later:1"
+    project.rely(run, "d2")
+    reason = project.held(session)
+    assert "s:1" in reason and "'d1'" in reason and f"reassess {run} --ended d1" in reason
+    project.ok("reassess", run, "--ended", "d1", "--reason", "rebuilt on d2", "--by", "claude")
+    project.push(session)
+
+
+def test_a_reassessment_covers_one_commit_until_it_is_pushed(project):
+    stale_work(project)
+    project.ok("show", "--session", "s")
+    project.rely("s:2", "d2")
+    project.ok("reassess", "s:2", "--ended", "d1", "--reason", "r", "--by", "claude")
+    project.commit("s")
+    assert "reassess" in project.held("s")
+    project.ok("reassess", "s:2", "--ended", "d1", "--reason", "r", "--by", "claude")
+    project.push("s")
+    project.commit("s")  # later work builds on a push that was checked
+    assert project.held("s") is None
+
+
+def test_uncommitted_work_carried_past_the_change_is_still_held(project):
+    project.start("s")
+    project.rely("s:1", "d1")
+    project.decide("d2", old="d1")
+    project.ok("show", "--session", "s")
+    project.rely("s:2", "d2")
+    project.commit("s")
+    assert "reassess" in project.held("s")
+
+
+def test_work_by_a_run_that_never_said_what_it_relied_on_is_held(project):
+    # Seen in the first live session: the agent committed before recording anything, then the
+    # decision changed, so there was no recorded reliance to follow.
+    project.start("s")
+    project.commit("s")
+    project.decide("d2", old="d1")
+    for session, run in (("s", "s:2"), ("later", "later:1")):
+        project.ok("show", "--session", session)
+        project.rely(run, "d2")
+        assert "s:1" in project.held(session) and "--ended d1" in project.held(session)
+
+
+def test_work_committed_before_the_run_was_recorded_is_held_too(project):
+    project.start("s")
+    project.commit("s")
+    project.rely("s:1", "d1")
+    project.decide("d2", old="d1")
+    project.ok("show", "--session", "s")
+    project.rely("s:2", "d2")
+    assert "--ended d1" in project.held("s")
+
+
+def test_work_on_another_branch_is_not_held(project):
+    stale_work(project)
+    git(project.repo, "switch", "-q", "main")
+    project.ok("show", "--session", "other")
+    project.rely("other:1", "d2")
+    project.commit("other", "b.txt")
+    assert project.held("other") is None
+
+
+def test_an_unrelated_decision_ending_holds_nothing_built_on_others(project):
+    project.decide("e1")
+    project.start("s")
+    project.rely("s:1", "d1")
+    project.commit("s")
+    project.decide("e2", old="e1")
+    project.ok("show", "--session", "s")
+    project.rely("s:2", "d1")
+    assert project.held("s") is None
+
+
+def test_a_linked_example_must_pass_even_if_the_run_leaves_its_decision_out(project):
+    test = "tests/test_value.py"
+    project.start("s")
+    project.rely("s:1", "d1")
+    project.commit("s", "value.py", "VALUE = 1\n")
+    project.ok("propose", "d2", "--scope", "s", "--claim", "c", "--reopening", "r")
+    (project.repo / "tests").mkdir()
+    (project.repo / test).write_text("import pathlib\n\n\ndef test_value():\n"
+                                     "    assert pathlib.Path('value.py').read_text() == "
+                                     "'VALUE = 2\\n'\n")
+    git(project.repo, "add", test)
+    git(project.repo, "commit", "-q", "-m", "example")
+    project.ok("link", "ex", "--premise", "d2", "--test-id", f"{test}::test_value", "--by", "c")
+    project.ok("supersede", "d1", "d2", "--by", "operator")
+    project.ok("show", "--session", "s")
+    project.ok("no-premise", "s:2", "--reason", "none", "--by", "claude")
+    assert "'ex' is untested" in project.held("s")
+    code, out = project.run("reassess", "s:2", "--ended", "d1", "--reason", "r", "--by", "c")
+    assert code == 1 and "must pass" in out["error"]
+    assert project.run("rerun", "ex")[0] == 1
+    assert "'ex' is failed" in project.held("s")
+    project.commit("s", "value.py", "VALUE = 2\n")
+    project.ok("rerun", "ex")
+    assert project.held("s") is None
+
+
+def test_work_can_be_released_when_nothing_replaces_the_decision(project):
+    stale_work(project)
+    path = project.repo / ".prefrontal" / "ledger.jsonl"
+    ledger.append(path, "belief_retired", {"id": "d2", "by": "operator", "simulated": False})
+    project.ok("show", "--session", "s")
+    project.ok("no-premise", "s:2", "--reason", "nothing stands", "--by", "claude")
+    assert "nothing in its place" in project.held("s")
+    project.ok("reassess", "s:2", "--ended", "d1", "--reason", "removed it", "--by", "claude")
+    assert project.held("s") is None
+
+
+def test_only_the_checked_out_branch_may_be_sent(project):
+    project.start("s")
+    project.rely("s:1", "d1")
+    git(project.repo, "branch", "other")
+    assert "not the checked-out branch" in project.held("s", "git push origin other")
+    assert project.held("s", "git push origin main") is None
+    git(project.repo, "config", "push.default", "matching")
+    assert "configured" in project.held("s", "git push")
+    git(project.repo, "switch", "-q", "--detach")
+    assert "detached" in project.held("s")
+
+
+def test_both_shells_and_another_directory_are_checked(project, tmp_path):
+    for tool in ("Bash", "PowerShell"):
+        assert "not recorded" in project.held("s", tool=tool)
+        assert "before or around" in project.held("s", "git add .; git push", tool=tool)
+    assert "not recorded" in project.held("s", "git -C main push", cwd=tmp_path)
+
+
+def test_a_repository_without_a_ledger_is_never_held(tmp_path):
+    git(tmp_path, "init", "-q")
+    for command in ("git push", "git commit -m x && git push", "git push --all"):
+        payload = {"cwd": str(tmp_path), "session_id": "s", "tool_name": "Bash",
+                   "tool_input": {"command": command}}
+        assert hooks.before_git(payload) is None and hooks.after_git(payload) is None
+
+
+def test_a_broken_ledger_or_a_linked_worktree_holds_the_push(project, tmp_path):
+    git(project.repo, "worktree", "add", "-q", str(tmp_path / "linked"), "-b", "side")
+    assert "linked git worktree" in project.held("s", cwd=tmp_path / "linked")
+    (project.repo / ".prefrontal" / "ledger.jsonl").unlink()
+    assert "does not" in project.held("s")
+    said = hooks.after_git(project.payload("s", "git commit -m x"))
+    assert "could not record" in said["hookSpecificOutput"]["additionalContext"]
+
+
+def test_a_push_that_did_not_happen_is_not_recorded(project):
+    project.start("s")
+    project.rely("s:1", "d1")
+    project.commit("s")
+    assert project.held("s") is None
+    hooks.after_git(project.payload("s", "git push origin HEAD | tail -1"))
+    assert stale.push_checks(project.entries()) == []
+
+
+def test_reassessing_a_standing_decision_is_refused(project):
+    project.start("s")
+    project.rely("s:1", "d1")
+    code, out = project.run("reassess", "s:1", "--ended", "d1", "--reason", "r", "--by", "c")
+    assert code == 1 and "not an ended decision" in out["error"]
+
+
+def test_the_settings_cover_both_shells(monkeypatch, tmp_path):
+    monkeypatch.setattr(hooks.shutil, "which", lambda name: str(tmp_path / "prefrontal"))
+    wired = hooks.settings()["hooks"]
+    for event in ("PreToolUse", "PostToolUse", "PostToolUseFailure"):
+        assert [(g["matcher"], g["hooks"][0]["if"]) for g in wired[event]] == [
+            ("Bash", "Bash(git *)"), ("PowerShell", "PowerShell(git *)")]

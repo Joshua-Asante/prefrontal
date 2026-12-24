@@ -1,4 +1,4 @@
-"""Attention's stale-context slice: which premises each run relied on (plan 10; plan 11, 11D).
+"""Attention's stale-context slice: which premises each run relied on (plan 10; plan 11, 11D-E).
 
 Goal 4's ruling of 2026-11-22 (``docs/goals.md``): from a record of which premises (Worldview
 beliefs) each run was shown, the slice flags at run setup any premise the operator has
@@ -16,6 +16,13 @@ Ledger entry kinds, beside Worldview's own:
   only while that is still the whole standing set.
 * ``run_no_premise``: ``run, commit, reason, by``. A shown run that relies on none of them. It
   counts as a run, so it can be dispatched and have outputs accepted.
+* ``work_committed``: ``session, branch, commit``. A session's git command put this commit on this
+  branch. Sessions often start on one branch and work on another, so the branch is taken here.
+* ``reassessed``: ``run, ended, successor, commit, reason, by``. A run's statement that work which
+  relied on an ended decision was checked, at this commit, against the decision standing in its
+  place (``successor`` is left out when none is). It is a statement, not a test, and is refused
+  while the successor has a linked example (Joshua, 2026-12-23).
+* ``push_checked``: ``run, branch, commit``. A push of this commit passed the push check.
 * ``run_dispatched``: ``run, commit, by``. The ``dispatch`` checkpoint: the exact commit handed
   on. Refused unless the run's receipt at that commit says ``continue``.
 * ``output_accepted``: ``run, commit, by``. An output of a recorded run, accepted at a full
@@ -57,12 +64,16 @@ from worldview import model
 RUN_SETUP = "run_setup"
 DECISIONS_SHOWN = "decisions_shown"
 RUN_NO_PREMISE = "run_no_premise"
+WORK_COMMITTED = "work_committed"
+REASSESSED = "reassessed"
+PUSH_CHECKED = "push_checked"
 RUN_DISPATCHED = "run_dispatched"
 OUTPUT_ACCEPTED = "output_accepted"
 EXAMPLE_LINKED = "example_linked"
 EXAMPLE_RERUN = "example_rerun"
 HOLD_RULING = "hold_ruling"
-KINDS = (RUN_SETUP, DECISIONS_SHOWN, RUN_NO_PREMISE, RUN_DISPATCHED, OUTPUT_ACCEPTED,
+KINDS = (RUN_SETUP, DECISIONS_SHOWN, RUN_NO_PREMISE, WORK_COMMITTED, REASSESSED, PUSH_CHECKED,
+         RUN_DISPATCHED, OUTPUT_ACCEPTED,
          EXAMPLE_LINKED, EXAMPLE_RERUN, HOLD_RULING)
 
 PREPARE, DISPATCH, SUPERSESSION = "prepare", "dispatch", "supersession"
@@ -77,6 +88,10 @@ _SCHEMAS: dict[str, dict[str, type]] = {
     DECISIONS_SHOWN: {"run": str, "session": str, "branch": str, "commit": str,
                       "decisions": list},
     RUN_NO_PREMISE: {"run": str, "commit": str, "reason": str, "by": str},
+    WORK_COMMITTED: {"session": str, "branch": str, "commit": str},
+    REASSESSED: {"run": str, "ended": str, "successor": str, "commit": str, "reason": str,
+                 "by": str},
+    PUSH_CHECKED: {"run": str, "branch": str, "commit": str},
     RUN_DISPATCHED: {"run": str, "commit": str, "by": str},
     OUTPUT_ACCEPTED: {"run": str, "commit": str, "by": str},
     EXAMPLE_LINKED: {"id": str, "premise": str, "path": str, "blob": str, "test_id": str,
@@ -85,6 +100,8 @@ _SCHEMAS: dict[str, dict[str, type]] = {
     HOLD_RULING: {"attempt": str, "gate": str, "rule": str, "verdict": str, "words": str,
                   "by": str},
 }
+# Fields that may be left out. When given, they are checked like the rest.
+_OPTIONAL = {REASSESSED: {"successor"}}
 # A full SHA-1 or SHA-256 object id. An abbreviation can come to name a second object later.
 _FULL_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 
@@ -133,6 +150,26 @@ class Shown:
     branch: str
     commit: str
     decisions: tuple[str, ...]
+    seq: int
+
+
+@dataclass(frozen=True)
+class Work:
+    """A commit a session put on a branch."""
+
+    session: str
+    branch: str
+    commit: str
+    seq: int
+
+
+@dataclass(frozen=True)
+class PushCheck:
+    """A push that passed the push check."""
+
+    run: str
+    branch: str
+    commit: str
     seq: int
 
 
@@ -187,6 +224,9 @@ class _State:
     examples: dict[str, Example] = field(default_factory=dict)
     reruns: dict[tuple[str, str], str] = field(default_factory=dict)
     rulings: list[HoldRuling] = field(default_factory=list)
+    work: list[Work] = field(default_factory=list)
+    checks: list[PushCheck] = field(default_factory=list)
+    reassessed: set[tuple[str, str | None, str]] = field(default_factory=set)
 
 
 def _successor(beliefs: dict[str, model.Belief], belief: model.Belief) -> str | None:
@@ -196,6 +236,11 @@ def _successor(beliefs: dict[str, model.Belief], belief: model.Belief) -> str | 
         seen.add(belief.id)
         belief = beliefs[belief.superseded_by]
     return belief.id if belief.status == model.STANDING else None
+
+
+def successor_of(beliefs: dict[str, model.Belief], belief_id: str) -> str | None:
+    """The decision standing in an ended one's place now, if any."""
+    return _successor(beliefs, beliefs[belief_id])
 
 
 def _flags(beliefs: dict[str, model.Belief], premises) -> list[Flag]:
@@ -266,6 +311,8 @@ def _check_body(kind: str, body: object, seq: int) -> dict:
         raise StaleContextError(f"seq {seq} {kind}: unknown fields {sorted(unknown)}")
     for name, kind_type in schema.items():
         if name not in body:
+            if name in _OPTIONAL.get(kind, ()):
+                continue
             raise StaleContextError(f"seq {seq} {kind}: missing {name!r}")
         value = body[name]
         # bool is an int in Python; an exit code must not be accepted as True.
@@ -356,6 +403,9 @@ def _apply(state: _State, entries: list[dict], seq: int, kind: str, body: dict) 
             raise StaleContextError(f"seq {seq} {kind}: no example {body['example']!r}")
         state.reruns[(body["example"], body["commit"])] = body["outcome"]
         return
+    if kind == WORK_COMMITTED:
+        state.work.append(Work(body["session"], body["branch"], body["commit"], seq))
+        return
     if kind == DECISIONS_SHOWN:
         if body["run"] in state.shown or body["run"] in state.runs:
             raise StaleContextError(f"seq {seq} {kind}: run {body['run']!r} is already recorded")
@@ -390,6 +440,28 @@ def _apply(state: _State, entries: list[dict], seq: int, kind: str, body: dict) 
         return
     run = _run(state, body["run"], seq, kind)
     flags = check_setup(entries, list(run.premises), as_of_seq=seq - 1)
+    if kind == PUSH_CHECKED:
+        if body["commit"] not in run.dispatches:
+            raise StaleContextError(f"seq {seq} {kind}: run {run.run!r} has not dispatched "
+                                    f"{body['commit']}")
+        state.checks.append(PushCheck(run.run, body["branch"], body["commit"], seq))
+        return
+    if kind == REASSESSED:
+        beliefs = model.replay(entries, as_of_seq=seq - 1)
+        ended = beliefs.get(body["ended"])
+        if ended is None or ended.status not in (model.ENDED_SUPERSEDED, model.ENDED_RETIRED):
+            raise StaleContextError(f"seq {seq} {kind}: {body['ended']!r} is not an ended "
+                                    f"decision, so there is nothing to reassess")
+        successor = _successor(beliefs, ended)
+        if body.get("successor") != successor:
+            raise StaleContextError(f"seq {seq} {kind}: what stands in place of {ended.id!r} is "
+                                    f"{successor!r}, not {body.get('successor')!r}")
+        linked = [e.id for e in state.examples.values() if e.premise == successor]
+        if linked:
+            raise StaleContextError(f"seq {seq} {kind}: {successor!r} has linked examples "
+                                    f"{linked}; they must pass on the commit instead")
+        state.reassessed.add((ended.id, successor, body["commit"]))
+        return
     if kind == RUN_DISPATCHED:
         receipt = _receipt(state, run, DISPATCH, body["commit"], flags, run.premises, False)
         if receipt.disposition == HOLD:
@@ -425,6 +497,28 @@ def runs(entries: list[dict]) -> list[Reliance]:
 def shown(entries: list[dict]) -> list[Shown]:
     """What each run of an agent session was shown, in the order recorded."""
     return sorted(_replay(entries).shown.values(), key=lambda item: item.seq)
+
+
+def work(entries: list[dict]) -> list[Work]:
+    """Every commit a session is recorded as making, in order."""
+    return list(_replay(entries).work)
+
+
+def push_checks(entries: list[dict]) -> list[PushCheck]:
+    """Every push that passed the push check, in order."""
+    return list(_replay(entries).checks)
+
+
+def results_at(entries: list[dict], premise: str, commit: str) -> dict[str, str]:
+    """The result of each example linked to ``premise`` on ``commit``, by example id."""
+    state = _replay(entries)
+    return {example.id: state.reruns.get((example.id, commit), UNTESTED)
+            for example in state.examples.values() if example.premise == premise}
+
+
+def is_reassessed(entries: list[dict], ended: str, successor: str | None, commit: str) -> bool:
+    """Whether work resting on ``ended`` was reassessed, at ``commit``, against ``successor``."""
+    return (ended, successor, commit) in _replay(entries).reassessed
 
 
 def examples(entries: list[dict]) -> dict[str, Example]:
