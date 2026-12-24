@@ -1,7 +1,7 @@
 # Showing the kit and the guard hooks from this repository
 
-**Status, 2026-12-24:** `prefrontal` is public, and has no licence file (`gh repo view
---json visibility,licenseInfo`). No new repository was made. It was still private when this
+**Status, 2026-12-24:** `prefrontal` is public (`gh repo view --json visibility`), and this
+pull request adds its MIT licence. No new repository was made. It was still private when this
 record was first written, on 2026-12-07. No record of the switch itself was found. The
 `security-review` workflow brackets it: its last normal run was on 2026-12-12 at 07:25 UTC, and
 from 2026-12-14 at 02:12 UTC GitHub refused to start it, under a default that applies only to
@@ -29,15 +29,20 @@ Read narrowly, the second message decides three things:
    switch.
 
 It does not decide whether goal 5 still wants a separate kit repository, which
-[J2-PUBLISH.md](J2-PUBLISH.md) describes, or which licence this repository carries. Both are
-his.
+[J2-PUBLISH.md](J2-PUBLISH.md) describes. That is his.
+
+**The licence.** On 2026-12-24, asked by a local Claude session to choose MIT or Apache-2.0,
+with MIT recommended, he answered: "MIT, add the licence to #84". It covers everything here that
+is his, including the pinned methods in `docs/methods/` and the Worldview specification.
+Material from other projects keeps its own licence.
 
 ## What the pull request adds
 
 | Path | What |
 | --- | --- |
+| `LICENSE` | The MIT licence, in the name on his GitHub profile |
 | `README.md` | A section, "What runs today", that tells an outside reader which two parts run now (the kit and the guard hooks), what each does, and the command that checks each |
-| `THIRD_PARTY_NOTICES.md` | The MIT notice for the `fable-method` skill, adapted from `Sahir619/fable-method`, and the BSD notice for the lines of `pypa/packaging` in the packaging experiment's patch. The repository is public, so it has to carry both |
+| `THIRD_PARTY_NOTICES.md` | The MIT notice for the `fable-method` skill, adapted from `Sahir619/fable-method`, and the BSD notice for the lines of `pypa/packaging` in the packaging experiment's patch and diffs. The repository is public, so it has to carry both |
 
 Nothing under `kit/` or `scripts/` changes. The kit's hooks are already built from the two
 guards and tested against them (`tests/test_process_kit.py`), so the tests the staged
@@ -73,7 +78,6 @@ What became public with the switch, and is not a secret:
 
 ## What still reads wrong now
 
-- **No licence file.** Without one, others may read and fork on GitHub and nothing more.
 - **Files that say this repository is private,** which this pull request does not change:
   `kit/README.md`, `kit/build_kit.py` and the `kit/hooks/_shell_tokens.py` it builds,
   `tests/test_kit_publish.py`, `.github/workflows/trustabl.yml`, [PLAN.md](PLAN.md) and
@@ -85,5 +89,6 @@ What became public with the switch, and is not a secret:
 ## Not covered
 
 - Actions logs, review summaries, and commits no branch or pull request reaches.
-- The licence of the top-PyPI download list in `experiments/packaging-perf/corpus/`.
+- The terms of the top-PyPI download list in `experiments/packaging-perf/corpus/`: its
+  repository had no licence file on 2026-12-24.
 - Windows: the suite ran on Linux in the session. CI runs both.

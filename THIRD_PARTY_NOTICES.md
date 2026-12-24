@@ -1,7 +1,8 @@
 # Third-party notices
 
-This file lists material in this repository that was adapted from other projects, with the
-notice each licence asks for. The kit carries its own copy of the notice for what it ships,
+This file lists material in this repository that came from other projects, with the notice
+each licence asks for. It keeps its own licence; the repository's MIT [LICENSE](LICENSE) does
+not replace it. The kit carries its own copy of the notice for what it ships,
 in `kit/THIRD_PARTY_NOTICES.md` from kit 0.1.3.
 
 ## fable-method
@@ -38,8 +39,10 @@ SOFTWARE.
 
 `experiments/packaging-perf/candidate/0001-regex-groups-once.patch` is a patch to
 `src/packaging/version.py` of [pypa/packaging](https://github.com/pypa/packaging) at commit
-`6a69a83d8d89c6a01d554a8ad1b420cbb45fb4bc`, and holds lines of that file. pypa/packaging is
-made available under either the Apache License 2.0 or the BSD licence below.
+`6a69a83d8d89c6a01d554a8ad1b420cbb45fb4bc`, and holds lines of that file. So do the four diffs
+under `experiments/packaging-perf/selection/`: `regex-groups-once.diff` for the same file, and
+`specifier_filter_partial/A.diff`, `B.diff` and `C.diff` for `src/packaging/_ranges.py`.
+pypa/packaging is made available under either the Apache License 2.0 or the BSD licence below.
 
 ```text
 Copyright (c) Donald Stufft and individual contributors.
@@ -66,3 +69,10 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+## Public PyPI data
+
+`experiments/packaging-perf/corpus/` holds data, not code: the project names and download counts
+published by [hugovk/top-pypi-packages](https://github.com/hugovk/top-pypi-packages), and version
+and requirement strings read from PyPI for those projects. That repository had no licence file
+when checked on 2026-12-24. The MIT licence of this repository is not claimed for this data.

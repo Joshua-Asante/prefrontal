@@ -21,8 +21,10 @@ are copies of these two, built by `kit/build_kit.py`, and they ask in two places
 pass: a pinned merge, and a push that names no branch.
 
 The whole suite is `python -m pytest`, with Python 3.14 and pytest 9.0.3 in CI, on Linux and
-Windows. Material adapted from other projects is listed in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Windows.
+
+**Licence:** [MIT](LICENSE), except the material from other projects listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), which keeps its own licence.
 
 ## The four faculties
 
