@@ -7,9 +7,11 @@ Each test builds a throwaway git repository, never First Passage.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import time
+import venv
 from pathlib import Path
 
 import pytest
@@ -245,6 +247,46 @@ def test_an_interrupt_stops_pytest_before_the_worktree_goes(tmp_path, capsys, mo
     with pytest.raises(KeyboardInterrupt):
         rerun.rerun(repo, "ex-a", head)
     assert started and started[0].poll() is not None
+    assert rerun_count(repo) == 0
+
+
+def bare_python(tmp_path: Path) -> Path:
+    """An interpreter without pytest, as an isolated install of this tool has."""
+    venv.create(tmp_path / "bare", with_pip=False)
+    folder, name = ("Scripts", "python.exe") if os.name == "nt" else ("bin", "python")
+    return tmp_path / "bare" / folder / name
+
+
+def test_an_interpreter_without_pytest_is_refused_not_recorded_as_failed(p4, tmp_path, capsys):
+    # Plan 11's probe: "No module named pytest" exits 1, which was recorded as a failed example.
+    repo, _, fixed = p4
+    code, out = cli_run(repo, capsys, "rerun", "ex-b", "--commit", fixed,
+                        "--python", str(bare_python(tmp_path)))
+    assert code == 2 and "pytest" in out["error"] and "--python" in out["error"]
+    assert rerun_count(repo) == 0
+
+
+def test_the_default_interpreter_without_pytest_is_refused_too(p4, tmp_path, monkeypatch):
+    repo, _, fixed = p4
+    monkeypatch.setattr(sys, "executable", str(bare_python(tmp_path)))
+    with pytest.raises(rerun.RerunError, match="pytest"):
+        rerun.rerun(repo, "ex-b", fixed)
+    assert rerun_count(repo) == 0
+
+
+def test_the_named_interpreter_runs_the_example(p4, capsys, monkeypatch):
+    repo, _, fixed = p4
+    python = sys.executable
+    monkeypatch.setattr(sys, "executable", "not-an-interpreter")
+    code, out = cli_run(repo, capsys, "rerun", "ex-b", "--commit", fixed, "--python", python)
+    assert (code, out["outcome"]) == (0, "passed")
+
+
+def test_an_interpreter_that_does_not_exist_is_refused(p4, tmp_path, capsys):
+    repo, _, fixed = p4
+    code, out = cli_run(repo, capsys, "rerun", "ex-b", "--commit", fixed,
+                        "--python", str(tmp_path / "missing-python"))
+    assert code == 2 and "missing-python" in out["error"]
     assert rerun_count(repo) == 0
 
 
