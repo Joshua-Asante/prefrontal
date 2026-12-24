@@ -1,8 +1,11 @@
 # Showing the kit and the guard hooks from this repository
 
-**Status, 2026-12-07:** `prefrontal` is private. No new repository is made. Making `prefrontal`
-public is Joshua's act, in the repository's settings, and it has not happened as this is
-written.
+**Status, 2026-12-24:** `prefrontal` is public, and has no licence file (`gh repo view
+--json visibility,licenseInfo`). No new repository was made. It was still private when this
+record was first written, on 2026-12-07. No record of the switch itself was found. The
+`security-review` workflow brackets it: its last normal run was on 2026-12-12 at 07:25 UTC, and
+from 2026-12-14 at 02:12 UTC GitHub refused to start it, under a default that applies only to
+public repositories.
 
 ## The rulings
 
@@ -21,9 +24,9 @@ Read narrowly, the second message decides three things:
 2. The kit and the guard hooks are shown where they already live, in this repository. The
    read-only NinjaTrader MCP server is shown where it lives, in First Passage, by a pull
    request there.
-3. He means to make `prefrontal` public and asked for the link. J2 of the user search's plan
-   keeps `prefrontal` private ([PLAN.md](PLAN.md)). That part of J2 stops holding when he
-   makes the switch, and not before.
+3. He meant to make `prefrontal` public and asked for the link. J2 of the user search's plan
+   keeps `prefrontal` private ([PLAN.md](PLAN.md)). That part of J2 stopped holding with the
+   switch.
 
 It does not decide whether goal 5 still wants a separate kit repository, which
 [J2-PUBLISH.md](J2-PUBLISH.md) describes, or which licence this repository carries. Both are
@@ -34,7 +37,7 @@ his.
 | Path | What |
 | --- | --- |
 | `README.md` | A section, "What runs today", that tells an outside reader which two parts run now (the kit and the guard hooks), what each does, and the command that checks each |
-| `THIRD_PARTY_NOTICES.md` | The MIT notice for the `fable-method` skill, adapted from `Sahir619/fable-method`, and the BSD notice for the lines of `pypa/packaging` in the packaging experiment's patch. A public copy has to carry both |
+| `THIRD_PARTY_NOTICES.md` | The MIT notice for the `fable-method` skill, adapted from `Sahir619/fable-method`, and the BSD notice for the lines of `pypa/packaging` in the packaging experiment's patch. The repository is public, so it has to carry both |
 
 Nothing under `kit/` or `scripts/` changes. The kit's hooks are already built from the two
 guards and tested against them (`tests/test_process_kit.py`), so the tests the staged
@@ -53,7 +56,13 @@ All in the session's container, on 2026-12-07, with `git log -p` and `grep`:
 | The bodies of the 84 pull requests, 482 comments and 193 review comments | The same token shapes, key headers and email addresses | None |
 | `.github/workflows/` | Secrets, and write access for pull requests from outside | No secret is used. `security-review.yml` runs on `pull_request_target` with a read-only token and never checks out the head |
 
-What becomes public with the switch, and is not a secret:
+Repeated on 2026-12-24 for what came later: `git log -p` over the 154 commits dated from
+2026-12-07 on that any branch on GitHub reaches, for the same token shapes and key headers.
+None found. The same script over the whole history finds the header fixture above, so it does
+detect one. It did not cover email addresses, file types, or pull request text and comments
+written since 2026-12-07.
+
+What became public with the switch, and is not a secret:
 
 - The email address on Joshua's own commits, and his Windows user name in a few home paths.
 - Every branch, pull request, comment, review and Actions log, including the Claude session
@@ -62,12 +71,14 @@ What becomes public with the switch, and is not a secret:
   that the ruleset's admin bypass is within their reach.
 - The controller App's id in `docs/setup/controller-app.md`.
 
-## Before the switch: what reads wrong afterwards
+## What still reads wrong now
 
 - **No licence file.** Without one, others may read and fork on GitHub and nothing more.
-- **Files that say this repository is private:** `kit/README.md` (pull request #75 changes
-  that file, so its owner makes the edit), `tests/test_kit_publish.py`,
-  `.github/workflows/trustabl.yml`, [PLAN.md](PLAN.md) and [J2-PUBLISH.md](J2-PUBLISH.md).
+- **Files that say this repository is private,** which this pull request does not change:
+  `kit/README.md`, `kit/build_kit.py` and the `kit/hooks/_shell_tokens.py` it builds,
+  `tests/test_kit_publish.py`, `.github/workflows/trustabl.yml`, [PLAN.md](PLAN.md) and
+  [J2-PUBLISH.md](J2-PUBLISH.md). The kit's files need a new kit version, and the workflow is
+  Joshua's to merge.
 - **Pull requests from strangers.** Anyone can open one or comment. The merge rules name
   Codex and Joshua, and no rule yet says what a session does with an outsider's pull request.
 
