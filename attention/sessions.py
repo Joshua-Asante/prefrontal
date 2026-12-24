@@ -6,6 +6,8 @@ the one that counts.
 """
 from __future__ import annotations
 
+import os
+import shlex
 import shutil
 import sys
 from pathlib import Path
@@ -14,9 +16,25 @@ from attention import place, stale
 from worldview import ledger, model
 
 
+def executable() -> str | None:
+    """The installed ``prefrontal`` that is running, by its full path; ``None`` if none is.
+
+    Never looked up by name: the current folder is the repository's, and on Windows it is
+    searched first.
+    """
+    found = shutil.which(os.path.abspath(sys.argv[0]))
+    return found if found and Path(found).stem.lower() == "prefrontal" else None
+
+
 def command() -> str:
-    """How to type this tool's command here."""
-    return "prefrontal" if shutil.which("prefrontal") else f'"{sys.executable}" -m attention'
+    """What the agent types to run this tool from the repository, without running its files.
+
+    ``-P`` keeps Python from importing an ``attention`` package out of the current folder.
+    """
+    found = executable()
+    if found:
+        return shlex.quote(Path(found).as_posix())
+    return f"{shlex.quote(Path(sys.executable).as_posix())} -P -m attention"
 
 
 def latest(entries: list[dict], session: str) -> stale.Shown | None:
