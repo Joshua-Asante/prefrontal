@@ -1,4 +1,4 @@
-"""Attention's stale-context slice: which premises each run relied on (plan 10, PRs A, B, E).
+"""Attention's stale-context slice: which premises each run relied on (plan 10; plan 11, 11D).
 
 Goal 4's ruling of 2026-11-22 (``docs/goals.md``): from a record of which premises (Worldview
 beliefs) each run was shown, the slice flags at run setup any premise the operator has
@@ -10,6 +10,12 @@ Ledger entry kinds, beside Worldview's own:
 
 * ``run_setup``: ``run, premises, commit, by``. The ``prepare`` checkpoint: the beliefs a run was
   shown and the full commit it started from. Refused unless every premise is standing.
+* ``decisions_shown``: ``run, session, branch, commit, decisions``. Every decision standing when
+  an agent session was briefed, before its run is set up. What was shown is kept apart from what
+  the run says it relied on (Joshua, 2026-12-23), and a run that was shown decisions can be set up
+  only while that is still the whole standing set.
+* ``run_no_premise``: ``run, commit, reason, by``. A shown run that relies on none of them. It
+  counts as a run, so it can be dispatched and have outputs accepted.
 * ``run_dispatched``: ``run, commit, by``. The ``dispatch`` checkpoint: the exact commit handed
   on. Refused unless the run's receipt at that commit says ``continue``.
 * ``output_accepted``: ``run, commit, by``. An output of a recorded run, accepted at a full
@@ -49,12 +55,15 @@ from dataclasses import dataclass, field, replace
 from worldview import model
 
 RUN_SETUP = "run_setup"
+DECISIONS_SHOWN = "decisions_shown"
+RUN_NO_PREMISE = "run_no_premise"
 RUN_DISPATCHED = "run_dispatched"
 OUTPUT_ACCEPTED = "output_accepted"
 EXAMPLE_LINKED = "example_linked"
 EXAMPLE_RERUN = "example_rerun"
 HOLD_RULING = "hold_ruling"
-KINDS = (RUN_SETUP, RUN_DISPATCHED, OUTPUT_ACCEPTED, EXAMPLE_LINKED, EXAMPLE_RERUN, HOLD_RULING)
+KINDS = (RUN_SETUP, DECISIONS_SHOWN, RUN_NO_PREMISE, RUN_DISPATCHED, OUTPUT_ACCEPTED,
+         EXAMPLE_LINKED, EXAMPLE_RERUN, HOLD_RULING)
 
 PREPARE, DISPATCH, SUPERSESSION = "prepare", "dispatch", "supersession"
 CONTINUE, HOLD = "continue", "hold"
@@ -65,6 +74,9 @@ VERDICTS = (WRONG_HOLD, RIGHT_CATCH)
 
 _SCHEMAS: dict[str, dict[str, type]] = {
     RUN_SETUP: {"run": str, "premises": list, "commit": str, "by": str},
+    DECISIONS_SHOWN: {"run": str, "session": str, "branch": str, "commit": str,
+                      "decisions": list},
+    RUN_NO_PREMISE: {"run": str, "commit": str, "reason": str, "by": str},
     RUN_DISPATCHED: {"run": str, "commit": str, "by": str},
     OUTPUT_ACCEPTED: {"run": str, "commit": str, "by": str},
     EXAMPLE_LINKED: {"id": str, "premise": str, "path": str, "blob": str, "test_id": str,
@@ -109,6 +121,19 @@ class Reliance:
     premises: tuple[str, ...]
     outputs: tuple[Output, ...] = ()
     dispatches: tuple[str, ...] = ()
+    reason: str | None = None  # why it relies on no decision, for run_no_premise
+
+
+@dataclass(frozen=True)
+class Shown:
+    """What one run of an agent session was shown, before it was set up."""
+
+    run: str
+    session: str
+    branch: str
+    commit: str
+    decisions: tuple[str, ...]
+    seq: int
 
 
 @dataclass(frozen=True)
@@ -158,6 +183,7 @@ class HoldRuling:
 @dataclass
 class _State:
     runs: dict[str, Reliance] = field(default_factory=dict)
+    shown: dict[str, Shown] = field(default_factory=dict)
     examples: dict[str, Example] = field(default_factory=dict)
     reruns: dict[tuple[str, str], str] = field(default_factory=dict)
     rulings: list[HoldRuling] = field(default_factory=list)
@@ -184,6 +210,13 @@ def _flags(beliefs: dict[str, model.Belief], premises) -> list[Flag]:
         elif belief.status != model.STANDING:
             flags.append(Flag(premise=premise, status=belief.status))
     return flags
+
+
+def standing_ids(entries: list[dict], *, as_of_seq: int | None = None) -> tuple[str, ...]:
+    """Every decision standing after entry ``as_of_seq``, in every scope, oldest first."""
+    found = [belief for belief in model.replay(entries, as_of_seq=as_of_seq).values()
+             if belief.status == model.STANDING]
+    return tuple(b.id for b in sorted(found, key=lambda b: (b.standing_seq, b.id)))
 
 
 def check_setup(entries: list[dict], premises: list[str], *,
@@ -251,6 +284,9 @@ def _check_body(kind: str, body: object, seq: int) -> dict:
             raise StaleContextError(f"seq {seq} {kind}: premises must be belief ids")
         if len(set(premises)) != len(premises):
             raise StaleContextError(f"seq {seq} {kind}: names a premise more than once")
+    elif kind == DECISIONS_SHOWN:
+        if not all(isinstance(item, str) and item for item in body["decisions"]):
+            raise StaleContextError(f"seq {seq} {kind}: decisions must be belief ids")
     elif kind == EXAMPLE_LINKED:
         path = body["path"]
         parts = path.split("/")
@@ -320,17 +356,37 @@ def _apply(state: _State, entries: list[dict], seq: int, kind: str, body: dict) 
             raise StaleContextError(f"seq {seq} {kind}: no example {body['example']!r}")
         state.reruns[(body["example"], body["commit"])] = body["outcome"]
         return
-    if kind == RUN_SETUP:
+    if kind == DECISIONS_SHOWN:
+        if body["run"] in state.shown or body["run"] in state.runs:
+            raise StaleContextError(f"seq {seq} {kind}: run {body['run']!r} is already recorded")
+        now = standing_ids(entries, as_of_seq=seq - 1)
+        if tuple(body["decisions"]) != now:
+            raise StaleContextError(f"seq {seq} {kind}: the decisions standing are {list(now)}, "
+                                    f"not {body['decisions']}")
+        state.shown[body["run"]] = Shown(run=body["run"], session=body["session"],
+                                         branch=body["branch"], commit=body["commit"],
+                                         decisions=now, seq=seq)
+        return
+    if kind in (RUN_SETUP, RUN_NO_PREMISE):
+        shown = state.shown.get(body["run"])
+        if shown is None and kind == RUN_NO_PREMISE:
+            raise StaleContextError(f"seq {seq} {kind}: run {body['run']!r} was shown no "
+                                    f"decisions, so it cannot say that none of them apply")
+        if shown is not None and shown.decisions != standing_ids(entries, as_of_seq=seq - 1):
+            raise StaleContextError(f"seq {seq} {kind}: the standing decisions have changed since "
+                                    f"run {body['run']!r} was shown them; show them again")
+    if kind in (RUN_SETUP, RUN_NO_PREMISE):
         if body["run"] in state.runs:
             raise StaleContextError(f"seq {seq} {kind}: run {body['run']!r} is already set "
                                     f"up at seq {state.runs[body['run']].setup_seq}")
-        premises = tuple(body["premises"])
+        premises = tuple(body.get("premises", ()))
         flags = check_setup(entries, list(premises), as_of_seq=seq - 1)
         if flags:
             raise StaleContextError(f"seq {seq} {kind}: run {body['run']!r}: "
                                     f"{_describe(flags)}")
         state.runs[body["run"]] = Reliance(run=body["run"], setup_seq=seq,
-                                           commit=body["commit"], premises=premises)
+                                           commit=body["commit"], premises=premises,
+                                           reason=body.get("reason"))
         return
     run = _run(state, body["run"], seq, kind)
     flags = check_setup(entries, list(run.premises), as_of_seq=seq - 1)
@@ -364,6 +420,11 @@ def runs(entries: list[dict]) -> list[Reliance]:
     skipped.
     """
     return sorted(_replay(entries).runs.values(), key=lambda run: run.setup_seq)
+
+
+def shown(entries: list[dict]) -> list[Shown]:
+    """What each run of an agent session was shown, in the order recorded."""
+    return sorted(_replay(entries).shown.values(), key=lambda item: item.seq)
 
 
 def examples(entries: list[dict]) -> dict[str, Example]:

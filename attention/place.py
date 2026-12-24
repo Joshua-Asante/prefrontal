@@ -35,6 +35,33 @@ def is_linked_worktree(directory: Path) -> bool:
     return own != common
 
 
+def _holds_ledger(top: Path) -> bool:
+    """The ledger or its anchor is there. One without the other is broken, not absent."""
+    return any((top / LEDGER.parent / name).exists() for name in (LEDGER.name,
+                                                                  LEDGER.name + ".head"))
+
+
+def participates(directory: Path) -> bool:
+    """Whether ``directory`` is in a repository that uses the slice, in any of its worktrees.
+
+    False outside git. A linked worktree counts when the main checkout has a ledger, so that it
+    can be told it is not covered instead of being passed over.
+    """
+    try:
+        top = top_level(directory)
+        first = git(top, "worktree", "list", "--porcelain").splitlines()[0]
+    except (PlaceError, IndexError, OSError):
+        return False
+    return _holds_ledger(top) or _holds_ledger(Path(first.removeprefix("worktree ")))
+
+
+def branch(repo: Path) -> str | None:
+    """The checked-out branch; ``None`` when HEAD is detached."""
+    done = subprocess.run(["git", "-C", str(repo), "symbolic-ref", "--short", "-q", "HEAD"],
+                          capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return done.stdout.strip() or None
+
+
 def repository(directory: Path) -> Path:
     """The top level of the checkout holding ``directory``; a linked worktree is refused."""
     top = top_level(directory)

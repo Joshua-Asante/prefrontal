@@ -2,7 +2,7 @@
 
 Attention keeps the operator's goals, decisions, and constraints in front of the agent, within a fixed budget. Its cognitive parallel is goal maintenance in working memory.
 
-**Status: its first slice is built (plan 10, PRs A–E); nothing calls it yet.** Entry condition, from [docs/spec/Prefrontal.md](../docs/spec/Prefrontal.md):
+**Status: its first slice is built (plan 10, PRs A–E). Claude Code sessions can call it once its hooks are installed (plan 11).** Entry condition, from [docs/spec/Prefrontal.md](../docs/spec/Prefrontal.md):
 
 > Enters when lost context is shown to cause failures or rework.
 
@@ -19,6 +19,8 @@ That happened once, at run ledger seq 25, and on 2026-11-22 the operator lifted 
 - The same module and command line, PR E: `hold_ruling` records the operator's ruling on any hold, named as text (attempt, gate, rule), with the verdict `wrong_hold` or `right_catch`, his words and `by operator` (Joshua, 2026-12-18). It is a record only: no receipt reads it, and a held run is released only by setting it up again on the successor or by a passing re-run. Commands: `rule-hold` writes, `hold-rulings` reads. Tests: [`test_holds.py`](../tests/attention/test_holds.py).
 
 - [`pyproject.toml`](../pyproject.toml), plan 11's PR 11C: installs the command line as `prefrontal`, in its own environment (`uv tool install --python 3.14 PATH` or `pipx install PATH`, where PATH is a checkout of this repository). `python -m attention` still works from a checkout. Every command refuses a linked git worktree ([`place.py`](place.py)), which would read its own copy of the ledger. Tests: [`test_install.py`](../tests/attention/test_install.py), which needs network access to build the package, and [`test_place.py`](../tests/attention/test_place.py).
+
+- [`sessions.py`](sessions.py) and [`hooks.py`](hooks.py), plan 11's PR 11D: `prefrontal init` prints the Claude Code user settings that call the hooks, and changes nothing. At session start the hook records every standing decision as shown (`decisions_shown`) and tells the agent its run id and how to record which ones it relies on (`setup`) or that none apply (`no-premise`). A run that was shown decisions can only be recorded while they are still the whole standing set. In a repository with no ledger the hook does nothing. Tests: [`test_sessions.py`](../tests/attention/test_sessions.py).
 
 Only reliance and links that were recorded are caught.
 
