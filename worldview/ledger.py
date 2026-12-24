@@ -1,9 +1,12 @@
 """Append-only, hash-chained ledger with a head anchor.
 
-Copied from ``experiments/min-experiment/minexp/ledger.py`` unchanged in behaviour, so a ledger
-either writes the other reads (plan 10, PR C). The closed experiment's copy stays as it is: its
-registered code is not swapped (Worldview ruling 1, 2026-11-19). The stale-context slice keeps one
-such ledger per target repository at ``.prefrontal/ledger.jsonl`` (Joshua, 2026-12-18).
+Copied from ``experiments/min-experiment/minexp/ledger.py`` with the same format, so a ledger
+either writes the other reads (plan 10, PR C). Unlike that copy, this one refuses links: a
+repository can commit one, and a hook appends on opening it, so following it would let the
+repository overwrite any file the user can write (Codex's security review of PR #112). The closed
+experiment's copy stays as it is: its registered code is not swapped (Worldview ruling 1,
+2026-11-19). The stale-context slice keeps one such ledger per target repository at
+``.prefrontal/ledger.jsonl`` (Joshua, 2026-12-18).
 
 One JSON object per line. Each entry's ``entry_sha256`` covers its ``seq``, ``prev``, ``kind``
 and ``body``, so an edit, a reordering or an interior deletion breaks the chain. A chain alone
@@ -44,9 +47,25 @@ def _anchor_path(path: Path) -> Path:
     return path.with_name(path.name + ".head")
 
 
+def _scratch_path(path: Path) -> Path:
+    return path.with_name(path.name + ".head.tmp")
+
+
+def _refuse_links(path: Path) -> None:
+    for own in (path.parent, path, _anchor_path(path), _scratch_path(path)):
+        if own.is_symlink() or own.is_junction():
+            raise LedgerError(f"{own} is a link; a ledger must be plain files in a plain folder")
+
+
+def _open_no_follow(name: str, flags: int) -> int:
+    """Refuse a link put there after the check, where the system can (not on Windows)."""
+    return os.open(name, flags | getattr(os, "O_NOFOLLOW", 0), 0o666)
+
+
 def read(path: Path) -> list[dict]:
     """Every entry, after checking the chain and the anchor. An absent ledger is empty."""
     path = Path(path)
+    _refuse_links(path)
     anchor = _anchor_path(path)
     if not path.exists():
         if anchor.exists():
@@ -89,14 +108,15 @@ def append(path: Path, kind: str, body: dict) -> dict:
     entry = {"seq": seq, "prev": prev, "kind": kind, "body": body,
              "entry_sha256": _digest(seq, prev, kind, body)}
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8", newline="\n") as handle:
+    with open(path, "a", encoding="utf-8", newline="\n", opener=_open_no_follow) as handle:
         handle.write(json.dumps(entry, sort_keys=True, separators=(",", ":")) + "\n")
         handle.flush()
         os.fsync(handle.fileno())
     anchor = _anchor_path(path)
-    temporary = anchor.with_name(anchor.name + ".tmp")
-    temporary.write_text(json.dumps({"seq": seq, "entry_sha256": entry["entry_sha256"]}),
-                         encoding="utf-8")
+    temporary = _scratch_path(path)
+    temporary.unlink(missing_ok=True)       # a crash can leave one; never write into it
+    with temporary.open("x", encoding="utf-8") as handle:
+        handle.write(json.dumps({"seq": seq, "entry_sha256": entry["entry_sha256"]}))
     os.replace(temporary, anchor)
     return entry
 

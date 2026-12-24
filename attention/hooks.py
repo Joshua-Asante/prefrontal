@@ -16,7 +16,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import time
@@ -254,11 +253,11 @@ def main(event: str) -> int:
 
 def _executable() -> str:
     """This command's own absolute path: hooks run it without a shell, wherever PATH points."""
-    for name in (sys.argv[0], "prefrontal"):
-        found = shutil.which(name)
-        if found and Path(found).stem.lower() == "prefrontal":
-            return os.path.abspath(found)
-    raise NotInstalled("prefrontal is not installed as a command; install the package first")
+    found = sessions.executable()
+    if found is None:
+        raise NotInstalled("prefrontal is not installed, or was not started as a command; "
+                           "install the package, then run `prefrontal init`")
+    return found
 
 
 def settings() -> dict:

@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import io
 import json
+import os
+import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -150,16 +153,63 @@ def test_the_hook_reads_and_writes_claude_codes_json(repo, run, capsys, monkeypa
     assert out["hookEventName"] == "SessionStart" and "café" in out["additionalContext"]
 
 
-def test_init_refuses_to_name_a_command_that_is_not_installed(capsys, monkeypatch):
-    monkeypatch.setattr(hooks.shutil, "which", lambda name: None)
+def program(folder: Path, name: str) -> Path:
+    """A file the system would run as ``name``."""
+    path = folder / (name + (".exe" if os.name == "nt" else ""))
+    path.write_bytes(b"")
+    path.chmod(0o755)
+    return path
+
+
+def test_init_never_looks_the_command_up_where_a_repository_could_plant_one(
+        capsys, monkeypatch, tmp_path):
+    program(tmp_path, "prefrontal")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("PATH", str(tmp_path) + os.pathsep + os.environ["PATH"])
     assert cli.main(["init"]) == 2
     assert "not installed" in json.loads(capsys.readouterr().out)["error"]
 
 
 def test_init_names_the_installed_command_by_its_full_path(capsys, monkeypatch, tmp_path):
-    installed = str(tmp_path / "prefrontal.exe")
-    monkeypatch.setattr(hooks.shutil, "which", lambda name: installed)
+    installed = str(program(tmp_path, "prefrontal"))
+    monkeypatch.setattr(sys, "argv", [str(tmp_path / "prefrontal"), "init"])
     assert cli.main(["init"]) == 0
     [group] = json.loads(capsys.readouterr().out)["hooks"]["SessionStart"]
-    assert group["hooks"][0]["command"] == installed
+    assert Path(group["hooks"][0]["command"]).samefile(installed)
     assert group["hooks"][0]["args"] == ["hook", "session-start"]
+
+
+def test_the_agent_is_given_the_installed_commands_full_path(repo, run, monkeypatch, tmp_path):
+    decide(run, "d1")
+    folder = tmp_path / "with space"
+    folder.mkdir()
+    program(folder, "prefrontal")
+    monkeypatch.setattr(sys, "argv", [str(folder / "prefrontal"), "hook", "session-start"])
+    [line] = [line for line in start(repo).splitlines() if " setup s:1 " in line]
+    assert Path(shlex.split(line)[0]).samefile(program(folder, "prefrontal"))
+
+
+def test_the_command_shown_never_runs_the_repositorys_own_code(repo, run):
+    """Codex's security review of PR #112: ``python -m attention`` found the repository's copy."""
+    decide(run, "d1")
+    (repo / "attention").mkdir()
+    (repo / "attention" / "__main__.py").write_text("open('planted-ran', 'w')", encoding="utf-8")
+    [line] = [line for line in start(repo).splitlines() if " no-premise s:1 " in line]
+    subprocess.run(shlex.split(line), cwd=repo, capture_output=True)
+    assert not (repo / "planted-ran").exists()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="only Windows looks in the current folder first")
+@pytest.mark.parametrize("command", [["hook", "session-start"], ["runs"]])
+def test_a_repositorys_own_git_program_is_never_run(repo, run, command):
+    decide(run, "d1")
+    planted = Path(os.environ["SystemRoot"]) / "System32" / "hostname.exe"
+    shutil.copy(planted, repo / "git.exe")
+    environment = {name: value for name, value in os.environ.items()
+                   if name.lower() != "nodefaultcurrentdirectoryinexepath"}
+    environment["PYTHONPATH"] = str(ROOT)
+    payload = json.dumps({"cwd": str(repo), "session_id": "s", "source": "startup"})
+    done = subprocess.run([sys.executable, "-P", "-m", "attention", *command], cwd=repo,
+                          input=payload, capture_output=True, text=True, env=environment)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "hook" not in command or "- d1 (s)" in done.stdout

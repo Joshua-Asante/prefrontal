@@ -4,19 +4,20 @@
 
 ## Goal
 
-Present options for the three items the spec requires before pilot registration. These are the operator's decisions, so this plan lays out options and chooses none:
+Present options for the four items the spec requires before pilot registration. These are the operator's decisions, so this plan lays out options and chooses none:
 1. Name the First Passage subsystem and the tasks.
 2. Set the initial resource budget, which also serves as the run ceiling.
 3. Cap the permitted extension.
+4. Register outcome thresholds, action windows and the response to each result.
 
 ## Spec sections
 
 - Proof plan, step 2: Pilot against ordinary CI (arms, controls, metrics, decision rule)
-- Before any build: operator decisions ("Pilot scope", "Effort threshold", "Inconclusive evidence") and the pre-registration checklist
+- Before any build: operator decisions ("Pilot scope", "Practical usefulness", "Inconclusive evidence") and the pre-registration checklist
 
 **Fixed by the spec, and not reopened here:**
 - 12 to 20 tasks, paired across the two arms with counterbalanced order
-- a 20% effort threshold, with no further development below it
+- no further development if the registered usefulness threshold fails
 - three attempts per milestone
 - one justified, bounded extension
 
@@ -85,7 +86,7 @@ proposal would consider it only if failures occur at unchanged pins.
 ## Other decisions the protocol needs
 
 - **The worker.** The spec says "the worker Joshua actually uses". Which agent and model is it, and is it cloud-run or local?
-- **Thresholds.** They are registered before the start. The 20% figure is fixed, but the measurement method for "operator minutes" also needs registering: a stopwatch or a log.
+- **Thresholds.** Before registration, specify thresholds for justified decisions, rework and timely execution, including warranted stops. Use task events for deadlines. Under the [2026-12-17 priorities](../goals.md#mission-and-structure), do not log operator time.
 - **Independent assessment.** Who labels correctness, and with what reference? The spec says Prefrontal never supplies the labels.
 
 ## Files

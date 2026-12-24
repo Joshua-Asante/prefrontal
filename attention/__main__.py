@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -239,6 +240,10 @@ def main(argv: list[str] | None = None) -> int:
         args = _parser().parse_args(argv)
     except SystemExit as exc:  # argparse prints its own usage message
         return 2 if exc.code else 0
+    if args.command != "rerun":
+        # Windows otherwise runs a ``git.exe`` in the current folder, the repository's, before the
+        # installed one. ``rerun`` runs the repository's code by design, in its usual environment.
+        os.environ["NoDefaultCurrentDirectoryInExePath"] = "1"
     if args.command == "hook":
         return hooks.main(args.event)
     try:

@@ -435,7 +435,7 @@ def test_reassessing_a_standing_decision_is_refused(project):
 
 
 def test_the_settings_cover_both_shells(monkeypatch, tmp_path):
-    monkeypatch.setattr(hooks.shutil, "which", lambda name: str(tmp_path / "prefrontal"))
+    monkeypatch.setattr(hooks.sessions, "executable", lambda: str(tmp_path / "prefrontal"))
     wired = hooks.settings()["hooks"]
     for event in ("PreToolUse", "PostToolUse", "PostToolUseFailure"):
         assert [(g["matcher"], g["hooks"][0]["if"]) for g in wired[event]] == [
