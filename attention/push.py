@@ -29,6 +29,7 @@ _FLAGS = {"-u", "--set-upstream", "-q", "--quiet", "-v", "--verbose", "--progres
           "--no-follow-tags"}
 # Commands that put new commits on the branch.
 _COMMITS = {"commit", "merge", "cherry-pick", "revert", "am", "rebase", "pull"}
+_MOVES = {"cd", "chdir", "pushd", "set-location", "sl"}
 
 ALONE = ("run `git push` as its own command, from the repository, sending HEAD "
          "(for example `git push -u origin HEAD`)")
@@ -163,13 +164,29 @@ def read(command: str, *, powershell: bool = False) -> Push | None:
     return Push(directory, places[0] if places else None, source, sends=True)
 
 
-def makes_commits(command: str, *, powershell: bool = False) -> bool:
-    """Whether a git command that adds commits is in ``command``; unreadable text counts."""
+def commit_places(command: str, *, powershell: bool = False) -> list[tuple[str, ...]]:
+    """Where ``command`` may add commits: each place is the directories to enter in turn.
+
+    ``()`` is where the command started. After a ``cd``, the directories before it still count,
+    since a subshell may have ended. Unreadable text counts as a commit where it started.
+    """
     try:
         segments = _segments(command, powershell)
     except ValueError:
-        return True
-    return any(name in _COMMITS for segment in segments for _, _, name in _git_calls(segment))
+        return [()]
+    bases: list[tuple[str, ...]] = [()]
+    places: list[tuple[str, ...]] = []
+    for segment in segments:
+        if _program(segment[0]) in _MOVES:
+            named = [word for word in _words(segment[1:]) if not word.startswith("-")]
+            bases += [(*bases[-1], named[-1])] if named else []
+        for git_at, name_at, name in _git_calls(segment):
+            if name in _COMMITS:
+                options = segment[git_at + 1:name_at]
+                inside = tuple(value for option, value in zip(options, options[1:])
+                               if option == "-C")
+                places += [place for base in bases if (place := base + inside) not in places]
+    return places
 
 
 def _ended_at(beliefs: dict[str, model.Belief], name: str) -> int:

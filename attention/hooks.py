@@ -8,16 +8,18 @@ Claude Code goes on when a hook is missing, crashes or times out.
 * ``before-git`` (``PreToolUse``): refuses a push that ``attention.push`` has a reason against,
   and says how to go on. It writes nothing.
 * ``after-git`` (``PostToolUse`` and ``PostToolUseFailure``): records commits the session made
-  and, once a remote-tracking ref shows HEAD was sent, that the push was checked. It runs after a
-  failure too, since ``git commit && tests`` can commit and then fail.
+  and, when git's own log shows this command sent HEAD, that the push was checked. It runs after
+  a failure too, since ``git commit && tests`` can commit and then fail.
 """
 from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from attention import place, push, sessions, stale
@@ -29,6 +31,7 @@ AFTER_GIT = "after-git"
 EVENTS = (SESSION_START, BEFORE_GIT, AFTER_GIT)
 _REFUSALS = (place.PlaceError, stale.StaleContextError, model.WorldviewError, ledger.LedgerError,
              OSError, ValueError)
+_LATENESS = 5  # seconds the hook may take to start; git logs a push to the second
 
 
 class NotInstalled(RuntimeError):
@@ -61,6 +64,17 @@ def _deny(reason: str) -> dict:
 
 def _command(payload: dict) -> tuple[str, bool]:
     return payload["tool_input"]["command"], payload.get("tool_name") == "PowerShell"
+
+
+def _enter(directory: Path, name: str) -> Path | None:
+    """``name`` as a shell in ``directory`` reads it; ``None`` when it is no directory."""
+    if os.name == "nt":
+        name = re.sub(r"^/([A-Za-z])(?=/|$)", r"\1:/", name)  # Git Bash's /c/Users
+    try:
+        found = directory / Path(name).expanduser()
+        return found if found.is_dir() else None
+    except (OSError, RuntimeError, ValueError):
+        return None
 
 
 def _contains(repo: Path, head: str):
@@ -111,10 +125,10 @@ def before_git(payload: dict) -> dict | None:
         if wanted is None or not wanted.sends:
             return None
         if wanted.directory is not None:
-            directory = directory / wanted.directory
-            if not directory.is_dir():
-                directory = Path(payload["cwd"])
+            named = _enter(directory, wanted.directory)
+            if named is None:
                 raise push.Unreadable(f"`-C {wanted.directory}` names no directory; {push.ALONE}")
+            directory = named
         if not place.participates(directory):
             return None
         repo = place.repository(directory)
@@ -127,53 +141,105 @@ def before_git(payload: dict) -> dict | None:
 
 def after_git(payload: dict) -> dict | None:
     command, powershell = _command(payload)
-    if "push" not in command and not push.makes_commits(command, powershell=powershell):
-        return None
-    directory = Path(payload["cwd"])
-    if not place.participates(directory):
-        return None
+    start = Path(payload["cwd"])
+    failures = []
+
+    def attempt(directory: Path, record, *args) -> None:
+        if not place.participates(directory):
+            return
+        try:
+            record(place.repository(directory), payload["session_id"], *args)
+        except (push.Unreadable, *_REFUSALS) as exc:
+            if str(exc) not in failures:
+                failures.append(str(exc))
+
+    places = push.commit_places(command, powershell=powershell)
+    for directory in _directories(start, places):
+        attempt(directory, _record_commit)
     try:
-        _record(place.repository(directory), payload["session_id"], command, powershell)
-    except (push.Unreadable, *_REFUSALS) as exc:
+        wanted = push.read(command, powershell=powershell)
+    except push.Unreadable:
+        wanted = None
+    if wanted is not None and wanted.sends:
+        directory = start if wanted.directory is None else _enter(start, wanted.directory)
+        # The hook starts after the command ends, so its start is known only roughly.
+        since = time.time() - payload.get("duration_ms", 0) / 1000 - _LATENESS
+        if directory is not None:
+            attempt(directory, _record_push, wanted.remote, since)
+    if failures:
         return _context(payload.get("hook_event_name", "PostToolUse"),
-                        f"Prefrontal could not record this git command: {exc}")
+                        f"Prefrontal could not record this git command: {'; '.join(failures)}")
     return None
 
 
-def _record(repo: Path, session: str, command: str, powershell: bool) -> None:
+def _directories(start: Path, places: list[tuple[str, ...]]) -> list[Path]:
+    """The directories ``places`` name, or ``start`` when none of them can be found."""
+    found = []
+    for names in places:
+        directory: Path | None = start
+        for name in names:
+            directory = _enter(directory, name) if directory is not None else None
+        if directory is not None:
+            found.append(directory)
+    return found or ([start] if places else [])
+
+
+def _record(repo: Path, kind: str, body: dict) -> None:
     path = repo / place.LEDGER
+    stale.check_next(ledger.read(path), kind, body)
+    ledger.append(path, kind, body)
+
+
+def _record_commit(repo: Path, session: str) -> None:
     branch = place.branch(repo)
     if branch is None:
         return
     head = place.git(repo, "rev-parse", "--verify", "HEAD^{commit}")
+    entries = ledger.read(repo / place.LEDGER)
+    known = [work.commit for work in stale.work(entries)
+             if (work.session, work.branch) == (session, branch)]
+    shown = sessions.latest(entries, session)
+    if head not in known and (shown is None or head != shown.commit):
+        _record(repo, stale.WORK_COMMITTED, {"session": session, "branch": branch, "commit": head})
 
-    def record(kind: str, body: dict) -> None:
-        stale.check_next(ledger.read(path), kind, body)
-        ledger.append(path, kind, body)
 
-    if push.makes_commits(command, powershell=powershell):
-        known = [work.commit for work in stale.work(ledger.read(path))
-                 if (work.session, work.branch) == (session, branch)]
-        shown = sessions.latest(ledger.read(path), session)
-        if head not in known and (shown is None or head != shown.commit):
-            record(stale.WORK_COMMITTED, {"session": session, "branch": branch, "commit": head})
-    try:
-        wanted = push.read(command, powershell=powershell)
-    except push.Unreadable:
+def _default_remote(repo: Path, branch: str) -> str:
+    """Where ``git push`` goes when it names no remote."""
+    for key in (f"branch.{branch}.pushRemote", "remote.pushDefault", f"branch.{branch}.remote"):
+        done = subprocess.run(["git", "-C", str(repo), "config", "--get", key],
+                              capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if done.returncode == 0:
+            return done.stdout.strip()
+    return "origin"
+
+
+def _was_sent(repo: Path, remote: str, head: str, since: float) -> bool:
+    """Whether git logged a push of ``head`` to ``remote`` since then.
+
+    git logs one only when the remote took the commit. A push that failed or had nothing to send
+    adds no entry, and neither does one to a bare address.
+    """
+    for ref in place.git(repo, "for-each-ref", "--format=%(refname)",
+                         f"--points-at={head}", f"refs/remotes/{remote}/").splitlines():
+        for line in place.git(repo, "reflog", "show", "--date=unix", "--format=%H %gd %gs",
+                              ref, "--").splitlines():
+            logged = re.fullmatch(r"(\w+) .*@\{(\d+)\} update by push", line)
+            if logged and logged[1] == head and int(logged[2]) >= since:
+                return True
+    return False
+
+
+def _record_push(repo: Path, session: str, remote: str | None, since: float) -> None:
+    branch, head, reasons = _check(repo, session)
+    if reasons or not _was_sent(repo, remote or _default_remote(repo, branch), head, since):
         return
-    if wanted is None or not wanted.sends or wanted.directory is not None:
-        return
-    if not place.git(repo, "for-each-ref", f"--points-at={head}", "refs/remotes"):
-        return  # not sent, or sent to a bare address, which leaves nothing to see
-    _, _, reasons = _check(repo, session)
-    if reasons:
-        return
-    run = sessions.latest(ledger.read(path), session).run
+    entries = ledger.read(repo / place.LEDGER)
+    run = sessions.latest(entries, session).run
     if any((check.run, check.branch, check.commit) == (run, branch, head)
-           for check in stale.push_checks(ledger.read(path))):
+           for check in stale.push_checks(entries)):
         return
-    record(stale.RUN_DISPATCHED, {"run": run, "commit": head, "by": "prefrontal"})
-    record(stale.PUSH_CHECKED, {"run": run, "branch": branch, "commit": head})
+    _record(repo, stale.RUN_DISPATCHED, {"run": run, "commit": head, "by": "prefrontal"})
+    _record(repo, stale.PUSH_CHECKED, {"run": run, "branch": branch, "commit": head})
 
 
 _HANDLERS = {SESSION_START: session_start, BEFORE_GIT: before_git, AFTER_GIT: after_git}

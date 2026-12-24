@@ -63,12 +63,16 @@ def test_a_push_that_cannot_be_read_with_confidence_is_refused(command):
         push.read(command)
 
 
-@pytest.mark.parametrize("command, makes", [
-    ("git commit -m x", True), ("git add . && git commit -m x", True), ("git pull", True),
-    ("git -c a=b cherry-pick x", True), ("git switch main", False), ("git log", False),
+@pytest.mark.parametrize("command, places", [
+    ("git commit -m x", [()]), ("git add . && git commit -m x", [()]), ("git pull", [()]),
+    ("git -c a=b cherry-pick x", [()]), ("git switch main", []), ("git log", []),
+    ("git -C a commit -m x", [("a",)]), ("git -C a -C b -c x=y commit -m x", [("a", "b")]),
+    ("cd a && git -C b commit -m x", [("b",), ("a", "b")]),
+    ("(cd a && git commit -m x); git merge y", [(), ("a",)]),
+    ("git -C a log; cd b", []), ('git commit -m "unclosed', [()]),
 ])
-def test_commands_that_make_commits(command, makes):
-    assert push.makes_commits(command) is makes
+def test_where_a_command_makes_commits(command, places):
+    assert push.commit_places(command) == places
 
 
 # The rules, on a repository with a remote --------------------------------------------------
@@ -111,7 +115,7 @@ class Project:
 
     def payload(self, session: str, command: str, tool: str = "Bash", cwd=None) -> dict:
         return {"cwd": str(cwd or self.repo), "session_id": session, "tool_name": tool,
-                "tool_input": {"command": command}}
+                "tool_input": {"command": command}, "duration_ms": 1000}
 
     def held(self, session: str, command: str = "git push origin HEAD", **more) -> str | None:
         answer = hooks.before_git(self.payload(session, command, **more))
@@ -130,10 +134,12 @@ class Project:
         assert hooks.after_git(self.payload(session, "git commit -m work")) is None
         return git(self.repo, "rev-parse", "HEAD")
 
-    def push(self, session: str) -> None:
+    def push(self, session: str, recorded: int = 1) -> None:
+        before = len(stale.push_checks(self.entries()))
         assert self.held(session) is None
         git(self.repo, "push", "-q", "origin", "HEAD")
         assert hooks.after_git(self.payload(session, "git push origin HEAD")) is None
+        assert len(stale.push_checks(self.entries())) == before + recorded
 
     def entries(self) -> list[dict]:
         return ledger.read(self.repo / ".prefrontal" / "ledger.jsonl")
@@ -351,6 +357,74 @@ def test_a_push_that_did_not_happen_is_not_recorded(project):
     assert project.held("s") is None
     hooks.after_git(project.payload("s", "git push origin HEAD | tail -1"))
     assert stale.push_checks(project.entries()) == []
+
+
+def test_a_failed_push_is_not_recorded_because_an_earlier_one_went_out(project, monkeypatch):
+    # Found by Codex: any remote-tracking ref at HEAD was taken as proof of this push.
+    project.start("s")
+    project.rely("s:1", "d1")
+    project.commit("s")
+    with monkeypatch.context() as earlier:
+        earlier.setenv("GIT_COMMITTER_DATE", "2026-01-01T00:00:00Z")
+        project.push("s", recorded=0)
+    git(project.repo, "remote", "add", "backup", str(project.repo / "nowhere"))
+    project.start("later")
+    project.rely("later:1", "d1")
+    for command in ("git push nowhere HEAD", "git push backup HEAD", "git push origin HEAD"):
+        assert project.held("later", command) is None
+        hooks.after_git({**project.payload("later", command),
+                         "hook_event_name": "PostToolUseFailure"})
+    assert stale.push_checks(project.entries()) == []
+    assert stale.runs(project.entries())[-1].dispatches == ()
+
+
+def test_a_push_to_another_remote_just_now_does_not_count(project):
+    project.start("s")
+    project.rely("s:1", "d1")
+    project.commit("s")
+    git(project.repo, "push", "-q", "origin", "HEAD")
+    hooks.after_git(project.payload("s", "git push nowhere HEAD"))
+    assert stale.push_checks(project.entries()) == []
+
+
+def test_a_push_that_went_out_before_a_later_command_failed_is_recorded(project):
+    project.start("s")
+    project.rely("s:1", "d1")
+    project.commit("s")
+    git(project.repo, "push", "-q", "origin", "HEAD")
+    hooks.after_git({**project.payload("s", "git push && false"),
+                     "hook_event_name": "PostToolUseFailure"})
+    assert len(stale.push_checks(project.entries())) == 1
+
+
+@pytest.mark.parametrize("command", ["git -C main commit -m work", "cd main && git commit -m work"])
+def test_work_committed_from_another_directory_is_followed(project, tmp_path, command):
+    # Found by Codex: only the hook's own directory was looked at, so the commit went unrecorded.
+    project.start("s")
+    project.rely("s:1", "d1")
+    git(project.repo, "commit", "-q", "--allow-empty", "-m", "work")
+    assert hooks.after_git(project.payload("s", command, cwd=tmp_path)) is None
+    assert len(stale.work(project.entries())) == 1
+    project.decide("d2", old="d1")
+    project.ok("show", "--session", "s")
+    project.rely("s:2", "d2")
+    assert "--ended d1" in project.held("s")
+
+
+def test_a_push_from_another_directory_is_recorded(project, tmp_path):
+    project.start("s")
+    project.rely("s:1", "d1")
+    project.commit("s")
+    git(project.repo, "push", "-q", "origin", "HEAD")
+    hooks.after_git(project.payload("s", "git -C main push origin HEAD", cwd=tmp_path))
+    assert len(stale.push_checks(project.entries())) == 1
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Git Bash paths")
+def test_a_git_bash_path_names_the_same_directory(project, tmp_path):
+    full = project.repo.resolve().as_posix()
+    shell = f"/{full[0].lower()}{full[2:]}"
+    assert "not recorded" in project.held("s", f"git -C {shell} push", cwd=tmp_path)
 
 
 def test_reassessing_a_standing_decision_is_refused(project):
