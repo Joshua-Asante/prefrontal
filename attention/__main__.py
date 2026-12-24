@@ -118,6 +118,8 @@ def _parser() -> argparse.ArgumentParser:
     again.add_argument("example")
     again.add_argument("--commit", default="HEAD")
     again.add_argument("--timeout", type=float, default=600, help="seconds (default 600)")
+    again.add_argument("--python", help="the interpreter to run pytest with (default: the one "
+                                        "running this command)")
 
     ruling = sub.add_parser("rule-hold", help="record the operator's ruling on a hold; it "
                                               "releases nothing")
@@ -150,7 +152,7 @@ def _execute(args: argparse.Namespace) -> tuple[int, object]:
         return (1 if receipt.disposition == stale.HOLD else 0), receipt
     if command == "rerun":
         entry = rerun.rerun(repo, args.example, _commit(repo, args.commit),
-                            timeout=args.timeout)
+                            timeout=args.timeout, python=args.python)
         outcome = entry["body"]["outcome"]
         return (0 if outcome == stale.PASSED else 1), {
             "recorded": True, "seq": entry["seq"], "kind": entry["kind"], **entry["body"]}
