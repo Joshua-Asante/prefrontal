@@ -18,6 +18,8 @@ That happened once, at run ledger seq 25, and on 2026-11-22 the operator lifted 
 
 - The same module and command line, PR E: `hold_ruling` records the operator's ruling on any hold, named as text (attempt, gate, rule), with the verdict `wrong_hold` or `right_catch`, his words and `by operator` (Joshua, 2026-12-18). It is a record only: no receipt reads it, and a held run is released only by setting it up again on the successor or by a passing re-run. Commands: `rule-hold` writes, `hold-rulings` reads. Tests: [`test_holds.py`](../tests/attention/test_holds.py).
 
+- [`pyproject.toml`](../pyproject.toml), plan 11's PR 11C: installs the command line as `prefrontal`, in its own environment (`uv tool install --python 3.14 PATH` or `pipx install PATH`, where PATH is a checkout of this repository). `python -m attention` still works from a checkout. Every command refuses a linked git worktree ([`place.py`](place.py)), which would read its own copy of the ledger. Tests: [`test_install.py`](../tests/attention/test_install.py), which needs network access to build the package, and [`test_place.py`](../tests/attention/test_place.py).
+
 Only reliance and links that were recorded are caught.
 
 The pilot already puts the requirement and scope in front of the worker through the `prefrontal` command line (plan 4). That is part of the acceptance layer, not Attention.
