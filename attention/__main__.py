@@ -23,7 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from attention import place, rerun, stale
+from attention import hooks, place, rerun, sessions, stale
 from worldview import ledger, model
 
 LEDGER = place.LEDGER
@@ -99,6 +99,22 @@ def _parser() -> argparse.ArgumentParser:
     setup.add_argument("--commit", default="HEAD")
     setup.add_argument("--by", required=True)
 
+    none = sub.add_parser("no-premise", help="record that a session's run relies on none of the "
+                                             "decisions it was shown")
+    none.add_argument("run")
+    none.add_argument("--reason", required=True)
+    none.add_argument("--commit", default="HEAD")
+    none.add_argument("--by", required=True)
+
+    show = sub.add_parser("show", help="show a session the standing decisions and its run id")
+    show.add_argument("--session", required=True)
+
+    hook = sub.add_parser("hook", help="answer a Claude Code hook; reads its JSON on stdin")
+    hook.add_argument("event", choices=hooks.EVENTS)
+
+    sub.add_parser("init", help="print the Claude Code user settings that call the hooks; "
+                                "changes nothing")
+
     for name, text in (("dispatch", "the dispatch checkpoint: record the commit handed on"),
                        ("accept", "record an accepted output of a run")):
         command = sub.add_parser(name, help=text)
@@ -138,9 +154,14 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _execute(args: argparse.Namespace) -> tuple[int, object]:
+    if args.command == "init":
+        return 0, hooks.settings()
     repo = place.repository(Path(args.repo))
     path = repo / LEDGER
     command = args.command
+    if command == "show":
+        shown = sessions.show(repo, args.session)
+        return 0, {**dataclasses.asdict(shown), "briefing": sessions.briefing(repo, shown)}
     if command == "runs":
         return 0, stale.runs(ledger.read(path))
     if command == "hold-rulings":
@@ -187,6 +208,9 @@ def _execute(args: argparse.Namespace) -> tuple[int, object]:
         flags = stale.check_setup(ledger.read(path), args.premise)
         if flags:
             return 1, {"recorded": False, "flags": flags, **body}
+    elif command == "no-premise":
+        kind, body = stale.RUN_NO_PREMISE, {"run": args.run, "reason": args.reason,
+                                            "commit": _commit(repo, args.commit), "by": args.by}
     else:
         kind = stale.RUN_DISPATCHED if command == "dispatch" else stale.OUTPUT_ACCEPTED
         body = {"run": args.run, "commit": _commit(repo, args.commit), "by": args.by}
@@ -199,9 +223,11 @@ def main(argv: list[str] | None = None) -> int:
         args = _parser().parse_args(argv)
     except SystemExit as exc:  # argparse prints its own usage message
         return 2 if exc.code else 0
+    if args.command == "hook":
+        return hooks.main(args.event)
     try:
         code, result = _execute(args)
-    except (UsageError, place.PlaceError, rerun.RerunError) as exc:
+    except (UsageError, hooks.NotInstalled, place.PlaceError, rerun.RerunError) as exc:
         code, result = 2, {"recorded": False, "error": str(exc)}
     except (stale.StaleContextError, model.WorldviewError, ledger.LedgerError) as exc:
         code, result = 1, {"recorded": False, "error": str(exc)}
