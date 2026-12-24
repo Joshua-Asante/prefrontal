@@ -18,6 +18,12 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-12-24
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Goal 2's forecaster stays `claude-opus-5-5`. Confirms F1 of the freeze decision package (pull request #60), until then decided under the 2026-11-25 delegation, and settles the registration draft's condition "if that is still the pilot's model at the freeze". Typed to the session that owns #60. Freezes nothing and starts no run | "keep claude-opus-5-5 as the forecaster" | `docs/goals.md` (goal 2, ruling of 2026-12-24) | — |
+
 ## 2026-12-23
 
 | Ruling | His words | Recorded in | Superseded by |

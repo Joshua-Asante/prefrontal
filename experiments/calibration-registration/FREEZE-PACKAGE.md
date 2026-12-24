@@ -9,7 +9,8 @@ forecast has been made or requested.
   05:10, in PR #74), Claude and Codex agreeing; not Joshua's words. PR #74 is still open on
   2026-12-18, so neither that file nor a delegation row is on `main`. Codex's four conditions are
   applied: seven dispatches, no fixed date for his availability, F1's wording in the draft, and
-  F6 subject to the draft's rule for turning the control off.
+  F6 subject to the draft's rule for turning the control off. Joshua confirmed F1 himself on
+  2026-12-24: "keep claude-opus-5-5 as the forecaster" (`docs/rulings.md`).
 - **F12:** ruled by Joshua, 2026-11-25: "$200 limit" (relayed by the coordinator session;
   `docs/rulings.md`). Creating the key and setting the limit at the provider are still his.
 - **The freeze:** approved by Joshua, 2026-12-18: "Approve the freeze", covering F1–F11 too;
@@ -31,7 +32,7 @@ the coordinator of the counted run (F11).
 
 | # | Decision | Recommendation | State |
 |---|---|---|---|
-| F1 | Forecaster model | `claude-opus-5-5`; reword the draft's "a dated snapshot and not an alias" as "the model's pinned API identifier" | Delegated, 2026-11-25; wording applied in PR #64 |
+| F1 | Forecaster model | `claude-opus-5-5`; reword the draft's "a dated snapshot and not an alias" as "the model's pinned API identifier" | Ruled by Joshua, 2026-12-24: "keep claude-opus-5-5 as the forecaster"; delegated before that, 2026-11-25; wording applied in PR #64 |
 | F2 | Forecaster effort | `high` | Delegated, 2026-11-25 |
 | F3 | Output cap and transport | 32,000 tokens, streamed, with the raw bytes kept as evidence: item P1 of the pre-freeze PR | Delegated, 2026-11-25 |
 | F4 | Admission cutoff | Freeze date + 14 days, 23:59:59Z | Delegated, 2026-11-25 |
@@ -71,7 +72,7 @@ He approved the whole on 2026-12-18; his words are in `docs/rulings.md`.
 
 - **Still the pilot's model.** All seven worker dispatches in the run ledger name `claude-opus-5-5`
   (seq 3, 12, 29, 40, 48, 59, 79);
-  `docs/rulings.md` holds no ruling naming another.
+  `docs/rulings.md` holds no ruling naming another. Joshua confirmed it on 2026-12-24.
 - **Anthropic's models page** (fetched 2026-11-24): API ID `claude-opus-5-5`, and "Dateless IDs
   are their own pinned snapshot". Training data cutoff Jun 2026; default effort `medium`;
   retirement not sooner than 2027-09-22. Both reviewers agree.
@@ -260,7 +261,7 @@ files, so it must land before `REGISTRATION.sha256` is computed. **Landed:** PR 
 }
 ```
 
-## Rulings since this package (read 2026-12-18)
+## Rulings since this package (read 2026-12-24)
 
 This section changes no registered or proposed value.
 
@@ -274,11 +275,13 @@ This section changes no registered or proposed value.
   his separate start, as he ruled on 2026-12-18.
 - **2026-12-17, operator time no longer logged:** no value here uses operator minutes. His
   steps (F4's review time, F10's cue table) are steps, not measured time.
-- **PR #96** replaces the 2026-12-13 mission if merged. Nothing here depends on the mission's
-  wording.
+- **2026-12-17, the mission:** PR #96 (merged 2026-12-24) replaces the 2026-12-13 mission
+  sentence. Nothing here depends on the mission's wording.
+- **2026-12-24, the forecaster:** "keep claude-opus-5-5 as the forecaster". F1 stands.
 
 ## Checks behind this revision
 
+- 2026-12-24: merged `origin/main` at `44868fc` and read `docs/rulings.md` there.
 - 2026-12-24: `gh repo view` (visibility, creation date) and `gh pr view 19` for the exposure
   table; read the draft's "Where the 8 come from", "Blinding" and "Limits" at `a4c2508`.
 - 2026-12-18: merged `origin/main` at `74b7353`; read `docs/rulings.md` and `docs/goals.md`

@@ -272,6 +272,9 @@ fails. The action is fixed before the result is in.
   key: "I'll create the key (Recommended)". He creates the key with its $200 limit, names only
   its environment variable, and authorises that one non-seeded request; the freeze commit
   follows its output.
+- **Ruling (2026-12-24), the forecaster:** "keep claude-opus-5-5 as the forecaster", typed to the
+  session that owns pull request #60. This confirms F1 in his own words. It freezes nothing and
+  starts no run.
 
 ## 3. Record: put the design, the goals and the rulings in the repository
 
