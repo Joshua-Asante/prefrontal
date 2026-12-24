@@ -12,8 +12,11 @@ from __future__ import annotations
 
 import re
 import shlex
+from bisect import bisect_left
+from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
+from math import inf
 
 from attention import sessions, stale
 from worldview import model
@@ -26,10 +29,13 @@ _SHELLS = {"bash", "sh", "zsh", "dash", "pwsh", "powershell", "cmd", "eval", "ie
 _FLAGS = {"-u", "--set-upstream", "-q", "--quiet", "-v", "--verbose", "--progress",
           "--no-progress", "-f", "--force", "--force-with-lease", "--force-if-includes",
           "--porcelain", "--verify", "--no-verify", "--atomic", "--thin", "--no-thin",
-          "--no-follow-tags"}
+          "--no-follow-tags", "--no-recurse-submodules"}
 # Commands that put new commits on the branch.
-_COMMITS = {"commit", "merge", "cherry-pick", "revert", "am", "rebase", "pull"}
+COMMITS = {"commit", "merge", "cherry-pick", "revert", "am", "rebase", "pull"}
 _MOVES = {"cd", "chdir", "pushd", "set-location", "sl"}
+# Words a shell allows before a command.
+_LEADING = {"{", "!", "if", "then", "elif", "else", "while", "until", "do", "time", "command",
+            "builtin"}
 
 ALONE = ("run `git push` as its own command, from the repository, sending HEAD "
          "(for example `git push -u origin HEAD`)")
@@ -45,6 +51,7 @@ class Push:
     remote: str | None
     source: str | None  # the refspec's source; None when the command names none
     sends: bool  # False for a dry run or a deletion, which send no work
+    flags: frozenset[str] = frozenset()
 
 
 def _segments(command: str, powershell: bool) -> list[list[str]]:
@@ -161,32 +168,72 @@ def read(command: str, *, powershell: bool = False) -> Push | None:
     source = places[1].removeprefix("+").split(":", 1)[0] if len(places) == 2 else None
     if source == "":
         return Push(directory, places[0], None, sends=False)  # `:branch` deletes it
-    return Push(directory, places[0] if places else None, source, sends=True)
+    return Push(directory, places[0] if places else None, source, sends=True,
+                flags=frozenset(word for word in words if word.startswith("-")))
 
 
-def commit_places(command: str, *, powershell: bool = False) -> list[tuple[str, ...]]:
-    """Where ``command`` may add commits: each place is the directories to enter in turn.
+def _roughly(command: str) -> list[list[str]]:
+    """The words of text whose quoting cannot be read, good enough to find directories in."""
+    parts = re.split(r"[;&|()\n]+", re.sub(r"[\"'`]", "", command))
+    return [words for part in parts if (words := part.split())]
 
-    ``()`` is where the command started. After a ``cd``, the directories before it still count,
-    since a subshell may have ended. Unreadable text counts as a commit where it started.
-    """
+
+def _find[Place](command: str, names: set[str], here: list[Place],
+                 enter: Callable[[Place, str], Place | None],
+                 powershell: bool) -> tuple[list[Place], bool]:
+    """The places ``command`` runs one of ``names`` in, and whether it runs any at all."""
     try:
         segments = _segments(command, powershell)
     except ValueError:
-        return [()]
-    bases: list[tuple[str, ...]] = [()]
-    places: list[tuple[str, ...]] = []
+        segments = _roughly(command)
+    here, found, any_at_all = list(here), [], False
+
+    def reach(start: Place, path: list[str]) -> Place | None:
+        for name in path:
+            start = enter(start, name) if start is not None else None
+        return start
+
     for segment in segments:
+        while segment and segment[0].lower() in _LEADING:
+            segment = segment[1:]
+        if not segment:
+            continue
+        paths = []
         if _program(segment[0]) in _MOVES:
             named = [word for word in _words(segment[1:]) if not word.startswith("-")]
-            bases += [(*bases[-1], named[-1])] if named else []
+            for place in list(here) if named else []:
+                there = enter(place, named[-1])
+                if there is not None and there not in here:
+                    here.append(there)
+        elif _program(segment[0]) in _SHELLS:
+            for word in segment[1:]:
+                if "git" in word:
+                    inside, some = _find(word, names, here, enter, powershell)
+                    found += [place for place in inside if place not in found]
+                    any_at_all = any_at_all or some
         for git_at, name_at, name in _git_calls(segment):
-            if name in _COMMITS:
+            if name in names:
+                any_at_all = True
                 options = segment[git_at + 1:name_at]
-                inside = tuple(value for option, value in zip(options, options[1:])
-                               if option == "-C")
-                places += [place for base in bases if (place := base + inside) not in places]
-    return places
+                paths.append([value for option, value in zip(options, options[1:])
+                              if option == "-C"])
+        for place in (reach(start, path) for path in paths for start in here):
+            if place is not None and place not in found:
+                found.append(place)
+    return found, any_at_all
+
+
+def places[Place](command: str, names: set[str], start: Place,
+                  enter: Callable[[Place, str], Place | None], *,
+                  powershell: bool = False) -> list[Place]:
+    """Every directory where ``command`` may run a git subcommand in ``names``.
+
+    ``enter(place, name)`` is the directory ``name`` leads to from ``place``, or ``None``. After a
+    change of directory the earlier ones still count: it may have failed, or been in a subshell
+    or pipeline that has ended. When it runs one but no directory can be found, that is ``start``.
+    """
+    found, any_at_all = _find(command, names, [start], enter, powershell)
+    return found or ([start] if any_at_all else [])
 
 
 def _ended_at(beliefs: dict[str, model.Belief], name: str) -> int:
@@ -200,69 +247,79 @@ def _ended_at(beliefs: dict[str, model.Belief], name: str) -> int:
     return last
 
 
-def _work_under(entries: list[dict], shown: stale.Shown, branch: str) -> int | None:
-    """The seq of the last commit on ``branch`` that may hold the work of ``shown``'s run.
+def _last_work(state: stale.State, branch: str) -> dict[str, int]:
+    """By run with work on ``branch``, the seq a checked push must come after to cover it.
 
-    That is every commit the session made from when it was shown the decisions until it recorded a
-    later run, and the first after that, which can carry what was left uncommitted.
+    Its work is every commit the session made from when it was shown the decisions until it
+    recorded a later run, and the first after that, which can carry what was left uncommitted. A
+    push checked since that later run covers both: the commits after it need no second check.
     """
-    same = {item.run for item in stale.shown(entries)
-            if item.session == shown.session and item.seq > shown.seq}
-    until = min((run.setup_seq for run in stale.runs(entries) if run.run in same),
-                default=len(entries) + 1)
-    seqs = [work.seq for work in stale.work(entries)
-            if work.session == shown.session and work.branch == branch and work.seq > shown.seq]
-    during = [seq for seq in seqs if seq < until]
-    after = [seq for seq in seqs if seq > until][:1]
-    return max(during + after, default=None)
+    made: dict[str, list[int]] = defaultdict(list)
+    for work in state.work:
+        if work.branch == branch:
+            made[work.session].append(work.seq)
+    until: dict[str, float] = {}  # by session, when it first recorded a run later than this one
+    last = {}
+    for shown in reversed(state.shown.values()):
+        seqs, end = made[shown.session], until.get(shown.session, inf)
+        if seqs and (seq := seqs[min(bisect_left(seqs, end), len(seqs) - 1)]) > shown.seq:
+            last[shown.run] = int(min(seq, end))
+        if shown.run in state.runs:
+            until[shown.session] = min(end, state.runs[shown.run].setup_seq)
+    return last
 
 
 def refusals(entries: list[dict], session: str, branch: str, head: str,
-             contains: Callable[[str], bool]) -> list[str]:
+             contained: Callable[[set[str]], set[str]]) -> list[str]:
     """Why ``session`` may not push ``head`` from ``branch``; empty when it may.
 
-    ``contains(commit)`` says whether ``head`` includes ``commit``.
+    ``contained(commits)`` gives those of ``commits`` that ``head`` includes. It is asked at most
+    once, and the ledger is replayed a fixed number of times: this runs in a hook with a time
+    limit, and Claude Code lets the push through when that passes.
     """
     command = sessions.command()
     again = f"run `{command} show --session {session}` and record what your work relies on"
-    shown = sessions.latest(entries, session)
+    state = stale.replay(entries)
+    beliefs = state.beliefs
+    shown = next((item for item in reversed(state.shown.values()) if item.session == session),
+                 None)
     if shown is None:
         return [f"this session has not recorded which decisions its work relies on; {again}"]
-    if shown.decisions != stale.standing_ids(entries):
+    if shown.decisions != stale.standing_in(beliefs):
         return [f"the standing decisions have changed since run {shown.run} was shown them; "
                 f"{again}"]
-    if sessions.declared(entries, shown.run) is None:
+    if shown.run not in state.runs:
         return [f"run {shown.run} has not recorded which decisions its work relies on: "
                 f"`{command} setup {shown.run} --premise ID --by claude`, or "
                 f"`{command} no-premise {shown.run} --reason \"WHY\" --by claude`"]
 
-    beliefs = model.replay(entries)
     receipt = stale.checkpoint(entries, shown.run, stale.DISPATCH, head)
     reasons = [f"decision {flag.premise!r} is {flag.status}; {again}" for flag in receipt.flags]
     results = {item.example: item.result for item in receipt.results}
-    checks = [check for check in stale.push_checks(entries)
-              if check.branch == branch and contains(check.commit)]
-    needed: dict[str, list[str]] = {}
-    for earlier in stale.shown(entries):
-        if earlier.run == shown.run:
-            continue
-        work = _work_under(entries, earlier, branch)
-        if work is None:
+    last_work = _last_work(state, branch)
+    ended: list[tuple[str, str, int]] = []  # decision, run, and what a check must come after
+    for earlier in state.shown.values():
+        if earlier.run == shown.run or earlier.run not in last_work:
             continue
         # A run that never said what it relied on may have relied on anything it was shown.
-        recorded = sessions.declared(entries, earlier.run)
+        recorded = state.runs.get(earlier.run)
         for premise in earlier.decisions if recorded is None else recorded.premises:
-            if beliefs[premise].status == model.STANDING:
-                continue
-            since = max(work, _ended_at(beliefs, premise))
-            if not any(check.seq > since for check in checks):
-                needed.setdefault(premise, []).append(earlier.run)
+            if beliefs[premise].status != model.STANDING:
+                ended.append((premise, earlier.run,
+                              max(last_work[earlier.run], _ended_at(beliefs, premise))))
+    checks = {check.commit: check.seq for check in state.checks if check.branch == branch}
+    checked = (max((checks[commit] for commit in contained(set(checks))), default=0)
+               if ended and checks else 0)
+    needed: dict[str, list[str]] = {}
+    for premise, run, since in ended:
+        if checked <= since:
+            needed.setdefault(premise, []).append(run)
     for premise, held in needed.items():
         successor = stale.successor_of(beliefs, premise)
-        linked = stale.results_at(entries, successor, head) if successor else {}
+        linked = stale.results_at(state, successor, head) if successor else {}
         if linked:
             results.update(linked)
-        elif not stale.is_reassessed(entries, premise, successor, head):
+        elif (premise, successor, head) not in state.reassessed:
             instead = f"now {successor!r}" if successor else "with nothing in its place"
             reasons.append(
                 f"this branch holds work by {', '.join(held)} that relied on {premise!r}, or "

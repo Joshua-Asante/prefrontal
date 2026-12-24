@@ -51,8 +51,8 @@ asks no one for approval. A premise with no linked example does not hold at ``pr
 Nothing here reads a claim's text or judges whether two decisions conflict, and supersession
 stays the operator's own entry (``belief_superseded``). Like ``worldview.model``, this module is
 pure: it reads a checked ledger's entries (``minexp.ledger.read``) and writes nothing, and
-``check_next`` is called before an append. Re-runs are recorded here, not executed. Replay is
-quadratic in the number of checked entries, which is fine at this size.
+``check_next`` is called before an append. Re-runs are recorded here, not executed. ``replay``
+reads the ledger in one pass; a caller with several questions asks them of one ``State``.
 """
 from __future__ import annotations
 
@@ -218,7 +218,10 @@ class HoldRuling:
 
 
 @dataclass
-class _State:
+class State:
+    """Everything the slice's entries say, after the last one."""
+
+    beliefs: dict[str, model.Belief] = field(default_factory=dict)
     runs: dict[str, Reliance] = field(default_factory=dict)
     shown: dict[str, Shown] = field(default_factory=dict)
     examples: dict[str, Example] = field(default_factory=dict)
@@ -259,8 +262,11 @@ def _flags(beliefs: dict[str, model.Belief], premises) -> list[Flag]:
 
 def standing_ids(entries: list[dict], *, as_of_seq: int | None = None) -> tuple[str, ...]:
     """Every decision standing after entry ``as_of_seq``, in every scope, oldest first."""
-    found = [belief for belief in model.replay(entries, as_of_seq=as_of_seq).values()
-             if belief.status == model.STANDING]
+    return standing_in(model.replay(entries, as_of_seq=as_of_seq))
+
+
+def standing_in(beliefs: dict[str, model.Belief]) -> tuple[str, ...]:
+    found = [belief for belief in beliefs.values() if belief.status == model.STANDING]
     return tuple(b.id for b in sorted(found, key=lambda b: (b.standing_seq, b.id)))
 
 
@@ -285,7 +291,7 @@ def _describe(flags, results=()) -> str:
     return "; ".join(parts)
 
 
-def _receipt(state: _State, run: Reliance, point: str, commit: str, flags, premises,
+def _receipt(state: State, run: Reliance, point: str, commit: str, flags, premises,
              unlinked_holds: bool) -> Receipt:
     results, unlinked = [], []
     for premise in premises:
@@ -369,7 +375,7 @@ def _check_body(kind: str, body: object, seq: int) -> dict:
     return body
 
 
-def _run(state: _State, name: str, seq: int, kind: str) -> Reliance:
+def _run(state: State, name: str, seq: int, kind: str) -> Reliance:
     run = state.runs.get(name)
     if run is None:
         raise StaleContextError(f"seq {seq} {kind}: run {name!r} has no run_setup, so the "
@@ -377,7 +383,9 @@ def _run(state: _State, name: str, seq: int, kind: str) -> Reliance:
     return run
 
 
-def _apply(state: _State, entries: list[dict], seq: int, kind: str, body: dict) -> None:
+def _apply(state: State, beliefs: dict[str, model.Belief], seq: int, kind: str,
+           body: dict) -> None:
+    """Apply one entry. ``beliefs`` are those before it."""
     body = _check_body(kind, body, seq)
     if kind == HOLD_RULING:
         state.rulings.append(HoldRuling(seq=seq, attempt=body["attempt"], gate=body["gate"],
@@ -388,7 +396,7 @@ def _apply(state: _State, entries: list[dict], seq: int, kind: str, body: dict) 
         if body["id"] in state.examples:
             raise StaleContextError(f"seq {seq} {kind}: example {body['id']!r} is already "
                                     f"linked at seq {state.examples[body['id']].seq}")
-        belief = model.replay(entries, as_of_seq=seq - 1).get(body["premise"])
+        belief = beliefs.get(body["premise"])
         if belief is None:
             raise StaleContextError(f"seq {seq} {kind}: no belief {body['premise']!r}")
         if belief.status not in (model.CANDIDATE, model.STANDING):
@@ -409,7 +417,7 @@ def _apply(state: _State, entries: list[dict], seq: int, kind: str, body: dict) 
     if kind == DECISIONS_SHOWN:
         if body["run"] in state.shown or body["run"] in state.runs:
             raise StaleContextError(f"seq {seq} {kind}: run {body['run']!r} is already recorded")
-        now = standing_ids(entries, as_of_seq=seq - 1)
+        now = standing_in(beliefs)
         if tuple(body["decisions"]) != now:
             raise StaleContextError(f"seq {seq} {kind}: the decisions standing are {list(now)}, "
                                     f"not {body['decisions']}")
@@ -422,7 +430,7 @@ def _apply(state: _State, entries: list[dict], seq: int, kind: str, body: dict) 
         if shown is None and kind == RUN_NO_PREMISE:
             raise StaleContextError(f"seq {seq} {kind}: run {body['run']!r} was shown no "
                                     f"decisions, so it cannot say that none of them apply")
-        if shown is not None and shown.decisions != standing_ids(entries, as_of_seq=seq - 1):
+        if shown is not None and shown.decisions != standing_in(beliefs):
             raise StaleContextError(f"seq {seq} {kind}: the standing decisions have changed since "
                                     f"run {body['run']!r} was shown them; show them again")
     if kind in (RUN_SETUP, RUN_NO_PREMISE):
@@ -430,7 +438,7 @@ def _apply(state: _State, entries: list[dict], seq: int, kind: str, body: dict) 
             raise StaleContextError(f"seq {seq} {kind}: run {body['run']!r} is already set "
                                     f"up at seq {state.runs[body['run']].setup_seq}")
         premises = tuple(body.get("premises", ()))
-        flags = check_setup(entries, list(premises), as_of_seq=seq - 1)
+        flags = _flags(beliefs, premises)
         if flags:
             raise StaleContextError(f"seq {seq} {kind}: run {body['run']!r}: "
                                     f"{_describe(flags)}")
@@ -439,7 +447,7 @@ def _apply(state: _State, entries: list[dict], seq: int, kind: str, body: dict) 
                                            reason=body.get("reason"))
         return
     run = _run(state, body["run"], seq, kind)
-    flags = check_setup(entries, list(run.premises), as_of_seq=seq - 1)
+    flags = _flags(beliefs, run.premises)
     if kind == PUSH_CHECKED:
         if body["commit"] not in run.dispatches:
             raise StaleContextError(f"seq {seq} {kind}: run {run.run!r} has not dispatched "
@@ -447,7 +455,6 @@ def _apply(state: _State, entries: list[dict], seq: int, kind: str, body: dict) 
         state.checks.append(PushCheck(run.run, body["branch"], body["commit"], seq))
         return
     if kind == REASSESSED:
-        beliefs = model.replay(entries, as_of_seq=seq - 1)
         ended = beliefs.get(body["ended"])
         if ended is None or ended.status not in (model.ENDED_SUPERSEDED, model.ENDED_RETIRED):
             raise StaleContextError(f"seq {seq} {kind}: {body['ended']!r} is not an ended "
@@ -476,12 +483,12 @@ def _apply(state: _State, entries: list[dict], seq: int, kind: str, body: dict) 
         Output(seq=seq, commit=body["commit"], by=body["by"]),))
 
 
-def _replay(entries: list[dict]) -> _State:
-    model.replay(entries)  # Worldview's own entries must replay cleanly first.
-    state = _State()
-    for entry in entries:
+def replay(entries: list[dict]) -> State:
+    """The whole record in one pass, so that a check's cost follows the ledger's length."""
+    state = State(beliefs=model.replay(entries))  # Worldview's own entries must be sound first.
+    for entry, beliefs in model.walk(entries):
         if entry["kind"] in KINDS:
-            _apply(state, entries, entry["seq"], entry["kind"], entry["body"])
+            _apply(state, beliefs, entry["seq"], entry["kind"], entry["body"])
     return state
 
 
@@ -491,44 +498,38 @@ def runs(entries: list[dict]) -> list[Reliance]:
     A slice entry that breaks its schema or a rule above raises ``StaleContextError``; it is not
     skipped.
     """
-    return sorted(_replay(entries).runs.values(), key=lambda run: run.setup_seq)
+    return sorted(replay(entries).runs.values(), key=lambda run: run.setup_seq)
 
 
 def shown(entries: list[dict]) -> list[Shown]:
     """What each run of an agent session was shown, in the order recorded."""
-    return sorted(_replay(entries).shown.values(), key=lambda item: item.seq)
+    return sorted(replay(entries).shown.values(), key=lambda item: item.seq)
 
 
 def work(entries: list[dict]) -> list[Work]:
     """Every commit a session is recorded as making, in order."""
-    return list(_replay(entries).work)
+    return list(replay(entries).work)
 
 
 def push_checks(entries: list[dict]) -> list[PushCheck]:
     """Every push that passed the push check, in order."""
-    return list(_replay(entries).checks)
+    return list(replay(entries).checks)
 
 
-def results_at(entries: list[dict], premise: str, commit: str) -> dict[str, str]:
+def results_at(state: State, premise: str, commit: str) -> dict[str, str]:
     """The result of each example linked to ``premise`` on ``commit``, by example id."""
-    state = _replay(entries)
     return {example.id: state.reruns.get((example.id, commit), UNTESTED)
             for example in state.examples.values() if example.premise == premise}
 
 
-def is_reassessed(entries: list[dict], ended: str, successor: str | None, commit: str) -> bool:
-    """Whether work resting on ``ended`` was reassessed, at ``commit``, against ``successor``."""
-    return (ended, successor, commit) in _replay(entries).reassessed
-
-
 def examples(entries: list[dict]) -> dict[str, Example]:
     """Every linked example by id, in the order they were linked."""
-    return dict(_replay(entries).examples)
+    return dict(replay(entries).examples)
 
 
 def hold_rulings(entries: list[dict]) -> list[HoldRuling]:
     """The operator's rulings on holds, in the order recorded. No receipt reads them."""
-    return list(_replay(entries).rulings)
+    return list(replay(entries).rulings)
 
 
 def relied_on(entries: list[dict], belief_id: str) -> list[Reliance]:
@@ -546,7 +547,7 @@ def checkpoint(entries: list[dict], run: str, point: str, commit: str | None = N
     if point not in (PREPARE, DISPATCH):
         raise StaleContextError(f"{point!r} is not a checkpoint; use {PREPARE!r} or "
                                 f"{DISPATCH!r}")
-    state = _replay(entries)
+    state = replay(entries)
     recorded = state.runs.get(run)
     if recorded is None:
         raise StaleContextError(f"run {run!r} has no run_setup, so the slice holds no record "
@@ -576,7 +577,7 @@ def after_supersession(entries: list[dict], belief_id: str) -> list[Receipt]:
     if belief.status != model.ENDED_SUPERSEDED:
         raise StaleContextError(f"{belief_id!r} is {belief.status}, not superseded")
     successor = _successor(beliefs, belief)
-    state = _replay(entries)
+    state = replay(entries)
     ended = Flag(premise=belief_id, status=belief.status, successor=successor)
     receipts = []
     for run in sorted(state.runs.values(), key=lambda run: run.setup_seq):
@@ -601,4 +602,4 @@ def check_next(entries: list[dict], kind: str, body: dict) -> None:
     """
     if kind not in KINDS:
         raise StaleContextError(f"{kind!r} is not a stale-context entry kind")
-    _replay(entries + [{"seq": len(entries) + 1, "kind": kind, "body": body}])
+    replay(entries + [{"seq": len(entries) + 1, "kind": kind, "body": body}])

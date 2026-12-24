@@ -70,17 +70,27 @@ def _enter(directory: Path, name: str) -> Path | None:
     if os.name == "nt":
         name = re.sub(r"^/([A-Za-z])(?=/|$)", r"\1:/", name)  # Git Bash's /c/Users
     try:
-        found = directory / Path(name).expanduser()
+        found = Path(os.path.normpath(directory / Path(name).expanduser()))
         return found if found.is_dir() else None
     except (OSError, RuntimeError, ValueError):
         return None
 
 
-def _contains(repo: Path, head: str):
-    def contains(commit: str) -> bool:
-        return subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", commit,
-                               head], capture_output=True).returncode == 0
-    return contains
+def _contained(repo: Path, head: str):
+    """Asks git once about any number of commits, since a branch gathers checks as it lives."""
+    def ask(commits: set[str], *args: str) -> list[str]:
+        asked = "".join(f"{commit}\n" for commit in commits).encode()  # bytes: git wants no \\r
+        done = subprocess.run(["git", "-C", str(repo), *args], input=asked, capture_output=True)
+        if done.returncode != 0:
+            raise place.PlaceError(f"git {args[0]}: {done.stderr.decode(errors='replace').strip()}")
+        return done.stdout.decode().splitlines()
+
+    def contained(commits: set[str]) -> set[str]:
+        # git may have dropped a commit that no branch holds any more.
+        here = {line.split()[0] for line in ask(commits, "cat-file", "--batch-check")
+                if line.split()[1] == "commit"}
+        return here - set(ask(here | {f"^{head}"}, "rev-list", "--stdin"))
+    return contained
 
 
 def _check(repo: Path, session: str) -> tuple[str, str, list[str]]:
@@ -91,7 +101,7 @@ def _check(repo: Path, session: str) -> tuple[str, str, list[str]]:
                               "branch first")
     head = place.git(repo, "rev-parse", "--verify", "HEAD^{commit}")
     entries = ledger.read(repo / place.LEDGER)
-    return branch, head, push.refusals(entries, session, branch, head, _contains(repo, head))
+    return branch, head, push.refusals(entries, session, branch, head, _contained(repo, head))
 
 
 def _configured(repo: Path, pattern: str) -> str:
@@ -112,6 +122,16 @@ def _sends_head(repo: Path, wanted: push.Push) -> None:
     elif wanted.source not in ("HEAD", "@", branch, f"refs/heads/{branch}"):
         raise push.Unreadable(f"`{wanted.source}` is not the checked-out branch, so its commit "
                               f"was not checked; check it out, or {push.ALONE}")
+    # These add to what is sent even when the command names HEAD. The last line is what counts.
+    for pattern, flag, more in (
+            (r"^push\.followtags$", "--no-follow-tags", "tags"),
+            (r"^(push\.recursesubmodules|submodule\.recurse)$", "--no-recurse-submodules",
+             "commits in submodules")):
+        value = _configured(repo, pattern).lower().rpartition("\n")[2].partition(" ")[2]
+        if (flag not in wanted.flags and _configured(repo, pattern)
+                and value not in ("no", "off", "false", "0", "check")):
+            raise push.Unreadable(f"git is configured to send {more} too, which are not checked; "
+                                  f"add `{flag}` to the push")
 
 
 def before_git(payload: dict) -> dict | None:
@@ -121,8 +141,12 @@ def before_git(payload: dict) -> dict | None:
     directory = Path(payload["cwd"])
     try:
         wanted = push.read(command, powershell=powershell)
-        if wanted is None or not wanted.sends:
-            return None
+    except push.Unreadable as exc:
+        named = push.places(command, {"push"}, directory, _enter, powershell=powershell)
+        return _deny(str(exc)) if any(map(place.participates, [directory, *named])) else None
+    if wanted is None or not wanted.sends:
+        return None
+    try:
         if wanted.directory is not None:
             named = _enter(directory, wanted.directory)
             if named is None:
@@ -152,8 +176,7 @@ def after_git(payload: dict) -> dict | None:
             if str(exc) not in failures:
                 failures.append(str(exc))
 
-    places = push.commit_places(command, powershell=powershell)
-    for directory in _directories(start, places):
+    for directory in push.places(command, push.COMMITS, start, _enter, powershell=powershell):
         attempt(directory, _record_commit)
     try:
         wanted = push.read(command, powershell=powershell)
@@ -164,23 +187,11 @@ def after_git(payload: dict) -> dict | None:
         # The hook starts after the command ends, so its start is known only roughly.
         since = time.time() - payload.get("duration_ms", 0) / 1000 - _LATENESS
         if directory is not None:
-            attempt(directory, _record_push, wanted.remote, since)
+            attempt(directory, _record_push, wanted.remote, since, _said_up_to_date(payload))
     if failures:
         return _context(payload.get("hook_event_name", "PostToolUse"),
                         f"Prefrontal could not record this git command: {'; '.join(failures)}")
     return None
-
-
-def _directories(start: Path, places: list[tuple[str, ...]]) -> list[Path]:
-    """The directories ``places`` name, or ``start`` when none of them can be found."""
-    found = []
-    for names in places:
-        directory: Path | None = start
-        for name in names:
-            directory = _enter(directory, name) if directory is not None else None
-        if directory is not None:
-            found.append(directory)
-    return found or ([start] if places else [])
 
 
 def _record(repo: Path, kind: str, body: dict) -> None:
@@ -212,14 +223,25 @@ def _default_remote(repo: Path, branch: str) -> str:
     return "origin"
 
 
-def _was_sent(repo: Path, remote: str, head: str, since: float) -> bool:
-    """Whether git logged a push of ``head`` to ``remote`` since then.
+def _said_up_to_date(payload: dict) -> bool:
+    """Whether git said the remote already had it all, which it says only when that is so."""
+    answer = payload.get("tool_response")
+    texts = [*(answer.values() if isinstance(answer, dict) else [answer]), payload.get("error")]
+    return any(re.search(r"^Everything up-to-date\s*$", text, re.M)
+               for text in texts if isinstance(text, str))
 
-    git logs one only when the remote took the commit. A push that failed or had nothing to send
-    adds no entry, and neither does one to a bare address.
+
+def _was_sent(repo: Path, remote: str, head: str, since: float, up_to_date: bool) -> bool:
+    """Whether ``remote`` took ``head`` since then, or git said it had it already.
+
+    git logs a push only when the remote took something new. One that failed adds no entry, and
+    neither does one to a bare address.
     """
-    for ref in place.git(repo, "for-each-ref", "--format=%(refname)",
-                         f"--points-at={head}", f"refs/remotes/{remote}/").splitlines():
+    refs = place.git(repo, "for-each-ref", "--format=%(refname)", f"--points-at={head}",
+                     f"refs/remotes/{remote}/").splitlines()
+    if refs and up_to_date:
+        return True
+    for ref in refs:
         for line in place.git(repo, "reflog", "show", "--date=unix", "--format=%H %gd %gs",
                               ref, "--").splitlines():
             logged = re.fullmatch(r"(\w+) .*@\{(\d+)\} update by push", line)
@@ -228,9 +250,11 @@ def _was_sent(repo: Path, remote: str, head: str, since: float) -> bool:
     return False
 
 
-def _record_push(repo: Path, session: str, remote: str | None, since: float) -> None:
+def _record_push(repo: Path, session: str, remote: str | None, since: float,
+                 up_to_date: bool) -> None:
     branch, head, reasons = _check(repo, session)
-    if reasons or not _was_sent(repo, remote or _default_remote(repo, branch), head, since):
+    if reasons or not _was_sent(repo, remote or _default_remote(repo, branch), head, since,
+                                up_to_date):
         return
     entries = ledger.read(repo / place.LEDGER)
     run = sessions.latest(entries, session).run

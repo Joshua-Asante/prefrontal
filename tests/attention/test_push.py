@@ -38,7 +38,9 @@ def test_not_a_push(command):
 ])
 def test_a_plain_push_is_read(command, remote, source):
     for powershell in (False, True):
-        assert push.read(command, powershell=powershell) == push.Push(None, remote, source, True)
+        found = push.read(command, powershell=powershell)
+        assert (found.directory, found.remote, found.source, found.sends) == (
+            None, remote, source, True)
 
 
 @pytest.mark.parametrize("command", [
@@ -64,15 +66,32 @@ def test_a_push_that_cannot_be_read_with_confidence_is_refused(command):
 
 
 @pytest.mark.parametrize("command, places", [
-    ("git commit -m x", [()]), ("git add . && git commit -m x", [()]), ("git pull", [()]),
-    ("git -c a=b cherry-pick x", [()]), ("git switch main", []), ("git log", []),
-    ("git -C a commit -m x", [("a",)]), ("git -C a -C b -c x=y commit -m x", [("a", "b")]),
-    ("cd a && git -C b commit -m x", [("b",), ("a", "b")]),
-    ("(cd a && git commit -m x); git merge y", [(), ("a",)]),
-    ("git -C a log; cd b", []), ('git commit -m "unclosed', [()]),
+    ("git commit -m x", ["."]), ("git add . && git commit -m x", ["."]), ("git pull", ["."]),
+    ("git -c a=b cherry-pick x", ["."]), ("git switch main", []), ("git log", []),
+    ("git -C a commit -m x", ["./a"]), ("git -C a -C b -c x=y commit -m x", ["./a/b"]),
+    ("cd a && git -C b commit -m x", ["./b", "./a/b"]),
+    ("(cd a && git commit -m x); git merge y", [".", "./a"]),
+    ("(cd a && pwd); cd b && git commit -m x", [".", "./a", "./b", "./a/b"]),
+    ("cd a | cat; cd b; git commit -m x", [".", "./a", "./b", "./a/b"]),
+    ("{ cd a; git commit -m x; }", [".", "./a"]),
+    ("if cd a; then git commit -m x; fi", [".", "./a"]),
+    ("cd gone; cd b; git commit -m x", [".", "./b"]), ("git -C gone commit -m x", ["."]),
+    ('bash -c "cd a && git commit -m x"', [".", "./a"]),
+    ("git -C a log; cd b", []), ('git commit -m "unclosed', ["."]),
+    ('git -C a commit -m "unclosed', ["./a"]),
 ])
 def test_where_a_command_makes_commits(command, places):
-    assert push.commit_places(command) == places
+    def enter(directory: str, name: str) -> str | None:
+        return None if name == "gone" else f"{directory}/{name}"
+
+    assert push.places(command, push.COMMITS, ".", enter) == places
+
+
+def test_many_directory_changes_do_not_multiply(tmp_path):
+    (tmp_path / "a").mkdir()
+    command = "cd a; cd ..; " * 40 + "git commit -m x"
+    found = push.places(command, push.COMMITS, tmp_path, hooks._enter)
+    assert len(found) <= len(tmp_path.parents) + 2  # there, "a", and what `cd ..` may reach
 
 
 # The rules, on a repository with a remote --------------------------------------------------
@@ -222,6 +241,17 @@ def test_a_reassessment_covers_one_commit_until_it_is_pushed(project):
     project.ok("reassess", "s:2", "--ended", "d1", "--reason", "r", "--by", "claude")
     project.push("s")
     project.commit("s")  # later work builds on a push that was checked
+    assert project.held("s") is None
+
+
+def test_the_first_commit_after_a_checked_push_needs_no_second_check(project):
+    # Plan 11: "later commits on that branch need no second check for the same ended decision".
+    stale_work(project)
+    project.ok("show", "--session", "s")
+    project.rely("s:2", "d2")
+    project.ok("reassess", "s:2", "--ended", "d1", "--reason", "r", "--by", "claude")
+    project.push("s")
+    project.commit("s")
     assert project.held("s") is None
 
 
@@ -440,3 +470,118 @@ def test_the_settings_cover_both_shells(monkeypatch, tmp_path):
     for event in ("PreToolUse", "PostToolUse", "PostToolUseFailure"):
         assert [(g["matcher"], g["hooks"][0]["if"]) for g in wired[event]] == [
             ("Bash", "Bash(git *)"), ("PowerShell", "PowerShell(git *)")]
+
+
+@pytest.mark.parametrize("command", [
+    "git -C main push --all origin", "git -C main push origin $BRANCH", "cd main && git push",
+    "git -C main -c a=b push", 'bash -c "git -C main push"', 'git -C main push origin "unclosed',
+    "(cd other && pwd); cd main && git push --all",
+])
+def test_an_unreadable_push_is_refused_in_the_repository_it_names(project, tmp_path, command):
+    # Found by Codex: only the hook's own directory was looked at once the command was unreadable.
+    (tmp_path / "other").mkdir()
+    assert project.held("s", command, cwd=tmp_path)
+    assert project.held("s", command.replace("main", "other"), cwd=tmp_path) is None
+
+
+def test_work_committed_after_a_subshell_is_followed(project, tmp_path):
+    (tmp_path / "other").mkdir()
+    project.start("s")
+    git(project.repo, "commit", "-q", "--allow-empty", "-m", "work")
+    command = "(cd other && pwd); cd main && git commit --allow-empty -m work"
+    assert hooks.after_git(project.payload("s", command, cwd=tmp_path)) is None
+    assert len(stale.work(project.entries())) == 1
+
+
+UP_TO_DATE = {"stdout": "Everything up-to-date", "stderr": "", "interrupted": False}
+
+
+def sent_early(project: Project) -> None:
+    """Work on d1 is on the remote already when d2 replaces d1 and the work is reassessed."""
+    stale_work(project)
+    git(project.repo, "push", "-q", "origin", "HEAD")
+    for ref in ("refs/remotes/origin/feature",):  # as if that push were long ago
+        git(project.repo, "update-ref", "-d", ref)
+    git(project.repo, "fetch", "-q", "origin")
+    project.ok("show", "--session", "s")
+    project.rely("s:2", "d2")
+    project.ok("reassess", "s:2", "--ended", "d1", "--reason", "r", "--by", "claude")
+    assert project.held("s") is None
+
+
+def test_a_checked_push_with_nothing_to_send_releases_later_work(project):
+    # Found by Codex: git logs no update, so the check was dropped and the next commit was held.
+    sent_early(project)
+    hooks.after_git({**project.payload("s", "git push origin HEAD 2>&1 | tail -3"),
+                     "tool_response": UP_TO_DATE})
+    assert len(stale.push_checks(project.entries())) == 1
+    project.commit("s")
+    assert project.held("s") is None
+
+
+@pytest.mark.parametrize("command, more", [
+    ("git push origin HEAD", {"error": "Exit code 128\nfatal: unable to access"}),
+    ("git push origin HEAD", {"tool_response": {"stdout": "", "stderr": ""}}),
+    ("git push backup HEAD", {"tool_response": UP_TO_DATE}),
+])
+def test_an_unconfirmed_push_is_not_taken_as_up_to_date(project, command, more):
+    sent_early(project)
+    hooks.after_git({**project.payload("s", command), **more})
+    assert stale.push_checks(project.entries()) == []
+
+
+@pytest.mark.parametrize("key, value, flag", [
+    ("push.followTags", "true", "--no-follow-tags"),
+    ("push.recurseSubmodules", "on-demand", "--no-recurse-submodules"),
+    ("push.recurseSubmodules", "only", "--no-recurse-submodules"),
+    ("submodule.recurse", "true", "--no-recurse-submodules"),
+])
+def test_git_configured_to_send_more_than_head_is_refused(project, key, value, flag):
+    # Found by Codex: tags, and commits in submodules, went out with an explicit HEAD.
+    project.start("s")
+    project.rely("s:1", "d1")
+    git(project.repo, "config", key, value)
+    for rest in ("", " origin HEAD"):
+        assert flag in project.held("s", f"git push{rest}")
+        assert project.held("s", f"git push {flag}{rest}") is None
+    git(project.repo, "config", key, "false" if "ecurse" not in key else "no")
+    assert project.held("s") is None
+
+
+def test_the_check_does_no_more_replays_or_git_calls_as_history_grows(project, monkeypatch):
+    # Found by Codex: every past run was another replay, until the hook ran out of time and the
+    # push went through.
+    counts = {"replays": 0, "git": 0}
+    replay, run = stale.model.replay, subprocess.run
+
+    def counted(name, call):
+        def wrapper(*args, **kwargs):
+            counts[name] += 1
+            return call(*args, **kwargs)
+        return wrapper
+
+    project.start("s")
+    project.rely("s:1", "d1")
+    project.commit("s")
+    project.push("s")
+    project.decide("d2", old="d1")
+    project.ok("show", "--session", "last")
+    project.rely("last:1", "d2")
+    project.commit("last")
+    project.ok("reassess", "last:1", "--ended", "d1", "--reason", "r", "--by", "claude")
+    project.push("last")
+    seen = []
+    for more in (0, 6):
+        for number in range(more):
+            name = f"m{number}"
+            project.ok("show", "--session", name)
+            project.rely(f"{name}:1", "d2")
+            project.commit(name)
+            project.push(name)
+        with monkeypatch.context() as watched:
+            watched.setattr(stale.model, "replay", counted("replays", replay))
+            watched.setattr(subprocess, "run", counted("git", run))
+            counts.update(replays=0, git=0)
+            assert project.held("last") is None
+        seen.append(dict(counts))
+    assert seen[0] == seen[1]
