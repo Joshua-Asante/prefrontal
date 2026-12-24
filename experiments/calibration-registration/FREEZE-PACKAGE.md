@@ -15,8 +15,8 @@ forecast has been made or requested.
 - **The freeze:** approved by Joshua, 2026-12-18: "Approve the freeze", covering F1–F11 too;
   F7 kept ("Keep F7 (Recommended)"); the counted run waits for a separate start ("Separate
   start (Recommended)"). Options he picked from the coordinator session's questions
-  (`docs/rulings.md`, 2026-12-18). The registration is not frozen yet: see the draft's
-  "Freezing".
+  (`docs/rulings.md`, 2026-12-18). The registration is not frozen yet. The freeze is a separate,
+  later pull request, after the transport check with his key (the draft's "Freezing").
 
 **Written by:** Claude (local session), 2026-11-24, on a brief from the coordinator session.
 **Revision 2** combines the first version (head `8ff08c2`) with two advisory reviews of it:
@@ -48,7 +48,7 @@ the coordinator of the counted run (F11).
 "Delegated" means decided under the delegation of 2026-11-25 (`docs/operator-delegation.md`,
 log row 05:10), Claude and Codex agreeing; not Joshua's words.
 
-Then the approval of the whole, in his words, recorded in `docs/rulings.md` by the freezing PR.
+He approved the whole on 2026-12-18; his words are in `docs/rulings.md`.
 
 ## Review changes
 
@@ -163,7 +163,7 @@ so a packaging fallback would fail the parent rule against it.
 
 | Codebase | Forecaster's training data | Who can recover the key |
 |---|---|---|
-| Prefrontal | Private; fix from Nov 2026 | Any session with a checkout |
+| Prefrontal | Public (checked 2026-12-24); repository created 2026-11-13, fix opened 2026-11-19 | Anyone |
 | First Passage | Public; repository created 2026-08-15 | Anyone |
 | packaging, pathspec, platformdirs, more-itertools, filelock | Public; each fix opened after 2026-07-01 | Anyone |
 | attrs, zipp (fallback) | Public before the cutoff | Anyone |
@@ -173,6 +173,23 @@ The forecaster's request stays blind; the coordinator's does not. Codex's remedy
 the counted run's coordinator is a fresh session that has not read this file, the reviews or the
 mapping, and receives each bundle only when its order entry is written. Plausible-wrong patches
 and blind labels stay private until the single reveal. State the limit under "Limits".
+
+**Prefrontal is public.** The first version of this table called it private. GitHub reported it
+public on 2026-12-24; when that changed was not found. What follows:
+
+- **`g2-03` stays eligible, on its date alone.** Decision 6 takes private code or a fix newer
+  than the forecaster's training data. The repository itself is newer than the Jun 2026 cutoff.
+  No counted task now rests on privacy, so a forecaster with a later cutoff would need every
+  source's date checked again.
+- **This file is public too,** so anyone can read which source each task uses, without a
+  checkout. The forecaster cannot: its request has no tools, files or network. The coordinator
+  could, so F11's fresh session rests on its not looking, which nothing here enforces.
+- **"Private until the reveal" means off this repository.** A pushed branch, pull request or
+  comment here is public. Packs, salts, labels, plausible-wrong patches and blind bundles go in
+  none of them before the reveal. The draft says only "Never on `main` before the reveal".
+
+**For the freeze pull request,** since the draft on `main` does not yet do either: widen that
+line to every public place, and add the key-recoverability limit F11 asks for to "Limits".
 
 ## Surface cues (F10)
 
@@ -245,23 +262,25 @@ files, so it must land before `REGISTRATION.sha256` is computed. **Landed:** PR 
 
 ## Rulings since this package (read 2026-12-18)
 
-This section changes no registered or proposed value. It lists what Joshua may want to weigh.
+This section changes no registered or proposed value.
 
 - **2026-12-13, Calibration:** "a cross-cutting, experimental mechanism"; "Preserve Goal 2’s
   existing criteria". The test, threshold and cut rule this package fills stand unchanged.
 - **2026-12-13, First Passage hold:** "Retain T1–T4 for Goal 2’s instrument check" covers the
   instrument run. The same ruling says "Prefer independent codebases for future validation".
   F7 counts four First Passage tasks (`g2-02`, `g2-04`, `g2-06`, `g2-08`), built from its
-  merged history. Whether that fits the hold is open; F7 is not changed here.
-- **2026-12-13, no experiment starts:** approving the freeze registers the test. Whether it
-  also starts the counted run, or that needs a separate start, is his to say.
+  merged history. Joshua kept F7 on 2026-12-18.
+- **2026-12-13, no experiment starts:** the freeze does not start the counted run. It waits for
+  his separate start, as he ruled on 2026-12-18.
 - **2026-12-17, operator time no longer logged:** no value here uses operator minutes. His
   steps (F4's review time, F10's cue table) are steps, not measured time.
-- **Draft PR #96** would replace the 2026-12-13 mission. Nothing here depends on the mission's
+- **PR #96** replaces the 2026-12-13 mission if merged. Nothing here depends on the mission's
   wording.
 
 ## Checks behind this revision
 
+- 2026-12-24: `gh repo view` (visibility, creation date) and `gh pr view 19` for the exposure
+  table; read the draft's "Where the 8 come from", "Blinding" and "Limits" at `a4c2508`.
 - 2026-12-18: merged `origin/main` at `74b7353`; read `docs/rulings.md` and `docs/goals.md`
   there for the section above; `gh pr view` for PRs #64, #74 and #96.
 - Read `AGENTS.md`, `docs/goals.md`, `docs/rulings.md`, `REGISTRATION-DRAFT.md`, `tasks.json`,
