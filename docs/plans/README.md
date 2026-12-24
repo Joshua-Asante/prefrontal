@@ -14,6 +14,7 @@ Plans for the pilot in [Pilot acceptance layer.md](../spec/Pilot%20acceptance%20
 | 8 | [Pilot protocol: options for the operator](08-pilot-protocol.md) | `docs/pilot/` |
 | 9 | [Bot account and permissions](09-bot-account-and-permissions.md) | `docs/setup/` |
 | 10 | [The stale-context slice](10-stale-context-slice.md) (goal 4's build; the only part being built) | `attention/` |
+| 11 | [The slice in agent sessions](11-slice-in-sessions.md) (packaging and hooks; stage 1 approved 2026-12-23, stage 2 not) | `attention/` |
 
 ## Dependency order
 
