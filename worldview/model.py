@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -212,6 +213,18 @@ def _replay(entries: list[dict], as_of_seq: int | None) -> _State:
         if entry["kind"] in KINDS:
             _apply(state, entry["seq"], entry["kind"], entry["body"])
     return state
+
+
+def walk(entries: list[dict]) -> Iterator[tuple[dict, dict[str, Belief]]]:
+    """Each entry with every belief as it stood just before it, in one pass.
+
+    The mapping is the same object throughout and changes as the walk goes on.
+    """
+    state = _State()
+    for entry in entries:
+        yield entry, state.beliefs
+        if entry["kind"] in KINDS:
+            _apply(state, entry["seq"], entry["kind"], entry["body"])
 
 
 def replay(entries: list[dict], *, as_of_seq: int | None = None) -> dict[str, Belief]:
