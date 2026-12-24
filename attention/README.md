@@ -2,10 +2,24 @@
 
 Attention keeps the operator's goals, decisions, and constraints in front of the agent, within a fixed budget. Its cognitive parallel is goal maintenance in working memory.
 
-**Status: deferred.** Entry condition, from [docs/spec/Prefrontal.md](../docs/spec/Prefrontal.md):
+**Status: its first slice is built (plan 10, PRs A–E); nothing calls it yet.** Entry condition, from [docs/spec/Prefrontal.md](../docs/spec/Prefrontal.md):
 
 > Enters when lost context is shown to cause failures or rework.
 
-Under the stack's principle "each function earns its place", nothing is built here until that need is measured, and Attention then needs its own evidence.
+That happened once, at run ledger seq 25, and on 2026-11-22 the operator lifted Attention's deferral for one slice ([docs/goals.md](../docs/goals.md), goal 4). The stale-context slice is built to [plan 10](../docs/plans/10-stale-context-slice.md):
+
+- [`stale.py`](stale.py): the `run_setup` and `output_accepted` records. `check_setup` flags any premise (Worldview belief) that is not standing, naming the standing successor of a superseded one. `relied_on` lists the recorded runs, and their accepted outputs, that relied on a premise. An output is not accepted once a premise of its run has been superseded. Tests: [`tests/attention/`](../tests/attention/test_stale.py).
+
+- The same module, PR B: the `dispatch` checkpoint (`run_dispatched`), frozen acceptance examples linked to decisions (`example_linked`) and their recorded re-runs on exact commits (`example_rerun`). `checkpoint` gives a run's `continue` or `hold` receipt at `prepare` or `dispatch`; `after_supersession` gives one per accepted output, checked against the successor's examples. A hold stops only the affected run. Tests: [`test_receipts.py`](../tests/attention/test_receipts.py).
+
+- [`__main__.py`](__main__.py), PR C: `python -m attention --repo DIR <command>` writes and reads `DIR/.prefrontal/ledger.jsonl` and its `.head` anchor (Joshua, 2026-12-18), through [`worldview/ledger.py`](../worldview/ledger.py), a copy of the minimum experiment's ledger. Commands: `propose`, `promote`, `supersede`, `link`, `setup`, `dispatch`, `accept` write; `check`, `affected`, `runs` only read. Exit 0 recorded or `continue`, 1 refused or `hold`, 2 usage or git error. Tests: [`test_cli.py`](../tests/attention/test_cli.py), on throwaway git repositories.
+
+- [`rerun.py`](rerun.py), PR D: `python -m attention rerun EXAMPLE --commit REV` checks the commit out into a temporary `git worktree`, restores the example's frozen test blob at its path, runs `python -m pytest TEST_ID` with this interpreter, or the one named by `--python`, and records `example_rerun` from pytest's exit code. An interpreter that cannot run pytest is refused with exit 2 and nothing is recorded (plan 11, PR 11A). It is not sandboxed: the target's code runs as the caller. Tests: [`test_rerun.py`](../tests/attention/test_rerun.py).
+
+- The same module and command line, PR E: `hold_ruling` records the operator's ruling on any hold, named as text (attempt, gate, rule), with the verdict `wrong_hold` or `right_catch`, his words and `by operator` (Joshua, 2026-12-18). It is a record only: no receipt reads it, and a held run is released only by setting it up again on the successor or by a passing re-run. Commands: `rule-hold` writes, `hold-rulings` reads. Tests: [`test_holds.py`](../tests/attention/test_holds.py).
+
+- [`pyproject.toml`](../pyproject.toml), plan 11's PR 11C: installs the command line as `prefrontal`, in its own environment (`uv tool install --python 3.14 PATH` or `pipx install PATH`, where PATH is a checkout of this repository). `python -m attention` still works from a checkout. Every command refuses a linked git worktree ([`place.py`](place.py)), which would read its own copy of the ledger. Tests: [`test_install.py`](../tests/attention/test_install.py), which needs network access to build the package, and [`test_place.py`](../tests/attention/test_place.py).
+
+Only reliance and links that were recorded are caught.
 
 The pilot already puts the requirement and scope in front of the worker through the `prefrontal` command line (plan 4). That is part of the acceptance layer, not Attention.

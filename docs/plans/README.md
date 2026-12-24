@@ -13,6 +13,8 @@ Plans for the pilot in [Pilot acceptance layer.md](../spec/Pilot%20acceptance%20
 | 7 | [Test harness](07-test-harness.md) | `tests/`, `harness/` |
 | 8 | [Pilot protocol: options for the operator](08-pilot-protocol.md) | `docs/pilot/` |
 | 9 | [Bot account and permissions](09-bot-account-and-permissions.md) | `docs/setup/` |
+| 10 | [The stale-context slice](10-stale-context-slice.md) (goal 4's build; the only part being built) | `attention/` |
+| 11 | [The slice in agent sessions](11-slice-in-sessions.md) (packaging and hooks; stage 1 approved 2026-12-23, stage 2 not) | `attention/` |
 
 ## Dependency order
 
@@ -54,7 +56,7 @@ Combined acceptance stays with the coordinator. A handoff resolves its prerequis
 | Plan 4, command line | None beyond plans 1 to 3 |
 | Plan 5, milestone chains | Plan 5 Q1 and Q3. Plan 2 Q1 and Q2 |
 | Plan 6, stop hook | Plan 6 Q1 to Q3 (and Q5 if Harbor is used) |
-| Plan 7, harness | Plan 7 Q1 and Q3. Plan 9 Q1 |
+| Plan 7, harness | Plan 7 Q3. Plan 9 Q1 |
 | Plan 8, pilot protocol | All of plan 8, before pilot registration only |
 
 ## Shared conventions
@@ -90,7 +92,7 @@ Combined acceptance stays with the coordinator. A handoff resolves its prerequis
 - Entry points are argparse modes.
 - Tests use pytest, as First Passage does, with temporary git repos for anything that touches git.
 
-**Target-repo layout.** The pilot vendors Prefrontal into a target repo: a throwaway repo for the demonstration cases, and First Passage for the pilot. The plans assume this layout:
+**Target-repo layout.** The pilot vendors Prefrontal into a target repo: a throwaway repo for the demonstration cases (`Joshua-Asante/prefrontal-demo`, plan 7), and First Passage for the pilot. The plans assume this layout:
 
 ```
 .prefrontal/registry.json            index of registrations: id, kind, paths, hashes, supersedes

@@ -533,3 +533,44 @@ instead". So Nool runs on this machine inside WSL 2, distro `Ubuntu`, using the 
 snapshots cover the WSL home as well as Windows, and teardown removes Nool from both (the
 Windows install left `~/.nool` and `~/.config/nool/config.toml`, both approved under R2). Nothing
 else in the plan changes; `tests.yml` in CI stays the required check.
+
+**Amendment 3 (post-data, ruled 2026-12-07, after probes P1 to P3 had run).** In a Claude cloud
+session, after asking that pull request #81 be merged, Joshua wrote: "I just realized we haven't had qodo running on our PRs, and it has proven to be a top notch reviewer". Asked "Amend goal 7 to allow the Qodo App on prefrontal as an advisory reviewer, now rather than after goal 7 finishes?", he
+answered "yes, amend goal 7 now". Recorded in [docs/rulings.md](../../docs/rulings.md). It changes no probe, outcome
+code, capability or sorting rule, and it changes section 1 and section 6 as follows.
+
+- **Guardrail 1 (section 1)** no longer covers the Qodo GitHub App on `prefrontal`: Joshua may
+  install it there, where it reviews pull requests as an advisory app (AGENTS.md, "Advisory review
+  apps"). Guardrail 1 still holds for Nool everywhere, for Qodo's CLI, hooks, skills and files in
+  `prefrontal`, and for the Qodo App in `first-passage`, `prefrontal-sandbox` and
+  `prefrontal-controller`.
+- **Teardown (section 6):** `prefrontal` is out of the check "none of `prefrontal`,
+  `first-passage`, `prefrontal-sandbox` and `prefrontal-controller` holds a Nool or Qodo file,
+  hook or app" for the Qodo App only. "Joshua has removed the Qodo App" means removed from the
+  evaluation repositories. Amendment 1's R4 cancels Qodo's trial and removes the account at
+  teardown; that now happens only if Joshua is no longer using Qodo on `prefrontal` by then.
+- **Limit to state in the results (section 5):** the date the Qodo App was installed on
+  `prefrontal`, and that Qodo's later cases ran on an account that was also reviewing
+  `prefrontal`'s pull requests. Whether anything Qodo keeps per account, such as learned rules,
+  could carry from one repository to the other was not checked.
+
+**Amendment 4 (ruled 2026-12-16, after P4 had started).** P4's Nool arm had begun (Rule A
+recorded at 20:42:20Z and the change proposed) under section 2's wall-clock rule, from Joshua's
+"start P4" at 15:42:01 -05:00. Joshua then wrote: "this doesn't seem to be the best way to track
+minutes, my attention is only needed to approve next steps, not for the agent work". Offered an
+amendment from P4 on, with P4 reported both ways, he answered "amend the minutes rule from P4 on.
+assume that all I need to do is approve commands with a click", and then "so any command that
+needs my approval is roughly 30 seconds for me to open, read it and approve". Recorded in
+[docs/rulings.md](../../docs/rulings.md). It changes no probe, outcome code, capability, sorting
+rule or observation window. It changes section 2's operator minutes, from P4 on, as follows.
+
+- **Operator minutes** are 0.5 minutes for each operator act: each approval he gives in the
+  session or in a permission prompt, and each step he runs himself. RESULTS.md lists every act
+  counted, with its time and what it approved. An arm with no operator act has 0 operator
+  minutes. Wall-clock time from a start to a stop is no longer operator minutes.
+- **P4 is reported both ways:** the acts counted under this rule, and the wall-clock interval
+  from "start P4" to the moment P4 is scored under the frozen rule, labelled as such. No "stop"
+  is needed from him.
+- **P1 to P3** keep the minutes recorded under the frozen rule. They are not comparable with P4
+  and P5, and RESULTS.md says so wherever they are set side by side.
+- The 30 seconds are his estimate, not a measurement.

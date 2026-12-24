@@ -11,6 +11,7 @@
   "admission_cutoff": "<YYYY-MM-DDTHH:MM:SSZ, named by Joshua at the freeze>",
   "run_deadline": "<YYYY-MM-DDTHH:MM:SSZ, named by Joshua at the freeze, after the admission cutoff>",
   "control": true,
+  "spend_limit_usd": "<the limit set on the coordinator's own key, named by Joshua at the freeze>",
   "forecasters": [
     {
       "name": "registered",

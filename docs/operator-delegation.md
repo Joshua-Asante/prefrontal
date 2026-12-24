@@ -1,4 +1,14 @@
-# Decisions delegated to Claude and Codex together
+# Decisions delegated to Claude and Codex on the night of 2026-11-25
+
+**Ended. This is a record, not permission.** The delegation covered that night only. Agreement between Claude and Codex approves nothing now: a decision that needs Joshua goes to Joshua.
+
+## The limit of 2026-12-24
+
+A Claude session reviewing the older open PRs put a plan to Joshua. Its line on this file's PR (#74) read: "Finish as a record of that night only, not standing permission. That would settle Codex's open security finding." It ended "Do you approve this plan for the seven older PRs?" He answered:
+
+> Approve the plan
+
+The five decisions in the log stay as a record of what was agreed that night. This limit neither confirms nor reverses them. Two have a later status: plan 1's answers (05:25) are in PR #76, closed as deferred on 2026-12-24, and the milestone point (04:40) was never applied, so PR #47 still marks it as pending his confirmation.
 
 ## Joshua's words
 
@@ -8,7 +18,9 @@ On 2026-11-25 (UTC), in the coordinator session ("PR priority"), Joshua said:
 
 He chose the route the same night: install the Codex CLI (`npm install -g @openai/codex`, codex-cli 0.172.0) and ask it with `codex exec` in its read-only sandbox.
 
-## How a decision goes through
+## How a decision went through
+
+These steps applied that night only.
 
 1. The coordinator writes the question with what it would decide and why, then asks Codex by `codex exec -s read-only`, with the repository open read-only so Codex checks the claims itself. The question asks for the derivation of every chosen number (the worst planned case, what the margin buys, what happens at the limit), not only whether it is safe.
 2. The question and Codex's answer, exactly as the CLI wrote it with `-o`, are committed under `docs/delegation-evidence/<date>/` and named in the log row. The run keeps Codex's own session log (no `--ephemeral`), and the evidence names that log's file under `~/.codex/sessions/`, so Joshua can compare the committed answer with what the Codex process recorded.
@@ -16,9 +28,9 @@ He chose the route the same night: install the Codex CLI (`npm install -g @opena
 4. If they disagree, they get one exchange. If they still disagree, the item waits for him in the morning list below.
 5. A decision recorded elsewhere (ledger, plan, PR) cites this file and the log row. That record says the decision was delegated, so no one reads it as his own words on that item.
 
-## What still waits for him
+## What still waited for him
 
-Reading "it absolutely needs me", these stay his whatever Claude and Codex agree:
+Reading "it absolutely needs me", these stayed his whatever Claude and Codex agreed:
 
 - secrets, tokens and credentials; settings of his accounts, GitHub Apps and repositories; anything only his own GitHub or vendor login can do (for example, suspending the Qodo App);
 - spending beyond a cap he has already set;
@@ -27,6 +39,8 @@ Reading "it absolutely needs me", these stay his whatever Claude and Codex agree
 - anything Claude's or Codex's own safety rules forbid.
 
 ## What does not bind a row to Codex
+
+This weakness is why the record grants nothing: a row below is evidence of what the coordinator wrote, not proof of what Codex said.
 
 Codex's security review of PR #74 (head `587bd8a`) found that nothing tied a "Codex agreed" cell to Codex's actual output: the coordinator runs the CLI and writes every cell, so a compromised coordinator could forge the second approval. The evidence files and Codex's session log narrow this; they do not close it. All agents run as one Windows user (AGENTS.md, Isolation), so an agent that can write the evidence can also write a session log. The one route with an identity GitHub authenticates is Codex answering on a PR as `chatgpt-codex-connector`. The first five rows below were run with `--ephemeral`, so no Codex session log exists for them: their evidence is the coordinator's copy of the `-o` output only.
 
@@ -42,7 +56,9 @@ Codex's security review of PR #74 (head `587bd8a`) found that nothing tied a "Co
 
 Evidence for each row, in `docs/delegation-evidence/2026-11-25/` as `<time>-<topic>-question.md` and `<time>-<topic>-codex-answer.md`: 0440 milestone, 0500 j2-kit, 0510 goal2-f1-f12, 0525 plan1-questions, 0550 number-sizing.
 
-## For the morning
+## Left for the morning of 2026-11-25
+
+The list as it stood that night. It is not a current to-do list; see [goals.md](goals.md) and [rulings.md](rulings.md) for what is open now.
 
 | Item | Why it waits |
 | --- | --- |

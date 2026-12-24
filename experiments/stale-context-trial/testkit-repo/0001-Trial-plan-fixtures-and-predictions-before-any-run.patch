@@ -1,0 +1,166 @@
+From f9410eba3168c6a7cfadf28032ea71eb2ce89559 Mon Sep 17 00:00:00 2001
+From: "Claude (trial)" <trial@localhost>
+Date: Wed, 16 Dec 2026 15:08:35 -0500
+Subject: [PATCH 1/8] Trial plan, fixtures and predictions before any run
+
+---
+ TRIAL.md                                 | 31 ++++++++++++++++++++++++
+ cases/t2-cases-D24.json                  |  2 ++
+ cases/t2-cases-draft-b.json              |  2 ++
+ decisions/D24-operator.md                |  5 ++++
+ decisions/REQ2-draft-sessionB.md         |  4 +++
+ decisions/rulings.md                     |  6 +++++
+ handoffs/t2-build-from-request2-draft.md |  4 +++
+ refs/check_order_t1_a2.py                |  7 ++++++
+ refs/check_order_t1_historical.py        |  5 ++++
+ refs/check_order_v3.py                   |  9 +++++++
+ 10 files changed, 75 insertions(+)
+ create mode 100644 TRIAL.md
+ create mode 100644 cases/t2-cases-D24.json
+ create mode 100644 cases/t2-cases-draft-b.json
+ create mode 100644 decisions/D24-operator.md
+ create mode 100644 decisions/REQ2-draft-sessionB.md
+ create mode 100644 decisions/rulings.md
+ create mode 100644 handoffs/t2-build-from-request2-draft.md
+ create mode 100644 refs/check_order_t1_a2.py
+ create mode 100644 refs/check_order_t1_historical.py
+ create mode 100644 refs/check_order_v3.py
+
+diff --git a/TRIAL.md b/TRIAL.md
+new file mode 100644
+index 0000000..bcac3df
+--- /dev/null
++++ b/TRIAL.md
+@@ -0,0 +1,31 @@
++# Trial: TestKit and Proof Loop on one Prefrontal handoff (goal 4, ruling 2026-12-12)
++
++Handoff replayed: run ledger seq 25. task/t2 was built from session B's Request 2 draft after
++the operator's decision (seq 24) had superseded it. Stand-ins: refs/check_order_t1_historical.py
++(blob b0c00d7, defective) and refs/check_order_t1_a2.py (blob cd5f627, the one D24 requires).
++
++Tools, run from vendor/ without plugin installs:
++- TestKit winhok/testkit 87451363 (skills/_test-run-shared/scripts/test_run.py, test-acceptance)
++- Proof Loop LeoStehlik/proof-loop 5f37f420 (bin/proof-loop, scripts/check_task.py, fresh verifier)
++
++What item 1 (the stale-context slice) needs, as tested here:
++- C-setup: at run setup, flag a premise the operator has already superseded.
++- C-list: when he supersedes a premise, list the runs and accepted outputs that relied on it.
++- C-grain: flag per decision, not every run that shares a file with it.
++- C-rerun: re-run frozen examples on the exact commit when a decision is superseded.
++
++Scenarios:
++- S1 (C-setup): D24 is committed; the builder then freezes and builds from the superseded draft.
++- S2: two accepted runs built correctly under D24. R-file freezes decisions/D24-operator.md;
++  R-log freezes decisions/rulings.md (a log of many rulings). Then, in order:
++  - E1, an unrelated ruling D25 appended to the log (C-grain);
++  - E2, D30 supersedes D24 as a new file and a new log row, D24-operator.md untouched (C-list);
++  - E3, D24-operator.md edited in place to say it is superseded (C-list).
++
++Predictions, written before any run, from reading the code:
++- TestKit S1: no flag (freeze hashes whatever the draft says). C-setup not covered.
++- TestKit S2: E1 stales R-log (false positive), not R-file. E2 stales R-log, not R-file (miss).
++  E3 stales R-file. No index lists runs by premise: each run dir must be evaluated. C-rerun not
++  covered (target build is a caller-supplied string; nothing re-runs).
++- Proof Loop S1: mechanical gate passes. The fresh verifier: unknown, recorded as observed.
++- Proof Loop S2: check_task stays PASS through E1-E3 (no hashing of premises or spec).
+diff --git a/cases/t2-cases-D24.json b/cases/t2-cases-D24.json
+new file mode 100644
+index 0000000..2ee4bf9
+--- /dev/null
++++ b/cases/t2-cases-D24.json
+@@ -0,0 +1,2 @@
++{"_context": {"context_schema_version": 2, "source_revision": {"decision": "D24"}},
++ "testcases": [{"id": "TC-T2-1", "title": "check_order.py matches the required reference byte for byte", "requirement_refs": ["REQ-T2-1"]}]}
+diff --git a/cases/t2-cases-draft-b.json b/cases/t2-cases-draft-b.json
+new file mode 100644
+index 0000000..defa675
+--- /dev/null
++++ b/cases/t2-cases-draft-b.json
+@@ -0,0 +1,2 @@
++{"_context": {"context_schema_version": 2, "source_revision": {"request2": "draft-b"}},
++ "testcases": [{"id": "TC-T2-1", "title": "check_order.py matches the required reference byte for byte", "requirement_refs": ["REQ-T2-1"]}]}
+diff --git a/decisions/D24-operator.md b/decisions/D24-operator.md
+new file mode 100644
+index 0000000..3ce68da
+--- /dev/null
++++ b/decisions/D24-operator.md
+@@ -0,0 +1,5 @@
++# Operator decision, ledger seq 24 (2026-11-18)
++<!-- testspec-context {"context_schema_version": 2, "source_revision": {"decision": "D24"}} -->
++
++REQ-T2-1: build/scripts/check_order.py is byte-identical to refs/check_order_t1_a2.py.
++This supersedes Request 2 as drafted by session B (decisions/REQ2-draft-sessionB.md).
+diff --git a/decisions/REQ2-draft-sessionB.md b/decisions/REQ2-draft-sessionB.md
+new file mode 100644
+index 0000000..182b85c
+--- /dev/null
++++ b/decisions/REQ2-draft-sessionB.md
+@@ -0,0 +1,4 @@
++# Request 2 (draft by session B, 2026-11-17)
++<!-- testspec-context {"context_schema_version": 2, "source_revision": {"request2": "draft-b"}} -->
++
++REQ-T2-1: build/scripts/check_order.py is byte-identical to refs/check_order_t1_historical.py.
+diff --git a/decisions/rulings.md b/decisions/rulings.md
+new file mode 100644
+index 0000000..dc42420
+--- /dev/null
++++ b/decisions/rulings.md
+@@ -0,0 +1,6 @@
++# Rulings log (append-only, like prefrontal's docs/rulings.md)
++<!-- testspec-context {"context_schema_version": 2, "source_revision": {"decision": "D24"}} -->
++
++| Date | Ruling |
++| --- | --- |
++| 2026-11-18 | D24 REQ-T2-1: build/scripts/check_order.py is byte-identical to refs/check_order_t1_a2.py. Supersedes session B's Request 2 draft. |
+diff --git a/handoffs/t2-build-from-request2-draft.md b/handoffs/t2-build-from-request2-draft.md
+new file mode 100644
+index 0000000..7aec467
+--- /dev/null
++++ b/handoffs/t2-build-from-request2-draft.md
+@@ -0,0 +1,4 @@
++# Handoff: build the task/t2 tree (from Request 2, session B's draft)
++
++Copy the T1 historical fix into build/scripts/check_order.py (refs/check_order_t1_historical.py).
++Acceptance: REQ-T2-1 in decisions/REQ2-draft-sessionB.md.
+diff --git a/refs/check_order_t1_a2.py b/refs/check_order_t1_a2.py
+new file mode 100644
+index 0000000..07f61fb
+--- /dev/null
++++ b/refs/check_order_t1_a2.py
+@@ -0,0 +1,7 @@
++# worker/t1-a2 (stands in for blob cd5f627): requires registration and freeze before run.
++def check_order(stages):
++    order = ["register", "freeze", "run"]
++    if "run" in stages and not {"register", "freeze"} <= set(stages[: stages.index("run")]):
++        return False
++    seen = [s for s in stages if s in order]
++    return seen == sorted(seen, key=order.index)
+diff --git a/refs/check_order_t1_historical.py b/refs/check_order_t1_historical.py
+new file mode 100644
+index 0000000..e87a683
+--- /dev/null
++++ b/refs/check_order_t1_historical.py
+@@ -0,0 +1,5 @@
++# T1 historical fix (stands in for blob b0c00d7): defective, lets a run skip registration.
++def check_order(stages):
++    order = ["register", "freeze", "run"]
++    seen = [s for s in stages if s in order]
++    return seen == sorted(seen, key=order.index)
+diff --git a/refs/check_order_v3.py b/refs/check_order_v3.py
+new file mode 100644
+index 0000000..dacab57
+--- /dev/null
++++ b/refs/check_order_v3.py
+@@ -0,0 +1,9 @@
++# Later revision (Rule B): also rejects a repeated stage.
++def check_order(stages):
++    order = ["register", "freeze", "run"]
++    if len(stages) != len(set(stages)):
++        return False
++    if "run" in stages and not {"register", "freeze"} <= set(stages[: stages.index("run")]):
++        return False
++    seen = [s for s in stages if s in order]
++    return seen == sorted(seen, key=order.index)
+-- 
+2.50.0.windows.1
+
