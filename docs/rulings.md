@@ -18,6 +18,12 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-12-23
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Plan 11's stage 1 is built before goal 4's trial: the installable `prefrontal` command and Claude Code hooks for session start and `git push` (PRs 11A, 11C, 11D, 11E). A run is held only for the decisions the agent names, with everything shown also recorded, which narrows the 2026-11-22 row on the slice. After a decision ends, earlier work on the branch is released by the successor's linked examples passing on the commit or, where there is none, by the agent's recorded reassessment, which amends the 2026-12-18 row on mechanical release. Replaces neither row. Stage 2, the trial and spending are not authorized. Given in answer to "Do you approve building stage 1 with the plan's three recommendations?" | "Approve stage 1" | `docs/goals.md` (goal 4, ruling of 2026-12-23) | — |
+
 ## 2026-12-18
 
 | Ruling | His words | Recorded in | Superseded by |
