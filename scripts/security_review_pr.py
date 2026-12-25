@@ -382,4 +382,8 @@ def main(argv: list | None = None) -> int:
 
 
 if __name__ == "__main__":
+    # Output carries a zero-width joiner after every `@` (neutralise_mentions). Without UTF-8
+    # mode, Python on Windows writes a pipe in the locale code page (cp1252), which cannot
+    # encode it, so the driver crashed with exit 1 on Windows (pytest-windows on PR #52).
+    sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())

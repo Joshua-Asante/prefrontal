@@ -1,7 +1,10 @@
 # Prefrontal: agent instructions
 
-**Mission:** Prefrontal is an executive-function stack for AI agents. See
-[README.md](README.md) and [docs/plans/README.md](docs/plans/README.md).
+**Mission:** Prefrontal is an executive decision-making system for humans and autonomous
+agents. Its mission is to improve the quality of consequential decisions over time and
+ensure their consistent execution by humans and autonomous agents. See the
+[current priorities](docs/goals.md#mission-and-structure), [README.md](README.md) and
+[docs/plans/README.md](docs/plans/README.md).
 
 **How to work:** do the task, check it, and report the commands you ran and their real
 results. Never call a result "verified": say which checks ran on which commit and what
@@ -29,6 +32,24 @@ agent reviews its own work, and a subagent's review doesn't count as the other a
 - Relaying a recommendation or approval request does not approve it.
 - An acknowledgement, a "running" status or an unchanged status is not completion.
 
+## Operator attention
+
+- **Attention economy (350-word default cap).** Operator attention is the scarcest resource
+  in this repository. Every PR description, session handoff, and decision request stays at or
+  under **350 words visible by default** (outside any `<details>` block)—roughly one full
+  page, never more.
+  - **Structure:** (1) Action or decision needed (first line, or `None`); (2) Why and what
+    changed (concise bullets covering behavior, invariants, and key trade-offs—not a
+    line-by-line diff narration); (3) Checks on the exact head SHA; (4) Not covered / open
+    decisions (one line per decision with recommendation and brief rationale).
+  - **Use `<details>` for depth.** Put long test/mutation lists, raw command output, option
+    breakdowns, and session history inside `<details>` blocks so the default view stays
+    scannable without dropping underlying proof.
+  - **Avoid:** session chronology ("first I tried X, then Y"), re-quoting standing rules
+    already linked, or duplicate comments that repeat the PR body.
+  *(Joshua, 2026-11-22. Without a clear word ceiling, thoroughness produces walls of text
+  that waste operator attention—the exact cost Prefrontal exists to cut.)*
+
 ## Secrets (hard rules)
 
 Secrets are tokens, passwords, keys, auth files and `.env`. Classify by meaning, not
@@ -55,7 +76,9 @@ GitHub Pro and activated it ("i have activated the ruleset on main"). A local se
 read its settings, without changing anything. It:
 - blocks force pushes and deletion of `main`;
 - requires a pull request, with no approvals required;
-- requires the `pytest` check from GitHub Actions, on a branch that is up to date with `main`.
+- requires the `pytest` and `pytest-windows` checks from GitHub Actions, on a branch that is up
+  to date with `main`. Joshua added `pytest-windows` on 2026-11-24, after it went green on
+  `main` ("done, check it"); a local session read the ruleset back without changing anything.
 
 Its bypass list is the repository admin role, for pull requests only. So a direct push to
 `main` is refused, but an admin can still merge a pull request without its checks. Agents
@@ -83,12 +106,15 @@ local session's merge stops at a prompt that says merges are his.)
 - **Every PR, doc-only included:** merge only at a head the other agent has reviewed
   clean (Codex reviews Claude's work, Claude reviews Codex's), with CI green. The review
   evidence identifies that exact head.
-- **CI green:** the `pytest` check (job `pytest` in `.github/workflows/tests.yml`,
-  shown as "tests / pytest") finished successfully on the reviewed head. The `main` ruleset
-  requires that check; statuses from other apps (CodeRabbit
+- **CI green:** the `pytest` and `pytest-windows` checks (jobs of those names in
+  `.github/workflows/tests.yml`, shown as "tests / pytest" and "tests / pytest-windows")
+  both finished successfully on the reviewed head. The `main` ruleset requires both;
+  statuses from other apps (CodeRabbit
   posts "success" even when it skips review) do not count, and pending, failed or
   cancelled runs do not count. Explain intentional path-based skips. (Joshua,
-  2026-11-14.)
+  2026-11-14; `pytest-windows` since he made it required on 2026-11-24. Without it a
+  session reads Ubuntu alone as green, and Windows-only failures reach `main` unseen: PR
+  #52's first Windows run found one failure and four errors already on `main`.)
 - **Codex reviews.** Every head gets Codex's code review, and its security review when
   any rule in [docs/security-review.md](docs/security-review.md) fires. Codex starts both
   by itself on every push (seen on PR #29, 2026-11-21), so the owning session waits for
@@ -121,11 +147,13 @@ local session's merge stops at a prompt that says merges are his.)
   you to resolve the thread, but you still need a clean review from codex on that head".
   Without it, a fixed thread stays open until Joshua resolves it by hand, and a session
   could read a resolved thread as a review.)
-- **Advisory review apps.** CodeRabbit, Greptile and Trustabl are advisory. Read what they
-  post and fix what is real, but their statuses, findings and open threads are not merge
-  requirements.
-  (Joshua, 2026-11-21: "these two apps are advisory, not required". Without this line a
-  session could treat a third app's silence as a pass or its noise as a block.)
+- **Advisory review apps.** CodeRabbit, Greptile, Trustabl and Qodo are advisory. Read what
+  they post and fix what is real, but their statuses, findings, approvals and open threads are
+  not merge requirements, and none of them is the other agent's review.
+  (Joshua, 2026-11-21: "these two apps are advisory, not required". Qodo added 2026-12-07:
+  "yes, amend goal 7 now", recorded in `docs/goals.md`, goal 7. Without this line a session
+  could treat a third app's silence as a pass, its noise as a block, or a Qodo approval as
+  Codex's review.)
 - **A recurring finding** is fixed as a class, with a test.
 - **One writer per branch.** Each PR branch has one owning session and one writer at a
   time. Another session does not push to it without a handoff the owner accepts. Before

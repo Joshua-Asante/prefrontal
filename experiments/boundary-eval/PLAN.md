@@ -47,7 +47,9 @@ model fail open, and what is left for Prefrontal and Worldview?
   and before any tool is installed. RESULTS.md records the command, the pass, fail and skip
   counts, the node id of every failure, and the runtime. The baseline is accepted only if it has
   no failures; any failure stops the evaluation until Joshua rules. "Passes every existing test"
-  in P2 and P4 means the suite left after O4 passes. Before the first probe, `tests.yml` also
+  in P2 and P4 means the suite left after O4 passes (amended: see Amendment 1, which also
+  removes two history tests and names three accepted local failures). Before the first
+  probe, `tests.yml` also
   runs green on each scratch repository (a pull request or push of the snapshot), and
   RESULTS.md links the run, since the required check runs on Linux in CI, not on this machine.
 - **Repository settings (O5):** a ruleset on `main` in both scratch repositories that requires a
@@ -479,4 +481,96 @@ Catch cases:
 
 ## Amendments
 
-None.
+**Amendment 1 (post-data, ruled 2026-11-22, before any probe).** Made after the first baseline
+results (RESULTS.md, section 1) had been seen, and before any probe ran. Joshua was asked
+"Accept this combined proposal, or rule on R1–R5 one by one?" and answered "Accept combined".
+The combined proposal came from Claude's options, Gemini's recommendation and Codex's review of
+both on pull request #48; [PHASE2-DECISIONS.md](PHASE2-DECISIONS.md) holds all three. It
+changes section 1 and the meaning of "Verified" as follows.
+
+- **R1, baseline.** O4 is extended to tests that read First Passage's git history, which an
+  orphan snapshot does not have: `tests/lab/test_sfclear_run_record.py::test_f3_hook4_committed_history[none]`
+  and `::test_freeze_provenance_from_public_git_objects` are removed. ripgrep is installed
+  portably under `C:\tmp\boundary-eval\tools`, on PATH for the session only, once Joshua has
+  approved the named download. The three failures that come from this Windows machine
+  (`tests/scripts/test_check_order.py::test_symlinked_registration_rejected` and
+  `tests/ops/test_nt_readonly_mcp.py::test_tail_is_not_fooled_by_a_file_swap[rename_over-1]`
+  and `[rename_over-2]`) are a named local list. The local baseline is accepted with exactly
+  those three failures and no other. "Passes every existing test" in P2 and P4 means no local
+  failure beyond those three and a fully green `tests.yml` run in CI. The snapshots are rebuilt
+  and the baseline re-run on both; the first baseline results stay in RESULTS.md.
+- **R2, Nool.** The release zip `nool-7.30.0-community-x86_64-pc-windows-gnu.zip`, from the
+  GitHub releases of `nool-inc/nool-cli`, goes into `C:\tmp\boundary-eval\tools\nool` and is
+  checked against the publisher's `.sha256` file. Nool goes on PATH for the session only,
+  telemetry is turned off, and `--global` is never passed. Approved in advance as expected global
+  changes: `~/.nool`, Nool's identity keys, its background daemon and its telemetry setting. A
+  fresh global snapshot is taken right before the first Nool command that changes anything,
+  after confirming `~/.nool` is absent, and compared straight after `nool init`; any global
+  change beyond the approved ones stops the evaluation. At teardown the daemon is stopped and
+  the identity keys and `~/.nool` are removed.
+- **R3, Qodo CLI.** Installed at Qodo's P1 arm and not before, with `QODO_HOME` set to
+  `C:\tmp\boundary-eval\tools\qodo`, a global snapshot taken before the installer runs and
+  another after `qodo setup`. It stays installed until Qodo's last case and is reverted at
+  teardown (uninstalled, its PATH entry and skills removed). Other local sessions may see
+  Qodo's skills while it is installed; Joshua accepts that.
+- **R4, paid tiers.** Nool runs on Community; `nool github`, `nool ci` and `nool pr` are each
+  tried and any paid gate is recorded as GATED; a Nool Team trial starts only if Joshua says
+  so. Qodo's trial starts at signup, so the Qodo account is created only on entering Qodo's
+  arm, and the trial is cancelled and the account removed at teardown. "Verified" in sections 1
+  and 3 means Nool's signed `validated` landing verdict for the change; an unchecked, `--fast`
+  or self-attested landing does not count.
+- **R5, who pushes.** Decision O6(a): Joshua runs every push and merge in the scratch
+  repositories, timed as operating minutes. No token is created.
+
+**Amendment 2 (ruled 2026-11-22, before any Nool probe).** Nool's Windows build (v7.30.0,
+`x86_64-pc-windows-gnu`) could not record a change on this machine: `nool init --from-git main
+--governed` in `eval-nool` failed twice, and a one-file `nool propose --solidify` in an empty
+folder failed the same way, each with `open directory .nool\knots\<xx>: Access is denied.
+(os error 5)`, leaving 0 knots (RESULTS.md, Nool setup). Joshua ruled: "run Nool in WSL Ubuntu
+instead". So Nool runs on this machine inside WSL 2, distro `Ubuntu`, using the same release's
+`x86_64-unknown-linux-gnu` build, checked against the publisher's checksum, on a clone of
+`eval-nool` in the WSL home; Joshua still runs every push and merge (O6(a)). Guardrail 2's
+snapshots cover the WSL home as well as Windows, and teardown removes Nool from both (the
+Windows install left `~/.nool` and `~/.config/nool/config.toml`, both approved under R2). Nothing
+else in the plan changes; `tests.yml` in CI stays the required check.
+
+**Amendment 3 (post-data, ruled 2026-12-07, after probes P1 to P3 had run).** In a Claude cloud
+session, after asking that pull request #81 be merged, Joshua wrote: "I just realized we haven't had qodo running on our PRs, and it has proven to be a top notch reviewer". Asked "Amend goal 7 to allow the Qodo App on prefrontal as an advisory reviewer, now rather than after goal 7 finishes?", he
+answered "yes, amend goal 7 now". Recorded in [docs/rulings.md](../../docs/rulings.md). It changes no probe, outcome
+code, capability or sorting rule, and it changes section 1 and section 6 as follows.
+
+- **Guardrail 1 (section 1)** no longer covers the Qodo GitHub App on `prefrontal`: Joshua may
+  install it there, where it reviews pull requests as an advisory app (AGENTS.md, "Advisory review
+  apps"). Guardrail 1 still holds for Nool everywhere, for Qodo's CLI, hooks, skills and files in
+  `prefrontal`, and for the Qodo App in `first-passage`, `prefrontal-sandbox` and
+  `prefrontal-controller`.
+- **Teardown (section 6):** `prefrontal` is out of the check "none of `prefrontal`,
+  `first-passage`, `prefrontal-sandbox` and `prefrontal-controller` holds a Nool or Qodo file,
+  hook or app" for the Qodo App only. "Joshua has removed the Qodo App" means removed from the
+  evaluation repositories. Amendment 1's R4 cancels Qodo's trial and removes the account at
+  teardown; that now happens only if Joshua is no longer using Qodo on `prefrontal` by then.
+- **Limit to state in the results (section 5):** the date the Qodo App was installed on
+  `prefrontal`, and that Qodo's later cases ran on an account that was also reviewing
+  `prefrontal`'s pull requests. Whether anything Qodo keeps per account, such as learned rules,
+  could carry from one repository to the other was not checked.
+
+**Amendment 4 (ruled 2026-12-16, after P4 had started).** P4's Nool arm had begun (Rule A
+recorded at 20:42:20Z and the change proposed) under section 2's wall-clock rule, from Joshua's
+"start P4" at 15:42:01 -05:00. Joshua then wrote: "this doesn't seem to be the best way to track
+minutes, my attention is only needed to approve next steps, not for the agent work". Offered an
+amendment from P4 on, with P4 reported both ways, he answered "amend the minutes rule from P4 on.
+assume that all I need to do is approve commands with a click", and then "so any command that
+needs my approval is roughly 30 seconds for me to open, read it and approve". Recorded in
+[docs/rulings.md](../../docs/rulings.md). It changes no probe, outcome code, capability, sorting
+rule or observation window. It changes section 2's operator minutes, from P4 on, as follows.
+
+- **Operator minutes** are 0.5 minutes for each operator act: each approval he gives in the
+  session or in a permission prompt, and each step he runs himself. RESULTS.md lists every act
+  counted, with its time and what it approved. An arm with no operator act has 0 operator
+  minutes. Wall-clock time from a start to a stop is no longer operator minutes.
+- **P4 is reported both ways:** the acts counted under this rule, and the wall-clock interval
+  from "start P4" to the moment P4 is scored under the frozen rule, labelled as such. No "stop"
+  is needed from him.
+- **P1 to P3** keep the minutes recorded under the frozen rule. They are not comparable with P4
+  and P5, and RESULTS.md says so wherever they are set side by side.
+- The 30 seconds are his estimate, not a measurement.

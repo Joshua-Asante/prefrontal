@@ -1,20 +1,23 @@
 # Plan 8: Pilot protocol (options for the operator)
 
+> **Parked in part (operator ruling, 2026-12-13).** "Park First Passage-dependent pilot tasks and configuration. Prefer independent codebases for future validation." Option sets A and B below name a First Passage subsystem and its tasks, so they are parked: no pilot task or configuration is set up on First Passage. They stay as written, as the record of the options. Goal 4's build is only the stale-context slice ([goals.md](../goals.md), goal 4).
+
 ## Goal
 
-Present options for the three items the spec requires before pilot registration. These are the operator's decisions, so this plan lays out options and chooses none:
+Present options for the four items the spec requires before pilot registration. These are the operator's decisions, so this plan lays out options and chooses none:
 1. Name the First Passage subsystem and the tasks.
 2. Set the initial resource budget, which also serves as the run ceiling.
 3. Cap the permitted extension.
+4. Register outcome thresholds, action windows and the response to each result.
 
 ## Spec sections
 
 - Proof plan, step 2: Pilot against ordinary CI (arms, controls, metrics, decision rule)
-- Before any build: operator decisions ("Pilot scope", "Effort threshold", "Inconclusive evidence") and the pre-registration checklist
+- Before any build: operator decisions ("Pilot scope", "Practical usefulness", "Inconclusive evidence") and the pre-registration checklist
 
 **Fixed by the spec, and not reopened here:**
 - 12 to 20 tasks, paired across the two arms with counterbalanced order
-- a 20% effort threshold, with no further development below it
+- no further development if the registered usefulness threshold fails
 - three attempts per milestone
 - one justified, bounded extension
 
@@ -62,10 +65,28 @@ A pilot-wide total is also needed: for example, the per-task ceiling × the numb
 
 Any test beyond the cap needs a fresh registration (spec).
 
+## Option set E: re-running the demonstration cases when the controller changes
+
+Added by the operator's ruling of 2026-12-07 ("accept all three recommendations", decision 3 of
+[the Control and Worldview proposal](proposal-control-worldview-seam.md)). The spec does not
+require this item. It is listed as an option, and this plan still chooses none.
+
+Plan 7's cases pass once, before pilot registration. The receipt names the verifier version,
+which is the controller repository's commit (plan 2, question 8), so a controller change during
+the pilot is visible. Nothing re-runs the cases when it changes.
+
+| Option | What |
+| --- | --- |
+| E1. None | Nothing beyond plan 7 |
+| E2. On a controller change | When the controller repository's commit changes during the pilot, S1, S2 and D3 run again on `prefrontal-demo` before the next pilot submission is admitted. The controller commit tested and each case's outcome are recorded and reported to the operator. The registration names which vendored component, if any, also triggers the re-run |
+
+A re-run at a fixed interval as well was considered and is not listed. Codex's answer on the
+proposal would consider it only if failures occur at unchanged pins.
+
 ## Other decisions the protocol needs
 
 - **The worker.** The spec says "the worker Joshua actually uses". Which agent and model is it, and is it cloud-run or local?
-- **Thresholds.** They are registered before the start. The 20% figure is fixed, but the measurement method for "operator minutes" also needs registering: a stopwatch or a log.
+- **Thresholds.** Before registration, specify thresholds for justified decisions, rework and timely execution, including warranted stops. Use task events for deadlines. Under the [2026-12-17 priorities](../goals.md#mission-and-structure), do not log operator time.
 - **Independent assessment.** Who labels correctness, and with what reference? The spec says Prefrontal never supplies the labels.
 
 ## Files
@@ -82,4 +103,4 @@ No code dependency. Pilot registration waits for plan 7.
 
 ## Open questions
 
-All of option sets A to D, plus the three decisions above.
+All of option sets A to E, plus the three decisions above.

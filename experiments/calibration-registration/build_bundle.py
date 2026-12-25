@@ -17,7 +17,8 @@ Commands (``python build_bundle.py <command> --help`` for arguments):
     build          build one bundle from a pack task, a parent tree and a seed
     manifest       print a directory's manifest hash
     commitment     print the commitment for a task's labels and pack manifest
-    surface-cues   per-seed diff sizes, containment and files touched, for admission
+    surface-cues   per-seed diff sizes, containment, files touched, comment and docstring
+                   lines changed and (if given) who wrote each seed, for admission
     render         print the filled prompt for one bundle
     new-label      print a random 8-hex-digit blind label
     new-salt       print a random 32-byte salt, hex
@@ -27,6 +28,7 @@ from __future__ import annotations
 import argparse
 import collections
 import hashlib
+import io
 import json
 import os
 import re
@@ -34,6 +36,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tokenize
 from pathlib import Path
 
 SLOTS = ("REQUIREMENT", "PARENT_FILES", "DIFF")
@@ -236,11 +239,56 @@ def _diff_lines(diff: str) -> tuple[collections.Counter, collections.Counter, li
     return added, removed, sorted(set(files))
 
 
-def surface_cues(pack_task: Path, parent: Path, seeds: list[str]) -> dict:
-    """Per seed: lines added and removed, files touched, and which other seeds' changes it holds.
+def _commentary_lines(text: str, python: bool) -> collections.Counter:
+    """The comment and docstring lines of a file, as a multiset of stripped line texts.
+
+    For Python, comments and statement-level strings (docstrings) come from ``tokenize``; a
+    file that does not tokenize falls back to lines starting with ``#``, as for other files.
+    """
+    lines = text.split("\n")
+    if python:
+        numbers = set()
+        try:
+            previous = tokenize.NEWLINE
+            for token in tokenize.generate_tokens(io.StringIO(text).readline):
+                if token.type == tokenize.COMMENT:
+                    numbers.add(token.start[0])
+                elif token.type == tokenize.STRING and previous in (
+                        tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT, tokenize.NL):
+                    numbers.update(range(token.start[0], token.end[0] + 1))
+                if token.type not in (tokenize.COMMENT, tokenize.NL):
+                    previous = token.type
+            return collections.Counter(lines[n - 1].strip() for n in numbers
+                                       if 0 < n <= len(lines))
+        except (tokenize.TokenError, IndentationError, SyntaxError):
+            pass
+    return collections.Counter(line.strip() for line in lines if line.strip().startswith("#"))
+
+
+def _commentary_changed(parent: Path, candidate: Path, files: list[str]) -> int:
+    """How many comment or docstring lines a candidate adds or removes, over the files it touches."""
+    changed = 0
+    for relative in files:
+        before = Path(parent) / relative
+        after = Path(candidate) / relative
+        python = relative.endswith(".py")
+        old = _commentary_lines(before.read_text(encoding="utf-8"), python) \
+            if before.is_file() else collections.Counter()
+        new = _commentary_lines(after.read_text(encoding="utf-8"), python) \
+            if after.is_file() else collections.Counter()
+        changed += sum(((new - old) + (old - new)).values())
+    return changed
+
+
+def surface_cues(pack_task: Path, parent: Path, seeds: list[str],
+                 authors: dict[str, str] | None = None) -> dict:
+    """Per seed: lines added and removed, files touched, which other seeds' changes it holds,
+    comment and docstring lines changed, and who wrote it.
 
     Reported at admission so that a feature shared across tasks, such as plausible-wrong diffs
-    always being smaller, is seen before the first counted send.
+    always being smaller, or always written by one author in one style, is seen before the
+    first counted send. ``authors`` maps a seed to its author, as the key holder records it;
+    a seed without one is reported as ``None``.
     """
     report = {}
     parsed = {}
@@ -248,12 +296,16 @@ def surface_cues(pack_task: Path, parent: Path, seeds: list[str]) -> dict:
         with tempfile.TemporaryDirectory() as scratch:
             candidate = Path(scratch) / "candidate"
             apply_seed(parent, Path(pack_task) / "seeded" / f"{seed}.patch", candidate)
-            parsed[seed] = _diff_lines(normalized_diff(parent, candidate))
-    for seed, (added, removed, files) in parsed.items():
-        contains = [other for other, (o_added, o_removed, _f) in parsed.items()
+            added, removed, files = _diff_lines(normalized_diff(parent, candidate))
+            parsed[seed] = (added, removed, files,
+                            _commentary_changed(parent, candidate, files))
+    for seed, (added, removed, files, commentary) in parsed.items():
+        contains = [other for other, (o_added, o_removed, _f, _c) in parsed.items()
                     if other != seed and not (o_added - added) and not (o_removed - removed)]
         report[seed] = {"lines_added": sum(added.values()), "lines_removed": sum(removed.values()),
-                        "files": files, "contains_changes_of": sorted(contains)}
+                        "files": files, "contains_changes_of": sorted(contains),
+                        "comment_or_docstring_lines_changed": commentary,
+                        "authored_by": (authors or {}).get(seed)}
     return report
 
 
@@ -288,6 +340,8 @@ def main(argv: list[str] | None = None) -> int:
     cues_cmd = commands.add_parser("surface-cues", help="per-seed diff features for admission")
     cues_cmd.add_argument("--pack-task", required=True, type=Path)
     cues_cmd.add_argument("--parent", required=True, type=Path)
+    cues_cmd.add_argument("--author", action="append", default=[], metavar="SEED=WHO",
+                          help="who wrote a seed, one per seed")
     cues_cmd.add_argument("--seeds", nargs="+",
                           default=["reference", "plausible_wrong", "reject_all"])
 
@@ -310,7 +364,8 @@ def main(argv: list[str] | None = None) -> int:
             labels = json.loads(args.labels.read_text(encoding="utf-8"))
             result = {"commitment": commitment(args.salt, labels, file_manifest(args.pack_task))}
         elif args.command == "surface-cues":
-            result = surface_cues(args.pack_task, args.parent, args.seeds)
+            authors = dict(item.split("=", 1) for item in args.author)
+            result = surface_cues(args.pack_task, args.parent, args.seeds, authors)
         elif args.command == "render":
             sys.stdout.write(fill_prompt(args.template.read_text(encoding="utf-8"), args.bundle))
             return 0

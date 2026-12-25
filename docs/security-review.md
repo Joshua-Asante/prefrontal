@@ -144,6 +144,46 @@ The first bullet and the wording of both are Claude's, for him to correct; the s
 is his ruling. Nothing records the count automatically. The session that owns each PR reports the check's
 result for its head in its report to Joshua.
 
+**The count so far.** Joshua asked S3 on 2026-11-22 to record the count here ("record the
+trial count in security-review.md"). S3 read the `security-review-classification` check runs
+for every commit of PRs #42 to #55 through the GitHub REST API at 2026-11-22T23:45Z. In order
+of opening:
+
+| PR | State when read | Check on its heads |
+| --- | --- | --- |
+| #42 | merged | success on both heads |
+| #43 | merged | success on all three heads |
+| #44 | merged | success on all ten heads that ran it |
+| #45 | merged | success on its one head |
+| #46 | open | success on all four heads so far |
+| #47 | open | success on its one head so far |
+| #48 | merged | success on all five heads |
+| #49 | open, draft | success on all seven heads so far |
+| #50 | merged | success on both heads |
+| #51 | closed unmerged, draft ("review only, do not merge") | success on both heads |
+| #52 | open | success on its one head so far |
+| #53 | open | success on its one head so far |
+| #54 | open | success on its one head so far |
+| #55 | merged | success on both heads |
+
+No PR since #41 has failed the check, so nothing has reset the count. The seven merged PRs
+alone (#42, #43, #44, #45, #48, #50 and #55) are seven consecutive passes. So five is reached
+however the open PRs and drafts are counted. Three points in these runs are left to Joshua,
+because the rules above do not settle them; none of them changes the total:
+
+- **Cancelled runs.** Three runs were cancelled: on #42 head `75b5f1c`, #46 head `55ecfc8`
+  and #48 head `52b5a11`. The workflow sets `cancel-in-progress` for each PR, so a newer
+  event on the same PR stops the run in progress. Each time, a later run on the same head
+  succeeded. S3 has not counted a cancelled run as a failure.
+- **A commit with no run.** #44's first commit, `aa06ee8`, has no run. It was committed at
+  02:27Z, before the PR opened at 02:35Z with later commits, so it was never the head of an
+  open PR.
+- **Real PRs.** #51 was a proposal not meant to merge, like trial PR #41, and #49 is a
+  draft. Whether either is a real PR is not decided here.
+
+Adding the check to the `main` ruleset is Joshua's act. This table is a snapshot, and
+nothing updates it.
+
 ## When a PR needs a security review
 
 A PR needs one if **any** rule fires. Rule ids match `.github/security-review.toml`.
@@ -228,7 +268,8 @@ Codex's own PRs are different: Joshua merges them.
 A Claude session may merge the PR it owns only when **all** of these hold for the PR's
 exact current head SHA, and the merge is pinned to that SHA:
 
-1. `tests / pytest` finished successfully on that SHA.
+1. `tests / pytest` and `tests / pytest-windows` both finished successfully on that SHA.
+   (Joshua made `pytest-windows` a required check on 2026-11-24.)
 2. **Codex's code review is clean on that SHA.** The `codex-review-state:v1` marker in the
    summary comment written by the Codex app (`chatgpt-codex-connector[bot]`, not any other
    author) shows `code_review` with that `commit_sha`, `status` "completed" and
@@ -256,9 +297,9 @@ exact current head SHA, and the merge is pinned to that SHA:
 8. **The PR does not change the controls themselves.** If the PR touches guards and hooks
    (rule A1), guard tests (A2), CI and test configuration (A3), the rules for agents (A4) or the gate itself (A6),
    the session does not merge it, however clean its reviews: Joshua does (his ruling of
-   2026-11-21, above). A3 includes the workflow that defines the required `pytest` check
-   and the security-review rules file. Use the checker's path hits to decide: any A1, A2,
-   A3, A4 or A6 hit keeps the PR with him. Otherwise a session could merge a change that
+   2026-11-21, above). A3 includes the workflow that defines the required `pytest` and
+   `pytest-windows` checks and the security-review rules file. Use the checker's path hits
+   to decide: any A1, A2, A3, A4 or A6 hit keeps the PR with him. Otherwise a session could merge a change that
    loosens the very rules it is merging under. A5 (trust and identity setup) is not in
    this list; such a PR still needs a clean security review. PR #32, which put agent
    merges in force, was the first PR this condition applied to.
@@ -271,9 +312,11 @@ the PR, the merged SHA and the evidence for conditions 1 to 3.
 controls (condition 8), and any PR whose owning session cannot show all eight conditions. A missing check is an unresolved limitation,
 never a pass: the session then reports the PR as ready with its head SHA and stops.
 
-**Advisory apps.** CodeRabbit, Greptile and Trustabl do not count toward any condition.
+**Advisory apps.** CodeRabbit, Greptile, Trustabl and Qodo do not count toward any condition.
 Joshua is testing how helpful they are. Their findings and threads are read, and what is
-real is fixed, but they are not merge requirements (condition 5).
+real is fixed, but they are not merge requirements (condition 5), and a Qodo approval is not
+Codex's review. Qodo was added on 2026-12-07 by his ruling recorded in `docs/goals.md`,
+goal 7.
 
 ## Enforcement design (the target; only partly built)
 
@@ -285,7 +328,8 @@ and a merge call reached GitHub on 2026-11-19 (PR #18, refused only for a confli
   `merge-eligibility`. It logs every hit as section B requires, with secret matches
   redacted.
 - **Branch protection or a ruleset on `main`.** It requires that status and
-  `tests / pytest`, and turns on GitHub's "Require conversation resolution before merging".
+  `tests / pytest` and `tests / pytest-windows`, and turns on GitHub's "Require conversation
+  resolution before merging".
   GitHub itself then refuses non-compliant merges, whoever asks.
 - **The local guard** (`scripts/guard_operator_acts.py`) stays as an accident guard. It
   would allow a pinned merge only when the same check passes.
@@ -303,8 +347,9 @@ something the conditions above rest on that GitHub does not check, so a session'
 discipline is the only control.
 
 1. **Branch protection or rulesets.** **Holds since 2026-11-21.** Joshua activated a ruleset
-   named `main` on GitHub Pro. It requires a pull request and the `pytest` check, and blocks
-   force pushes and deletion; AGENTS.md's Guards section has the details. The eligibility
+   named `main` on GitHub Pro. It requires a pull request and the `pytest` and
+   `pytest-windows` checks (`pytest-windows` since 2026-11-24), and blocks force pushes and
+   deletion; AGENTS.md's Guards section has the details. The eligibility
    status from next step 2 must still be added to it as a required check. Its admin bypass,
    for pull requests only, is reachable by agents while prerequisite 2 is open.
 2. **Separate agent identities.** Today agents act on GitHub as Joshua's account. Every

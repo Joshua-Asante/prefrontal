@@ -7,8 +7,15 @@ name: Trustabl
 #
 # Differences from First Passage, because this repository is private:
 #   - no `security-events: write`, and `upload-sarif: "false"`. Uploading to Code Scanning
-#     on a private repository needs GitHub Advanced Security. Findings show as inline
-#     annotations and in the run's artifact instead.
+#     on a private repository needs GitHub Advanced Security. Findings are in the run's
+#     artifact instead.
+#
+# The scan reports the same findings on every run, and the scanner cannot accept one. So the
+# standing findings are triaged once in .github/trustabl-baseline.toml, the action's own
+# annotations are off, and scripts/trustabl_new_findings.py annotates only a finding that
+# is not in that file. A new finding still fails nothing. One annotation stays on every run:
+# the action's own "Trustabl gate failed" line, which it posts whenever the scanner exits 1
+# (a finding of medium severity or above) and which no input turns off.
 
 on:
   pull_request:
@@ -42,15 +49,19 @@ jobs:
           rules-ref: v0.8.0
           upload-sarif: "false"
           comment-on-pr: "false"
+          # Only new findings are annotated, by the next step.
+          annotations: "false"
           artifact-retention-days: "14"
-      - name: Check scan execution
-        if: ${{ always() && steps.trustabl.outcome == 'failure' }}
+      - name: Report new findings
+        # Exit code 0 is a clean scan and 1 is a scan with findings; both wrote trustabl.json.
+        # Anything else, or no exit code at all, means the scan did not complete.
+        if: ${{ always() }}
         env:
           SCAN_EXIT: ${{ steps.trustabl.outputs.exit-code }}
         shell: bash
         run: |
-          if [[ "$SCAN_EXIT" == "1" ]]; then
-            echo "::warning::Trustabl reported findings. Review the annotations and the scan artifact."
+          if [[ "$SCAN_EXIT" == "0" || "$SCAN_EXIT" == "1" ]]; then
+            python3 scripts/trustabl_new_findings.py --scan trustabl.json
           else
             echo "::error::Trustabl could not complete the scan. Review the scan step logs."
             exit 1

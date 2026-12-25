@@ -12,6 +12,40 @@ from pathlib import Path
 
 from . import beliefs, experiment
 
+TRANSCRIPT_FORMATS = ("json", "stream-jsonl")
+
+
+class TranscriptError(ValueError):
+    """A transcript file could not be read whole."""
+
+
+def load_transcript(path: Path, transcript_format: str = "json"):
+    """The transcript events in ``path``.
+
+    ``json`` is one JSON document: the cloud session event listing, or the object wrapping it.
+    ``stream-jsonl`` is the CLI's ``--output-format stream-json`` output: one JSON object per
+    line (T4, plan L). Blank lines are skipped. Any other line that is not a JSON object is an
+    error that names the line, so a damaged transcript stops the submission rather than losing
+    events before the audit reads them.
+    """
+    text = path.read_text(encoding="utf-8")
+    if transcript_format == "json":
+        return json.loads(text)
+    if transcript_format != "stream-jsonl":
+        raise TranscriptError(f"unknown transcript format {transcript_format!r}")
+    events = []
+    for number, line in enumerate(text.splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise TranscriptError(f"{path}: line {number} is not JSON: {exc}") from exc
+        if not isinstance(event, dict):
+            raise TranscriptError(f"{path}: line {number} is not a JSON object")
+        events.append(event)
+    return events
+
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="minexp", description=__doc__.splitlines()[0])
@@ -30,7 +64,10 @@ def main(argv: list[str] | None = None) -> int:
     submit.add_argument("--pack-task", required=True, type=Path)
     submit.add_argument("--work", required=True, type=Path)
     submit.add_argument("--transcript", required=True, type=Path,
-                        help="JSON file of the worker session's transcript events")
+                        help="file of the worker session's transcript events")
+    submit.add_argument("--transcript-format", choices=TRANSCRIPT_FORMATS, default="json",
+                        help="json: one JSON document (the cloud event listing); stream-jsonl: "
+                             "the CLI's stream-json output, one event per line")
     submit.add_argument("--transcript-complete", action="store_true",
                         help="state that every page of the transcript is in the file")
     submit.add_argument("--sandbox-root", required=True,
@@ -73,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
         result = experiment.submit(
             args.ledger, task=args.task, attempt=args.attempt, candidate=args.candidate,
             task_tree=args.task_tree, pack_task=args.pack_task, work=args.work,
-            transcript_events=json.loads(args.transcript.read_text(encoding="utf-8")),
+            transcript_events=load_transcript(args.transcript, args.transcript_format),
             transcript_complete=args.transcript_complete, sandbox_root=args.sandbox_root,
             usage=usage,
             snapshot_git_tree=args.snapshot_git_tree)

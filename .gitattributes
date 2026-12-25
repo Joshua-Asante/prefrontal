@@ -1,0 +1,5 @@
+# Check out text files with LF on every platform. With core.autocrlf=true (the Windows default,
+# and set on Joshua's machine) checkouts got CRLF: bash received CRLF scripts and the tracked
+# SHA-256 manifests failed verification (Codex's check on PR #50, 2026-11-22). Binaries are
+# detected by git and left alone.
+* text=auto eol=lf

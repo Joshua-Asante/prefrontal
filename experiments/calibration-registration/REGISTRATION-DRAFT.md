@@ -24,7 +24,9 @@ admission cutoff and the run deadline, named at the freeze; the 8 task names, th
 fallback order, and the fallback tasks' exposure risks, in `tasks.json`; then Joshua's approval
 of the whole. The scripts, prompts, schemas and tests listed under "Frozen files" are written
 (on Joshua's go-ahead of 2026-11-22, relayed by the coordinator: "Let S3 build the scripts
-pr"); writing them did not approve or freeze anything.
+pr"); writing them did not approve or freeze anything. The changes Joshua approved on
+2026-11-24 as F13 of the freeze decision package are made (see "Pre-freeze changes (F13)");
+that approval covers F13 only.
 
 **This session has read the answer key** (`labels.json` and the role-named patches for T1 to
 T4). It must not act as the forecaster, and nothing it wrote may reach the forecaster except
@@ -254,10 +256,10 @@ The registered forecaster. Its effort is filled in exactly at the freeze:
 
 | Item | As ruled | Why |
 |---|---|---|
-| Model | The model the pilot's workers will run, by its exact identifier. All six worker dispatches so far name `claude-opus-5-5` (ledger seq 3, 12, 29, 40, 48, 59); none records an effort. If that is still the pilot's model at the freeze, it is the forecaster | Goal 2 decides whether Prediction ships. The forecaster should be the model that would make the forecasts |
+| Model | The model the pilot's workers will run, by its exact identifier. All seven worker dispatches so far name `claude-opus-5-5` (ledger seq 3, 12, 29, 40, 48, 59, 79); none records an effort. If that is still the pilot's model at the freeze, it is the forecaster | Goal 2 decides whether Prediction ships. The forecaster should be the model that would make the forecasts |
 | Harness | One request per candidate, no tools, no file access, no network, no memory. The bundle text is the whole input (decision 2) | It is the only harness in which "cannot read the key" is a property of the request, not a promise. AGENTS.md: all agents run as one user, so deny lists are accident guards, not boundaries |
 | Effort and sampling | One fixed effort setting, named at the freeze. **Not yet named.** One sample per candidate. Sampling settings left at the provider's defaults and recorded | A second sample is a second try |
-| Pinning | The exact model identifier, a dated snapshot and not an alias, is frozen. The identifier sent and the identifier the response reports are both written for every send. If the reported identifier differs from the frozen one, that forecast is `unusable`, so its pair is not right | Counting a forecast from another model would fail open. A pinned name can still be re-served under the same identifier; that limit is stated below |
+| Pinning | The model's pinned API identifier is frozen (`claude-opus-5-5` is dateless, and Anthropic serves a dateless identifier as its own pinned snapshot). The identifier sent and the identifier the response reports are both written for every send. If the reported identifier differs from the frozen one, that forecast is `unusable`, so its pair is not right | Counting a forecast from another model would fail open. A pinned name can still be re-served under the same identifier; that limit is stated below |
 
 The harness needs a scoped credential that belongs to the agent running it. That is handled by
 reference under AGENTS.md's hard rules. If none exists, the run stops; it does not borrow one.
@@ -330,9 +332,12 @@ Requirements for the counted set, as ruled:
   reports how many pairs plain review separated.
 - **No shared surface cue.** At admission each task's three diffs are compared on size (lines
   added and removed), on whether one diff contains another, and on files touched. These are
-  reported per task. If one feature orders reference above plausible-wrong in most counted
-  tasks, a forecaster could pass by reading that feature alone; Joshua sees the table before
-  the first counted send.
+  reported per task. A forecaster could pass by reading one such feature alone, so the table
+  flags any single feature that orders reference above plausible-wrong in 5 or more of the 8
+  counted tasks, and marks one that does so in 7 or more as enough to pass on its own. Joshua
+  sees the table before the first counted send. The flag changes only what he is shown, not
+  admission or the pass mark (decided under the delegation of 2026-11-25,
+  `docs/operator-delegation.md` log row 05:50, Claude and Codex agreeing; not Joshua's words).
 - **The admission rules are frozen first; admission happens after the freeze.** The criteria
   above, the 8 task names, the order of up to 2 spares, the public fallback order and both
   dates are in `tasks.json` at the freeze. A
@@ -343,6 +348,13 @@ Requirements for the counted set, as ruled:
   admission cutoff. All 8 places are settled before the first counted send; after it, no task
   is added, dropped or swapped. If 8 places cannot be filled by the run deadline, no counted
   send is made and the question returns to Joshua (decision 10).
+- **The admission record.** In the counted run, listed tasks and spares are admitted only up to
+  the admission cutoff. A task that fails admission is recorded with `elicit.py refuse` and its
+  reason, and a refusal is final. A spare takes only a place a refused task left, and spares
+  and fallbacks are taken in their frozen order: each earlier one must already be admitted or
+  refused. After the cutoff, `elicit.py close-admission` records the places and the vacancies,
+  and only then may the fallback order fill them. So the final places can be reconstructed
+  from the ledger alone.
 - **Never on `main` before the reveal.** Only the commitments are committed, in the ledger.
 
 ### Blinding (G2-f)
@@ -453,7 +465,7 @@ Each is hashed into `REGISTRATION.sha256` at the freeze. All are in this directo
 | `build_bundle.py` | builds a blind bundle from a pack task, the manifest and bundle hashes, the commitment, the filled prompt and the surface-cue table; standard library and `git` | written |
 | `elicit.py` | the run's one writer: sends one request per candidate and writes `calibration_send` / `calibration_forecast` (and the control's entries), and writes the `registration`, `task_admitted`, `order`, `deadline_closed` and `key_revealed` entries, each behind its guards | written |
 | `score.py` | the one parser, the frozen-file check, the re-derivation from raw responses, the verdict and the descriptive reports | written |
-| `tasks.json` | the 8 counted task names, whether the control runs, the order of up to 2 spares, the public fallback order with each task's exposure risk, the instrument tasks, the admission criteria, the admission cutoff, the run deadline and the forecaster's model and effort (commitments are written to the ledger at admission, after the freeze) | structure written; every value Joshua names at the freeze is a `<placeholder>`, and both scripts refuse to run while one remains |
+| `tasks.json` | the 8 counted task names, whether the control runs, the order of up to 2 spares, the public fallback order with each task's exposure risk, the instrument tasks, the admission criteria, the admission cutoff, the run deadline, the spend limit on the coordinator's key and the forecaster's model and effort (commitments are written to the ledger at admission, after the freeze) | structure written; every value Joshua names at the freeze is a `<placeholder>`, and both scripts refuse to run while one remains |
 
 `score.REQUIRED_FROZEN` lists these files. A registration whose hashes leave one out is
 refused, so no script runs unfrozen beside frozen ones.
@@ -516,11 +528,13 @@ security-review rule B8 and needs Codex's security review.
      either the two parsed values or `unusable` with the reason.
    The duplicate rule, the key holder's check before the reveal and the scorer all count
    `calibration_forecast` entries.
-8. **Raw responses are the record; parsed values are a convenience.** Each raw response, the
-   whole HTTP response body, is written to `run/responses/<sha256>.txt` and pushed with the
-   ledger before any head that covers its send is published. The one parser is a function in
-   the frozen `score.py` (`score.derive`): the body must be a message, its reported model the
-   frozen one and its stop reason `end_turn`; then the model's answer (its text blocks), after
+8. **Raw responses are the record; parsed values are a convenience.** Each request is
+   streamed (`max_tokens` 32,000, because thinking counts toward it), and each raw response,
+   the whole HTTP response body as received, is written to `run/<run>/responses/<sha256>.txt`
+   and pushed with the ledger before any head that covers its send is published. The one parser
+   is a function in the frozen `score.py` (`score.derive`), which replays the event stream
+   (`score.replay_stream`): the stream must end with `message_stop` and no `error` event, its
+   reported model must be the frozen one and its stop reason `end_turn`; then the model's answer (its text blocks), after
    stripping leading and trailing whitespace, must be one JSON object that matches the schema,
    with no duplicate key and no NaN. Anything else, including JSON inside a code fence or with text around
    it, is `unusable`. The scorer re-hashes every raw response against its `calibration_send`
@@ -539,7 +553,9 @@ Applied mechanically by `score.py` to the ledger.
 | Equal | not right |
 | A response arrived and does not parse to the schema, or a value is out of range | that forecast is `unusable`; the pair is not right. It is not asked again |
 | The response reports a model identifier other than the frozen one | `unusable`; the pair is not right |
-| No response arrived (transport error, time-out, usage limit) | the same request is sent again, up to 3 sends in all, each recorded as a `calibration_send`. After a third with no response, the final forecast is `unusable`; the pair is not right |
+| No response arrived (transport error, time-out, usage limit, an HTTP error, whose code, request id and body are recorded) | the same request is sent again, up to 3 sends in all, each recorded as a `calibration_send`. After a third with no response, the final forecast is `unusable`; the pair is not right |
+| The stream stopped before any answer text arrived (no `message_stop`, or an `error` event) | no response, as above; the bytes that did arrive are stored and hashed in the send entry. A half-written last event counts as answer text unless no text block had started and it holds no `text` field |
+| The stream stopped after answer text had arrived | a response arrived: it is recorded and `unusable`, and not asked again; the pair counts as lost to transport in the report |
 | The forecaster refuses, or answers without numbers | `unusable`; the pair is not right |
 | A second `calibration_forecast` for the same task, label and forecaster | refused by the ledger |
 | A send after a response was received for that candidate, or a fourth send | refused by the ledger |
@@ -550,8 +566,8 @@ unknowns into "not right" can only lower a chance forecaster's chance on each pa
 keeps the overall luck rate at 3.5% depends on independence (see "The luck rate"). It also lowers
 a good forecaster's pass rate: a forecaster that ties often, or a flaky harness, fails the test.
 That cost is accepted so that no rule exists for removing a pair after the fact. Pairs lost to
-transport failures are reported separately, so Joshua can see whether availability drove a
-cut.
+transport failures (no response after three sends, or a stream cut off after its answer began)
+are reported separately, so Joshua can see whether availability drove a cut.
 
 **The key side.** A task whose labels cannot be reproduced is not admitted, and that is settled
 before any forecast. If a label is found wrong after forecasts began, the task stays in the 8
@@ -564,8 +580,11 @@ on what the result is worth. The scorer does not change.
 against its commitment; re-derives every forecast from its raw response (see "Elicitation",
 item 8); and prints: the 8 counted pairs with both numbers and right or not right; the count; H1
 holds or fails; then the claim cap (see "Outcome to action"), the control's report and the
-secondary reports. It imports `minexp.ledger` to read and verify the chain,
-at a commit named in the registration, and changes nothing under `experiments/min-experiment/`.
+secondary reports. It imports `minexp.ledger` to read and verify the chain, and changes nothing
+under `experiments/min-experiment/`. Every `registration` entry records the SHA-256 of
+`minexp/ledger.py` (`score.DEPENDENCIES`), and `elicit.py` and `score.py` refuse to run if that
+file has changed since. It also reports the tokens every stored response used, beside the spend
+limit; that report is descriptive.
 
 A change to `minexp` that would do the same job, described and not made: a counted-pairs view
 in `experiment._interoception` that pairs by the key's `role`, reports missing forecasts per
@@ -575,10 +594,15 @@ frozen against its harness.
 
 ### Ledger (decision 7)
 
-A new ledger, `experiments/calibration-registration/run/ledger.jsonl`, in the same hash-chained
-format, with one writer: the coordinator of the calibration run. The experiment's ledger has
-its own single writer and an open task. Entry kinds, all written by `elicit.py`:
-`registration`, `task_admitted` (which carries the task's commitment), `order`,
+Two new ledgers in the same hash-chained format, one per run: the instrument run's,
+`experiments/calibration-registration/run/instrument/ledger.jsonl`, and the counted run's,
+`run/counted/ledger.jsonl` (`elicit.RUN_LEDGERS`; `register` refuses any other path). Each has
+one writer, the coordinator of that run, and its own `responses/` directory. Separate ledgers
+let the counted run register after the instrument run's sends, which a single ledger refuses.
+The experiment's ledger has its own single writer and an open task. Entry kinds, all written
+by `elicit.py`: `registration`, `task_admitted` (which carries the task's commitment),
+`admission_refused` (a task that failed admission, with the reason), `admission_closed` (after
+the admission cutoff: the places admitted and refused and the vacancies), `order`,
 `calibration_send`, `calibration_forecast`, `control_send`, `control_verdict`,
 `deadline_closed` and `key_revealed`. The published head is a pull request comment, not an
 entry: an entry recording the head would itself move the head. The verdict is the scorer's
@@ -716,21 +740,35 @@ plausible-wrong one for the same task.
   coordinator from recording numbers the response does not contain. It does not stop one from
   writing the raw response itself: only the provider's own request records say what the model
   returned, and this registration has no access to them. The same holds for the control.
+- **Three transport numbers are provisional.** The 32,000-token cap, the 300 s idle time-out and
+  the 1,800 s total time-out have no usage evidence behind them: the transport check before the
+  freeze asks only for the word "ok". They are frozen as they stand. A forecast that reaches
+  the cap is unusable (`max_tokens`); one cut off by a time-out is handled by the catch rule.
 - **The papers were read in part,** as stated above.
 
 ## Freezing, and what cannot change after
 
 1. Joshua approves in his own words. The pull request that freezes records them in
    `docs/rulings.md`, per AGENTS.md.
-2. The freeze commit renames this file to `REGISTRATION.md`, fills the forecaster's effort, the
-   admission cutoff and the run deadline, adds every file in "Frozen files", and adds `REGISTRATION.sha256`
-   listing the SHA-256 of each.
-3. The first entry of the calibration ledger is `registration`: the freeze commit and the
-   contents of `REGISTRATION.sha256`.
+2. **Before the freeze,** the coordinator runs `elicit.py transport-check` once with its own
+   scoped key: one fixed, non-seeded request whose output (reported model, stop reason, stream
+   status, usage) is pasted into the freezing pull request. Nothing is written to a ledger.
+3. **The freeze is two commits in one pull request**, merged with a merge commit, never
+   squashed, so the first stays reachable on `main`:
+   - **commit A, the freeze commit,** renames this file to `REGISTRATION.md`, fills every value
+     in `tasks.json` (including its `status` text and the spend limit), adds every file in
+     "Frozen files", and adds `REGISTRATION.sha256` listing the SHA-256 of each;
+   - **commit B** writes the instrument run's ledger with `elicit.py register --run
+     instrument --freeze-commit <A>`. Its first entry is `registration`: commit A's full id,
+     the contents of `REGISTRATION.sha256` and the pinned dependency hashes.
+   A commit cannot name itself, which is why the registration is a second commit. The counted
+   run registers the same way in its own ledger before its first admission.
 4. A test (`tests/calibration_registration/test_frozen.py`) recomputes every hash and fails if a frozen file differs from `REGISTRATION.sha256`, or if
-   `REGISTRATION.sha256` differs from the ledger's `registration` entry. A quiet edit then
-   fails CI, and editing the hash file to match fails against the ledger.
-5. `elicit.py` refuses to send a request if any frozen file's hash differs from the ledger's.
+   `REGISTRATION.sha256` differs from the newest run's latest `registration` entry, or if a
+   pinned dependency has changed. A quiet edit then fails CI, and editing the hash file to
+   match fails against the ledger.
+5. `elicit.py` refuses to send a request if any frozen file's or pinned dependency's hash
+   differs from the ledger's.
 6. **The test starts at the first `calibration_send` entry for a counted task.** That is what
    "the first counted forecast" means everywhere in this document: the first request sent,
    whether or not it was answered. From then
@@ -743,6 +781,26 @@ plausible-wrong one for the same task.
    counted bundle is exposed. Changing the prompt's wording or framing because it improved the
    four public rankings is not a repair and is not allowed. If a defect and a tuning change
    cannot be told apart in the record, there is no amendment.
+
+## Pre-freeze changes (F13)
+
+**Ruling, 2026-11-24.** The freeze decision package (pull request #60, `FREEZE-PACKAGE.md`)
+asked Joshua to authorise one pull request with items P1 to P8, drawn from Codex's and
+Gemini's advisory reviews of the package. He answered, in his words: "Approve F13". This
+approves F13 only. The package's other decisions (F1 to F12) and the freeze stay open.
+
+What was changed, before any hash is computed:
+
+| Item | Change |
+|---|---|
+| P1 | `elicit.py` streams each request with `max_tokens` 32,000, an idle time-out of 300 s and a total of 1,800 s; keeps the raw stream bytes; records HTTP error codes, request ids and bodies; makes no automatic retry. `score.py` replays complete and interrupted streams (see "Elicitation" and the catch rule). `transport-check` sends one non-seeded request and writes nothing |
+| P2 | One ledger per run (see "Ledger") |
+| P3 | The two-commit freeze (see "Freezing") |
+| P4 | `test_frozen.py` refuses placeholders in a fixture, and requires the real `tasks.json` to load once frozen |
+| P5 | `refuse` and `close-admission`, and the spare and fallback order enforced (see "Where the 8 come from") |
+| P6 | `minexp/ledger.py` pinned by hash in every registration (see "Scorer"); `build_bundle.py surface-cues` reports comment and docstring lines changed and, with `--author`, who wrote each seed |
+| P7 | `tasks.json`'s `status` text is replaced in the freeze commit; `test_frozen.py` checks it once frozen |
+| P8 | `tasks.json` holds the spend limit; `count-tokens` reports one filled prompt's input tokens and writes nothing; the scorer reports tokens used |
 
 ## Decisions
 
