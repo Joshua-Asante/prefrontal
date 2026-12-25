@@ -19,6 +19,10 @@ users, which amended that search's done check; goal 5 quotes the ruling.
 On 2026-12-07, in a Claude cloud session, he ruled on the three decisions of the Control and
 Worldview proposal; goal 4 quotes the ruling. The same day he let the Qodo App review
 `prefrontal`'s pull requests, then declined to install it; goal 7 quotes both rulings.
+On 2026-12-08, in a Claude cloud session, he gave five points on Prefrontal and Worldview as one
+product, then answered three questions on pull request #86, which closed unmerged. They are
+recorded after the fact at the end of the mission section. Parts of them were replaced on
+2026-12-13, and on 2026-12-16 he confirmed which.
 On 2026-12-12, in a local Claude session, he accepted the combined proposal from two independent
 market-research passes (Claude's and Codex's); goals 4 and 5 quote the ruling.
 On 2026-12-13, in a Claude chat session, he set a new mission and a four-faculty structure, put
@@ -37,6 +41,52 @@ not here. The status column below is as of 2026-11-21, read from `main` at `c93c
 was added with goal 7's ruling of 2026-11-22.
 
 ## Mission and structure
+
+**Current mission (2026-12-17).** The mission of Prefrontal is to improve the quality of consequential decisions over time and ensure their consistent execution by humans and autonomous agents.
+
+Joshua wrote in the Codex conversation on #96, "For these reasons, we can drop reduced
+human supervision time as a priority". After Codex proposed the wording above and the
+priorities below, he directed, "Go ahead and update the mission and priorities in the repo
+and revise PR #96 accordingly." On the [review of #96](https://github.com/Joshua-Asante/prefrontal/pull/96#issuecomment-7805666475),
+including the request to remove remaining operator time requirements, he replied in the
+same conversation, "Agreed. Address them". In a local Claude session on 2026-12-17
+he also wrote "we are no longer logging operator time".
+
+| Priority | What to compare against the existing workflow |
+| --- | --- |
+| Primary — decision quality | Independently justified decisions, consequential errors and later outcomes |
+| Primary — execution reliability | Commitments met, obsolete instructions acted on, incorrect acceptances and avoidable rework |
+| Primary — decisiveness | Timely execution or warranted stops, missed deadlines and unnecessary delays |
+| Secondary — earned autonomy | Correct completions without intervention, required escalations and the scope the operator explicitly permits |
+| Deferred — supervision savings | Do not log operator time or use savings to decide whether to proceed. |
+
+Avoid unnecessary interruptions and preserve required review. Report the primary outcomes
+separately, register thresholds before testing and show what each capability costs.
+Faster execution cannot excuse worse decisions. Evidence for wider autonomy never grants it.
+
+This replaces the mission sentence and the supervision and per-operator-hour requirements
+of December 13. The four faculties, holds, build scope and existing registrations, limits
+and safety rules stand. Goal 4 tests whether changed decisions reach dependent work.
+Keep goal 7's recorded figures and frozen rules as historical evidence. Record missing
+values as unknown, without reconstructing them. Where a frozen protocol requires a
+missing observation, disclose the gap. Never count it as a pass. Goal 8 is closed.
+The ten-bug trial ran and there is no main run.
+No run, spend or expansion of agent authority follows from this change.
+
+**Pilot and T2 ruling (2026-12-17).** Claude asked whether to drop both time measures
+and offered more live pairs or a harm check. [Joshua answered on PR #96](https://github.com/Joshua-Asante/prefrontal/pull/96#issuecomment-7820443118),
+"Yes, drop both, and use the harm check". This retires the 20% effort-reduction stop
+rule adopted on 2026-11-13 in the [pilot spec](spec/Pilot%20acceptance%20layer.md).
+Goal 5's self-use test drops "the minutes of Joshua's attention it costs". The rest of
+its done check stands. The proposed [T2 comparison](../experiments/decision-lifecycle/REGISTRATION.md)
+checks only for harm in the live stage. It requires no improved live pairs.
+This ruling registers nothing and starts no experiment, spending or build.
+
+### Earlier rulings and their continuing scope
+
+The four faculties, Worldview integration, First Passage hold and measurement safeguards
+below remain in force. These rulings grant no permission to implement, spend or start
+experiments. The former mission wording and supervision measures explain the change.
 
 **Mission (Joshua's, 2026-12-13):** "The mission of Prefrontal is to improve the quality of
 consequential decisions over time while reducing the human attention required to make and
@@ -91,6 +141,7 @@ beyond trading and combine it with Worldview into Prefrontal, the flagship.
     SHA-256." and "Use INQHIORI General Edition (2026-12-01) and The Order v7 (2026-12-13).
     Preserve v4 as historical context. Existing contracts retain their governing versions.
     Confirm the exact frozen v7 export matches its recorded hash before importing it."
+    For new work, see the [December 18 update to The Order v8 and INQHIORI](methods/README.md#v8-approval).
   - **Worldview:** "Import the original v0.1 specification unchanged under docs/spec/worldview/.
     Add a README distinguishing the original vision, existing prototype, authorized scope and
     deferred capabilities." and "Preserve failed and inconclusive evidence. Recording evidence,
@@ -107,6 +158,53 @@ beyond trading and combine it with Worldview into Prefrontal, the flagship.
   fail rule changes. The three measures have no thresholds yet: each is registered before any
   test that uses it.
 
+**Earlier rulings (2026-12-08), recorded after the fact.** In a Claude cloud session, after a
+status report, Joshua asked for five points to be recorded. Claude put them, with three
+questions, in pull request #86; he answered "accept all three recommendations", and the pull
+request then closed unmerged (commit `7cbff1b` holds its text). They are recorded here so his
+words are on `main`. His words, quoted by that session:
+
+- **Framing:** "Prefrontal and Worldview are one product: Prefrontal, with Worldview as its
+  belief store."
+- **Naming:** "Write "Prefrontal/Worldview" for the combined product and "Worldview" with no
+  article ("Worldview is...", not "the Worldview is...")."
+- **Proving ground:** "Worldview is the least tested piece. It gets proven inside Prefrontal, on
+  First Passage, before anything is built on it."
+- **Status as of 2026-12-07:** "Being merged into one product; the merge is still a plan.
+  Working today: guard hooks, skills, the process kit, and an experiment harness that ran four
+  First Passage tasks. Tested but unused: the Worldview data model. Not built: the pilot
+  acceptance layer, Reflection, Judgment, and any CLI or MCP entry point. First Passage does not
+  call it yet, and no operator minutes are recorded, so its effect on my time is unmeasured."
+  With it: "Put the status from point 5 where a new reader will see it first." and "fix the two
+  stale items you flagged".
+- **Three answers,** to Claude's questions on the pull request, each as recommended:
+  1. In "Under The Order's rules, only verified beliefs are relied on for unsupervised action;
+     unverified ones are kept and tested.", "verified" is written *standing* (a belief the
+     operator promoted), because the [spec](spec/Prefrontal.md) says "Nothing is called
+     verified". Only standing beliefs are relied on for unsupervised action. Claude's reading,
+     not his: "unverified" means candidates; superseded and retired beliefs stay as history.
+  2. In "Anything in Prefrontal/Worldview beyond a thin acceptance check stays out of my career
+     flagship v1.", "career flagship v1" is his career-level term, not this repository's
+     flagship, so goals 2 and 4 stand as written.
+  3. Goal 4's stale-context slice, run on First Passage, is where Worldview gets proven. No pass
+     threshold for "proven" is set.
+
+How they stand after 2026-12-13: Claude's reading, revised after Codex's review, which Joshua
+confirmed on 2026-12-16 in a local Claude session ("Mapping is right"). Only the displaced part
+of each is marked superseded in [rulings.md](rulings.md):
+
+- **Still in force:** answers 1 and 2; the framing, which the 2026-12-13 mission ruling restates
+  and widens (Worldview is the Knowledge faculty of Prefrontal); Worldview written with no
+  article; Worldview proven inside Prefrontal before anything is built on it; and goal 4's
+  stale-context slice as the intended way to prove it, still with no pass threshold.
+- **Replaced by the 2026-12-13 mission ruling:** the name "Prefrontal/Worldview", and the status,
+  kept above as a dated snapshot.
+- **Replaced by the First Passage hold of 2026-12-13:** doing that proving on First Passage, in
+  the proving ground and in answer 3, since the hold parks First Passage-dependent pilot tasks
+  and prefers independent codebases.
+
+None of these changes a goal, done check or fail rule.
+
 Each goal names the decision it feeds, a check that says it is done, and what happens if it
 fails. The action is fixed before the result is in.
 
@@ -121,7 +219,7 @@ fails. The action is fixed before the result is in.
 | 5 | Use: Joshua is the first user, and a search for outside users runs alongside | Not started |
 | 6 | Performance pipeline: plan a second open-source performance run | Plan phase only, after goals 1–5. Run 2 scoping drafted (`experiments/perf-run-2/SCOPING.md`), not ruled |
 | 7 | Boundary evaluation: Nool and Qodo | Added by the ruling of 2026-11-22. Plan and empty scorecard in `experiments/boundary-eval/PLAN.md`, decisions O1–O11 ruled on 2026-11-22; frozen at `3692a72`; Amendment 1 (post-data, before any probe) ruled 2026-11-22; snapshots built and baseline run, setup in progress; no probe run |
-| 8 | Advance checks: a ten-bug trial | Added by the ruling of 2026-12-16. Registered in `experiments/advance-checks/TRIAL.md`; no bug screened and no session run |
+| 8 | Advance checks: a ten-bug trial | Closed, 2026-12-17: the ten-bug trial ran, its cost check failed and its isolation check is unresolved; no main run (`experiments/advance-checks/RESULTS.md`) |
 
 ## 1. Experiment: close T1–T4 and report what broke
 
@@ -156,13 +254,27 @@ fails. The action is fixed before the result is in.
 - **Still open:** the registration must be approved before any seeded forecast is made. The
   threshold and cut rule are set (seq 30). The draft is in
   [experiments/calibration-registration/](../experiments/calibration-registration/REGISTRATION-DRAFT.md),
-  with decisions 1 to 13 ruled on 2026-11-21; it is not approved or frozen.
+  with decisions 1 to 13 ruled on 2026-11-21; it is approved for freezing (ruling of 2026-12-18,
+  below) and not yet frozen.
 - **Ruling (2026-12-13), Calibration and First Passage:** Calibration is "a cross-cutting,
   experimental mechanism for measuring and improving judgment across" the four faculties, and
   the ruling says "Preserve Goal 2’s existing criteria", so the done check, threshold and cut rule
   above stand. First Passage is suspended, but the ruling says "Retain T1–T4 for Goal 2’s
   instrument check": the T1–T4 tasks and their fixtures stay available for the blind forecasts.
   The ruling starts no run (mission section above).
+- **Ruling (2026-12-18), the freeze:** asked three questions on the freeze decision package
+  (pull request #60) by the coordinator session, he picked these options; "(Recommended)" marks
+  the coordinator's recommendation. F7: "Keep F7 (Recommended)", so the four First Passage
+  tasks stay. The freeze: "Approve the freeze", covering F1 to F11 as well as F12 and F13. The
+  run: "Separate start (Recommended)", so the counted run waits for its own go-ahead after the
+  frozen registration is merged. No counted or instrument request is sent until then.
+  Asked how to run the draft's pre-freeze transport check, which needs goal 2's own scoped
+  key: "I'll create the key (Recommended)". He creates the key with its $200 limit, names only
+  its environment variable, and authorises that one non-seeded request; the freeze commit
+  follows its output.
+- **Ruling (2026-12-24), the forecaster:** "keep claude-opus-5-5 as the forecaster", typed to the
+  session that owns pull request #60. This confirms F1 in his own words. It freezes nothing and
+  starts no run.
 
 ## 3. Record: put the design, the goals and the rulings in the repository
 
@@ -232,6 +344,43 @@ fails. The action is fixed before the result is in.
   slice, so it is not integrated instead; results in
   [experiments/stale-context-trial/RESULTS.md](../experiments/stale-context-trial/RESULTS.md).
   This ruling does not change goal 4's done check.
+- **Ruling (2026-12-18), the slice build starts:** in a local Claude session that coordinates
+  goal 4 with goals 2 and 3, Joshua wrote "dispatch a separate session to start goal 4's slice
+  build". Asked whether the build should go ahead before goal 7's results pull request (#49)
+  merges, with P4's data in, he picked "Yes, start now (Recommended)" from options that session
+  offered. So the slice's build starts on P4's result, without waiting for goal 7 to close; the
+  rest of goal 4's rulings stand. The same session then asked where the slice keeps its records
+  (beliefs, which runs relied on which premises, links from examples to decisions, and his
+  rulings on holds), and he picked ".prefrontal/ledger.jsonl (Recommended)": one append-only,
+  hash-chained ledger per target repository, in the minimum experiment's format, with a `.head`
+  anchor file, which Worldview reads unchanged. That answers where decision 2's hold entries are
+  kept (ruling of 2026-12-07). Changes there fire security rule A5. Asked whether Proof Loop's
+  model-based verifier should run as a second line of checking in the slice, he picked "No
+  (Recommended)", under the ruling of 2026-12-12 that no model judges conflicts. The build plan
+  is [plan 10](plans/10-stale-context-slice.md). None of this changes goal 4's done check.
+- **Ruling (2026-12-18), his rulings on holds:** in the same coordinating local Claude session,
+  asked what a recorded ruling on a hold should name, he picked "Any hold (Recommended)" from
+  the options that session offered: the attempt, the gate and the rule as text, so it covers
+  audit exclusions, needs-review, refused scope and the slice's own receipts; the verdict is
+  `wrong_hold` or `right_catch`; his words are required, and it is recorded as his. Asked what
+  recording it should change, he picked "Record only (Recommended)": nothing changes, a held run
+  is released only mechanically (set up again on the successor premise, or a passing re-run), and
+  no pattern is learned from his rulings, as decision 2 of 2026-12-07 says. Built as plan 10's
+  PR E. This does not change goal 4's done check.
+- **Ruling (2026-12-23), the slice in agent sessions:** in a local Claude session, after Codex's
+  review of [plan 11](plans/11-slice-in-sessions.md), Joshua was asked "Do you approve building
+  stage 1 with the plan's three recommendations?" and answered "Approve stage 1". So plan 11's PRs
+  11A, 11C, 11D and 11E are built before the trial on an independent codebase: an installable
+  `prefrontal` command and Claude Code hooks that show the standing decisions at session start and
+  check a `git push`. The three recommendations he accepted: (1) the trial uses one checkout in
+  sequence, so it says nothing about parallel worktrees; (2) a run is held only for the decisions
+  the agent names, with everything it was shown also recorded, which narrows the 2026-11-22 wording
+  ("shown"); (3) after a decision ends, a new setup alone no longer releases earlier work on the
+  branch: every example linked to the successor must pass on the commit, and only where there is
+  none may the agent record a reassessment with its reason. The third amends the 2026-12-18 ruling
+  on holds, that a held run is released only mechanically. Stage 2 (shared ledger, Codex hooks,
+  mid-session warnings), the trial and any spending are not authorized. This does not change goal
+  4's done check.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 
@@ -245,7 +394,10 @@ fails. The action is fixed before the result is in.
   Plain review by a second agent already catches wrong code (Codex: 4 of 4). So the value shown
   so far is in keeping a multi-agent process honest for its operator.
 - **Self-use test:** the pilot build (goal 4) runs under Prefrontal's own receipts. Count what it
-  catches that review alone missed, against the minutes of Joshua's attention it costs.
+  catches that review alone missed. Record correct dispositions, rework, delayed actions,
+  missed escalations and unnecessary interruptions for each handoff.
+- **Ruling (2026-12-17).** "Yes, drop both, and use the harm check" (pilot and T2 ruling
+  above). For self-use this removes only the comparison with Joshua's attention minutes.
 - **Done when (self-use):** that count exists for at least three pilot handoffs, and Joshua
   rules on whether it is worth having.
 - **In parallel, a search for users** (seq 31). It looks for people who would use Prefrontal,
@@ -386,6 +538,20 @@ fails. The action is fixed before the result is in.
 - **If it fails:** stop and report. A main run needs its own rules, limit and ruling whether the
   trial passes or not.
 - **Order:** runs alongside goals 2 and 7. It is not goal 4's build, and changes nothing about it.
+- **Where it runs (2026-12-16):** "Keep both local; add Azure to the goal 8 main-run options".
+  Asked whether runs should move from the PC's WSL VM to Azure compute, he kept this trial on
+  his PC, in WSL as the harness has it, and goal 7's Nool there too, under its Amendment 2. An
+  Azure VM is one option for where a main run would run, weighed when its rules are drafted. It
+  authorises no Azure spending or setup. Open before he picks it: who sets up the VM and its
+  scoped credential (his acts), whether its cost counts against the main run's limit, how the
+  blinding WSL gives this trial is kept (Codex's sandbox accounts cannot open the private
+  folder), and whether the VM allows the user namespaces `box.sh` needs.
+- **Ruling (2026-12-17): stopped after the trial.** "We can stop here", in answer to a choice between
+  stopping, a new limit for a main run and a smaller redesigned test. There is no main run. He
+  also wrote: "we are no longer logging operator time, I decided that improved decision quality and
+  execution are the priorities, not operator time." So the trial's missing record of his time is
+  left as it is. The results are in
+  [experiments/advance-checks/RESULTS.md](../experiments/advance-checks/RESULTS.md).
 - **DataDecide:** the plan for a decision experiment engine is on hold and not ruled on. Joshua
   merged the plan document (PR #91, `17fc608`) on 2026-12-16; it authorises, builds and starts
   nothing.

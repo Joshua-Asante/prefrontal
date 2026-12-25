@@ -2,7 +2,8 @@
 
 `python material.py <pool.json> <clone> <pull request number>` writes, in the private folder:
   bugs/<number>/REPORT.md, code/    the report as first written, and the fix's parent commit
-  screen/<number>.json, .patch      which of the real fix's tests fail before it and pass after it
+  screen/<number>.json, .patch      which of the real fix's tests fail before it and pass after it,
+                                    and which of the old tests the real fix itself breaks
 """
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ import sys
 import tarfile
 from pathlib import Path
 
-from attempt import PRIVATE, run_pytest
+from attempt import ALL_LINES, PRIVATE, cases, new_failures, results, run_tests_of
 
 QUERY = """
 query($owner: String!, $name: String!, $number: Int!) {
@@ -60,7 +61,10 @@ def report(issues: list[dict]) -> str:
 
 
 def git(clone: Path, *args: str) -> bytes:
-    return subprocess.run(["git", "-C", str(clone), *args], check=True, capture_output=True).stdout
+    # The clone is inside WSL, so Windows sees another owner. Trust that one folder, this once.
+    trust = f"safe.directory=%(prefix)/{clone.as_posix()}"
+    command = ["git", "-c", trust, "-C", str(clone), *args]
+    return subprocess.run(command, check=True, capture_output=True).stdout
 
 
 def snapshot(clone: Path, commit: str, folder: Path) -> None:
@@ -70,20 +74,19 @@ def snapshot(clone: Path, commit: str, folder: Path) -> None:
         files.extractall(folder, filter="data")
 
 
-def outcomes(text: str) -> dict[str, str]:
-    """Pytest's `-rA` summary as {test: PASSED, FAILED or ERROR}."""
-    found = re.findall(r"^(PASSED|FAILED|ERROR|SUBFAILED\S*) (\S+)", text, re.M)
-    results: dict[str, str] = {}
-    for outcome, test in found:
-        if results.get(test, "PASSED") == "PASSED":
-            results[test] = "FAILED" if outcome.startswith("SUB") else outcome
-    return results
+def fixed_by(before: str, after: str) -> list[str]:
+    """Tests and subtests that fail in the first run and are seen to pass in the second."""
+    then, now = cases(before), cases(after)
+    return sorted(f"{test} {case}".rstrip() for (test, case), got in then.items()
+                  if got["FAILED"] and now[test, case]["PASSED"] and not now[test, case]["FAILED"])
 
 
-def fixed_by(before: dict[str, str], after: dict[str, str]) -> list[str]:
-    """Criterion 4: tests of the real fix that do not pass before it and pass after it."""
-    return sorted(test for test, outcome in after.items()
-                  if outcome == "PASSED" and before.get(test) == "FAILED")
+def test_files(changed: list[str]) -> list[str]:
+    """The test files to run for a fix. The optimizer's expected results are in SQL files."""
+    files = {path for path in changed if re.fullmatch(r"tests/(?:.*/)?test_\w+\.py", path)}
+    if any(path.startswith("tests/fixtures/optimizer/") for path in changed):
+        files.add("tests/test_optimizer.py")
+    return sorted(files)
 
 
 def prepare(row: dict, clone: Path, repo: str) -> dict:
@@ -97,26 +100,39 @@ def prepare(row: dict, clone: Path, repo: str) -> dict:
     merge = row["mergeCommit"]["oid"]
     parent = git(clone, "rev-parse", f"{merge}^1").decode().strip()
     changed = git(clone, "diff", "--name-only", "--diff-filter=d", parent, merge).decode().split()
-    tests = [path for path in changed if re.fullmatch(r"tests/(?:.*/)?test_\w+\.py", path)]
+    tests = test_files(changed)
     bug, screen = PRIVATE / "bugs" / str(row["number"]), PRIVATE / "screen"
     snapshot(clone, parent, bug / "code")
     (bug / "REPORT.md").write_text(report(issues), encoding="utf-8", newline="\n")
     screen.mkdir(exist_ok=True)
     (screen / f"{row['number']}.patch").write_bytes(git(clone, "diff", parent, merge))
     result = {"number": row["number"], "parent": parent, "merge": merge, "tests": tests,
-              "fixed_tests": []}
+              "fixed_tests": [], "other_test_changes": sorted(
+                  path for path in changed if path.startswith("tests/") and path not in tests
+                  and not path.startswith("tests/fixtures/optimizer/"))}
     if tests:
-        # The real fix's own test files, on the code before and after it.
-        after = screen / f"{row['number']}-fixed"
+        before, after = bug / "code", screen / f"{row['number']}-fixed"
         snapshot(clone, merge, after)
-        runs = []
-        for tree in (bug / "code", after):
-            _, text = run_pytest(
-                {"code": tree, "newtests": after / "tests", "deps": PRIVATE / "deps"},
-                "-rA --tb=no " + " ".join(f"new{path}" for path in tests), 300, lines=100_000)
-            runs.append(outcomes(text))
-        result["fixed_tests"] = fixed_by(*runs)
-        result["still_failing"] = sorted(t for t, outcome in runs[1].items() if outcome != "PASSED")
+
+        def run(tests_from: Path, code: Path) -> str:
+            names = [path for path in tests if (tests_from / path).exists()]
+            if not names:
+                return ""
+            exit_code, text = run_tests_of(
+                tests_from, code, PRIVATE / "deps-linux",
+                {"tests": "--tb=no " + " ".join(f"code/{path}" for path in names), "seconds": 900},
+                ALL_LINES)
+            if exit_code not in (0, 1) or not results(text):
+                raise RuntimeError(f"tests did not run: {exit_code}\n{text[-2000:]}")
+            return text
+
+        # The real fix's tests, then the old tests, each on the code before and after the fix.
+        new_tests = run(after, before), run(after, after)
+        old_tests = run(before, before), run(before, after)
+        result["fixed_tests"] = fixed_by(*new_tests)
+        result["still_failing"] = new_failures("", new_tests[1])
+        result["old_tests_already_failing"] = new_failures("", old_tests[0])
+        result["old_tests_broken_by_real_fix"] = new_failures(*old_tests)
     (screen / f"{row['number']}.json").write_text(json.dumps(result, indent=1))
     return result
 

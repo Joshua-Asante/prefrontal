@@ -41,7 +41,7 @@ Material from other projects keeps its own licence.
 | Path | What |
 | --- | --- |
 | `LICENSE` | The MIT licence, in the name on his GitHub profile |
-| `README.md` | A section, "What runs today", that tells an outside reader which two parts run now (the kit and the guard hooks), what each does, and the command that checks each |
+| `README.md` | A section, "What runs today", that tells an outside reader which three parts run now (the kit, the guard hooks and the stale-context checks), what each does, and the command that checks each |
 | `THIRD_PARTY_NOTICES.md` | The MIT notice for the `fable-method` skill, adapted from `Sahir619/fable-method`, and the BSD notice for the lines of `pypa/packaging` in the packaging experiment's patch and diffs. The repository is public, so it has to carry both |
 
 Nothing under `kit/` or `scripts/` changes. The kit's hooks are already built from the two

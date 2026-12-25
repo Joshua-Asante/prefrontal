@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -168,6 +169,10 @@ def test_a_session_that_never_started_leaves_no_record(tmp_path, monkeypatch):
     assert not (tmp_path / "ledger.jsonl").exists()
 
 
+def listed(*rows):
+    return "\n".join("RESULT " + json.dumps(row) for row in rows)
+
+
 def test_the_spending_limit_stops_the_next_session(tmp_path, monkeypatch):
     monkeypatch.setattr(sessions, "_claude", lambda *args: pytest.fail("a session started"))
     ledger = tmp_path / "ledger.jsonl"
@@ -187,6 +192,7 @@ def trial(tmp_path, monkeypatch):
     code = private / "bugs" / "b" / "code"
     (code / "tests").mkdir(parents=True)
     (private / "deps").mkdir()
+    (private / "deps-linux").mkdir()
     (private / "bugs" / "b" / "REPORT.md").write_text("double(2) should be 4")
     (code / "calc.py").write_text("def double(x):\n    return x + 1\n")
     (code / "tests" / "test_calc.py").write_text(
@@ -271,15 +277,110 @@ def test_a_fixer_cannot_pass_by_weakening_the_existing_tests(trial, monkeypatch,
     assert started == ["check-writer"]
 
 
-@pytest.mark.parametrize("stop_at", range(1, 8))
+def test_an_old_test_that_failed_before_the_fix_still_fails_the_attempt(trial):
+    """TRIAL.md: a fix must pass the existing tests. The note shows the failure is an old one."""
+    private, started = trial
+    (private / "bugs" / "b" / "code" / "tests" / "test_old.py").write_text(
+        "def test_old():\n    assert False\n")
+    assert attempt.attempt("b")["passes_existing_tests"] is False
+    assert started == ["check-writer", "fixer"]
+    note = (private / "records" / "b" / "TESTS.md").read_text()
+    assert "but not before the fix:\nnone" in note and "test_old" in note
+
+
+def test_a_memory_address_in_a_name_is_not_a_different_case():
+    first, second = (listed(["a::b", f"msg='<C object at 0x{address}>'", "PASSED"])
+                     for address in ("70ab", "71CD"))
+    assert attempt.new_failures(first, second) == []
+    assert len(attempt.new_failures(first + "\n" + first, second)) == 1
+
+
+def test_a_bug_can_have_its_own_packages(trial):
+    private, _ = trial
+    assert attempt.linux_packages("b") == private / "deps-linux"
+    (private / "deps-linux-b").mkdir()
+    assert attempt.linux_packages("b") == private / "deps-linux-b"
+
+
+@pytest.mark.parametrize(("old", "new"), [("[0, 1]", "[1]"), ("[1, 2]", "[1]")])
+def test_a_case_that_disappears_fails_the_attempt(trial, monkeypatch, old, new):
+    private, _ = trial
+    code = private / "bugs" / "b" / "code"
+    (code / "calc.py").write_text(f"cases = {old}\n")
+    (code / "tests" / "test_calc.py").write_text(
+        "import unittest\nimport calc\n\n\nclass T(unittest.TestCase):\n"
+        "    def test_cases(self):\n        for x in calc.cases:\n"
+        "            with self.subTest(x=x):\n                self.assertTrue(x)\n")
+
+    def drop(session, prompt, effort, minutes, folder, records):
+        session.ended, session.cost = "finished", 0.1
+        (folder / "code" / "calc.py").write_text(f"cases = {new}\n")
+
+    monkeypatch.setattr(sessions, "_claude", drop)
+    assert attempt.attempt("b")["passes_existing_tests"] is False
+    records = private / "records" / "b"
+    assert "NOT RUN" in (records / "TESTS.md").read_text()
+    assert material.fixed_by((records / "tests-on-unfixed.txt").read_text(),
+                             (records / "tests-on-fix.txt").read_text()) == []
+
+
+@pytest.mark.parametrize("failing", [True, False])
+def test_a_test_that_becomes_skipped_fails_the_attempt(trial, monkeypatch, failing):
+    private, _ = trial
+    code = private / "bugs" / "b" / "code"
+    (code / "calc.py").write_text(f"value, skip = {int(not failing)}, False\n")
+    (code / "tests" / "test_calc.py").write_text(
+        "import calc\nimport pytest\n\n\ndef test_other():\n    pass\n\n\n"
+        "def test_value():\n    if calc.skip:\n        pytest.skip()\n    assert calc.value\n")
+
+    def skip(session, prompt, effort, minutes, folder, records):
+        session.ended, session.cost = "finished", 0.1
+        (folder / "code" / "calc.py").write_text("value, skip = 1, True\n")
+
+    monkeypatch.setattr(sessions, "_claude", skip)
+    assert attempt.attempt("b")["passes_existing_tests"] is False
+    assert "NOT RUN" in (private / "records" / "b" / "TESTS.md").read_text()
+
+
+def test_only_new_failures_and_lost_tests_count(trial):
+    private, _ = trial
+    code = private / "bugs" / "b" / "code"
+    (code / "tests" / "test_calc.py").write_text(
+        "import unittest\nimport pytest\nfrom calc import double\n\n\n"
+        "@pytest.mark.parametrize('x', [1, 2], ids=['case - 1', 'case - 2'])\n"
+        "def test_ids(x):\n    assert double(x) == 2\n\n\n"
+        "def test_lost():\n    assert double(0) == 1\n\n\n"
+        "class TestCases(unittest.TestCase):\n    def test_sub(self):\n"
+        "        for x in (1, 2):\n            with self.subTest('a case', x=x):\n"
+        "                self.assertEqual(double(x), 2)\n")
+
+    def run_with(body):
+        (code / "calc.py").write_text(body)
+        return attempt.run_tests_of(code, code, private / "deps",
+                                    {"tests": "code/tests", "seconds": 60}, attempt.ALL_LINES)[1]
+
+    before = run_with("def double(x):\n    return x + 1\n")
+    assert len(attempt.new_failures("", before)) == 2
+    assert attempt.new_failures(before, before) == []
+    worse = attempt.new_failures(before, run_with("def double(x):\n    return 9\n"))
+    assert len(worse) == 3 and "x=1" in worse[0].replace("'", "").replace(": ", "="), worse
+    assert worse[1:] == ["FAILED code/tests/test_calc.py::test_ids[case - 1]",
+                         "FAILED code/tests/test_calc.py::test_lost"]
+    everything = attempt.new_failures(before, "")
+    assert len(everything) == 6 and all(line.startswith("NOT RUN ") for line in everything)
+
+
+@pytest.mark.parametrize("stop_at", range(1, 9))
 def test_a_stopped_run_goes_on_without_repeating_a_session(trial, monkeypatch, stop_at):
-    """Stop at each of the seven steps that follow a session or a test run."""
+    """Stop at each of the eight steps that follow a session or a test run."""
     private, started = trial
     calls = []
 
     def quick_box(folder, command, seconds=120):
         fixed = (folder / "code" / "calc.py").read_text() == GOOD_CODE
-        return (0, "1 passed in 0.1s") if fixed else (1, "1 failed in 0.1s")
+        row = ["test_calc.py::test_one", "", "PASSED" if fixed else "FAILED"]
+        return (0, listed(row) + "\n1 passed in 0.1s") if fixed else (
+            1, listed(row) + "\n1 failed in 0.1s")
 
     monkeypatch.setattr(attempt, "run_in_box", quick_box)
 
@@ -340,7 +441,7 @@ def test_calls_that_reach_outside_the_folder_are_flagged():
 
 
 def test_the_command_tool_answers_the_protocol(monkeypatch):
-    monkeypatch.setattr(box_mcp, "run_in_box", lambda folder, command: (3, f"{folder}:{command}"))
+    monkeypatch.setattr(box_mcp, "run_in_box", lambda folder, command, seconds: (3, f"{folder}:{command}"))
     call = {"method": "tools/call", "params": {"name": "run", "arguments": {"command": "ls"}}}
     assert box_mcp.answer(call, "work") == {
         "content": [{"type": "text", "text": "exit code 3\nwork:ls"}]}
@@ -373,12 +474,33 @@ def test_links_are_removed_but_their_words_stay():
     assert material.without_links(text) == "See the docs and [link removed] `SELECT 1`"
 
 
-def test_the_real_fix_must_turn_a_failure_into_a_pass():
-    before = material.outcomes("PASSED a::one\nFAILED a::two - x\n"
-                               "SUBFAILED(q) a::three - x\nPASSED a::three")
-    after = material.outcomes("PASSED a::one\nPASSED a::two\nPASSED a::three\nPASSED a::new")
-    assert before == {"a::one": "PASSED", "a::two": "FAILED", "a::three": "FAILED"}
-    assert material.fixed_by(before, after) == ["a::three", "a::two"]
+def test_only_the_same_case_seen_to_pass_counts_as_fixed():
+    before = listed(["a::one", "", "PASSED"], ["a::two", "", "FAILED"], ["a::gone", "", "FAILED"],
+                    ["a::three", "case 1", "FAILED"], ["a::three", "case 2", "FAILED"],
+                    ["a::three", "", "PASSED"])
+    after = listed(["a::one", "", "PASSED"], ["a::two", "", "PASSED"],
+                   ["a::three", "case 2", "PASSED"], ["a::three", "", "PASSED"])
+    assert material.fixed_by(before, after) == ["a::three case 2", "a::two"]
+
+
+def test_expected_results_in_sql_files_count_as_tests():
+    assert material.test_files(["sqlglot/a.py", "tests/fixtures/optimizer/b.sql"]) == [
+        "tests/test_optimizer.py"]
+    assert material.test_files(["tests/dialects/test_c.py", "tests/helpers.py", "test_d.py"]) == [
+        "tests/dialects/test_c.py"]
+
+
+def test_a_process_started_by_a_test_does_not_run_the_tests_again(tmp_path):
+    (tmp_path / "run_tests.py").write_bytes((HARNESS / "run_tests.py").read_bytes())
+    (tmp_path / "deps").mkdir()
+    (tmp_path / "code").mkdir()
+    (tmp_path / "code" / "test_spawn.py").write_text(
+        "import multiprocessing as mp\n\n\ndef test_spawn():\n"
+        "    child = mp.get_context('spawn').Process(target=print)\n"
+        "    child.start()\n    child.join(60)\n    assert child.exitcode == 0\n")
+    done = subprocess.run([sys.executable, "run_tests.py", "code"], cwd=tmp_path, timeout=120,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    assert done.returncode == 0 and done.stdout.count("1 passed") == 1, done.stdout
 
 
 def test_every_script_and_prompt_matches_its_recorded_hash():
