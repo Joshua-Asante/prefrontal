@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import venv
@@ -56,3 +57,20 @@ def test_the_installed_command_flags_the_superseded_table(tmp_path: Path):
     assert out["flags"] == [{"premise": "table-1", "status": "superseded",
                              "successor": "table-2"}]
     assert prefrontal("setup", "t2", "--premise", "table-2", "--by", "claude")[0] == 0
+
+    # The settings name this installed command, and running it as Claude Code would works.
+    [group] = prefrontal("init")[1]["hooks"]["SessionStart"]
+    hook = group["hooks"][0]
+    assert Path(hook["command"]).samefile(scripts / f"prefrontal{suffix}")
+    payload = json.dumps({"cwd": str(target), "session_id": "s", "source": "startup"})
+    answer = subprocess.run([hook["command"], *hook["args"]], input=payload, capture_output=True,
+                            text=True, env=environment, cwd=tmp_path)
+    assert answer.returncode == 0, answer.stderr
+    text = json.loads(answer.stdout)["hookSpecificOutput"]["additionalContext"]
+    assert "the D24 table" in text
+
+    # The command it tells the agent to type runs from the repository, with nothing on PATH.
+    [line] = [line for line in text.splitlines() if " no-premise s:1 " in line]
+    typed = subprocess.run(shlex.split(line), capture_output=True, text=True, env=environment,
+                           cwd=target)
+    assert typed.returncode == 0, typed.stdout + typed.stderr

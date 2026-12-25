@@ -55,6 +55,15 @@ that is a broken ledger, and a push is refused.
    may the agent record a reassessment with its reason;
 5. the push sends anything other than `HEAD`, or the command cannot be read with confidence.
 
+**As built (11E).** Four details the rules above left open:
+
+- The branch in rule 4 is the one a commit was made on, not the one the session started on.
+- A run that committed work without recording what it relied on counts as relying on everything it
+  was shown. The first live session did exactly that, and its stale commit was otherwise not held.
+- Once a push passes the check, later commits on that branch need no second check for the same
+  ended decision.
+- `init` came with 11D, when there was a first hook to print.
+
 **Records.** What was shown and what was relied on are kept apart, so exposure is never lost:
 
 - `decisions_shown`: the run, its branch and commit, and every decision shown.

@@ -6,11 +6,11 @@ Nov 12, 2026 · @Joshua
 
 The pilot builds Prefrontal's acceptance layer for coding agents: it accepts a result only when checks you approved in advance pass on that exact snapshot of the agent's work.
 
-The purpose is autonomy. A receipt the operator can trust lets an agent run longer without waiting for review. So the first build includes milestone chains: the operator approves a plan of milestones once, and Prefrontal accepts each passing milestone by rule and tells the agent to continue to the next.
+Reliable evidence can support a later decision to grant autonomy. In the proposed milestone chains, the operator approves a plan of milestones once, and Prefrontal accepts each passing milestone by rule and tells the agent to continue to the next.
 
 Checks happen during the run, before anything is committed. Prefrontal snapshots the agent's working tree, a runner the agent can't control checks the snapshot, and the result returns to the session. This works for cloud agents and agents with their own computer, as long as they can push.
 
-One question governs the pilot: does Prefrontal reduce the work needed to justify trusting an agent's result, without making that trust less warranted?&#32;
+The [2026-12-17 priorities](../goals.md#mission-and-structure) govern this proposal. Does the pilot lead to better justified decisions, fewer execution errors and timely action? Do not log operator time. First Passage tasks and the wider pilot remain parked.
 
 ## What a result means
 
@@ -42,7 +42,7 @@ The coverage statement lists known omissions. It is not evidence that everything
 Two risks decide whether this is worth building, and the proof plan measures both:
 
 - **A more authoritative-looking signal** with no better checks behind it.
-- **More operator time** spent writing acceptance packages and resolving exceptions than the system saves.
+- **Unnecessary holds or missed escalations** that prevent timely, warranted decisions.
 
 ## Works during the run
 
@@ -274,20 +274,20 @@ The second case keeps the claim bounded. A receipt reports which checks passed, 
 
 ### 2. Pilot against ordinary CI
 
-About 12 to 20 real bug-fix tasks from a small, reproducible piece of First Passage, with the worker Joshua actually uses. That size exposes integration and effort problems. It can't support a tight reliability claim: zero unsafe results in 20 runs still allows a true rate near 14%.
+About 12 to 20 real bug-fix tasks from a small, reproducible piece of First Passage, with the worker Joshua actually uses. That size exposes integration and execution problems. It can't support a tight reliability claim: zero unsafe results in 20 runs still allows a true rate near 14%.
 
 | Arm | What it runs |
 | --- | --- |
 | Ordinary CI | The approved checks, run by ordinary CI after the agent commits |
 | Prefrontal | The same approved checks, run on snapshots during the run, with results returned to the session |
 
-Both arms get identical approved checks, prepared the same way. The difference is when and how results reach the agent: from a trusted runner during the run, or from CI after commit. The expected benefit is less operator effort for each warranted decision, and fewer interventions during a run.
+Both arms get identical approved checks, prepared the same way. Compare feedback from a trusted runner during the run with feedback from CI after commit. Look for earlier corrections and fewer incorrect acceptances.
 
 The gain may be small, because good checks in ordinary CI already do most of the work. A null result would mean the value lies in preparing the checks, and the software adds little.
 
-A later experiment could compare the ordinary workflow with the full package, check preparation included, and count all added operator effort. It is outside this version.
+A separate comparison could include check preparation. It is outside this version.
 
-Milestone chains get their own measures within the same tasks: operator interventions per task, unattended working time, and how many wrong results passed an intermediate milestone. The ordinary-CI arm has no continuation, so those measures are compared with the operator's time to review each step by hand.
+For milestone chains also report unwarranted interventions, missed escalations and incorrect intermediate acceptances. Report these separately because ordinary CI has no continuation.
 
 Every assigned run records the submission, the receipt or CI result, the operator's acceptance decision, and an independent assessment.
 
@@ -298,17 +298,18 @@ Every assigned run records the submission, the receipt or CI result, the operato
 | Useful acceptance | Correct results accepted, over all assigned runs |
 | Correct work withheld | Correct results not accepted, over all correct results |
 | Task success | Correct final results, over all assigned runs |
-| Operator effort | Minutes spent on acceptance packages, review, exceptions, repair, and upkeep |
+| Execution reliability | Wrong builds, repeated work, missed escalations and unwarranted holds per assigned task |
+| Decisiveness | Actions or warranted stops within the precommitted window, and missed deadlines |
 | Resource cost | Worker, reviewer, retries, verification, and infrastructure |
 
-The headline figures are cost and operator minutes for each independently correct accepted result.
+Report quality, execution reliability and decisiveness separately. Include the resource cost of achieving those outcomes.
 
 **Controls**
 
-- Both arms get the same task information and the same approved checks. Check preparation time is recorded once for each task and reported apart.
+- Both arms get the same task information and the same approved checks. Record the check revisions.
 - Total resources are compared, including any reviewer.
 - First submissions are reported apart from results after retries. Tasks are paired across arms, and repeated runs of one task are not counted as independent.
-- The order of arms is counterbalanced, because the operator learns each task. Reference labelling is kept apart from timed acceptance, and each run records whether the operator already knew the solution.
+- The order of arms is counterbalanced, because the operator learns each task. Reference labelling is kept apart from acceptance, and each run records whether the operator already knew the solution.
 - Held-out tasks stay inaccessible during tuning, and tasks built from history hide later commits.
 - Infrastructure failures and timeouts are classified in advance and reported, never dropped.
 - Raw counts go with every rate. With nothing accepted, the error among accepted is undefined, not zero.
@@ -319,7 +320,7 @@ The headline figures are cost and operator minutes for each independently correc
 | Question | What the pilot can show | Action |
 | --- | --- | --- |
 | Engineering feasibility: do registration, execution, recovery, and inspection work? | A clear yes or no | On a no, fix it or stop |
-| Practical usefulness: does it save enough operator effort? | Minutes for each warranted decision, against the comparator | Below a 20% reduction: no further development |
+| Practical usefulness | Compare independently justified actions, rework and missed deadlines by pair | Register thresholds and actions in advance. Stop development if the usefulness threshold fails |
 | Reliability: what error rates does the sample support? | Wide bounds only | Reported, not gated. Each unsafe acceptance is examined |
 
 An inconclusive result permits one justified, bounded extension, capped before registration. Any test beyond it needs a fresh registration.
@@ -328,7 +329,7 @@ The pilot can establish personal usefulness only. Evidence of wider demand comes
 
 ## Claims and limits
 
-The value proposition is continuity the operator owns across interchangeable workers, with completion evidence anyone can inspect. Its benefit is not yet demonstrated. The first benefit to look for is fewer minutes spent reconstructing what happened and deciding whether a reported completion deserves trust.
+The proposed benefit is continuity across interchangeable workers, with completion evidence anyone can inspect. The pilot must show whether this leads to better decisions and more reliable execution.
 
 - **The evidence shows existence, not prevalence.** The [cited study](https://arxiv.org/html/2606.09863) found false completion and weak model judging in its two benchmarks. It says nothing about the rate in Joshua's repositories.
 - **User reports are problem discovery.** They don't establish prevalence, willingness to pay, or that this design is the right answer.
@@ -340,7 +341,7 @@ The value proposition is continuity the operator owns across interchangeable wor
 
 One outside ask returns with the adapter: a bounded test of whether Claude Code hooks load inside Harbor, if Harbor is used for the pilot. The developer discovery ask stays deferred.
 
-Scheduling, operator hours, and The Order's personal constraints belong in Joshua's contract, not in this spec.
+Use task and CI timestamps for elapsed limits. Leave personal scheduling to Joshua.
 
 **Operator decisions, adopted 2026-11-13**
 
@@ -348,8 +349,8 @@ Scheduling, operator hours, and The Order's personal constraints belong in Joshu
 | --- | --- |
 | Attempt budget | Three submitted candidates per milestone. A single-step task is one milestone. Infrastructure reruns don't consume an attempt |
 | Submission | A submit sends one snapshot, tied to its tree hash. Without the command line: draft-to-ready first, then /resubmit |
-| Effort threshold | A 20% reduction in operator effort per independently correct accepted result |
-| Below threshold | No further development |
+| Former effort threshold (retired 2026-12-17) | The original 20% savings target no longer applies. Use the decision rule above |
+| Below the registered usefulness threshold | No further development |
 | Inconclusive evidence | One justified, bounded extension |
 | Technical Ask | Documented capability plus a bounded successful test satisfies it |
 | Pilot scope | A small, reproducible piece of First Passage |
@@ -377,6 +378,7 @@ Scheduling, operator hours, and The Order's personal constraints belong in Joshu
 - [ ] Name the First Passage subsystem and the tasks
 - [ ] Set the initial resource budget, which also serves as the run ceiling
 - [ ] Cap the permitted extension
+- [ ] Register outcome thresholds, action windows and the response to each result
 
 Two earlier decisions are settled by the cuts: no task holds on a concern, and the pull request and CI records replace the event log.
 

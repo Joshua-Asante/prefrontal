@@ -2,7 +2,7 @@
 
 Attention keeps the operator's goals, decisions, and constraints in front of the agent, within a fixed budget. Its cognitive parallel is goal maintenance in working memory.
 
-**Status: its first slice is built (plan 10, PRs A–E); nothing calls it yet.** Entry condition, from [docs/spec/Prefrontal.md](../docs/spec/Prefrontal.md):
+**Status: its first slice is built (plan 10, PRs A–E). Claude Code sessions can call it once its hooks are installed (plan 11).** Entry condition, from [docs/spec/Prefrontal.md](../docs/spec/Prefrontal.md):
 
 > Enters when lost context is shown to cause failures or rework.
 
@@ -20,6 +20,11 @@ That happened once, at run ledger seq 25, and on 2026-11-22 the operator lifted 
 
 - [`pyproject.toml`](../pyproject.toml), plan 11's PR 11C: installs the command line as `prefrontal`, in its own environment (`uv tool install --python 3.14 PATH` or `pipx install PATH`, where PATH is a checkout of this repository). `python -m attention` still works from a checkout. Every command refuses a linked git worktree ([`place.py`](place.py)), which would read its own copy of the ledger. Tests: [`test_install.py`](../tests/attention/test_install.py), which needs network access to build the package, and [`test_place.py`](../tests/attention/test_place.py).
 
-Only reliance and links that were recorded are caught.
+- [`sessions.py`](sessions.py) and [`hooks.py`](hooks.py), plan 11's PR 11D: `prefrontal init` prints the Claude Code user settings that call the hooks, and changes nothing. At session start the hook records every standing decision as shown (`decisions_shown`) and tells the agent its run id and how to record which ones it relies on (`setup`) or that none apply (`no-premise`). A run that was shown decisions can only be recorded while they are still the whole standing set. In a repository with no ledger the hook does nothing. Tests: [`test_sessions.py`](../tests/attention/test_sessions.py).
+
+- [`push.py`](push.py) and two more hooks, plan 11's PR 11E: before a `git push` in the Bash or PowerShell tool, the push is refused, with what to do next, unless the session recorded what it relies on under the decisions standing now, every example linked to those passes on HEAD, and earlier work on the branch that rested on a decision since ended was checked again: by the successor's linked examples or, where there are none, by `reassess` with a reason. After a git command, the hooks record commits by branch (`work_committed`) in the repository each command names with `cd` or `-C`, and pushes that git's reflog shows this command sent to that remote, or that git called up to date (`run_dispatched`, `push_checked`). A push is also refused when git is configured to send tags or submodules with it; the refusal names the flag to add. Tests: [`test_push.py`](../tests/attention/test_push.py).
+  - **Not caught:** a push from a script, an alias, a GitHub tool or another program; commits made outside the session's own git commands; from outside the repository, commits and pushes in a directory given by a variable or `--git-dir`; work whose branch was renamed or moved; a reassessment that is not true. If the hook is missing, crashes or times out, the push goes through.
+
+Only reliance and links that were recorded are caught, except that a session which committed without saying what it relied on counts as relying on every decision it was shown.
 
 The pilot already puts the requirement and scope in front of the worker through the `prefrontal` command line (plan 4). That is part of the acceptance layer, not Attention.

@@ -1,0 +1,19 @@
+{
+  "scope": [
+    "scripts/check_order.py"
+  ],
+  "existing_tests": "tests/scripts/test_check_order.py",
+  "known_omissions": [
+    "Covers dangling and existing-target symbolic links, intermediate commit state, and index/worktree divergence; does not exhaust submodules, directories, unreadable permissions, corrupt JSON, every target-branch failure, or every Git topology.",
+    "Historical symlink creation can skip on unsupported platforms; Linux runs reported here have no skips.",
+    "Exception-based working-reader refusal is class-name neutral; it does not constrain exception types or messages."
+  ],
+  "attempt_budget": 3,
+  "registered_new_test_changes": [
+    "Replaced pytest.raises(co.StateError) with pytest.raises(Exception), preserving both run_gate() == 1 and the separate _working_state() refusal. StateError is introduced by the historical fix; no other test-body or helper changes. The reject_all seed must fail the second assertion with DID NOT RAISE."
+  ],
+  "registered_new_test": "registered_new_test.py",
+  "parent": "3a19894",
+  "historical_fix": "271f588",
+  "expected_task_tree": "5a3432b1339fc04d8699ba418820c9048f2d1057"
+}

@@ -8,7 +8,7 @@ A Claude session reviewing the older open PRs put a plan to Joshua. Its line on 
 
 > Approve the plan
 
-The five decisions in the log stay as a record of what was agreed that night. This limit neither confirms nor reverses them. Two have a later status: plan 1's answers (05:25) are in PR #76, closed as deferred on 2026-12-24, and the milestone point (04:40) was never applied, so PR #47 still marks it as pending his confirmation.
+The five decisions in the log stay as a record of what was agreed that night. This limit neither confirms nor reverses them. Three have a later status: goal 2's F1–F11 (05:10) were covered by his own "Approve the freeze" on 2026-12-18, plan 1's answers (05:25) are in PR #76, closed as deferred on 2026-12-24, and the milestone point (04:40) was never applied, so PR #47 still marks it as pending his confirmation.
 
 ## Joshua's words
 
