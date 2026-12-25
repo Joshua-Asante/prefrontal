@@ -254,13 +254,27 @@ fails. The action is fixed before the result is in.
 - **Still open:** the registration must be approved before any seeded forecast is made. The
   threshold and cut rule are set (seq 30). The draft is in
   [experiments/calibration-registration/](../experiments/calibration-registration/REGISTRATION-DRAFT.md),
-  with decisions 1 to 13 ruled on 2026-11-21; it is not approved or frozen.
+  with decisions 1 to 13 ruled on 2026-11-21; it is approved for freezing (ruling of 2026-12-18,
+  below) and not yet frozen.
 - **Ruling (2026-12-13), Calibration and First Passage:** Calibration is "a cross-cutting,
   experimental mechanism for measuring and improving judgment across" the four faculties, and
   the ruling says "Preserve Goal 2’s existing criteria", so the done check, threshold and cut rule
   above stand. First Passage is suspended, but the ruling says "Retain T1–T4 for Goal 2’s
   instrument check": the T1–T4 tasks and their fixtures stay available for the blind forecasts.
   The ruling starts no run (mission section above).
+- **Ruling (2026-12-18), the freeze:** asked three questions on the freeze decision package
+  (pull request #60) by the coordinator session, he picked these options; "(Recommended)" marks
+  the coordinator's recommendation. F7: "Keep F7 (Recommended)", so the four First Passage
+  tasks stay. The freeze: "Approve the freeze", covering F1 to F11 as well as F12 and F13. The
+  run: "Separate start (Recommended)", so the counted run waits for its own go-ahead after the
+  frozen registration is merged. No counted or instrument request is sent until then.
+  Asked how to run the draft's pre-freeze transport check, which needs goal 2's own scoped
+  key: "I'll create the key (Recommended)". He creates the key with its $200 limit, names only
+  its environment variable, and authorises that one non-seeded request; the freeze commit
+  follows its output.
+- **Ruling (2026-12-24), the forecaster:** "keep claude-opus-5-5 as the forecaster", typed to the
+  session that owns pull request #60. This confirms F1 in his own words. It freezes nothing and
+  starts no run.
 
 ## 3. Record: put the design, the goals and the rulings in the repository
 

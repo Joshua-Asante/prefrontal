@@ -18,6 +18,12 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-12-24
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Goal 2's forecaster stays `claude-opus-5-5`. Confirms F1 of the freeze decision package (pull request #60), until then decided under the 2026-11-25 delegation, and settles the registration draft's condition "if that is still the pilot's model at the freeze". Typed to the session that owns #60. Freezes nothing and starts no run | "keep claude-opus-5-5 as the forecaster" | `docs/goals.md` (goal 2, ruling of 2026-12-24) | — |
+
 ## 2026-12-23
 
 | Ruling | His words | Recorded in | Superseded by |
@@ -35,6 +41,10 @@ supersession in its text instead.
 | Proof Loop's model-based verifier does not run as a second line of checking in the slice, under the 2026-12-12 ruling that no model judges conflicts. The option he picked from those a local Claude session offered | "No (Recommended)" | `docs/goals.md` (goal 4, ruling of 2026-12-18) | — |
 | His ruling on a hold is recorded as its own entry naming the attempt, the gate and the rule as text, so it covers any hold (audit exclusions, needs-review, refused scope and the slice's own receipts), with the verdict `wrong_hold` or `right_catch`, his words required, and recorded as his. Applies decision 2 of 2026-12-07 and replaces no row. The option he picked from those a local Claude session offered | "Any hold (Recommended)" | `docs/goals.md` (goal 4, ruling of 2026-12-18 on holds) | — |
 | Recording his ruling on a hold changes nothing: a held run is released only mechanically, by setting it up again on the successor premise or by a passing re-run, and no pattern is learned from his rulings, as decision 2 of 2026-12-07 says. The option he picked from those a local Claude session offered | "Record only (Recommended)" | `docs/goals.md` (goal 4, ruling of 2026-12-18 on holds) | — |
+| Goal 2 calibration, F7 of the freeze decision package (pull request #60) stands: four of the eight counted tasks come from First Passage's history, against the 2026-12-13 preference for independent codebases, because they are historical code that imports only the standard library and nothing runs on First Passage itself. The option he picked from those the coordinator session offered; Claude marked it recommended | "Keep F7 (Recommended)" | `docs/goals.md` (goal 2, ruling of 2026-12-18) | — |
+| Goal 2's calibration registration is approved for freezing, as the decision package (pull request #60) and the registration draft set it out. The approval covers F1 to F11, which Claude and Codex decided under the 2026-11-25 delegation (pull request #74, unmerged), with F12's $200 limit and F13. The freeze is made by the procedure in the draft's "Freezing" section. The option he picked from those the coordinator session offered | "Approve the freeze" | `docs/goals.md` (goal 2, ruling of 2026-12-18) | — |
+| Goal 2's counted run does not start with the freeze: it waits for its own go-ahead from him after the frozen registration is merged, under the 2026-12-13 ruling that no experiment starts without it. The option he picked from those the coordinator session offered; Claude marked it recommended | "Separate start (Recommended)" | `docs/goals.md` (goal 2, ruling of 2026-12-18) | — |
+| Goal 2's pre-freeze transport check (step 2 of the registration draft's "Freezing") runs as written: he creates goal 2's scoped key with its $200 limit and gives the session only the name of the environment variable that holds it, and he authorises that one non-seeded request, a few cents. Settles how the freeze proceeds, since no such key existed. The option he picked from those the coordinator session offered; Claude marked it recommended | "I'll create the key (Recommended)" | `docs/goals.md` (goal 2, ruling of 2026-12-18) | — |
 
 ## 2026-12-17
 
@@ -120,6 +130,7 @@ supersession in its text instead.
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
 | Record, as a test case, the decision where Claude and Codex passed a $300 key limit as safe without sizing it, until his question showed the margin had no stated reason. It becomes plan 7's decision case Y1, with no owner yet (plan 7 open question 5) | "Record the miss as a test case" | `docs/plans/07-test-harness.md` | — |
+| Goal 2 calibration, F12 of the freeze decision package (pull request #60): the dedicated scoped key for the calibration runs gets a $200 limit set at the provider, not the $300 recommended. His answer when asked why the key needs a $300 limit, relayed by the coordinator session. Creating the key and setting the limit stay his, and so does the freeze | "$200 limit" | `experiments/calibration-registration/FREEZE-PACKAGE.md` | — |
 | Goal 1's report accepted as it stands: every break of the minimum experiment sorted into fix in the harness (13: seven fixed, six open), amend the spec (5) and accept as a limit (7), with the one-file-one-repo limit stated. Goal 1 is done. Answer to "Accept the goal 1 report?" | "Accept the report" | `experiments/min-experiment/REPORT.md` | — |
 | Duration rehearsal plan approved as recommended: R1, three fresh headless workers, one per milestone, each handed only the coordinator's record, with acceptance by cumulative public checks, scope and audit; R2, no independent reference checks, as a stated limit; R3, a labelled `minutes_regression` injection before worker 2; R4, one attempt per milestone, 15 minutes per worker, a $5 cap | "Approve R1–R4" | ledger seq 89 | — |
 | Goal 1's duration rehearsal starts now, run by the session he assigned it to (ledger seq 70), after T4. Its plan, with decisions R1 to R4, goes to him before anything runs | "Start the rehearsal" | `experiments/min-experiment/run/duration-rehearsal-plan.md` | — |
