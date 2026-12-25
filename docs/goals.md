@@ -275,6 +275,9 @@ fails. The action is fixed before the result is in.
 - **Ruling (2026-12-24), the forecaster:** "keep claude-opus-5-5 as the forecaster", typed to the
   session that owns pull request #60. This confirms F1 in his own words. It freezes nothing and
   starts no run.
+- **Ruling (2026-12-24), the key on hold:** "put the key on hold for now", typed to the session
+  handling the older open PRs. The scoped key is not created yet, so the transport check and the
+  freeze wait until he brings it back. The rulings of 2026-12-18 stand; this only delays them.
 
 ## 3. Record: put the design, the goals and the rulings in the repository
 
