@@ -115,3 +115,44 @@ def test_scripts_and_prompts_match_their_recorded_hashes():
     assert set(listed) == files
     for name, digest in listed.items():
         assert hashlib.sha256((HARNESS / name).read_bytes()).hexdigest() == digest, name
+
+
+def _setup_record(records, ended="finished", end="b"):
+    folder = records / "setup-01"
+    folder.mkdir()
+    (folder / "transcript.jsonl").write_text("{}\n", encoding="utf-8")
+    (folder / "session.json").write_text(json.dumps({"ended": ended, "start": "a", "end": end}),
+                                         encoding="utf-8")
+    return folder
+
+
+def test_no_counted_session_without_an_accepted_setup_check(tmp_path, monkeypatch):
+    monkeypatch.setattr(trial, "RECORDS", tmp_path)
+    monkeypatch.setattr(trial, "LEDGER", tmp_path / "ledger.jsonl")
+    ran = []
+    monkeypatch.setattr(trial, "run_session", lambda kind: ran.append(kind) or 1 / 0)
+    monkeypatch.setattr(sys, "argv", ["trial.py", "count"])
+    with pytest.raises(SystemExit, match="no accepted setup"):
+        trial.main()
+    folder = _setup_record(tmp_path)  # run, but not accepted
+    with pytest.raises(SystemExit, match="no accepted setup"):
+        trial.main()
+    assert ran == []
+    trial.accept("setup-01", tmp_path)
+    with pytest.raises(ZeroDivisionError):  # now it starts
+        trial.main()
+    assert ran == ["count"]
+    monkeypatch.setattr(trial, "TOOLS", "Read,Bash")
+    with pytest.raises(SystemExit, match="changed since"):
+        trial.main()
+    monkeypatch.undo()
+    (folder / "transcript.jsonl").write_text("other\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="transcript has changed"):
+        trial.require_setup(tmp_path)
+
+
+@pytest.mark.parametrize("ended, end", [("timeout", "b"), ("finished", "a")])
+def test_a_failed_setup_session_cannot_be_accepted(tmp_path, ended, end):
+    _setup_record(tmp_path, ended, end)
+    with pytest.raises(SystemExit):
+        trial.accept("setup-01", tmp_path)

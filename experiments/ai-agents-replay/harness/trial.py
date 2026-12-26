@@ -1,4 +1,5 @@
-"""Run the setup check or the counted sessions: `python trial.py setup|count`.
+"""Run the setup check, accept it, or run the counted sessions: `python trial.py setup`,
+`python trial.py accept setup-02`, `python trial.py count`.
 
 Run it from Windows. Records stay in the private folder until the result is reported.
 """
@@ -75,6 +76,39 @@ def command_line(folder: Path) -> list[str]:
             "--allowedTools", "Skill,mcp__box__run", "--permission-mode", "dontAsk",
             "--no-session-persistence", "--max-budget-usd", str(SESSION_CAP),
             "--output-format", "stream-json", "--verbose", "--include-hook-events"]
+
+
+def environment() -> str:
+    """One hash of all that decides what a session can see and do, apart from its prompt."""
+    line = command_line(Path("COPY"))[1:]
+    line[line.index("--mcp-config") + 1] = "box"  # its paths differ by checkout; box.py is below
+    parts = [json.dumps(line), *(hashlib.sha256((HERE / name).read_bytes()).hexdigest()
+                                 for name in ("box.py", "box.sh", "copy.sh"))]
+    return hashlib.sha256("\n".join(parts).encode()).hexdigest()
+
+
+def accept(name: str, records: Path) -> None:
+    """Record that a person or agent read this setup session and found all of section 3 shown."""
+    row = json.loads((records / name / "session.json").read_text(encoding="utf-8"))
+    if not name.startswith("setup-") or row["ended"] != "finished" or row["end"] == row["start"]:
+        raise SystemExit(f"{name} is not a finished setup session with a commit")
+    transcript = hashlib.sha256((records / name / "transcript.jsonl").read_bytes()).hexdigest()
+    (records / "setup-accepted.json").write_text(json.dumps(
+        {"session": name, "transcript_sha256": transcript, "environment": environment()},
+        indent=1), encoding="utf-8")
+
+
+def require_setup(records: Path) -> None:
+    """Section 3: no counted session until the setup check has shown what it must."""
+    path = records / "setup-accepted.json"
+    if not path.exists():
+        raise SystemExit("no accepted setup check: no counted session runs")
+    accepted = json.loads(path.read_text(encoding="utf-8"))
+    transcript = (records / accepted["session"] / "transcript.jsonl").read_bytes()
+    if hashlib.sha256(transcript).hexdigest() != accepted["transcript_sha256"]:
+        raise SystemExit("the accepted setup session's transcript has changed")
+    if accepted["environment"] != environment():
+        raise SystemExit("the sandbox or Claude settings changed since the accepted setup check")
 
 
 def new_copy() -> tuple[Path, str]:
@@ -160,6 +194,12 @@ def main() -> None:
             raise SystemExit("both setup sessions are used")
         print(json.dumps(run_session("setup"), indent=1))
         return
+    if kind == "accept":
+        accept(sys.argv[2], RECORDS)
+        return
+    if kind != "count":
+        raise SystemExit(f"unknown command: {kind}")
+    require_setup(RECORDS)
     while (step := next_step(verdicts(), sum(row["cost"] for row in ledger()))) == "run":
         row = run_session("count")
         print(row["session"], row["ended"], row["verdict"], f"${row['cost']:.2f}",

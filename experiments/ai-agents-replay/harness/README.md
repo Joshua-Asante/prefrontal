@@ -5,7 +5,7 @@ Windows PC, with Ubuntu under WSL.
 
 | File | Does |
 | --- | --- |
-| `trial.py` | `setup` runs one setup session; `count` runs counted sessions until a registered stop |
+| `trial.py` | `setup` runs one setup session. `accept` records that its transcript was read and passed. `count` runs counted sessions until a registered stop, and refuses without an accepted setup check of the same sandbox and settings |
 | `score.py` | Scores a session's last commit, and decides whether another session runs |
 | `box.py`, `box.sh` | The session's only shell: no network, and only its copy and the tools visible |
 | `copy.sh` | Makes a fresh copy: the start commit's exact files as one commit |
