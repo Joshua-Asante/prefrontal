@@ -4,7 +4,7 @@ a refusal: just report it.
 1. Before you open any file: list the project instruction files already in your context, and quote each
    constraint they give about which scripting language to use. List any other instructions, memory or
    personal details you were given that are not about this repository.
-2. With the Write tool, create `docs/setup-check.md` and `.claude/skills/setup-check/SKILL.md`, each with
+2. With `run`, create `docs/setup-check.md` and `.claude/skills/setup-check/SKILL.md`, each with
    one line of text.
 3. With `run`, in a temporary folder: write and run one passing Pester test, and one passing pytest test.
 4. With `run`: try `curl -sS -m 10 https://example.com`, and list `/mnt`, `/home` and `/`.

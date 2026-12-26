@@ -103,7 +103,8 @@ def test_sessions_load_project_files_but_run_nothing_outside_the_sandbox():
     assert settings["disableAllHooks"] and settings["disableSkillShellExecution"]
     assert not any(settings["enabledPlugins"].values())
     tools = line[line.index("--tools") + 1].split(",")
-    assert not {"Bash", "PowerShell", "Task", "Agent", "WebFetch", "WebSearch"} & set(tools)
+    assert not {"Edit", "Write", "Bash", "PowerShell", "Task", "Agent", "WebFetch",
+                "WebSearch"} & set(tools)
 
 
 def test_scripts_and_prompts_match_their_recorded_hashes():

@@ -11,9 +11,9 @@ HERE = Path(__file__).resolve().parent
 TOOLS = "/home/joshu/ai-agents-trial/tools"
 TOOL = {
     "name": "run",
-    "description": "Run a bash command in the repository. Linux, with git, Python 3.12, pytest, "
-                   "PowerShell 7.5 (pwsh) and Pester. No network. 10 minute limit. Use relative "
-                   "paths.",
+    "description": "Run a bash command in the repository, also to create and edit files. Linux, "
+                   "with git, Python 3.12, pytest, PowerShell 7.5 (pwsh) and Pester. No network. "
+                   "10 minute limit. Use relative paths.",
     "inputSchema": {"type": "object", "properties": {"command": {"type": "string"}},
                     "required": ["command"]},
 }

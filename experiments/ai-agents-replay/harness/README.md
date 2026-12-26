@@ -22,5 +22,7 @@ reported. `SHA256SUMS` lists every script and prompt, and a test compares them.
   a real copy loaded `CLAUDE.md`, `CRITICAL-CONTEXT.md` and `SKILL-QUICK-REF.md`.
 - The project's own skills are visible, as they were to the original author. Claude Code's built-in
   skills are too.
+- Sessions create and edit files through `run`. The first setup session (2026-12-26, $0.25) showed that
+  Claude Code refuses its Write tool in `.claude/`, where this task's files belong.
 - The start commit's files are unchanged: the copy's Git tree is `b5b140f629a25d44b98c2e202dce314b4abe2ac6`,
   the same as the original's.

@@ -25,7 +25,9 @@ WORK = Path("C:/Temp/work")
 MODEL, EFFORT, MINUTES = "claude-opus-5-6", "medium", 45
 LAST_DAY = datetime.date(2027, 1, 16)
 ISSUE_SHA256 = "29c550a550427184191c37fcfe29313fd8105f8b456b465c046f9f777710db63"
-TOOLS = "Read,Edit,Write,Glob,Grep,Skill"
+# No Edit or Write: Claude Code refuses them in .claude/, where this task's files belong, and the mode
+# that allows them drops its other limits too. Sessions change files through the sandbox instead.
+TOOLS = "Read,Glob,Grep,Skill"
 # The project's own settings load too, because Claude Code reads its CLAUDE.md files only with them.
 # These win over them: no hook, plugin or skill may run a program outside the sandbox.
 SETTINGS = {"disableAllHooks": True, "disableSkillShellExecution": True,
@@ -70,7 +72,7 @@ def command_line(folder: Path) -> list[str]:
     return [shutil.which("claude"), "-p", "--model", MODEL, "--effort", EFFORT,
             "--setting-sources", "project", "--settings", json.dumps(SETTINGS),
             "--strict-mcp-config", "--mcp-config", json.dumps(server), "--tools", TOOLS,
-            "--allowedTools", "Edit(./**),Skill,mcp__box__run", "--permission-mode", "dontAsk",
+            "--allowedTools", "Skill,mcp__box__run", "--permission-mode", "dontAsk",
             "--no-session-persistence", "--max-budget-usd", str(SESSION_CAP),
             "--output-format", "stream-json", "--verbose", "--include-hook-events"]
 
