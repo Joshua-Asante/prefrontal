@@ -1,8 +1,8 @@
 # ai-agents replay, stage 1: does the failure still happen without Prefrontal?
 
-**Status: draft. Nothing here is approved to run.** Joshua chose the codebase on 2026-12-26 ("Use
-ai-agents"; [goals.md](../../docs/goals.md), goal 4). It is registered only if he approves this text
-and its spending limit. After that, sections 2 to 6 do not change.
+**Status: approved by Joshua on 2026-12-26** ("Approve stage 1", with its $50 limit;
+[goals.md](../../docs/goals.md), goal 4), and registered by the merge of the pull request that adds this
+file. Sections 2 to 6 do not change after that. The comparison in section 7 is not approved.
 **Method:** [The Order v8](../../docs/methods/the-order-v8-2026-12-18.md). The inquiry behind it, up to
 Hypothesize, is in [CANDIDATES.md](../stale-context-trial/CANDIDATES.md).
 
