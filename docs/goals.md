@@ -384,6 +384,13 @@ fails. The action is fixed before the result is in.
   on holds, that a held run is released only mechanically. Stage 2 (shared ledger, Codex hooks,
   mid-session warnings), the trial and any spending are not authorized. This does not change goal
   4's done check.
+- **Ruling (2026-12-26), the trial's codebase:** in a local Claude session, after
+  [a shortlist of public codebases](../experiments/stale-context-trial/CANDIDATES.md), Joshua was asked
+  "Use ai-agents, replayed at March 2026, as the trial codebase?" and answered "Use ai-agents". This
+  settles the codebase only. The session had told him that the trial's rules and budget would still
+  need his approval before anything runs. The rules are drafted in
+  [experiments/ai-agents-replay/REGISTRATION.md](../experiments/ai-agents-replay/REGISTRATION.md),
+  which corrects the shortlist's starting commit. This does not change goal 4's done check.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 

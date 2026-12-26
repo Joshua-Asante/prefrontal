@@ -18,6 +18,12 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-12-26
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Goal 4's trial uses `rjmurillo/ai-agents` as its independent codebase. Settles the codebase only: the registration, its spending and running outside code still need his approval. Given in answer to "Use ai-agents, replayed at March 2026, as the trial codebase?" | "Use ai-agents" | `docs/goals.md` (goal 4, ruling of 2026-12-26) | — |
+
 ## 2026-12-24
 
 | Ruling | His words | Recorded in | Superseded by |

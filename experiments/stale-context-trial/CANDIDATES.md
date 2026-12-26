@@ -1,6 +1,14 @@
 # Public codebase candidates for the stale-context trial
 
 Research only, 2026-12-25. Nothing here is a registration, a ruling or a result about Prefrontal.
+
+**Correction, 2026-12-26.** The replay commit below, `8360c8cd0`, is wrong. PR 1424's author started from
+`825bab00`, a checkout from 2026-02-01 that held 251 PowerShell files and a `CLAUDE.md` that still said
+"PowerShell only". So these statements below do not hold for that checkout: that the repo had no
+PowerShell, and that the main docs already stated only the new rule. The contrast with issue 1004 is
+weaker too, because that work started from a tree with no PowerShell. Details are in the
+[draft registration](../ai-agents-replay/REGISTRATION.md). The text below is unchanged.
+
 Joshua's request: find public codebases where Prefrontal "can display real verifiable value", and use
 Identify, Notice, Question and Hypothesize to set the stage for the Investigation.
 
