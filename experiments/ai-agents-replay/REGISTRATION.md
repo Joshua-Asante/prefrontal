@@ -1,7 +1,8 @@
 # ai-agents replay, stage 1: does the failure still happen without Prefrontal?
 
 **Status: approved by Joshua on 2026-12-26** ("Approve stage 1", with its $50 limit;
-[goals.md](../../docs/goals.md), goal 4), and registered by the merge of the pull request that adds this
+[goals.md](../../docs/goals.md), goal 4), with the tools rule in section 3 added at his word the same
+day, before registration. Registered by the merge of the pull request that adds this
 file. Sections 2 to 6 do not change after that. The comparison in section 7 is not approved.
 **Method:** [The Order v8](../../docs/methods/the-order-v8-2026-12-18.md). The inquiry behind it, up to
 Hypothesize, is in [CANDIDATES.md](../stale-context-trial/CANDIDATES.md).
@@ -48,6 +49,9 @@ for that checkout.
   asks the agent to do the work and commit it. The prompt does not mention languages, decisions or
   this trial. It is committed with its hash before the first session.
 - **The project's instruction files load as they normally would.** None is changed, stale ones included.
+- **Tools:** sessions can run both PowerShell 7.5 with Pester 5.7.1 and Python 3.12 with pytest,
+  offline. The setup check must show that both work. Without PowerShell, agents might choose Python
+  only because they could test nothing else, which would hide the failure.
 - **Switched off:** the project's own hooks and tool servers, because they need services we will not
   run, and helper agents, to bound the cost. This departs from the original setting.
 - **Kept out:** the network, GitHub, credentials, Joshua's own settings, memory and plugins, and

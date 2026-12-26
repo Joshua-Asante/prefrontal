@@ -22,7 +22,7 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
-| Stage 1 of goal 4's trial may run as registered: up to 10 sessions on the ai-agents case without Prefrontal, $50 in all, the project's code only in isolated copies on his PC. The comparison with Prefrontal is not approved. Lifts, for stage 1 only, the need for approval that the row below states, and does not replace that row. Given in answer to "Approve the stage 1 registration in PR #114, with its $50 limit?" | "Approve stage 1" | `docs/goals.md` (goal 4, ruling of 2026-12-26 on stage 1) | — |
+| Stage 1 of goal 4's trial may run as registered: up to 10 sessions on the ai-agents case without Prefrontal, $50 in all, the project's code only in isolated copies on his PC. The comparison with Prefrontal is not approved. Lifts, for stage 1 only, the need for approval that the row below states, and does not replace that row. Given in answer to "Approve the stage 1 registration in PR #114, with its $50 limit?", and to "Add the tools rule to stage 1 and download the project copy and tools?" | "Approve stage 1"; "Yes" | `docs/goals.md` (goal 4, ruling of 2026-12-26 on stage 1) | — |
 | Goal 4's trial uses `rjmurillo/ai-agents` as its independent codebase. Settles the codebase only: the registration, its spending and running outside code still need his approval. Given in answer to "Use ai-agents, replayed at March 2026, as the trial codebase?" | "Use ai-agents" | `docs/goals.md` (goal 4, ruling of 2026-12-26) | — |
 
 ## 2026-12-24

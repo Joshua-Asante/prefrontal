@@ -394,7 +394,9 @@ fails. The action is fixed before the result is in.
 - **Ruling (2026-12-26), stage 1 of the trial:** in the same session, asked "Approve the stage 1
   registration in PR #114, with its $50 limit?", Joshua answered "Approve stage 1". So up to 10
   sessions without Prefrontal may run under that registration, and the project's code may run in
-  isolated copies on his PC. The comparison with Prefrontal still needs its own registration and his
+  isolated copies on his PC. The sandbox had no PowerShell, which could have pushed agents towards
+  Python. Asked "Add the tools rule to stage 1 and download the project copy and tools?", he answered
+  "Yes", before the registration was merged. The comparison with Prefrontal still needs its own registration and his
   approval. This does not change goal 4's done check.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
