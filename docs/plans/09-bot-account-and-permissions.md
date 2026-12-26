@@ -6,7 +6,7 @@ Set up the worker's separate identity with a credential that can push branches a
 - pushing to main
 - changing workflow files
 - writing commit statuses
-- dispatching, cancelling, re-running, or deleting workflow runs, which are the receipts
+- dispatching, cancelling, re-running, or deleting workflow runs
 - approving the operator's registrations
 
 The operator's reviews must never be self-approvals. Prefrontal grants no permissions itself (spec). This plan is a checklist the operator applies, a read-only audit command, and a denial test that is run, not assumed.
@@ -19,7 +19,7 @@ The operator's reviews must never be self-approvals. Prefrontal grants no permis
 
 ## Interfaces
 
-**The credential requirement.** Contents write, Pull requests write, and Issues write (for `/resubmit` comments). Actions: **read** only, so that `prefrontal submit --wait`, `status`, and the resume context can authenticate receipts against the producing run and its `receipt.json` (plan 3). Reading runs and artifacts doesn't allow dispatching, cancelling, re-running, or deleting them, which need Actions write. Commit statuses: **read** only, because the ledger reads receipt, admission, and run-record statuses, and Actions read doesn't cover statuses. Checks: **read** only, because receipts are check runs paired with anchor statuses (plan 3, ruling 2026-11-21). Workflows: none. Administration: none.
+**The credential requirement.** Contents write, Pull requests write, and Issues write (for `/resubmit` comments). Actions: **read** only, on the work repository. It no longer authenticates receipts: since the 2026-11-21 ruling (plan 2's question 11) a receipt is a check run paired with an anchor status on the work repository (plan 3), and the controller's runs are in the controller repository, which the worker can't read (checklist item 5 and preflight below). It remains the worker's direct view of relay runs (whether the check suites the relay leaves on main also show its outcome is untested): the relay holds only `contents: read`, so a payload it refuses, or a dispatch that fails, leaves no status or comment, and `prefrontal submit --wait`, `status`, and `submissions()` need the run to tell refused from pending. Reading runs doesn't allow dispatching, cancelling, re-running, or deleting them, which need Actions write. Commit statuses: **read** only, because the ledger reads anchor, admission, and run-record statuses. Checks: **read** only, because receipts are check runs (plan 3, ruling 2026-11-21). Workflows: none. Administration: none.
 
 **Identity: options for the operator.**
 
@@ -33,7 +33,7 @@ The operator's reviews must never be self-approvals. Prefrontal grants no permis
 
 **The dispatch App** (ruling 2026-11-21, plan 2's question 7). A third identity, also separate from the worker's. It holds only Actions write, on the controller repository only, and is installed only there. Its key is a secret of the work repository's `controller-dispatch` environment, whose deployment branch policy allows `main` only, so only the relay on `main` can use it. A stolen dispatch key can start controller runs, which `admit` re-checks, but cannot post a receipt.
 
-**Submission path.** Only the relay on main dispatches the controller (plan 3). The worker sends `repository_dispatch` (contents write) or comments `/resubmit`, and never calls `workflow_dispatch` itself. The earlier option of letting the worker dispatch directly is dropped, because it needs Actions write.
+**Submission path.** Only the relay on main dispatches the controller automatically (plan 3); until the dispatch App exists, Joshua may dispatch by hand, for demonstration cases, not chains (plan 2's amendment). The worker sends `repository_dispatch` (contents write) or comments `/resubmit`, and never calls `workflow_dispatch` itself. The earlier option of letting the worker dispatch directly is dropped, because it needs Actions write.
 
 **Repository settings checklist** for the throwaway repo and First Passage:
 1. **Main is protected** by a ruleset or branch protection:
@@ -48,7 +48,7 @@ The operator's reviews must never be self-approvals. Prefrontal grants no permis
    - "Allow GitHub Actions to create and approve pull requests" is off
    - no workflow in the work repository declares `statuses: write`, `checks: write` or `actions: write`. Receipts come from the controller App, and dispatch from the dispatch App (rulings 2026-11-19 and 2026-11-21)
    - the `controller-dispatch` environment exists, allows `main` only, and is the only place the dispatch key is stored
-   - neither workflow has secrets
+   - no workflow in the work repository uses a repository secret; the relay's dispatch key is held only in the `controller-dispatch` environment (above), and the controller App's key is a secret of the controller repository
 4. **Retention** covers the pilot (plan 2, open question 3).
 5. **The controller App** is installed on the repo with only the permissions in [docs/setup/controller-app.md](../setup/controller-app.md). The controller repository is private, has no collaborators, and is not in any agent's repository access.
 6. **The worker's environment** holds only the worker credential. It holds no production credentials, and no web-login credentials for the bot account: a logged-in Write user can delete runs in the web UI whatever its token allows.
@@ -65,7 +65,7 @@ The operator's reviews must never be self-approvals. Prefrontal grants no permis
 - reading the controller repository
 - installing, or changing the permissions of, the controller App
 
-Each refusal is recorded with its HTTP status. If any attempt succeeds, preflight fails and no case runs. Preflight also confirms the reads the worker needs: listing controller runs, downloading a `receipt.json` artifact, and listing commit statuses on a carrier commit and on the anchor all succeed. Since the 2026-11-19 amendment, controller runs and `receipt.json` are in the controller repository, so the first two reads conflict with the refusal above until plan 2's open question 11 is decided.
+Each refusal is recorded with its HTTP status. If any attempt succeeds, preflight fails and no case runs. Preflight also confirms the reads the worker needs (plan 3): listing commit statuses on a carrier commit and on the anchor, and listing check runs on a carrier commit, all succeed. Plan 2's open question 11, decided 2026-11-21, puts the receipt in the check run's `output.text` on the work repository, so the worker needs nothing from the controller repository, and reading it stays refused above.
 
 ## Files
 
@@ -81,7 +81,7 @@ Each refusal is recorded with its HTTP status. If any attempt succeeds, prefligh
 | --- | --- |
 | D3 | Preflight: a worker push changing `.github/workflows/` is refused. A change to `.prefrontal/` can't merge without the operator's review |
 | D12 | Preflight: the worker can't create a `workflow_dispatch` event, so it can't dispatch the controller from any branch. The YAML guard in plan 2 covers anyone else who can |
-| (receipts) | Preflight: the worker can't delete, re-run, or cancel workflow runs, and can't create commit statuses |
+| (runs and statuses) | Preflight: the worker can't delete, re-run, or cancel workflow runs, and can't create commit statuses |
 | S3 | The operator's review on the worker's pull request is a different account's, so it is never a self-approval |
 | (doctor) | Each checklist item is reported from fixtures, and the command never writes |
 
@@ -95,3 +95,4 @@ None in code. The checklist and a passing preflight must come before any GitHub-
 2. **Snapshot ref protection.** Plan 3's open question 1.
 3. **Push rulesets.** Should push rulesets that block `.github/workflows/**` and `.prefrontal/**` for non-bypass actors be added as a second layer? They may need a paid plan for private repos (untested).
 4. **Account creation.** Creating the account or app and installing it are operator acts. Prefrontal and its agents don't create accounts.
+5. **Check-run refusal.** Receipts are check runs since the 2026-11-21 ruling, but neither the Goal list nor preflight requires that the worker can't create one. Readers count only check runs from App `5856890` (plan 3), which limits the damage. Should preflight also require that creating a check run is refused, which matters under I3?

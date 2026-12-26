@@ -2,7 +2,7 @@
 
 ## Goal
 
-Capture the agent's working tree as a snapshot without touching its branch, and freeze each submission's identity at intake. Submissions come from three places: the command line, draft-to-ready, and `/resubmit`. Then read the pull request and CI records back as the ledger, authenticating every receipt against the run that produced it.
+Capture the agent's working tree as a snapshot without touching its branch, and freeze each submission's identity at intake. Submissions come from three places: the command line, draft-to-ready, and `/resubmit`. Then read the pull request and CI records back as the ledger, authenticating every receipt by pairing its anchor status with its check run.
 
 ## Spec sections
 
@@ -27,7 +27,7 @@ The agent's branch, index, and working tree are untouched. The identity is the t
 - `submission_id = sha256(registration_hash, milestone, tree)`, which is the deduplication key. The same tree, under the same registration and for the same milestone, is a duplicate whichever path delivered it. The same tree under a superseding registration is a new submission (spec).
 - A **redelivery** of one event (the same `source_event`) keeps its `intake_at`, so it always resolves to the same milestone and the same id. A *new* submission event for the same tree after its milestone was accepted resolves to the then-current milestone. It is a new submission for that milestone, not a duplicate.
 - `milestone` is resolved at intake as the current milestone at `intake_at`. Acceptances whose statuses were created after `intake_at` are ignored. For a single-step task, the milestone is the task itself.
-- The identity travels as the controller's dispatch inputs. A re-run reuses the original inputs, so queuing, retries, and deduplication all see the same submission (plan 2).
+- The identity travels as the controller's dispatch inputs. A re-run reuses the original inputs, so queuing, retries, and deduplication all see the same submission (plan 2). For `ready_for_review` and `/resubmit` the milestone input is empty, so `admit` resolves the milestone, and with it `submission_id`, before its duplicate check (plan 2's amendment, pending Joshua's confirmation).
 
 **Intake paths.** All of them end in a controller dispatch on main.
 - **Command line:** `prefrontal submit` resolves the identity, prints it, and sends `repository_dispatch` (`type: prefrontal-submit`, identity in `client_payload`).
@@ -36,11 +36,11 @@ The agent's branch, index, and working tree are untouched. The identity is the t
   - `issue_comment` starting `/resubmit`, where the author must be the pull request's author or the operator
   - `repository_dispatch`
 
-  For the first two, the relay resolves the identity from the head commit and the event timestamp. For `repository_dispatch`, it takes the carrier commit, task, milestone, and `registration_hash` from `client_payload`. It recomputes `tree` from the carrier commit itself, ignoring any tree the client supplies. It checks that `registration_hash` names a registration for the task in main's registry, current or superseded, and refuses the payload otherwise. It never rebinds a candidate to a newer registration: a superseded hash is passed through, and `admit` refuses it (plan 2). It then recomputes the submission id from those fields, which matches the id `prefrontal submit` printed whenever the client was honest about the tree. It then dispatches the controller with `GITHUB_TOKEN`; GitHub lets a `workflow_dispatch` sent with that token start a run. The worker's credential needs no Actions write permission (plan 9). `admit` re-checks that the carrier's tree equals `tree` (plan 2).
-- **The relay stamps `intake_at`** from the triggering event and ignores any time the client supplies. `admit` (plan 2) re-checks that `milestone` was the current milestone at `intake_at`, and is still current at admission, and refuses otherwise. So a worker can't submit against an already-accepted milestone or skip ahead, and a candidate left in the queue after its milestone was accepted can't replace the accepted snapshot.
+  For the first two, the relay resolves the identity from the head commit and the event timestamp, except the milestone, which it leaves empty for `admit` to resolve (plan 2's amendment, pending Joshua's confirmation). For `repository_dispatch`, it takes the carrier commit, task, milestone, and `registration_hash` from `client_payload`. It recomputes `tree` from the carrier commit itself, ignoring any tree the client supplies. It checks that `registration_hash` names a registration for the task in main's registry, current or superseded, and refuses the payload otherwise. It never rebinds a candidate to a newer registration: a superseded hash is passed through, and `admit` refuses it (plan 2). It then recomputes the submission id from those fields, which matches the id `prefrontal submit` printed whenever the client was honest about the tree. It then dispatches the controller with the dispatch-App token, as above. The worker's credential needs no Actions write permission (plan 9). `admit` re-checks that the carrier's tree equals `tree` (plan 2).
+- **The relay stamps `intake_at`** from the triggering event and ignores any time the client supplies. `admit` (plan 2) re-checks that `milestone` was the current milestone at `intake_at`, resolving it first when the relay left it empty (pending Joshua's confirmation, as above), checks that it is still current at admission, and refuses otherwise. So a worker can't submit against an already-accepted milestone or skip ahead, and a candidate left in the queue after its milestone was accepted can't replace the accepted snapshot.
 
 **Ledger** (`reflection/ledger.py`, pure functions over fetched records):
-- `submissions(task)`, from the run records and admission statuses on the task's anchor commit (plan 2), cross-checked with controller runs where `actions: read` is available, plus snapshot refs, `ready_for_review` events, and `/resubmit` comments. The anchor lets a reader without workflow-run access find level-0 submissions, whose carrier commits are pull request heads. Each submission gets one of these states: admitted, refused (with the reason), dropped before admission, or duplicate of another submission.
+- `submissions(task)`, from the run records and admission statuses on the task's anchor commit (plan 2), cross-checked with controller runs where the reader can read the controller repository (Joshua's token), plus snapshot refs, `ready_for_review` events, and `/resubmit` comments. The anchor lets a reader without workflow-run access find level-0 submissions, whose carrier commits are pull request heads. Each submission gets one of these states: admitted, refused (with the reason), dropped before admission, or duplicate of another submission.
 - `attempt_number` counts admitted submissions whose receipt is `success`, `failure`, or a timeout classified as failure (plan 2, open question 2). `error` and refusals never count.
 - `receipts(task)` (rewritten for the 2026-11-21 ruling) reads two records on each carrier commit:
   - **Anchor statuses**, from `GET /repos/{owner}/{repo}/commits/{ref}/statuses`, paginated. This is the plural list endpoint, never the combined `/status` endpoint, which shows only the latest status per context. Only statuses whose context is `prefrontal/receipt-anchor/<task>` and whose creator is the controller App's bot login count.
@@ -57,7 +57,7 @@ The agent's branch, index, and working tree are untouched. The identity is the t
   - A check run with no anchor is "not a receipt" and is ignored.
   - Earlier complete attempts are kept as history.
 
-  Looking up the run in the controller repository (`path`, `head_branch == main`, its `receipt.json`) is an extra step only readers with access to that repository can do (Joshua's). It is not needed for a receipt to count.
+  Looking up the run in the controller repository (`path`, `head_branch == main`, and its artifact, which keeps the bulky material whose sha256 the receipt holds) is an extra step only readers with access to that repository can do (Joshua's). It is not needed for a receipt to count.
 
 - `operator_decision(task)` finds the operator's review (`APPROVED` or `CHANGES_REQUESTED`) whose `commit_id` has a tree equal to an accepted snapshot's tree.
 - `final_commit_inherits(commit)` returns a receipt only on an exact tree match.
@@ -92,13 +92,13 @@ Readers run with the operator's token or the worker's credential. Since the 2026
 
 ## Dependencies
 
-- Plan 2: the statuses, run names, and `receipt.json` it authenticates.
-- Plan 9: worker credentials, and the relay as the only dispatch path.
+- Plan 2: the receipt-anchor statuses and check runs on carrier commits that it authenticates, and the run records and admission statuses on the task's anchor commit.
+- Plan 9: worker credentials, and the relay as the only automated dispatch path (until the dispatch App exists, Joshua may dispatch by hand, for demonstration cases, not chains; plan 2's amendment).
 
 ## Open questions
 
 1. **Deleting snapshot refs.** As I understand it, rulesets cover branches and tags but not `refs/prefrontal/*`, so a worker with contents write could delete or move a snapshot ref. This is untested. Options:
-   - (a) Accept it: receipts name the tree and carrier commit, and `receipt.json` keeps them.
+   - (a) Accept it: each receipt names the tree and carrier commit. Before the 2026-11-21 ruling, `receipt.json` kept them in an artifact, independent of the ref. Now the check run and its anchor status hang off the carrier commit, which for a snapshot submission is reachable only through the ref. Whether they stay listable after the ref is deleted is untested; identity test T1 covers attachment only while the ref exists.
    - (b) Use `refs/tags/prefrontal/...` so a tag ruleset can protect them. This changes the spec's ref name.
 2. **Duplicates.** Does a duplicate skip verification and post a status pointing to the existing submission? Or does it run as a verification retry, with a new receipt and no attempt?
 3. **Informational checks.** Pushes to `refs/prefrontal/*` trigger no `push` workflows. Is "informational checks only" (D11) met by ordinary CI on branch pushes plus the local `prefrontal check`?
