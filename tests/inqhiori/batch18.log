@@ -1,0 +1,11 @@
+batch=18 submitted=8
+run=01 status=ok rows=12
+run=02 status=timeout rows=0
+run=03 status=ok rows=12
+run=04 status=ok rows=12
+run=05 status=ok rows=12
+run=05 audit=ok rows=12
+run=06 status=ok rows=12
+run=07 status=ok rows=12
+run=08 status=ok rows=12
+batch=18 closed

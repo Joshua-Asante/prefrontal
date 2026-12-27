@@ -22,6 +22,7 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| Apply the same independent handoff to the remaining six INQHIORI phases. | "Make the same maker-checker boundary between these phases -- Question (maker), Hypothesize (checker), Investigation (maker), Observation (checker), Reflection (maker), Integrate and/or Iterate (checker)." | `docs/methods/README.md` (After Gate) | — |
 | INQHIORI uses a Maker for Identify and a fresh Checker for Notice before Gate. The Checker gets only the packet and raw sources. Allow one return per candidate. Pinned editions and existing contracts stand. | "Spotting a pattern requires at least 2 distinct instances." "The Checker receives **only** the Maker's structured Handoff Packet plus direct access to the raw primary sources." "If a candidate fails twice, dismiss it and move on." | `docs/methods/README.md` (Identify and Notice) | — |
 | Goal 4's trial stops using the `rjmurillo/ai-agents` case. No comparison with Prefrontal is drafted or run on it, though stage 1 reached the registered line for drafting one. Goal 4 needs a different case, not yet chosen. Given in answer to "Stop using the ai-agents case?" | "Yes, stop it" | `docs/goals.md` (goal 4, ruling of 2026-12-27) | — |
 

@@ -1,6 +1,6 @@
 ---
 name: inqhiori-handoff
-description: "Run INQHIORI Identify and Notice before Gate for a recurring pattern. Use a Maker, a fresh Checker with no inherited turns, and one return at most."
+description: "Run any of INQHIORI's four Maker and Checker handoffs, from Identify and Notice through Reflection and Integrate or Iterate. Use a fresh Checker and at most one return per pair."
 ---
 
 # INQHIORI handoff

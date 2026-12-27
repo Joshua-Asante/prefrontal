@@ -30,6 +30,18 @@ Joshua set these limits in the 2026-12-27 handoff.
 
 > If a candidate fails twice, dismiss it and move on.
 
+## After Gate
+
+Joshua extended the independent checks on 2026-12-27.
+
+> Make the same maker-checker boundary between these phases -- Question (maker), Hypothesize (checker), Investigation (maker), Observation (checker), Reflection (maker), Integrate and/or Iterate (checker).
+
+Use the [four pairs](../../.claude/skills/inqhiori-handoff/SKILL.md) with a
+fresh Checker per review and one return per pair. A returned packet permits
+a correction to the record. It grants no trial, spend or belief promotion.
+The [independent review and dry run](../../tests/inqhiori/README.md#question-through-integrate)
+cover the optional plan review and the final disposition.
+
 ## v8 approval
 
 On 2026-12-18 Joshua approved the v8 draft and the matching INQHIORI handoff in ChatGPT.

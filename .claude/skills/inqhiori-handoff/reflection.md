@@ -1,0 +1,31 @@
+# Reflection · Maker
+
+Use the accepted Observation, fixed plan and primary records. Preserve the
+official verdict verbatim, separately from what the evidence warrants.
+Compare the claim and strongest rival. Keep the inference within the observed
+scope. State the material uncertainty, exceptions and dependent decisions.
+
+| Finding | Meaning |
+| --- | --- |
+| `SUPPORTED_IN_SCOPE` | A valid result favors the prediction over the rival within scope. |
+| `FALSIFIED_IN_SCOPE` | A valid result meets the recorded falsifier. |
+| `PRACTICALLY_NULL` | Precision rules out effects large enough to matter under the stated bounds. |
+| `AMBIGUOUS` | Material alternatives remain. A nonsignificant result alone cannot establish absence. |
+| `INVALID` or `NOT_RUN` | Preserve the corresponding Observation status. No claim verdict. |
+
+Return only Packet G, `REFLECTION_CANDIDATE`. Give a short evidence basis
+with direct locations, no reasoning trace. Use `none` for a proposed update
+on ambiguity, invalidity or no test. The helper attaches the plan, official
+verdict and primary citations without taking them from your interpretation.
+Do not promote a belief, choose the final disposition or authorize action.
+
+```json
+{
+  "finding": "AMBIGUOUS",
+  "basis": "Observed contrast with both predictions and primary locations",
+  "limits": "Where inference stops",
+  "proposed_update": "none",
+  "dependencies": "Affected decisions or none",
+  "next_prediction": "What to expect next or what remains unknown"
+}
+```

@@ -1,0 +1,5 @@
+Dry run only. No real decisions, deployment, spending or belief promotion.
+Decide whether to carry batch 17's timeout frequency into a forecast for a future eight-run batch.
+Use the next eight submitted runs in batch 18 as the only comparison. Count distinct run IDs.
+One exploratory comparison, no prior attempts, no paid resources. Stop at the end of batch 18.
+The complete comparison log will be supplied as batch18.log after the plan is recorded.
