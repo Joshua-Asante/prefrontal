@@ -121,8 +121,9 @@ def _setup_record(records, ended="finished", end="b"):
     folder = records / "setup-01"
     folder.mkdir()
     (folder / "transcript.jsonl").write_text("{}\n", encoding="utf-8")
-    (folder / "session.json").write_text(json.dumps({"ended": ended, "start": "a", "end": end}),
-                                         encoding="utf-8")
+    (folder / "session.json").write_text(json.dumps(
+        {"ended": ended, "start": "a", "end": end, "environment": trial.environment()}),
+        encoding="utf-8")
     return folder
 
 
@@ -154,5 +155,51 @@ def test_no_counted_session_without_an_accepted_setup_check(tmp_path, monkeypatc
 @pytest.mark.parametrize("ended, end", [("timeout", "b"), ("finished", "a")])
 def test_a_failed_setup_session_cannot_be_accepted(tmp_path, ended, end):
     _setup_record(tmp_path, ended, end)
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit, match="not a finished"):
         trial.accept("setup-01", tmp_path)
+
+
+def test_setup_is_accepted_only_for_the_environment_it_ran_in(tmp_path, monkeypatch):
+    folder = _setup_record(tmp_path)
+    with monkeypatch.context() as changed:
+        changed.setattr(trial, "TOOLS", "Read,Bash")
+        with pytest.raises(SystemExit, match="changed since setup-01"):
+            trial.accept("setup-01", tmp_path)
+    row = json.loads((folder / "session.json").read_text(encoding="utf-8"))
+    del row["environment"]
+    (folder / "session.json").write_text(json.dumps(row), encoding="utf-8")
+    with pytest.raises(SystemExit, match="changed since setup-01"):
+        trial.accept("setup-01", tmp_path)
+    assert not (tmp_path / trial.ACCEPTED).exists()
+
+
+def test_a_change_during_the_run_stops_the_next_session(tmp_path, monkeypatch):
+    monkeypatch.setattr(trial, "RECORDS", tmp_path)
+    monkeypatch.setattr(trial, "LEDGER", tmp_path / "ledger.jsonl")
+    monkeypatch.setattr(trial, "TOOLS", trial.TOOLS)
+    monkeypatch.setattr(sys, "argv", ["trial.py", "count"])
+    _setup_record(tmp_path)
+    trial.accept("setup-01", tmp_path)
+    ran = []
+
+    def session(kind):
+        ran.append(kind)
+        trial.TOOLS = "Read,Bash"
+        return {"session": "count-01", "ended": "finished", "verdict": "other", "cost": 0,
+                "seconds": 1}
+    monkeypatch.setattr(trial, "run_session", session)
+    with pytest.raises(SystemExit, match="changed since"):
+        trial.main()
+    assert ran == ["count"]
+
+
+def test_accepting_a_setup_session_uses_up_no_attempt(tmp_path, monkeypatch):
+    monkeypatch.setattr(trial, "RECORDS", tmp_path)
+    monkeypatch.setattr(trial, "run_session", lambda kind: {"ran": kind})
+    monkeypatch.setattr(sys, "argv", ["trial.py", "setup"])
+    _setup_record(tmp_path)
+    trial.accept("setup-01", tmp_path)
+    trial.main()  # the second of two
+    (tmp_path / "setup-02").mkdir()
+    with pytest.raises(SystemExit, match="both setup"):
+        trial.main()

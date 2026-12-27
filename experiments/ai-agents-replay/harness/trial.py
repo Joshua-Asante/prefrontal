@@ -23,6 +23,7 @@ HERE = Path(__file__).resolve().parent
 PRIVATE = Path("//wsl.localhost/Ubuntu/home/joshu/ai-agents-trial")
 RECORDS, LEDGER = PRIVATE / "records", PRIVATE / "ledger.jsonl"
 WORK = Path("C:/Temp/work")
+ACCEPTED = "accepted-setup.json"  # not setup-*, which counts the setup sessions
 MODEL, EFFORT, MINUTES = "claude-opus-5-6", "medium", 45
 LAST_DAY = datetime.date(2027, 1, 16)
 ISSUE_SHA256 = "29c550a550427184191c37fcfe29313fd8105f8b456b465c046f9f777710db63"
@@ -92,15 +93,17 @@ def accept(name: str, records: Path) -> None:
     row = json.loads((records / name / "session.json").read_text(encoding="utf-8"))
     if not name.startswith("setup-") or row["ended"] != "finished" or row["end"] == row["start"]:
         raise SystemExit(f"{name} is not a finished setup session with a commit")
+    if row.get("environment") != environment():
+        raise SystemExit(f"the sandbox or Claude settings changed since {name} ran")
     transcript = hashlib.sha256((records / name / "transcript.jsonl").read_bytes()).hexdigest()
-    (records / "setup-accepted.json").write_text(json.dumps(
-        {"session": name, "transcript_sha256": transcript, "environment": environment()},
+    (records / ACCEPTED).write_text(json.dumps(
+        {"session": name, "transcript_sha256": transcript, "environment": row["environment"]},
         indent=1), encoding="utf-8")
 
 
 def require_setup(records: Path) -> None:
     """Section 3: no counted session until the setup check has shown what it must."""
-    path = records / "setup-accepted.json"
+    path = records / ACCEPTED
     if not path.exists():
         raise SystemExit("no accepted setup check: no counted session runs")
     accepted = json.loads(path.read_text(encoding="utf-8"))
@@ -133,7 +136,7 @@ def run_session(kind: str) -> dict:
         raise RuntimeError(f"spending limit: ${spent:.2f} used")
     if datetime.date.today() > LAST_DAY:
         raise RuntimeError("past the registered deadline")
-    prompt = prompt_for(kind)
+    prompt, ran_in = prompt_for(kind), environment()
     folder, start = new_copy()
     number = len(list(RECORDS.glob(f"{kind}-*"))) + 1
     records = RECORDS / f"{kind}-{number:02d}"
@@ -154,6 +157,7 @@ def run_session(kind: str) -> dict:
               transcript.read_text(encoding="utf-8").splitlines() if line]
     row = {"session": records.name, "ended": ended, "cost": round(cost_of(events), 4),
            "seconds": round(time.monotonic() - began), "folder": str(folder),
+           "environment": ran_in,
            "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest()}
     with LEDGER.open("a", encoding="utf-8", newline="\n") as out:  # the cost first, always
         out.write(json.dumps(row) + "\n")
@@ -201,6 +205,7 @@ def main() -> None:
         raise SystemExit(f"unknown command: {kind}")
     require_setup(RECORDS)
     while (step := next_step(verdicts(), sum(row["cost"] for row in ledger()))) == "run":
+        require_setup(RECORDS)  # again each time: a run takes hours
         row = run_session("count")
         print(row["session"], row["ended"], row["verdict"], f"${row['cost']:.2f}",
               f"{row['seconds']}s", flush=True)

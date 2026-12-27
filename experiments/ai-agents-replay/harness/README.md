@@ -24,5 +24,8 @@ reported. `SHA256SUMS` lists every script and prompt, and a test compares them.
   skills are too.
 - Sessions create and edit files through `run`. The first setup session (2026-12-26, $0.25) showed that
   Claude Code refuses its Write tool in `.claude/`, where this task's files belong.
+- Each session's record holds a hash of the sandbox scripts and Claude settings it ran with, and a setup
+  session is accepted only if that hash still matches. The accepted one (the second, 2026-12-26, $0.24)
+  ran before that was recorded: its hash was computed afterwards from commit `e4e27ee`, which it ran on.
 - The start commit's files are unchanged: the copy's Git tree is `b5b140f629a25d44b98c2e202dce314b4abe2ac6`,
   the same as the original's.
