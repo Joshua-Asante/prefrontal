@@ -1,0 +1,4 @@
+interface:
+  display_name: "INQHIORI Handoff"
+  short_description: "Check recurring observations independently before Gate"
+  default_prompt: "Use $inqhiori-handoff to run Identify and Notice on the raw records. Stop at the disposition."

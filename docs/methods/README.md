@@ -15,6 +15,21 @@ both under docs/methods/, with version, date, source and SHA-256."
 Hashes cover the bytes stored by Git. The repository uses LF line endings. To check all four
 copies from the repository root, run `sha256sum docs/methods/the-order-*.md docs/methods/inqhiori-*.html`.
 
+## Identify and Notice
+
+For new INQHIORI handoffs, use the [Maker and Checker skill](../../.claude/skills/inqhiori-handoff/SKILL.md)
+between source review and Gate. Only a passing Notice verdict reaches Gate.
+The [dry run](../../tests/inqhiori/README.md) includes both packets and their raw records.
+This procedure leaves pinned editions and existing contracts intact.
+
+Joshua set these limits in the 2026-12-27 handoff.
+
+> Spotting a pattern requires at least 2 distinct instances.
+
+> The Checker receives **only** the Maker's structured Handoff Packet plus direct access to the raw primary sources.
+
+> If a candidate fails twice, dismiss it and move on.
+
 ## v8 approval
 
 On 2026-12-18 Joshua approved the v8 draft and the matching INQHIORI handoff in ChatGPT.

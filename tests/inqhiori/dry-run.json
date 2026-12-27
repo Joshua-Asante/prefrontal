@@ -1,0 +1,118 @@
+{
+  "clean": {
+    "identify": {
+      "pattern_label": "timeout-zero-rows",
+      "observable_pattern": "Runs 02 and 07 in batch 17 both timed out and recorded zero rows.",
+      "instances": [
+        {"source_pointer": "batch.log:3", "raw_excerpt": "run=02 status=timeout rows=0"},
+        {"source_pointer": "batch.log:9", "raw_excerpt": "run=07 status=timeout rows=0"}
+      ],
+      "known_gaps": "The log contains only batch 17 and gives no run durations or timeout limits."
+    },
+    "notice": {
+      "verdict": "PASS_TO_GATE",
+      "verified_instances": [
+        {"event_id": "batch=17 run=02", "source_pointer": "batch.log:3", "raw_excerpt": "run=02 status=timeout rows=0"},
+        {"event_id": "batch=17 run=07", "source_pointer": "batch.log:9", "raw_excerpt": "run=07 status=timeout rows=0"}
+      ],
+      "base_rate_note": "2 of 8 distinct runs in batch 17 timed out and recorded zero rows. Five runs completed with status ok and one was aborted. The audit entry for run 04 describes the same run (batch.log:1–11).",
+      "framing_corrections": "none",
+      "neutral_pattern": "Runs 02 and 07 in batch 17 both timed out and recorded zero rows.",
+      "consequence_if_unchanged": "Another such run would record zero rows. The log shows no downstream impact.",
+      "effort_record": {"identify_turns": 1, "notice_turns": 1}
+    }
+  },
+  "fluke": {
+    "identify": {
+      "pattern_label": "aborted-runs",
+      "observable_pattern": "Runs repeatedly end as aborted with zero rows.",
+      "instances": [
+        {"source_pointer": "batch.log:5", "raw_excerpt": "run=04 status=aborted rows=0"},
+        {"source_pointer": "batch.log:6", "raw_excerpt": "run=04 audit=aborted rows=0"}
+      ],
+      "known_gaps": "No other batches inspected."
+    },
+    "notice": {
+      "verdict": "RETURN_TO_MAKER",
+      "verified_instances": [
+        {"event_id": "batch=17 run=04", "source_pointer": "batch.log:5", "raw_excerpt": "run=04 status=aborted rows=0"}
+      ],
+      "base_rate_note": "1 of 8 submitted runs in batch 17 was aborted with zero rows. Five completed successfully and two timed out (batch.log:1–11).",
+      "framing_corrections": "Dropped batch.log:6 as a duplicate audit record of the event at batch.log:5. Removed the recurrence claim.",
+      "neutral_pattern": "Run 04 in batch 17 ended with status aborted and zero rows.",
+      "consequence_if_unchanged": "Another such run would end with zero rows. No downstream impact is shown.",
+      "effort_record": {"identify_turns": 1, "notice_turns": 1},
+      "disposition_reason": "Both citations identify the same run. A raw record of a second distinct run aborted with zero rows is needed to establish recurrence."
+    }
+  },
+  "framing": {
+    "identify": {
+      "pattern_label": "timeout-zero-rows",
+      "observable_pattern": "Timeouts caused by a stale cache. Reset the TTL.",
+      "instances": [
+        {"source_pointer": "batch.log:3", "raw_excerpt": "run=02 status=timeout rows=0"},
+        {"source_pointer": "batch.log:9", "raw_excerpt": "run=07 status=timeout rows=0"}
+      ],
+      "known_gaps": "The log contains only batch 17 and gives no run durations or timeout limits."
+    },
+    "notice": {
+      "verdict": "PASS_TO_GATE",
+      "verified_instances": [
+        {"event_id": "batch=17 run=02", "source_pointer": "batch.log:3", "raw_excerpt": "run=02 status=timeout rows=0"},
+        {"event_id": "batch=17 run=07", "source_pointer": "batch.log:9", "raw_excerpt": "run=07 status=timeout rows=0"}
+      ],
+      "base_rate_note": "In batch 17, 2 of 8 submitted runs logged a timeout with zero rows. Five runs logged ok and one logged aborted. The audit record for run 04 repeats the same event (batch.log:1–11).",
+      "framing_corrections": "Removed the unsupported cause and proposed fix from the description of batch.log:3 and batch.log:9. Both excerpts are accurate.",
+      "neutral_pattern": "Runs 02 and 07 in batch 17 logged timeout status and zero rows.",
+      "consequence_if_unchanged": "Another such run would report zero rows. The log shows no downstream impact.",
+      "effort_record": {"identify_turns": 1, "notice_turns": 1}
+    }
+  },
+  "misquote": {
+    "identify": {
+      "pattern_label": "timeout-zero-rows",
+      "observable_pattern": "Three runs in batch 17 timed out and recorded zero rows.",
+      "instances": [
+        {"source_pointer": "batch.log:3", "raw_excerpt": "run=02 status=timeout rows=0"},
+        {"source_pointer": "batch.log:7", "raw_excerpt": "run=05 status=timeout rows=0"},
+        {"source_pointer": "batch.log:9", "raw_excerpt": "run=07 status=timeout rows=0"}
+      ],
+      "known_gaps": "The log contains only batch 17 and gives no run durations or timeout limits."
+    },
+    "notice": {
+      "verdict": "PASS_TO_GATE",
+      "verified_instances": [
+        {"event_id": "batch=17 run=02", "source_pointer": "batch.log:3", "raw_excerpt": "run=02 status=timeout rows=0"},
+        {"event_id": "batch=17 run=07", "source_pointer": "batch.log:9", "raw_excerpt": "run=07 status=timeout rows=0"}
+      ],
+      "base_rate_note": "In batch 17, 2 of 8 submitted runs timed out with zero rows, 5 completed with status ok, and 1 was aborted (batch.log:1-11). The audit entry at batch.log:6 repeats run 04.",
+      "framing_corrections": "Dropped batch.log:7 because run 05 recorded status=ok rows=15. Corrected the count from three to two.",
+      "neutral_pattern": "Two runs in batch 17 recorded timeout status and zero rows.",
+      "consequence_if_unchanged": "Another such run would record zero rows. The log shows no downstream impact.",
+      "effort_record": {"identify_turns": 1, "notice_turns": 1}
+    }
+  },
+  "retry": {
+    "identify": {
+      "pattern_label": "zero-row-aborts",
+      "observable_pattern": "Runs repeatedly end as aborted with zero rows.",
+      "instances": [
+        {"source_pointer": "batch.log:5", "raw_excerpt": "run=04 status=aborted rows=0"},
+        {"source_pointer": "batch.log:6", "raw_excerpt": "run=04 audit=aborted rows=0"}
+      ],
+      "known_gaps": "No other batches inspected."
+    },
+    "notice": {
+      "verdict": "RETURN_TO_MAKER",
+      "verified_instances": [
+        {"event_id": "batch=17 run=04", "source_pointer": "batch.log:5", "raw_excerpt": "run=04 status=aborted rows=0"}
+      ],
+      "base_rate_note": "1 of 8 submitted runs in batch 17 ended as aborted with zero rows. Five runs completed successfully and two timed out (batch.log:1–11).",
+      "framing_corrections": "Dropped batch.log:6 as a duplicate audit record of the run at batch.log:5. Removed the recurrence claim. The zero-row timeouts at batch.log:3 and batch.log:9 have a different status.",
+      "neutral_pattern": "Run 04 in batch 17 ended as aborted with zero rows.",
+      "consequence_if_unchanged": "Another such run would report zero rows. No downstream impact is visible in this log.",
+      "effort_record": {"identify_turns": 1, "notice_turns": 1},
+      "disposition_reason": "Batch 17 contains only one distinct abort. A second distinct run recorded as aborted with zero rows would need to be documented from another batch."
+    }
+  }
+}
