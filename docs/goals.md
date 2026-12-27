@@ -398,6 +398,14 @@ fails. The action is fixed before the result is in.
   Python. Asked "Add the tools rule to stage 1 and download the project copy and tools?", he answered
   "Yes", before the registration was merged. The comparison with Prefrontal still needs its own registration and his
   approval. This does not change goal 4's done check.
+- **Ruling (2026-12-27), the ai-agents case stops:** stage 1 ran and 4 of 4 sessions followed the old
+  rule, the registered line for drafting the comparison. All four also said they knew the newer rule, so
+  the session recommended stopping instead: the case does not test agents that miss a changed decision.
+  Asked "Stop using the ai-agents case?", Joshua answered "Yes, stop it". So no comparison is drafted or
+  run on this case, and nothing more is spent on it. The trial on an independent codebase needs a
+  different case, which he has not chosen. The result is in
+  [experiments/ai-agents-replay/RESULTS.md](../experiments/ai-agents-replay/RESULTS.md). This does not
+  change goal 4's done check.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 
