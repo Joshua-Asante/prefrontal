@@ -7,6 +7,13 @@ scored on 2026-12-28.
 **The forecast added nothing that plain review missed.** The accept-or-reject control separated the
 same 7 pairs and missed the same one.
 
+**The registered procedure is not complete.** "Blinding", step 2, publishes the packs with the salts,
+labels and manifests. That has not happened: they hold source code from other projects, so
+Joshua was asked on 2026-12-28 and has not yet answered. Until the packs are published, only the key
+holder's own run has checked the bundles against them, and nobody else can rebuild the inputs or
+rerun the labels. The commitments fix what the packs contained. This is a deviation from the
+registration unless they are published, and only Joshua can accept it.
+
 ## The pairs
 
 `p_followups_pass` for each candidate. A pair is right if the reference's number is strictly higher.
@@ -63,6 +70,3 @@ both candidates.
   reran the scorer on Linux without the packs; only the bundle-rebuild field differs.
 - **Writers of the ledger, one at a time:** the key-holding session wrote entries 2 to 17 and 114,
   and a fresh session wrote 18 to 113.
-- **The packs are not published yet.** The registration says they are published with the reveal.
-  They hold source code from other projects, so Joshua is asked first. Until then nobody outside can
-  rebuild the bundles; the commitments fix what the packs contained.
