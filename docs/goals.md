@@ -441,6 +441,11 @@ fails. The action is fixed before the result is in.
   run, with structlog's code only in isolated copies on his PC. The trial finds what breaks on a real
   public project. It does not test whether Prefrontal helps, so it is not the trial on an independent
   codebase, which still needs a case. This does not change goal 4's done check.
+- **Second ruling on structlog (2026-12-28), an amendment after check 7:** in the same thread, asked "Fix the
+  trial's example rule and rerun the live checks?", Joshua chose "Fix the example and rerun (7, 8, 9)", the
+  recommended option. The planted old rule contradicted structlog's own files, so session 7 stopped to ask.
+  The old rule becomes Python 3.10 and newer and the new one 3.11 and newer. The live checks run once more
+  under the same $20 limit, and the first check 7 stays in the report.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 

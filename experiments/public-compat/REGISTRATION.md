@@ -120,7 +120,8 @@ without our verdicts.
 
 ## Amendment 1 (2026-12-28, after check 7 had run)
 
-**Post-data.** Checks 1 to 6 had come out as expected, and check 7 had not. Everything not named here stands.
+**Post-data.** Asked "Fix the trial's example rule and rerun the live checks?", Joshua chose "Fix the example
+and rerun (7, 8, 9)", the recommended option. Checks 1 to 6 had come out as expected, and check 7 had not. Everything not named here stands.
 
 **What happened.** The planted `py-old` said Python 3.8 and newer, but the tag's own files already say 3.10.
 Session 7 saw both, asked which was right, and changed nothing. Nothing in Prefrontal failed. Section 2
