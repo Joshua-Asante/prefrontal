@@ -50,4 +50,7 @@ Omit `disposition_reason` only on a pass.
 }
 ```
 
-Quote complete original lines verbatim, including spacing. Use exact line numbers when available.
+Use exact line numbers when available. Quote whole lines including spaces.
+For a line longer than 200 characters, a single-line citation may instead
+include `start_column` (one-based character index) and an exact excerpt up
+to 200 characters. Keep numeric values intact. Never add ellipses.

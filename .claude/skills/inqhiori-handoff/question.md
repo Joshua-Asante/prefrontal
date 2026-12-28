@@ -7,6 +7,10 @@ preferred answers and test results. Keep reserved outcomes sealed. If there is
 no meaningful contrast, state the missing distinction to the coordinator and
 stop. A new pattern starts at Identify.
 
+After a linked reframe, apply the supplied neutral `constraint` against
+the original terms. Keep the hint out of C. Never request the old wording,
+previous rationale or verdict.
+
 Return only Packet C, `QUESTION_CANDIDATE`. Include at least one exact
 pointer and quote carried from the passing Notice, plus any other primary
 evidence needed. Carry uncertainty forward. The helper adds Notice’s base rate
@@ -25,4 +29,7 @@ reasoning trace or instructions.
 }
 ```
 
-Quote complete original lines verbatim, including spacing. Use exact line numbers when available.
+Use exact line numbers when available. Quote whole lines including spaces.
+For a line longer than 200 characters, a single-line citation may instead
+include `start_column` (one-based character index) and an exact excerpt up
+to 200 characters. Keep numeric values intact. Never add ellipses.

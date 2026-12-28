@@ -4,6 +4,7 @@ import json
 import math
 import runpy
 import shutil
+from unittest.mock import patch
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -26,10 +27,21 @@ def inputs():
     data["notice"]["inspected_ranges"] = ["batch.log:1-11"]
     data["plan"]["uncertain_triggers"] = "none"
     data.update(authorize={"supervisor": "fixture", "permission": "RELEASE"}, release={})
+    data["gate"].pop("gate_seconds")
+    data["gate"].pop("identify_notice_seconds")
+    data["observation"].update(observed={"timeouts": 1}, denominator=8)
     return data
 
 
-def send(case, phase, packet, review=False):
+def send(case, phase, packet, review=False, *, seconds=None):
+    # Deterministic supervisor clock, never supplied by a role.
+    if phase in ("identify", "notice", "gate"):
+        duration = seconds if seconds is not None else (6 if phase == "gate" else 30)
+        active = any(not f.with_name(f.name.replace(".begin.", ".time.")).exists()
+                     for f in case.glob("*.begin.json"))
+        if not active and not (case / "closed.txt").exists():
+            with patch.dict(record.__globals__, monotonic_ns=lambda: 1_000_000):
+                record(case, "begin", None)
     if phase == "authorize":
         name = "plan2.json" if (case / "plan2.json").exists() else "plan.json"
         plan = json.loads((case / name).read_text())
@@ -43,6 +55,19 @@ def send(case, phase, packet, review=False):
     if (case / "release.json").exists():
         sources.update({name: HERE / name for name in ("batch18.log", "stop.log", "failure.log")})
         sources.update({f"test-{i}.log": HERE / "batch18.log" for i in range(3)})
+    if phase == "observation" and not (case / "closed.txt").exists():
+        attempt = 2 if (case / "E2.json").exists() else 1
+        e = case / f"E{attempt}.json"
+        if e.exists() and not (case / f"tally{attempt}.json").exists():
+            original = json.loads(e.read_text())
+            targets = record.__globals__["tally_targets"](original)
+            stop = "stop_record_pointer" in original
+            tally = dict(observed={"runs": 0} if stop else {"timeouts": 1},
+                         denominator="unknown" if stop else 8, checked_ranges=targets)
+            record(case, "tally", json.dumps(tally), sources=sources)
+    if phase in ("identify", "notice", "gate"):
+        with patch.dict(record.__globals__, monotonic_ns=lambda: 1_000_000 + round(duration * 1e9)):
+            return json.loads(record(case, phase, json.dumps(packet), sources=sources))
     return json.loads(record(case, phase, json.dumps(packet), review_plan=review, sources=sources))
 
 
@@ -96,7 +121,7 @@ def test_primary_sources_and_revised_sequence(tmp_path, inputs):
     assert "source_check" not in sent["plan"]
     assert "comparison" not in sent["reflection"]
     assert sent["observation"]["verdict"] == "PASS_TO_REFLECTION"
-    assert "1 of 8" in sent["observation"]["observed"]
+    assert sent["observation"]["observed"] == {"timeouts": 1} and sent["observation"]["denominator"] == 8
     assert sent["reflection"]["finding"] == "FALSIFIED_IN_SCOPE"
     assert sent["integrate"]["verdict"] == "INTEGRATE"
     with pytest.raises(ValueError, match="closed"):
@@ -237,7 +262,7 @@ def test_fresh_checker_replies_and_invalid_override(tmp_path, inputs, reply):
     assert "batch.log:1–11" in checks["plan_review_c"]["source_check"]
     inputs["plan-check"] = checks["plan_review_b"]
     inputs["investigation"].update(execution="INVALID", deviations="Run 05 appears on lines 6 and 7.")
-    inputs["observation"] = checks[reply]
+    inputs["observation"] = dict(checks[reply], observed={"timeouts": 1}, denominator=8)
     check_quotes(inputs)
     until(tmp_path, inputs, "observation")
     f = inputs["observation"]
@@ -365,8 +390,8 @@ def test_gate_time_and_linked_restart(tmp_path, inputs):
     until(root, inputs, "gate")
     for key in ("identify_notice_seconds", "gate_seconds"):
         with pytest.raises(ValueError):
-            send(root, "gate", {k: v for k, v in inputs["gate"].items() if k != key})
-    assert send(root, "gate", dict(inputs["gate"], gate_seconds=6.01))["overrun"]
+            record(root, "gate", json.dumps(dict(inputs["gate"], **{key: 1})))
+    assert send(root, "gate", inputs["gate"], seconds=6.01)["overrun"]
     with pytest.raises(ValueError, match="closed"):
         send(root, "question", inputs["question"])
     child = tmp_path / "child"
@@ -499,12 +524,13 @@ def test_unsupported_official_ruling_survives(tmp_path, inputs, status):
     assert final["ruling_supported_by_valid_test"] is False
 
 
-def test_free_exploration_requires_explicit_waiver(tmp_path, inputs):
+def test_free_exploration_cannot_waive_full_review(tmp_path, inputs):
     until(tmp_path, inputs, "plan")
-    plan = json.loads(record(tmp_path, "plan", json.dumps(inputs["plan"]), exploratory=True))
-    assert not plan["review_requested"]
-    permit(tmp_path, inputs)
-    assert send(tmp_path, "investigation", inputs["investigation"])["plan"] == plan
+    with pytest.raises(ValueError, match="full inquiries require"):
+        record(tmp_path, "plan", json.dumps(inputs["plan"]), exploratory=True)
+    assert send(tmp_path, "plan", inputs["plan"])["review_requested"]
+    with pytest.raises(ValueError, match="expected plan-check"):
+        send(tmp_path, "authorize", inputs["authorize"])
 
 
 @pytest.mark.parametrize("status,filename", [("NOT_RUN", "stop.log"), ("INVALID", "failure.log")])
@@ -530,7 +556,7 @@ def test_separate_stop_or_failure_record(tmp_path, inputs, status, filename):
         send(root, "investigation", dict(e, stop_record_pointer=filename + ":1-2"))
     send(root, "investigation", dict(e, deviations="See stop record.\nNo complete comparison."))
     f = dict(inputs["observation"], status=status, official_verdict=" None ", evidence=[excerpt],
-             source_check=record_range, observed=rows[1], denominator="unknown",
+             source_check=record_range, observed={"runs": 0}, denominator="unknown",
              comparison="No valid test.", limits="Stopped.")
     valid = dict(f, status="VALID")
     if status == "INVALID":
@@ -573,7 +599,7 @@ def test_documentation_adds_deviations_without_erasing(tmp_path, inputs, before)
     assert g["deviations"] == g["observation_limits"] == note
 
 
-REFRAME = {"review": "HOLD_REFRAME", "source_check": "The rival leaves the action unchanged."}
+REFRAME = {"review": "HOLD_REFRAME", "defect": "CONTRAST", "source_check": "The rival leaves the action unchanged."}
 
 
 @pytest.mark.parametrize("second", ["CLEAR", "HOLD", "HOLD_REFRAME", "RETURN_TO_MAKER"])
@@ -616,7 +642,7 @@ def test_linked_reframe_costs_one_correction_and_no_new_run(tmp_path, inputs, se
     assert "reframe" not in plan and "source_check" not in plan
     with pytest.raises(ValueError, match="expected plan-check"):
         send(child, "investigation", inputs["investigation"])
-    send(child, "plan-check", dict(inputs["plan-check"], review=second))
+    send(child, "plan-check", REFRAME if second == "HOLD_REFRAME" else dict(inputs["plan-check"], review=second))
     if second == "CLEAR":
         permit(child, inputs)
         assert send(child, "investigation", inputs["investigation"])["plan"] == plan
@@ -630,7 +656,7 @@ def test_linked_reframe_costs_one_correction_and_no_new_run(tmp_path, inputs, se
 def test_no_reframe_after_local_revision_or_question_return(tmp_path, inputs):
     first, other = tmp_path / "first", tmp_path / "other"
     until(first, inputs, "plan-check")
-    send(first, "plan-check", dict(REFRAME, review="HOLD"))
+    send(first, "plan-check", dict(inputs["plan-check"], review="HOLD"))
     send(first, "plan", dict(inputs["plan"], test="Revision."))
     send(first, "plan-check", REFRAME)
     until(other, inputs, "hypothesize")
@@ -704,9 +730,9 @@ def test_first_notice_window_survives_correction(tmp_path, inputs):
 
 @pytest.mark.parametrize("seconds,overrun", [(.14, False), (.1400001, True)])
 def test_exact_gate_boundary(tmp_path, inputs, seconds, overrun):
-    until(tmp_path, inputs, "gate")
-    result = send(tmp_path, "gate", dict(inputs["gate"], identify_notice_seconds=1.4,
-                                        gate_seconds=seconds))
+    for name in ("identify", "notice"):
+        send(tmp_path, name, inputs[name], seconds=.7)
+    result = send(tmp_path, "gate", inputs["gate"], seconds=seconds)
     assert result["overrun"] is overrun
 
 
@@ -717,7 +743,7 @@ def test_review_propagates_through_gate_overrun(tmp_path, inputs):
     send(root, "integrate", dict(ITERATE, next_phase="identify"))
     record(child, "start", None, parent=root)
     until(child, inputs, "gate")
-    send(child, "gate", dict(inputs["gate"], gate_seconds=7))
+    send(child, "gate", inputs["gate"], seconds=7)
     record(linked, "start", None, parent=child)
     until(linked, inputs, "plan")
     p = dict(inputs["plan"], results_pointer="fresh.log")
@@ -803,6 +829,9 @@ def test_withheld_results_require_independent_stop_record(tmp_path, inputs):
 def test_exact_excerpts_required_at_each_step(tmp_path, inputs, phase):
     until(tmp_path, inputs, phase)
     packet = inputs[phase]
+    if phase == "observation":
+        send(tmp_path, "tally", {"observed": {"timeouts": 1}, "denominator": 8,
+                                 "checked_ranges": [inputs["plan"]["results_pointer"]]})
     with pytest.raises(ValueError, match="outside granted originals"):
         record(tmp_path, phase, json.dumps(packet))
     if phase == "reflection":  # G inherits F verbatim, also compare with the current originals.
@@ -832,3 +861,92 @@ def test_reject_full_log_or_long_excerpts(tmp_path, inputs):
         with pytest.raises(ValueError, match="short single-line"):
             send(tmp_path, "investigation", dict(e, evidence=items))
     assert send(tmp_path, "investigation", e)["evidence"] == e["evidence"]
+
+
+def test_light_is_terminal_and_preserves_one_return(tmp_path, inputs):
+    case = tmp_path / "light"
+    record(case, "start", None, tier="light")
+    runs = json.loads((HERE / "dry-run.json").read_text())
+    for phase in ("identify", "notice"):
+        record(case, phase, json.dumps(runs["fluke"][phase]), sources={"batch.log": HERE / "batch.log"})
+    for phase in ("identify", "notice"):
+        out = json.loads(record(case, phase, json.dumps(inputs[phase]), sources={"batch.log": HERE / "batch.log"}))
+    assert out["pattern_only"] and out["effort_record"]["notice_turns"] == 2
+    assert not list(case.glob("*.time.json"))
+    for phase in ("gate", "question", "authorize", "plan", "release"):
+        with pytest.raises(ValueError, match="closed"):
+            record(case, phase, "{}")
+    with pytest.raises(ValueError, match="light inquiry ends"):
+        record(tmp_path / "child", "start", None, parent=case)
+
+
+def test_blind_tally_before_f_and_consistency_through_g(tmp_path, inputs):
+    until(tmp_path, inputs, "observation")
+    f = inputs["observation"]
+    with pytest.raises(ValueError, match="expected tally"):
+        record(tmp_path, "observation", json.dumps(f))
+    t = dict(observed={"timeouts": 1}, denominator=8, checked_ranges=["batch18.log:1-11"])
+    for bad in ({"ok": True}, dict(t, observed={}), dict(t, denominator=True),
+                dict(t, observed={"timeouts": True}), dict(t, checked_ranges=["batch18.log:3"]),
+                dict(t, observed={"timeouts": float("inf")}), dict(t, denominator=-1)):
+        with pytest.raises(ValueError):
+            send(tmp_path, "tally", bad)
+    assert send(tmp_path, "tally", t) == t
+    with pytest.raises(ValueError, match="expected observation"):
+        send(tmp_path, "tally", t)
+    for bad in (dict(f, observed={"timeouts": 2}), dict(f, denominator=7),
+                dict(f, observed={"timeouts": True})):
+        with pytest.raises(ValueError, match="blind tally"):
+            send(tmp_path, "observation", bad)
+    out = send(tmp_path, "observation", f)
+    g = send(tmp_path, "reflection", inputs["reflection"])
+    assert g["blind_tally"] == out["blind_tally"] == json.loads((tmp_path / "tally1.json").read_text()) == t
+    assert "comparison" not in g and "source_check" not in g
+
+
+def test_long_record_and_exact_column(tmp_path, inputs):
+    until(tmp_path, inputs, "investigation")
+    prefix = "Δοκιμή "
+    line = prefix + "status=timeout " + "x" * 230
+    sources = {"batch18.log": line}
+    example = dict(source_pointer="batch18.log:1", raw_excerpt="status=timeout", start_column=len(prefix)+1)
+    def cite(item):
+        e = dict(inputs["investigation"], evidence=[item])
+        return json.loads(record(tmp_path, "investigation", json.dumps(e), sources=sources))
+    for bad in (dict(example, start_column=0), dict(example, start_column=True),
+                dict(example, start_column=1), dict(example, raw_excerpt="status=ok"),
+                dict(example, source_pointer="batch18.log:1-2"),
+                {k:v for k,v in example.items() if k != "start_column"}):
+        with pytest.raises(ValueError):
+            cite(bad)
+    assert cite(example)["evidence"] == [example]
+
+
+def test_no_manual_times_or_restarts_and_accumulate_returns(tmp_path, inputs):
+    with pytest.raises(ValueError, match="supervisor clock"):
+        record(tmp_path, "identify", json.dumps(inputs["identify"]), sources={"batch.log": HERE / "batch.log"})
+    runs = json.loads((HERE / "dry-run.json").read_text())
+    for pair in (runs["fluke"], inputs):
+        for step in ("identify", "notice"):
+            send(tmp_path, step, pair[step], seconds=1)
+    with pytest.raises(ValueError, match="unexpected"):
+        record(tmp_path, "gate", json.dumps(inputs["gate"] | dict(identify_notice_seconds=900, gate_seconds=1)))
+    record(tmp_path, "begin", None)
+    with pytest.raises(ValueError, match="clock already"):
+        record(tmp_path, "begin", None)
+    out = json.loads(record(tmp_path, "gate", json.dumps(inputs["gate"])))
+    assert out["identify_notice_seconds"] == 4 and out["gate_seconds"] > 0
+
+
+def test_reframe_delivers_only_neutral_constraint(tmp_path, inputs):
+    root, child = tmp_path / "first", tmp_path / "child"
+    until(root, inputs, "plan-check")
+    for bad in (None, "PRIVATE", "use proposed rival"):
+        with pytest.raises(ValueError):
+            send(root, "plan-check", dict(REFRAME, defect=bad))
+    send(root, "plan-check", dict(REFRAME, defect="MEASURE", source_check="PRIVATE"))
+    record(child, "start", None, parent=root)
+    hint = json.loads((child / "case.json").read_text())["constraint"]
+    assert "rate" in hint and "PRIVATE" not in hint
+    c = send(child, "question", inputs["question"])
+    assert "constraint" not in c and "PRIVATE" not in json.dumps(c)

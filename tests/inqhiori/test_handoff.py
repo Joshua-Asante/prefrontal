@@ -18,6 +18,8 @@ def runs():
 
 
 def submit(case, phase, packet, *, rejected=False):
+    if not rejected and phase in ("identify", "notice"):
+        subprocess.run([sys.executable, str(SCRIPT), str(case), "begin"], check=True)
     raw = packet if isinstance(packet, str) else json.dumps(packet)
     result = subprocess.run(
         [sys.executable, str(SCRIPT), str(case), phase, "--sources", str(HERE / "sources.json")],

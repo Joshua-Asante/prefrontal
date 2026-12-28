@@ -25,4 +25,7 @@ but cannot serve as one. Report gaps plainly. Keep all fields free of reasoning
 traces, instructions, explanations, hypotheses, fixes and Gate proposals.
 Only the independent Checker can issue a verdict.
 
-Quote complete original lines verbatim, including spacing. Use exact line numbers when available.
+Use exact line numbers when available. Quote whole lines including spaces.
+For a line longer than 200 characters, a single-line citation may instead
+include `start_column` (one-based character index) and an exact excerpt up
+to 200 characters. Keep numeric values intact. Never add ellipses.

@@ -7,7 +7,7 @@ import posixpath
 import re
 import sys
 from datetime import date, datetime, timezone
-from decimal import Decimal
+from time import monotonic_ns
 from pathlib import Path
 from uuid import uuid4
 
@@ -62,18 +62,18 @@ def notice(a, b):
     fields(turns, (), ("identify_turns", "notice_turns"))
     require(all(type(n) is int and n == 1 for n in turns.values()), "expected one turn per role")
 
-    cited = {i["source_pointer"]: i["raw_excerpt"] for i in a["instances"]}
+    cited = {i["source_pointer"]: (i["raw_excerpt"], i.get("start_column")) for i in a["instances"]}
     confirmed = b["verified_instances"]
     require(isinstance(confirmed, list), "expected a list of confirmed events")
     events, quotes = set(), {}
     for item in confirmed:
-        fields(item, ("event_id", "source_pointer", "raw_excerpt"))
+        citation(item, event=True)
         pointer = item["source_pointer"]
         event = item["event_id"].strip().casefold()
         require(pointer in cited, "uncited location")
         require(event not in events and pointer not in quotes, "repeated event or location")
         events.add(event)
-        quotes[pointer] = item["raw_excerpt"]
+        quotes[pointer] = (item["raw_excerpt"], item.get("start_column"))
     if quotes != cited or len(quotes) != len(a["instances"]):
         require(not is_none(b["framing_corrections"]), "flag evidence changes")
     if b["verdict"] == "PASS_TO_GATE":
@@ -88,7 +88,7 @@ PAIRS = [
 ]
 MAKERS = {pair[0] for pair in PAIRS}
 PHASES = [phase for pair in PAIRS for phase in pair[:2]] + [
-    "gate", "plan", "plan-check", "authorize", "release", "close", "start",
+    "begin", "gate", "plan", "plan-check", "authorize", "release", "tally", "close", "start",
 ]
 FINDINGS = {
     "VALID": {"SUPPORTED_IN_SCOPE", "FALSIFIED_IN_SCOPE", "PRACTICALLY_NULL", "AMBIGUOUS"},
@@ -98,6 +98,14 @@ FINDINGS = {
 NULLS = {"AMBIGUOUS", "PRACTICALLY_NULL"}
 TARGETS = {"identify": 0, "question": 1, "hypothesize": 1, "investigation": 2}
 ACTIONS = ("pass", "fail", "uncertain")
+
+
+REFRAME_HINTS = {
+    "MEASURE": "Use the measure and horizon defined by the terms. Distinguish a rate from a count.",
+    "CONTRAST": "Use alternatives that imply different actions under the governing terms.",
+    "SCOPE": "Keep the question within the original population, time window and decision.",
+    "NEUTRALITY": "Remove assumptions about the cause and include the competing answer.",
+}
 
 
 def read(path):
@@ -180,8 +188,7 @@ def next_step(case, history):
                 if not path.exists():
                     return "plan", path, revision, accepted
                 accepted["plan"] = read(path)
-                if not accepted["plan"]["review_requested"]:
-                    break
+                require(accepted["plan"]["review_requested"], "uncleared legacy plan")
                 review = case / f"plan-check{suffix}.json"
                 if not review.exists():
                     return "plan-check", review, revision, accepted
@@ -192,6 +199,8 @@ def next_step(case, history):
                     break
                 if decision == "HOLD_REFRAME" or history.get("reframe"):
                     accepted["reframe"] = decision == "HOLD_REFRAME"
+                    if accepted["reframe"]:
+                        accepted["constraint"] = REFRAME_HINTS[review_record["defect"]]
                     return None, None, revision, accepted
             else:
                 return None, None, 2, accepted
@@ -205,6 +214,11 @@ def next_step(case, history):
             if not submission.exists():
                 return maker, submission, attempt, accepted
             accepted[maker] = read(submission)
+            if checker == "observation":
+                tally_path = case / f"tally{attempt}.json"
+                if not tally_path.exists():
+                    return "tally", tally_path, attempt, accepted
+                accepted["tally"] = read(tally_path)
             if not reply.exists():
                 return checker, reply, attempt, accepted
             accepted[checker] = read(reply)
@@ -215,6 +229,8 @@ def next_step(case, history):
                 return None, None, attempt, accepted
             break
         if checker == "notice":
+            if history["tier"] == "light":
+                return None, None, attempt, accepted
             gate = case / "gate.json"
             if not gate.exists():
                 return "gate", gate, 1, accepted
@@ -225,7 +241,7 @@ def next_step(case, history):
 
 
 def new_history(case):
-    return {"case": str(case), "case_id": str(uuid4()), "resume": 0, "carried": {}, "prior_attempts": 0,
+    return {"tier": "full", "case": str(case), "case_id": str(uuid4()), "resume": 0, "carried": {}, "prior_attempts": 0,
             "prior_nulls": 0, "attempt_limit": None, "used": []}
 
 
@@ -235,13 +251,17 @@ def history_for(case):
     return history
 
 
-def start(case, parent, prior_attempts, prior_nulls):
+def start(case, parent, prior_attempts, prior_nulls, tier):
     """Reserve one serial continuation per parent. Never take counts from a Maker."""
     require(not any(case.iterdir()), "start requires an empty case")
     history = new_history(case)
+    require(tier in (None, "full", "light"), "unknown inquiry tier")
+    history["tier"] = tier or "full"
     if parent is not None:
+        require(history["tier"] == "full", "cannot downgrade linked work")
         parent = parent.resolve()
         previous = history_for(parent)
+        require(previous["tier"] == "full", "light inquiry ends at Notice")
         step, _, attempt, accepted = next_step(parent, previous)
         require(step is None, "parent is still open")
         history.update(parent=str(parent), used=previous["used"],
@@ -263,6 +283,7 @@ def start(case, parent, prior_attempts, prior_nulls):
                 require(attempt == 1 and not previous.get("reframe") and not (parent / "C2.json").exists(),
                         "correction already used")
                 # No outcomes opened. Keep the previous formulation private to the coordinator.
+                history["constraint"] = accepted["constraint"]
                 history["reframe"] = formulation(accepted["question"], accepted["hypothesize"])
                 history["resume"] = TARGETS["question"]
             else:
@@ -297,7 +318,17 @@ def start(case, parent, prior_attempts, prior_nulls):
 def evidence(items):
     require(isinstance(items, list) and items, "primary evidence required")
     for item in items:
-        fields(item, ("source_pointer", "raw_excerpt"))
+        citation(item)
+
+
+def citation(item, *, event=False):
+    keys = ["source_pointer", "raw_excerpt"]
+    if event:
+        keys.append("event_id")
+    fields(item, keys, ("start_column",) if "start_column" in item else ())
+    if "start_column" in item:
+        require(type(item["start_column"]) is int and item["start_column"] > 0,
+                "expected a positive one-based column")
 
 
 def distinct(a, b):
@@ -353,6 +384,13 @@ def check_excerpts(items, sources):
         end = len(lines) if hi == math.inf else hi
         require(lo <= end <= len(lines), "citation outside original")
         excerpt = item["raw_excerpt"]
+        if "start_column" in item:
+            require(lo == hi and len(lines[lo - 1]) > 200 and 1 <= len(excerpt) <= 200,
+                    "column excerpts need one long line and at most 200 characters")
+            offset = item["start_column"] - 1
+            require(lines[lo - 1][offset:offset + len(excerpt)] == excerpt,
+                    "excerpt differs from original at column")
+            continue
         # Match a contiguous sequence of whole records. Reject truncated numbers too.
         window = "\n" + "\n".join(lines[lo - 1:end]) + "\n"
         require("\n" + excerpt + "\n" in window, "excerpt differs from original")
@@ -546,14 +584,44 @@ def investigation(p, accepted):
     p["release_receipt"] = accepted["receipt"]
 
 
+def tally_targets(investigation):
+    """Reveal the minimum set of primary locators before E. No predictions or labels."""
+    stop = investigation.get("stop_record_pointer")
+    targets = [stop] if stop else []
+    if investigation["release_receipt"]["permission"] == "RELEASE" and (
+            not stop or investigation["execution"] != "NOT_RUN"):
+        targets.append(investigation["plan"]["results_pointer"])
+    return targets
+
+
+def check_tally(p, accepted, sources):
+    fields(p, (), ("observed", "denominator", "checked_ranges"))
+    counts, total = p["observed"], p["denominator"]
+    require(total == "unknown" or type(total) is int and total >= 0,
+            "expected a nonnegative denominator or unknown")
+    require(isinstance(counts, dict) and counts and all(
+        isinstance(k, str) and k.strip() and (type(v) is int or type(v) is float and math.isfinite(v))
+        for k, v in counts.items()), "expected named numeric measurements")
+    expected = tally_targets(accepted["investigation"])
+    require(p["checked_ranges"] == expected, "tally must cover the registered records in order")
+    for pointer in expected:
+        name, lo, hi = span(pointer)
+        # A broken record may be shorter than reserved. Record the inspection
+        # of the reserved window and report missing units in F.
+        require(sources is not None and name in sources, "missing tally original")
+        original = sources[name]
+        text = original.read_text(encoding="utf-8") if isinstance(original, Path) else original
+        require(len(text.splitlines()) >= lo, "empty tally original")
+
+
 def observation(p, accepted):
-    keys = ["verdict", "source_check", "status", "observed", "denominator",
+    keys = ["verdict", "source_check", "status",
             "comparison", "limits", "official_verdict"]
     execution = accepted["investigation"]["execution"]
     override = execution == "INVALID" and p.get("status") == "VALID"
     if override:
         keys += ["override_reason", "complete_run_pointer"]
-    fields(p, keys, ("evidence",))
+    fields(p, keys, ("evidence", "observed", "denominator"))
     require(p["verdict"] == "PASS_TO_REFLECTION", "invalid observation verdict")
     require(p["status"] in FINDINGS, "invalid test status")
     if execution == "NOT_RUN":
@@ -562,6 +630,15 @@ def observation(p, accepted):
     if stop:
         p["stop_record_pointer"] = stop
     run_evidence(p, accepted["plan"], stop if p["status"] != "VALID" else None)
+    tally = accepted["tally"]
+    for key in ("observed", "denominator"):
+        require(json.dumps(p[key], sort_keys=True, allow_nan=False) ==
+                json.dumps(tally[key], sort_keys=True, allow_nan=False),
+                "result differs from blind tally")
+    if p["status"] == "VALID":
+        require(type(p["denominator"]) is int and p["denominator"] > 0,
+                "valid result requires a measured denominator")
+    p["blind_tally"] = tally
     results = accepted["plan"]["results_pointer"]
     if override:
         require(p["complete_run_pointer"] == results and
@@ -578,18 +655,15 @@ def validate(phase, p, accepted, case, history):
     elif phase == "notice":
         notice(accepted["identify"], p)
     elif phase == "gate":
-        fields(p, ("delete", "simplify", "accelerate"), ("identify_notice_seconds", "gate_seconds"))
-        for key in ("identify_notice_seconds", "gate_seconds"):
-            require(type(p[key]) in (int, float) and 0 < p[key] < math.inf, "invalid elapsed time")
-        elapsed = Decimal(str(p["gate_seconds"]))
-        p["overrun"] = elapsed * 10 > Decimal(str(p["identify_notice_seconds"]))
+        fields(p, ("delete", "simplify", "accelerate"))
     elif phase == "question":
         fields(p, ("decision", "question", "scope", "answer_a", "answer_b", "known_gaps"),
                ("evidence",))
         distinct(p["answer_a"], p["answer_b"])
         evidence(p["evidence"])
         anchors = accepted["notice"]["verified_instances"]
-        require(any(all(i[k] == anchor[k] for k in i) for i in p["evidence"] for anchor in anchors),
+        require(any(i == {k: v for k, v in anchor.items() if k != "event_id"}
+                    for i in p["evidence"] for anchor in anchors),
                 "question must cite a confirmed observation")
         p["base_rate_note"] = accepted["notice"]["base_rate_note"]
         p["exclusions"] = accepted["gate"]["delete"]
@@ -607,7 +681,11 @@ def validate(phase, p, accepted, case, history):
     elif phase == "plan":
         plan(p, accepted, case, history)
     elif phase == "plan-check":
-        fields(p, ("review", "source_check"))
+        keys = ["review", "source_check"]
+        if p.get("review") == "HOLD_REFRAME":
+            keys.append("defect")
+            require(p.get("defect") in REFRAME_HINTS, "select a neutral defect code")
+        fields(p, keys)
         require(p["review"] in ("CLEAR", "HOLD", "HOLD_REFRAME"), "invalid plan review")
     elif phase == "authorize":
         check_authorization(p, accepted["scope"])
@@ -632,6 +710,7 @@ def validate(phase, p, accepted, case, history):
         p["release_receipt"] = accepted["receipt"]
         p["official_verdict"] = obs["official_verdict"]
         p["test_status"] = obs["status"]
+        p["blind_tally"] = obs["blind_tally"]
         p["deviations"] = accepted["investigation"]["deviations"]
         p["observation_limits"] = obs["limits"]
         p["evidence"] = obs["evidence"]
@@ -644,14 +723,56 @@ def validate(phase, p, accepted, case, history):
         integrate(p, accepted)
 
 
-def record(case, phase, raw, *, sources=None, review_plan=False, exploratory=False, parent=None,
+def clock_key(phase, attempt):
+    return f"{phase}{attempt}"
+
+
+def gate_budget(case):
+    total = 0
+    for attempt in (1, 2):
+        if not (case / f"A{attempt}.json").exists():
+            break
+        for phase in ("identify", "notice"):
+            total += read(case / f"{clock_key(phase, attempt)}.time.json")["elapsed_ns"]
+    require(total > 0, "missing Identify and Notice time")
+    return total
+
+
+def clock_begin(case, expected, attempt, history):
+    require(expected in ("identify", "notice", "gate") and history["tier"] == "full",
+            "no clock for this step")
+    key = clock_key(expected, attempt)
+    require(not (case / f"{key}.begin.json").exists(), "clock already started")
+    if expected == "gate":
+        gate_budget(case)
+    write(case / f"{key}.begin.json", {"utc": datetime.now(timezone.utc).isoformat(),
+                                       "start_ns": monotonic_ns()})
+
+
+def clock_end(case, phase, attempt, end_ns, packet):
+    key = clock_key(phase, attempt)
+    path = case / f"{key}.begin.json"
+    require(path.exists(), "begin the supervisor clock before dispatch")
+    start = read(path)
+    duration = end_ns - start["start_ns"]
+    require(duration > 0, "invalid elapsed time")
+    if phase == "gate":
+        total = gate_budget(case)
+        packet.update(identify_notice_seconds=total / 1e9, gate_seconds=duration / 1e9,
+                      overrun=duration * 10 > total)
+    write(case / f"{key}.time.json", {**start, "end_ns": end_ns, "elapsed_ns": duration})
+
+
+def record(case, phase, raw, *, _received_ns=None, tier=None, sources=None, review_plan=False, exploratory=False, parent=None,
            prior_attempts=None, prior_nulls=None):
+    end_ns = monotonic_ns() if _received_ns is None else _received_ns
+    require(tier is None or phase == "start", "choose tier only at start")
     require(not (review_plan or exploratory) or phase == "plan", "select review at plan only")
     require(not (review_plan and exploratory), "conflicting review flags")
     case = case.resolve()
     case.mkdir(mode=0o700, parents=True, exist_ok=True)
     if phase == "start":
-        return start(case, parent, prior_attempts, prior_nulls)
+        return start(case, parent, prior_attempts, prior_nulls, tier)
     require(parent is None and prior_attempts is None and prior_nulls is None, "set history only at start")
     new = not (case / "case.json").exists()
     if new:
@@ -659,6 +780,10 @@ def record(case, phase, raw, *, sources=None, review_plan=False, exploratory=Fal
     history = new_history(case) if new else history_for(case)
     expected, target, attempt, accepted = next_step(case, history)
     require(expected is not None, "candidate closed")
+    if phase == "begin":
+        if new:
+            write(case / "case.json", history)
+        return clock_begin(case, expected, attempt, history)
     if phase == "close":
         require(not new, "no open case")
         reason = json.loads(raw, object_pairs_hook=unique_keys)
@@ -672,6 +797,8 @@ def record(case, phase, raw, *, sources=None, review_plan=False, exploratory=Fal
     packet = json.loads(raw, object_pairs_hook=unique_keys)
     submitted = packet.copy() if isinstance(packet, dict) else None
     validate(phase, packet, accepted, case, history)
+    if phase == "tally":
+        check_tally(packet, accepted, sources)
     if phase in ("investigation", "observation", "reflection") and "evidence" in packet:
         if accepted["receipt"]["permission"] == "WITHHOLD":
             require(not any(within(i["source_pointer"], accepted["plan"]["results_pointer"])
@@ -687,7 +814,8 @@ def record(case, phase, raw, *, sources=None, review_plan=False, exploratory=Fal
                 "cannot waive inherited review")
         require(not exploratory or packet["error_limits"] == "logical",
                 "statistical plans require review")
-        packet["review_requested"] = not exploratory
+        require(not exploratory, "full inquiries require plan review, light inquiries stop at Notice")
+        packet["review_requested"] = True
     if attempt == 2 and (phase in MAKERS or phase == "plan"):
         previous = accepted[phase]
         # Compare submitted fields only. Derived context can grow after a hold.
@@ -700,7 +828,11 @@ def record(case, phase, raw, *, sources=None, review_plan=False, exploratory=Fal
             packet.get("verdict") == "RETURN_TO_MAKER"):
         packet["verdict"] = "DISMISS"
         packet["disposition_reason"] = "Return already used. " + packet["disposition_reason"]
+    if phase in ("identify", "notice", "gate") and history["tier"] == "full":
+        clock_end(case, phase, attempt, end_ns, packet)
     if phase == "notice":
+        if history["tier"] == "light" and packet["verdict"] == "PASS_TO_GATE":
+            packet["pattern_only"] = True
         packet["effort_record"] = dict.fromkeys(packet["effort_record"], attempt)
     if new:
         write(case / "case.json", history)
@@ -711,11 +843,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case", type=Path)
     parser.add_argument("phase", choices=PHASES)
+    parser.add_argument("--tier", choices=("full", "light"), help="set only at start, default full")
     parser.add_argument("--sources", type=Path, help="trusted JSON mapping source IDs to original files")
     review = parser.add_mutually_exclusive_group()
     review.add_argument("--review-plan", action="store_true", help="require a plan check (default)")
     review.add_argument("--exploratory", action="store_true",
-                        help="waive review only for free, read-only exploration without commitments")
+                        help="retired, use start --tier light for observation only")
     parser.add_argument("--parent", type=Path, help="continue a terminal case at start")
     parser.add_argument("--prior-attempts", type=int, help="include outside attempts at start")
     parser.add_argument("--prior-nulls", type=int, help="include outside nulls at start")
@@ -723,7 +856,7 @@ if __name__ == "__main__":
     try:
         if args.sources:
             args.sources = source_files(args.sources)
-        raw = None if args.phase == "start" else sys.stdin.buffer.read()
+        raw = None if args.phase in ("start", "begin") else sys.stdin.buffer.read()
         output = record(raw=raw, **vars(args))
         if output is not None:
             print(output)

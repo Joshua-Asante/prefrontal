@@ -1,50 +1,85 @@
-# Supervised transfer on Linux
+# Supervised role workers
 
-Use a trusted supervisor process, a separate outcome custodian and a new
-session for each dispatch. Keep their data out of shared paths. Use a
-read-only skill installation. Do not run an agent in the supervisor process.
-The transport needs Linux, Python 3.11+ and libseccomp. If unavailable,
-use workers with independently isolated filesystems or stop.
+The trusted supervisor owns the case, authorization, original source grants,
+program selection and audit archive. A separate custodian controls first
+access. For automated roles, use the Linux launcher in
+[`scripts/channel.py`](scripts/channel.py) or a comparably isolated runner.
+Stop if independent isolation or read access to originals is unavailable.
 
-From the skill's scripts directory, the supervisor can use this API.
+## Installation and trust
+
+Use Linux with Python 3.11+, a trusted local Docker service at
+`/var/run/docker.sock` and a preinstalled, operator-approved
+`python:3.12-slim` runtime. Install the skill and reviewed role programs
+read-only. The supervisor has Docker access. Never give a role that
+access. The launcher resolves the installed runtime without pulling it,
+checks the created container configuration before sending data and removes
+the container after completion, failure or timeout.
+
+Each invocation, including Gate, a return or plan revision, gets a fresh
+container with an unprivileged identity, private PID and IPC namespaces, a
+read-only root, no host mounts, no network, dropped capabilities, no privilege
+gain, resource limits and no Docker logging. Anonymous standard streams
+carry JSON. An individual reply is limited to 64 KiB. There are no persistent
+named pipes. Code and its children run in the same container.
+
+The kernel, Docker service, supervisor, reviewed programs and source selection
+remain trusted. This launcher supports standalone automated roles. It cannot
+isolate an external chat or a remote tool. Never attach a general-purpose
+agent with host access to this channel. For model roles, a separate controller
+must enforce the same per-dispatch input and tool restrictions outside the
+model, including disabling unassigned connectors, shell, memory and delegation.
+Use a separate VM if the host kernel is outside the trust boundary.
+
+## Supervisor API
+
+Import from the skill's scripts directory. Set up an archive outside role
+access. Supply a private directory or a memory-only case. Archive each entry
+once, keep the clocks on one host and stop on loss of state.
 
 ```python
 import channel, handoff
 
-case = channel.PrivateCase("one-census", archive)
-# archive(name, bytes) must preserve each entry outside role access.
-# Create an empty private temporary folder per dispatch.
-raw = channel.serve(folder, phase, role_text, packets, originals, log)
-emitted = handoff.record(case, phase, raw, sources=originals)
+case = channel.PrivateCase("census", archive)  # archive(name, bytes)
+handoff.record(case, "start", None, tier="full")
+# For each pending role supply only that phase's approved source texts.
+packet = channel.dispatch(case, programs, originals, grants, log)
 ```
 
-- `PrivateCase` disables process dumping and keeps the live case in supervisor
-  memory. Archive each entry once to protected storage. Preserve the custody
-  log separately. Stop on loss of state. The coordinator alone submits
-  Gate, history, permission and first-access records.
-- Select only the original source texts for this role, including surrounding
-  records. Supply the exact role text (Investigation for plan) and decoded
-  helper outputs keyed as in `channel.INPUTS`. Each Checker has one packet.
-  Include only factual custody records with the post-release originals.
-  Never expose history, scratchpads, the case, or review commentary. Screen
-  free text before dispatch. Never copy replies by hand.
-- Run `serve` in a dedicated task. It creates one-use pipes in the folder.
-  Pass only the role operation and client command to a fresh session.
-  `log(action, pid, input_bytes, output_bytes)` records each transfer with
-  system UTC and monotonic time. Keep these records private and append-only.
-  The default deadline is 300 seconds per dispatch. Abort on timeout, client
-  failure or malformed input. Remove the temporary folder after each session.
-- In the session, run `python3 -I -B /path/to/channel.py FOLDER read` once.
-  Submit one JSON object on stdin to the same command ending in `reply`.
-  For Observation, after `read`, first submit a factual count object with
-  `tally`, then use `packet` to read E before `reply`. The server controls
-  ordering and records the tally separately. Each input is limited to 64 KiB.
-- The client opens its pipes, restricts system calls, then tests that opening
-  its script and opening a write target are denied before exchanging data.
-  Only the assigned bytes traverse the pipes. The supervisor must trust the
-  client installation and control access to the active grant.
+- `programs` maps phase names to preapproved standalone Python source.
+  Supply a separate domain implementation for each role. Never take code,
+  grants or paths from packets. The kit supplies the runner and role
+  specifications. It cannot choose an appropriate domain measurement.
+- `grants` maps each phase to an independently approved list of canonical
+  source IDs for that dispatch. `originals` maps those exact IDs to original
+  UTF-8 text. The supervisor must provide only approved records, preserve
+  line coordinates and keep all deciding ranges sealed through clearance
+  and permission. Supply a separate stop record when appropriate. Do not
+  share a whole file if only a range is granted. For a partial file preserve
+  line coordinates with empty lines outside the approved range.
+- `log(event)` stores private dispatch, effective configuration, timing,
+  transfer, submission and teardown events. Protect this archive as raw data.
+  Screen free text at every handoff before launching the next worker.
+  Any worker error or missing receipt stops the dispatch. Close the case
+  with a reason and preserve the archive. Never silently start over.
 
-The filter confines the transfer client. It cannot restrict unrelated tools
-available to a model, attest session identity or protect a pipe from a
-hostile peer with the same OS identity. Use distinct host identities or
-separate workers for mutually untrusted participants or sensitive data.
+Each program defines `run(data)` returning the role's JSON object. No stdin,
+stdout, live calls or module-level work. The runner passes `role`, `originals`
+and `packets` keyed exactly as in `channel.INPUTS`. Additional fields are
+`allowance_seconds` for Gate, `correction` for the returning Maker, or
+`constraint` for a linked Question correction. Only the assigned role gets
+those fields. The supervisor starts each active A, B and Gate clock at
+the start signal after input readiness and ends it on reply. Provisioning,
+input transfer and teardown have separate event times.
+
+Observation also defines `tally(data)`. Its first input contains only the
+role, originals and ordered `targets`. The supervisor commits the tally
+through the helper before sending `packets.investigation` and `tally` to
+the same worker. Acknowledgement precedes comparison. See
+[Observation](observation.md) for the schema. An interrupted tally cannot
+authorize a new trial.
+
+The supervisor alone records `authorize`, `release`, `start` and `close`
+through the helper. Never pass supervisor privileges or review discussions
+to a worker. The helper validates receipts. Only the custodian can attest
+to actual first access.

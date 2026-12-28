@@ -31,3 +31,8 @@ maps, unjustified tolerances, unresolved overlap or excessive error. Use
 `HOLD_REFRAME` when fixing the question, answers, claim, rival or predictions
 is necessary. Identify the defect in `source_check`. Keep outcomes sealed on
 either hold. No verdict authorizes action.
+
+Only on `HOLD_REFRAME` include one extra field, `defect`, with one of
+`MEASURE`, `SCOPE`, `CONTRAST` or `NEUTRALITY`. The helper turns the
+code into a fixed neutral instruction for a fresh Question Maker. The
+coordinator keeps the previous formulation and review private.

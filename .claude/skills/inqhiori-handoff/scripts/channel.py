@@ -1,25 +1,49 @@
-"""Linux one-use role transport. The supervisor owns the case and all source grants."""
+"""Supervisor only. Run one reviewed Python role per disposable Linux container."""
 
 import ctypes
 import io
-from contextlib import contextmanager
-import errno
 import json
 import os
-import select
-import stat
 import sys
+from contextlib import contextmanager
+import re
+import selectors
+import subprocess
 import time
+from datetime import datetime, timezone
 from pathlib import Path
+from uuid import uuid4
+
+import handoff
 
 INPUTS = {
-    "identify": (), "notice": ("identify",), "question": ("notice", "gate"),
-    "hypothesize": ("question",), "plan": ("question", "hypothesize"),
-    "plan-check": ("plan",), "investigation": ("plan", "authorization"),
-    "observation": ("investigation",), "reflection": ("plan", "observation"),
-    "integrate": ("reflection",),
+    "identify": (), "notice": ("identify",), "gate": ("notice",),
+    "question": ("notice", "gate"), "hypothesize": ("question",),
+    "plan": ("question", "hypothesize"), "plan-check": ("plan",),
+    "investigation": ("plan", "authorization"), "observation": ("investigation",),
+    "reflection": ("plan", "observation"), "integrate": ("reflection",),
 }
 MAX_REPLY = 65536
+IMAGE = "python:3.12-slim"
+DOCKER = ["docker", "--host=unix:///var/run/docker.sock"]
+# These are protocol instructions. The role module is trusted deployment code.
+# No source, response, packet or case identifier is interpolated into the program.
+BOOT = """
+import json, os
+os.environ.clear()
+def _worker_main():
+    data = json.loads(input())
+    print('{"ready":true}', flush=True)
+    if input() != 'go':
+        raise ValueError("no start signal")
+    if "targets" in data:
+        print(json.dumps(tally(data), allow_nan=False), flush=True)
+        data.update(json.loads(input()))
+        print('{"loaded":true}', flush=True)
+        if input() != 'compare':
+            raise ValueError("missing comparison signal")
+    print(json.dumps(run(data), allow_nan=False), flush=True)
+"""
 
 
 class PrivateCase:
@@ -72,125 +96,159 @@ class Entry:
         self.case.entries[self.key] = data
 
 
-def confine():
-    """After opening the two pipes, deny filesystem access and new connections."""
-    lib = ctypes.CDLL("libseccomp.so.2")
-    lib.seccomp_init.restype = ctypes.c_void_p
-    lib.seccomp_rule_add.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_int, ctypes.c_uint]
-    lib.seccomp_load.argtypes = [ctypes.c_void_p]
-    ctx = lib.seccomp_init(0x50000 | errno.EPERM)  # SCMP_ACT_ERRNO
-    if not ctx:
-        raise RuntimeError("cannot create filter")
-    for name in b"read write close exit exit_group rt_sigreturn brk mmap munmap mremap futex".split():
-        number = lib.seccomp_syscall_resolve_name(name)
-        if number < 0 or lib.seccomp_rule_add(ctx, 0x7fff0000, number, 0):
-            raise RuntimeError("cannot allow required pipe operations")
-    if lib.seccomp_load(ctx):
-        raise RuntimeError("cannot confine transport")
-    for path, flags in ((__file__, os.O_RDONLY), ("/dev/null", os.O_WRONLY)):
-        try:
-            os.open(path, flags)
-        except PermissionError as error:
-            if error.errno == errno.EPERM:
-                continue
-        raise RuntimeError("filesystem denial check failed")
+def event(log, kind, **values):
+    log(dict(event=kind, utc=datetime.now(timezone.utc).isoformat(),
+             monotonic_ns=time.monotonic_ns(), **values))
 
 
-def pipe(path, flags):
-    fd = os.open(path, flags | os.O_NOFOLLOW | os.O_NONBLOCK)
-    if not stat.S_ISFIFO(os.fstat(fd).st_mode):
-        os.close(fd)
-        raise ValueError("expected a pipe")
-    os.set_blocking(fd, True)
-    return fd
+def docker(*args, seconds=20):
+    return subprocess.run([*DOCKER, *args], stdin=subprocess.DEVNULL, capture_output=True,
+                          check=True, timeout=seconds, text=True).stdout.strip()
 
 
-def transmit(fd, data):
-    while data:
-        data = data[os.write(fd, data):]
+def inspect_worker(container, uid):
+    # Ask only for the assigned isolation properties. Keep the environment private.
+    template = ("{{.Id}} {{.HostConfig.NetworkMode}} {{.HostConfig.ReadonlyRootfs}} "
+                "{{.Config.User}} {{.HostConfig.Memory}} {{.HostConfig.NanoCpus}} "
+                "{{.HostConfig.PidsLimit}} {{.HostConfig.CapDrop}} {{.HostConfig.SecurityOpt}} "
+                "{{.HostConfig.LogConfig.Type}} {{len .Mounts}} {{.HostConfig.Privileged}} "
+                "{{.HostConfig.IpcMode}} {{if .HostConfig.PidMode}}shared{{else}}private{{end}}")
+    policy = docker("inspect", "-f", template, container)
+    expected = (f"{container} none true {uid}:{uid} 134217728 1000000000 16 [ALL] "
+                "[no-new-privileges] none 0 false private private")
+    handoff.require(policy == expected, "worker isolation policy unavailable")
+    return policy
 
 
-def client(folder, action):
-    if action not in ("read", "packet", "tally", "reply"):
-        raise ValueError("unknown operation")
-    # Open only the current operation. No role data enters this process until confined.
-    rx = pipe(folder / (action + ".out"), os.O_RDONLY)
-    tx = pipe(folder / (action + ".in"), os.O_WRONLY)
-    os.closerange(3, rx)
-    os.closerange(rx + 1, tx)
-    os.closerange(tx + 1, 1048576)
-    pid = os.getpid()
-    confine()
-    raw = b""
-    if action in ("reply", "tally"):
-        raw = sys.stdin.buffer.read(MAX_REPLY + 1)
-        if not raw.strip() or len(raw) > MAX_REPLY:
-            raise ValueError("empty or oversized reply")
-    transmit(tx, str(pid).encode() + b" " + str(len(raw)).encode() + b"\n" + raw)
-    os.close(tx)
-    # The supervisor keeps the write end open until the complete response is sent.
-    while block := os.read(rx, 65536):
-        transmit(1, block)
-    os.close(rx)
-
-
-def receive(fd, deadline):
-    buf = b""
-    while len(buf) <= MAX_REPLY + 64:
-        if not select.select([fd], [], [], max(0, deadline - time.monotonic()))[0]:
-            raise TimeoutError("role grant expired")
-        buf += os.read(fd, 65536)
-        header, sep, raw = buf.partition(b"\n")
-        if sep:
-            pid, size = map(int, header.split())
-            if not 0 <= size <= MAX_REPLY or len(raw) > size:
-                raise ValueError("invalid message size")
-            if len(raw) == size:
-                return pid, raw
-    raise ValueError("invalid transport message")
-
-
-def serve(folder, phase, role, packets, originals, log, timeout=300):
-    """Serve exactly the allowlisted inputs. Return the original response bytes."""
-    if set(packets) != set(INPUTS[phase]):
-        raise ValueError("wrong role inputs")
-    deadline = time.monotonic() + timeout
-    bundle = {"role.md": role, "originals": originals}
-    if phase == "observation":
-        steps = [("read", bundle), ("tally", None), ("packet", packets)]
-    else:
-        steps = [("read", {**bundle, "packets": packets})]
-    steps.append(("reply", None))
-    for action, data in steps:
-        incoming, outgoing = (folder / (action + ext) for ext in (".in", ".out"))
-        os.mkfifo(incoming, 0o600)
-        with incoming.open("r+b", buffering=0) as tx:
-            os.mkfifo(outgoing, 0o600)
-            with outgoing.open("r+b", buffering=0) as rx:
-                pid, raw = receive(tx.fileno(), deadline)
-                incoming.unlink()
-                outgoing.unlink()
-                if data is None:
-                    obj = json.loads(raw)
-                    if not isinstance(obj, dict):
-                        raise ValueError("expected a JSON object")
-                    if action == "tally" and not obj:
-                        raise ValueError("missing independent tally")
-                    response = b"received\n"
+def exchange(proc, request, deadline):
+    """Send one line and read one bounded response. EOF and expiry are terminal."""
+    wire = request if isinstance(request, str) else json.dumps(request, allow_nan=False)
+    pending = memoryview((wire + "\n").encode())
+    response = bytearray()
+    with selectors.DefaultSelector() as sel:
+        os.set_blocking(proc.stdin.fileno(), False)
+        sel.register(proc.stdin, selectors.EVENT_WRITE)
+        sel.register(proc.stdout, selectors.EVENT_READ)
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or not (available := sel.select(remaining)):
+                raise TimeoutError("worker expired")
+            for key, _ in available:
+                if key.fileobj is proc.stdin:
+                    pending = pending[os.write(proc.stdin.fileno(), pending[:4096]):]
+                    if not pending:
+                        sel.unregister(proc.stdin)
                 else:
-                    if raw:
-                        raise ValueError("unexpected input")
-                    response = (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode()
-                log(action, pid, raw, response)
-                # Bound writes too, even if a client leaves before draining the pipe.
-                os.set_blocking(rx.fileno(), False)
-                while response:
-                    left = max(0, deadline - time.monotonic())
-                    if not select.select([], [rx.fileno()], [], left)[1]:
-                        raise TimeoutError("role reader unavailable")
-                    response = response[os.write(rx.fileno(), response[:4096]):]
-    return raw
+                    block = os.read(proc.stdout.fileno(), 8192)
+                    if not block:
+                        raise EOFError("worker exited before reply")
+                    response.extend(block)
+                    handoff.require(len(response) <= MAX_REPLY, "oversized response")
+                    if b"\n" in response:
+                        handoff.require(not pending and response.count(b"\n") == 1
+                                        and response.endswith(b"\n"), "unexpected worker framing")
+                        return bytes(response)
 
 
-if __name__ == "__main__":
-    client(Path(sys.argv[1]), sys.argv[2])
+def isolated(program, bundle, log, on_start, on_tally, on_reply, *, timeout=60):
+    """No shell, forwarded credentials, bind mounts, network or shared IPC."""
+    uid = 10000 + uuid4().int % 50000
+    name = "inq-" + uuid4().hex
+    options = ["--name", name, "--pull=never", "--network=none", "--read-only",
+               "--user", f"{uid}:{uid}", "--cap-drop=ALL", "--security-opt=no-new-privileges",
+               "--pids-limit=16", "--memory=128m", "--cpus=1", "--ipc=private",
+               "--log-driver=none", "--interactive", "--entrypoint", "python3"]
+    for key in ("HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY"):
+        options.extend(["--env", key + "=", "--env", key.lower() + "="])
+    # Resolve the preinstalled runtime once per dispatch. Refuse automatic pulls.
+    image = docker("image", "inspect", "-f", "{{.Id}}", IMAGE)
+    code = BOOT + "\n" + program + "\n_worker_main()\n"
+    proc = None
+    container = docker("create", *options, image, "-I", "-B", "-u", "-c", code)
+    handoff.require(re.fullmatch("[0-9a-f]{64}", container), "invalid container id")
+    try:
+        policy = inspect_worker(container, uid)
+        event(log, "created", worker=name, uid=uid, policy=policy)
+        deadline = time.monotonic() + timeout
+        proc = subprocess.Popen([*DOCKER, "start", "--attach", "--interactive", container],
+                                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, bufsize=0)
+        handoff.require(json.loads(exchange(proc, bundle, deadline)) == {"ready": True},
+                        "worker did not acknowledge input")
+        event(log, "ready", worker=name)
+        on_start()
+        raw = exchange(proc, "go", deadline)
+        if "targets" in bundle:
+            followup = on_tally(raw)
+            event(log, "tally_accepted", worker=name)
+            handoff.require(json.loads(exchange(proc, followup, deadline)) == {"loaded": True},
+                            "E delivery failed")
+            event(log, "packet_loaded", worker=name)
+            raw = exchange(proc, "compare", deadline)
+        end = handoff.monotonic_ns()
+        event(log, "received", worker=name, size=len(raw))
+        proc.stdin.close()
+        handoff.require(proc.wait(timeout=max(0, deadline - time.monotonic())) == 0
+                        and not proc.stdout.read(1), "unclean worker exit")
+    finally:
+        try:
+            docker("rm", "--force", container)
+            event(log, "removed", worker=name)
+        finally:
+            if proc is not None:
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait()
+                proc.stdin.close()
+                proc.stdout.close()
+    return on_reply(raw, end)
+
+
+def dispatch(case, programs, originals, grants, log, *, timeout=60):
+    """The coordinator owns all inputs. No role chooses a phase, source or executable."""
+    history = handoff.history_for(case)
+    phase, _, attempt, accepted = handoff.next_step(case, history)
+    handoff.require(phase != "observation", "interrupted blind review requires closure")
+    if phase == "tally":
+        phase = "observation"
+    handoff.require(phase in INPUTS, "supervisor step or closed case")
+    handoff.require(set(originals) == set(grants[phase]) and
+                    all(isinstance(s, str) for s in originals.values()), "source grant mismatch")
+    if phase in ("investigation", "observation", "reflection", "integrate"):
+        reserved = handoff.span(accepted["plan"]["results_pointer"])[0]
+        if accepted["receipt"]["permission"] == "WITHHOLD":
+            handoff.require(reserved not in originals, "withheld source")
+    role = "investigation" if phase == "plan" else phase
+    text = Path(__file__).resolve().parents[1].joinpath(role + ".md").read_text(encoding="utf-8")
+    packets = {key: accepted[key] for key in INPUTS[phase]}
+    bundle = {"role": text, "originals": originals}
+    if phase == "observation":
+        bundle["targets"] = handoff.tally_targets(packets["investigation"])
+    else:
+        bundle["packets"] = packets
+    if phase == "question" and "constraint" in history:
+        bundle["constraint"] = history["constraint"]
+    if attempt == 2 and phase in handoff.MAKERS:
+        checker = next(pair[1] for pair in handoff.PAIRS if pair[0] == phase)
+        bundle["correction"] = accepted[checker]["disposition_reason"]
+    if phase == "plan" and attempt == 2:
+        bundle["correction"] = handoff.read(case / "plan-check.json")["source_check"]
+    if phase == "gate":
+        bundle["allowance_seconds"] = handoff.gate_budget(case) / 1e10
+    event(log, "dispatch", case=history["case_id"], phase=phase, attempt=attempt, bundle=bundle)
+
+    def begin():
+        if phase in ("identify", "notice", "gate") and history["tier"] == "full":
+            handoff.record(case, "begin", None)
+
+    def commit_tally(raw):
+        tally = handoff.record(case, "tally", raw, sources=originals)
+        followup = {"tally": json.loads(tally), "packets": packets}
+        event(log, "tally_recorded", followup=followup)
+        return followup
+
+    def finish(raw, end):
+        event(log, "submission", phase=phase, raw=raw.decode())
+        return json.loads(handoff.record(case, phase, raw, sources=originals, _received_ns=end))
+
+    return isolated(programs[phase], bundle, log, begin, commit_tally, finish, timeout=timeout)

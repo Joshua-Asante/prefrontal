@@ -116,6 +116,11 @@ checks that rejection, restores the original line, then checks the independent
 Notice reply. The fixture manifest also maps a timestamp to a single record.
 The sequence tests insert supervisor and custodian inputs to exercise ordering,
 scope and stop handling. Their generated times demonstrate validation only.
-Linux transport tests run the constrained client, check single use and require
-a tally before E. A live audit still needs fresh sessions and a separate
-custodian, system clock and protected dispatch archive.
+The current tests supply deterministic monotonic times and structured
+measurements for the historical fixtures without changing saved replies.
+They check the light stop, full plan review, neutral reframe, long-line
+columns, clock accumulation, immutable tally, source grants, failure
+cleanup and ordering. The transport unit tests simulate Docker metadata.
+Linux subprocess tests exercise actual anonymous streams. The separate
+prospective exercise runs the real container launcher with a custodian,
+system clocks and a protected dispatch archive.

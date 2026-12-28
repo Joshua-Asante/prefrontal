@@ -16,13 +16,27 @@ Keep reserved outcomes sealed through plan review and until release is allowed.
 | [5 · Investigation](investigation.md) → E | [6 · Observation](observation.md) → F | `PASS_TO_REFLECTION` admits a faithful record, even for a broken or missing test. |
 | [7 · Reflection](reflection.md) → G | [8 · Integrate and/or Iterate](integrate.md) → H | Recommend an update, another inquiry, both or closure without an update. |
 
+## Choose the scope once
+
+- **Light** is read-only pattern recognition. Run Identify and independent
+  Notice with their original evidence and one-return cap. A passing B carries
+  `pattern_only: true`. Its verdict records eligibility only. The case is
+  terminal, with no Gate, test, cause, action, iteration or belief update.
+  Use this for a small observation with no commitment.
+- **Full** is the default. Use it for testing, forecasting, statistical claims,
+  decisions, reliance, spending, promotion or any uncertainty about scope.
+  All four pairs and independent plan review are required to reach integration.
+  Never promote or link a light result into a full test. Reopen the originals
+  in a new full inquiry, preserve all prior history and reserve fresh outcomes.
+
 ## Isolate each review
 
 - The coordinator routes validated output. Use distinct Makers and a new
   Checker per review, including returns. Nobody reviews their own work.
-  In Codex use `spawn_agent(fork_turns="none", ...)`. Elsewhere start a clean
+  Start a clean
   session with no shared conversation, memory or inherited instructions from
-  the Maker. Stop if isolation or direct source access is unavailable.
+  the Maker. A fresh context such as `fork_turns="none"` alone cannot
+  confine tools. Stop if isolation or direct source access is unavailable.
 - Give a Checker **only** its static role, one emitted packet and read-only
   access to the authorized raw sources including necessary surrounding records.
   Never forward this guide, project history, scratchpads, previous verdicts,
@@ -39,7 +53,7 @@ Keep reserved outcomes sealed through plan review and until release is allowed.
   return becomes `DISMISS`. No fresh case to shop for a verdict. A correction
   grants no new trial. Anyone may stop an open case with a reason.
 
-For shared hosts use [the scoped transport](transport.md). Keep the live
+For automated work use [disposable workers](transport.md). Keep the live
 case, originals, archive and unrelated files outside the role filesystem.
 Use automatic packet transfer. Record Observation's independent tally before
 giving it E. A fresh conversation alone cannot enforce file permissions.
@@ -51,17 +65,26 @@ the skill directory. Each role submits one JSON object. Route only the
 emitted object. Errors emit no packet. Keep role inputs outside the case.
 
 ```sh
+# For light work use --tier light here and omit both begin calls.
+python scripts/handoff.py "$case_dir" start --tier full
+python scripts/handoff.py "$case_dir" begin
+# Dispatch Identify now. On receipt submit the unedited candidate.
 python scripts/handoff.py "$case_dir" identify --sources discovery.json < candidate.json
+python scripts/handoff.py "$case_dir" begin
+# Dispatch Notice now. On receipt submit its verdict.
 python scripts/handoff.py "$case_dir" notice --sources discovery.json < verdict.json
 ```
 
-Supply a trusted, phase-specific `--sources` manifest for A, B, C, E, F
+Supply a trusted, phase-specific `--sources` manifest for A, B, C, E, tally, F
 and G. Map canonical IDs to original UTF-8 paths relative to that manifest,
 e.g. `{"batch.log":"records/batch.log"}`. For an opaque timestamp or
 non-numeric locator, map that exact pointer to its original record. Never
 resolve paths from packets. Keep deciding records out of pre-release grants.
-Quote complete lines, including spaces. The helper compares every structured
-excerpt with the specified line or a contiguous block inside the cited range.
+Quote complete original lines including spaces. For a line longer than 200
+characters use a single-line pointer and add `start_column` (one-based Unicode
+character position) for a verbatim slice of at most 200 characters. The
+helper checks the exact location. Never insert ellipses or shorten numbers.
+For timestamps, pre-index original record IDs or give the role stable line IDs.
 Reviewers still inspect originals, context, completeness and free text.
 
 Use `close` at any open step with a reason such as
@@ -71,12 +94,13 @@ Never paste records into a new directory or rewrite prior submissions.
 
 1. **`identify` → `notice`.** Two distinct events are the sole pattern
    threshold. No causes, fixes or Gate work. A missing denominator stays
-   visible. Record active time in seconds for both roles across attempts,
-   alongside B's turn counts. A single incident may need separate attention.
+   visible. For full work the supervisor starts each Identify, Notice and
+   Gate clock with `begin` immediately before work, including returns. A single incident may need separate attention.
 2. **`gate`.** Give the separate [Gate](gate.md) only passing B, the time
    allowance and source access. Keep originals and counterevidence. Record
-   `delete`, `simplify`, `accelerate` and the measured `identify_notice_seconds`
-   and `gate_seconds`. Over 10% ends this case. A linked restart at Identify
+   only `delete`, `simplify`, `accelerate`. The helper measures elapsed time
+   from its monotonic clock, sums all A and B attempts and rejects submitted
+   times. Keep the supervisor on one host and boot. Over 10% ends this case. A linked restart at Identify
    requires tighter scope. Log the overrun. Stop here if no decision depends
    on further inquiry.
 3. **`question` → `hypothesize`.** Frame the decision from B, Gate, terms and
@@ -93,9 +117,13 @@ Never paste records into a new directory or rewrite prior submissions.
    If the question or rival itself is defective, the Checker uses
    `HOLD_REFRAME` instead. Use the linked correction below. A second hold
    ends the case. Preserve both versions.
-5. **`authorize` → `release` → `investigation` → `observation`.** Follow
+5. **`authorize` → `release` → `investigation` → `tally` → `observation`.** Follow
    the supervisor procedure below. Give the Maker the plan, permission
-   record and authorized originals. Preserve all ordinary runs,
+   record and authorized originals. Start a fresh Observation with only its
+   role, raw originals and the ordered `targets` list from `tally_targets(E)`.
+   Store the three-field `tally` with the helper before delivering E to that
+   same worker. F must match it. Repeat independently after a correction.
+   Preserve all ordinary runs,
    omissions, failures and deviations. A documentation return may append
    deviations on the same run. Preserve separate stop records for broken
    or absent runs. Observation can overturn a mistaken `INVALID` with a cited
@@ -103,7 +131,7 @@ Never paste records into a new directory or rewrite prior submissions.
    contradicts it, preserve the dispute and stop for operator review.
 6. **`reflection` → `integrate`.** Give Reflection the plan, F and originals.
    G carries the plan, execution label, status, corrections, ruling, primary
-   citations, deviations and limits. Omit Observation's comparison. Keep
+   citations, deviations, limits and the unchanged blind tally. Omit Observation's comparison. Keep
    broken-test records brief. H may accept only the exact proposal, request
    a correction, recommend iteration, dismiss or close without an update
    (`RECORD_NULL` or `RECORD_UNRESOLVED`). Record outcomes and any mapped
@@ -113,13 +141,12 @@ Never paste records into a new directory or rewrite prior submissions.
 ## Supervisor procedure
 
 Only the supervisor invokes these steps. Screen the plan and actual authority
-before granting permission. Keep the custodian separate. A waiver still
-requires a disposition.
+before granting permission. Keep the custodian separate.
 
 1. Submit `authorize` with `supervisor` (short ID), `permission` (`RELEASE`
    or `WITHHOLD`), `results_pointer` and `plan_recorded_at` copied from the
-   current plan. The helper adds the case, revision, clearance time (null
-   on waiver), UTC authorization time and a unique authorization ID.
+   current plan. The helper adds the case, revision, clearance time, UTC
+   authorization time and a unique authorization ID.
 2. For `RELEASE`, have the custodian check that record against the active
    case, exact plan, review and deadline before first access. Stop on
    earlier access or a mismatch. Submit `release` with the custodian's
@@ -135,13 +162,9 @@ requires a disposition.
 
 ## Plan review and evidence
 
-Review is the default (`--review-plan` is also accepted). Require it before
-any commitment, deployment, consequential reliance, spending, demand on others,
-irreversible step, statistical design or one-shot test. Only the coordinator
-may choose `plan --exploratory` for free, read-only logical exploration
-within existing authority. A reviewed parent requires review throughout its
-linked cases. A waiver never covers a commitment. Plan and review receipts
-carry UTC timestamps. Neither grants permission or proves first access.
+Every full plan requires independent clearance. The old `--exploratory`
+waiver is retired. Use a light case only if the work ends at Notice.
+Clearance fixes the comparison. Permission and first access are separate.
 
 Use stable, canonical source IDs shared across roles. For plans and E/F
 citations use `file`, `file:line` or inclusive `file:first-last` with relative
@@ -179,7 +202,9 @@ python scripts/handoff.py "$child" start --parent "$parent"
 
 A reframe uses the one Question correction and the one plan revision.
 It is available only if both remain unused and results are sealed. The
-coordinator keeps the old formulation private. Carry A, B and Gate. Change
+coordinator keeps the old formulation and review private. Give only the
+fresh Question Maker the helper's neutral `constraint` derived from the
+defect code, alongside the usual B, Gate and original records. Change
 the actual question, answers, scope, claim or predictions. A new Checker
 receives only the new packet, its role and originals. A further return at
 Question or another hold ends this path. A regular `close` stays final.
@@ -203,7 +228,7 @@ fact dated after closure for v7 contracts.
 | --- | --- |
 | Fields, order, one return, one plan revision or linked reframe, receipt times | Fresh sessions, source access, outcome sealing, real timestamps and the content of corrections |
 | Distinct reported event IDs, pointer ranges, structured quotes, release order and fixed terms | Authentic originals, event identity, complete windows, exclusions, hidden copies, valid models and decision relevance |
-| Recorded Gate time ratio, submitted numeric error limits, linked counts and attempt cap | Actual time, authorized limits, outside variants, spending, deadlines, permission and actions taken |
+| Measured Gate time ratio, submitted numeric error limits, linked counts and attempt cap | Correct clock boundaries, authorized limits, outside variants, spending, deadlines, permission and actions taken |
 
 CLI records are ordinary files. Start fresh only for genuinely new
 questions. The helper cannot detect a hidden parallel history or prove

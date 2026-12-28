@@ -19,7 +19,9 @@ with direct locations, no reasoning trace. Use `none` for a proposed update
 on ambiguity, invalidity or no test. A practical null may also warrant no
 update. The helper attaches the plan, original ruling and execution label,
 status, deviations, stop pointer, any validity correction and its supporting
-location, Observation limits and primary citations. Preserve corrected facts
+location, Observation limits, primary citations, `release_receipt`,
+`blind_tally` and, when present, `ruling_supported_by_valid_test`.
+Reconcile the observed numbers and denominator with the original tally. Preserve corrected facts
 without importing the previous reviewer's comparison.
 For a broken or absent test keep this record brief. Preserve any official
 ruling even where the test provides no support for it.

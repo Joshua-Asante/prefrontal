@@ -41,8 +41,19 @@ fresh Checker per review and one return per pair. A returned packet permits
 a correction to the record. It grants no trial, spend or belief promotion.
 The [independent review and dry run](../../tests/inqhiori/README.md#question-through-integrate)
 cover the historical plan failure, the pre-outcome check and the final
-disposition. The helper requires review by default and records linked attempts.
-Use the waiver only for free, read-only exploration without commitments.
+disposition. The helper records linked attempts.
+
+## Inquiry tiers
+
+On 2026-12-28 Joshua accepted the proposed isolation, blind tally,
+long-record citation and clock changes, two tiers and a new prospective audit.
+
+> Agreed. Implement the five changes, preserve all four Maker–Checker boundaries, rerun the regression tests and supervised prospective audit, then commit the changes and package the updated INQHIORI skill as a ZIP.
+
+Light work ends at Notice with a pattern only. Full work requires all
+four handoffs and independent plan review before a test. The earlier
+exploratory waiver is retired for new cases. Existing contracts and
+pinned editions stand. The synthetic audit grants no pilot or merge authority.
 
 ## v8 approval
 

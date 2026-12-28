@@ -18,6 +18,12 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-12-28
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Use two INQHIORI tiers while preserving all four independent handoffs. Light inquiries end at Notice. Full inquiries require plan review, isolated execution, a recorded blind tally and measured Gate timing. | "Agreed. Implement the five changes, preserve all four Maker–Checker boundaries, rerun the regression tests and supervised prospective audit, then commit the changes and package the updated INQHIORI skill as a ZIP." | `docs/methods/README.md` (Inquiry tiers) | — |
+
 ## 2026-12-27
 
 | Ruling | His words | Recorded in | Superseded by |
