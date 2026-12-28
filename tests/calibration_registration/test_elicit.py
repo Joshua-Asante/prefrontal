@@ -113,8 +113,11 @@ def test_a_missing_required_frozen_file_is_refused(run):
 def test_placeholders_in_tasks_json_refuse_every_send(tmp_path):
     counted = Run(tmp_path)
     counted.admit_and_order("task-1")
-    real = (score.HERE / "tasks.json").read_text(encoding="utf-8")
-    (counted.root / "tasks.json").write_text(real, encoding="utf-8")
+    # A placeholder of the test's own: the real tasks.json has none once it is frozen.
+    path = counted.root / "tasks.json"
+    tasks = json.loads(path.read_text(encoding="utf-8"))
+    tasks["admission_cutoff"] = "<named at the freeze>"
+    path.write_text(json.dumps(tasks), encoding="utf-8")
     lines = [f"{score.sha256_file(counted.root / name)}  {name}"
              for name in score.REQUIRED_FROZEN]
     (counted.root / "REGISTRATION.sha256").write_text("\n".join(lines) + "\n", encoding="utf-8")

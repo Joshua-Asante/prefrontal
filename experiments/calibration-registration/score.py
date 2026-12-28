@@ -1,6 +1,6 @@
 """Score the goal 2 calibration run, and hold the one parser every other script uses.
 
-What is registered (REGISTRATION-DRAFT.md): on the counted tasks, the registered forecaster
+What is registered (REGISTRATION.md): on the counted tasks, the registered forecaster
 must give the reference candidate a strictly higher ``p_followups_pass`` than the
 plausible-wrong candidate on at least 7 of 8 pairs. Wrong order, ties, missing, unusable and
 refused forecasts all count as not right. Prediction and Interoception are cut if fewer than 7
