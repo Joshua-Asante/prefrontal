@@ -304,3 +304,64 @@ def test_the_cli_reruns_and_exits_by_outcome(p4, capsys):
     assert (code, out["outcome"]) == (0, "passed")
     code, receipt = cli_run(repo, capsys, "check", "p4", "prepare")
     assert code == 1  # its premise is superseded, whatever the examples say
+
+
+SRC_TEST = "import toy\n\n\ndef test_example():\n    assert toy.RULE == 'new'\n"
+
+
+def installed(tmp_path: Path, monkeypatch, *folders: Path) -> None:
+    """A stand-in for installing a project: ``folders`` join the end of the interpreter's path."""
+    site = tmp_path / "site"
+    site.mkdir()
+    lines = "".join(f"sys.path.append({str(folder)!r})\n" for folder in folders)
+    (site / "sitecustomize.py").write_text("import sys\n" + lines, encoding="utf-8")
+    monkeypatch.setenv("PYTHONPATH", str(site))
+
+
+@pytest.mark.parametrize("package", ["src/toy/__init__.py", "lib/python/toy/__init__.py"])
+def test_an_editable_install_cannot_lend_the_commit_uncommitted_code(
+        tmp_path, capsys, monkeypatch, package):
+    repo, bad = one_example(tmp_path, capsys, {package: "RULE = 'old'\n"}, SRC_TEST)
+    (repo / package).write_text("RULE = 'new'\n", encoding="utf-8")
+    installed(tmp_path, monkeypatch, (repo / package).parents[1])
+    assert rerun.rerun(repo, "ex-a", bad)["body"]["outcome"] == "failed"
+    git(repo, "commit", "-qam", "fix")
+    fixed = git(repo, "rev-parse", "HEAD")
+    (repo / package).write_text("RULE = 'old'\n", encoding="utf-8")
+    assert rerun.rerun(repo, "ex-a", fixed)["body"]["outcome"] == "passed"
+
+
+def refused(repo: Path, commit: str, why: str) -> None:
+    before = entries(repo)
+    with pytest.raises(rerun.RerunError, match=why):
+        rerun.rerun(repo, "ex-a", commit)
+    assert entries(repo) == before
+
+
+def test_a_module_only_the_main_checkout_has_is_refused_unrecorded(tmp_path, capsys, monkeypatch):
+    repo, commit = one_example(tmp_path, capsys, {"README": "no toy here\n"}, SRC_TEST)
+    commit_file(repo, "src/toy/__init__.py", "RULE = 'new'\n")
+    installed(tmp_path, monkeypatch, repo / "src")
+    refused(repo, commit, "module toy was imported from the main checkout")
+
+
+def test_an_installed_copy_of_the_project_is_refused_unrecorded(tmp_path, capsys, monkeypatch):
+    repo, commit = one_example(tmp_path, capsys, {"src/toy/__init__.py": "RULE = 'old'\n"},
+                               SRC_TEST)
+    copy = tmp_path / "copy"
+    (copy / "toy").mkdir(parents=True)
+    (copy / "toy" / "__init__.py").write_text("RULE = 'new'\n", encoding="utf-8")
+    installed(tmp_path, monkeypatch, copy)
+    refused(repo, commit, "module toy was imported from an installed copy")
+
+
+def test_a_dependency_the_commit_only_vendors_is_not_refused(tmp_path, capsys, monkeypatch):
+    repo, commit = one_example(
+        tmp_path, capsys, {"app/__init__.py": "", "app/toy/__init__.py": "RULE = 'old'\n",
+                           "scripts/__main__.py": ""},
+        SRC_TEST)
+    copy = tmp_path / "copy"
+    (copy / "toy").mkdir(parents=True)
+    (copy / "toy" / "__init__.py").write_text("RULE = 'new'\n", encoding="utf-8")
+    installed(tmp_path, monkeypatch, copy)
+    assert rerun.rerun(repo, "ex-a", commit)["body"]["outcome"] == "passed"

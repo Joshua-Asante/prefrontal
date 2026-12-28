@@ -21,6 +21,12 @@ whatever happened.
   test id starting with ``-``; an interpreter that is missing or cannot run pytest, which would
   otherwise exit 1 and read as a failed example. The example then stays untested, so a receipt
   holds.
+* **Whose code is tested.** A project installed in editable mode puts the main checkout on the
+  interpreter's path, so tests could import that code instead of the commit's and record a pass
+  for a commit that fails (reproduced on 2026-12-28 with a ``src/`` layout). Each path entry
+  inside the repository is therefore repeated for the worktree and put first. Then a pytest plugin
+  reports where every module came from, and the run is refused, unrecorded, if one came from the
+  main checkout, or from an installed copy of a file the commit has (``_foreign``).
 * **Timeout and interrupts.** A run past ``timeout`` records nothing and raises. pytest runs in
   its own process group (POSIX) or process tree (Windows, ``taskkill /T``), which is killed
   before the worktree is removed, on a timeout, an interrupt or any other exception. On POSIX the
@@ -30,10 +36,13 @@ whatever happened.
 Limits, stated because they are easy to assume away: the test runs the target commit's code,
 with that interpreter and its installed packages, as the person running the command. It is not
 sandboxed, and the environment is not pinned (plan 1's open question 2 asks the same for the
-pilot's gate).
+pilot's gate). Only modules pytest's own processes still hold when the session ends are checked: not
+those of other programs a test starts, nor data files. A module the project builds or generates
+and does not commit is missing from the worktree. An example that must import one fails or is refused.
 """
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import signal
@@ -41,12 +50,29 @@ import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ElementTree
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from attention import place, stale
 from worldview import ledger
 
 LEDGER = place.LEDGER
+_PLUGIN = "_prefrontal_origins"
+# Runs under the target's interpreter, which may be older than this one. One file per process, so
+# that pytest-xdist's workers report too.
+_PLUGIN_SOURCE = """\
+import json, os, sys
+
+def pytest_sessionfinish(session):
+    found = {}
+    for name, module in list(sys.modules.items()):
+        origin = getattr(module, "__file__", None)
+        if isinstance(origin, str):
+            found[name] = os.path.abspath(origin)
+    known = sorted(getattr(sys, "stdlib_module_names", ()))
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "%d.json" % os.getpid())
+    with open(path, "w") as out:
+        json.dump({"modules": found, "stdlib": known}, out)
+"""
 _popen = subprocess.Popen  # one name for starting pytest, so a test can interrupt it
 
 
@@ -134,6 +160,76 @@ def _interpreter(python: str | None, environment: dict, scratch: Path) -> str:
     return found
 
 
+def _commit_paths(python: str, environment: dict, repo: Path, tree: Path) -> list[str]:
+    """The worktree's counterpart of each entry on ``python``'s path that is inside ``repo``."""
+    probe = subprocess.run([python, "-c", "import json, sys; print(json.dumps([p for p in sys.path if p]))"],
+                           cwd=tree.parent, env=environment, stdin=subprocess.DEVNULL,
+                           capture_output=True, text=True, errors="replace")
+    try:
+        entries = json.loads(probe.stdout.strip().splitlines()[-1])
+    except (IndexError, ValueError) as exc:
+        raise RerunError(f"{python} did not say where it imports from: "
+                         f"{probe.stderr.strip()}") from exc
+    top, found = repo.resolve(), []
+    for entry in entries:
+        place_ = Path(entry).resolve()
+        if place_.is_relative_to(top):
+            twin = tree / place_.relative_to(top)
+            if twin.is_dir() and str(twin) not in found:
+                found.append(str(twin))
+    return found
+
+
+def _tail(path: str) -> str:
+    """What a module's file is looked up by: its name, with its folder for ``__init__.py``."""
+    parts = path.split("/")
+    return "/".join(parts[-2:] if parts[-1] == "__init__.py" else parts[-1:])
+
+
+def _copied_from(name: str, origin: Path, files: set[str],
+                 tails: dict[str, list[str]]) -> str | None:
+    """The commit's own file for module ``name``, or ``None`` when it has none.
+
+    A match inside another package (``pip/_vendor/idna``) is a different module.
+    """
+    base = name.replace(".", "/")
+    wanted = f"{base}/__init__.py" if origin.stem == "__init__" else f"{base}.py"
+    for file in tails.get(_tail(wanted), []):
+        if file == wanted:
+            return file
+        if file.endswith("/" + wanted):
+            parent = PurePosixPath(file[:-len(wanted)])
+            if str(parent / "__init__.py") not in files:
+                return file
+    return None
+
+
+def _foreign(reports: Path, repo: Path, tree: Path, files: set[str]) -> str | None:
+    """Why the modules pytest imported are not the commit's, or ``None`` when they are."""
+    top, tree = repo.resolve(), tree.resolve()
+    found = [json.loads(report.read_text()) for report in sorted(reports.glob("*.json"))]
+    if not found:
+        return "pytest did not report which modules it imported"
+    tails: dict[str, list[str]] = {}
+    for file in sorted(files):
+        tails.setdefault(_tail(file), []).append(file)
+    for report in found:
+        for name, file in sorted(report["modules"].items()):
+            origin = Path(file).resolve()
+            if origin.is_relative_to(tree) or origin.is_relative_to(reports.resolve()):
+                continue
+            if (origin.is_relative_to(top)
+                    and not {"site-packages", "dist-packages"} & set(origin.parts)):
+                return f"module {name} was imported from the main checkout ({origin})"
+            if name == "__main__" or name.split(".")[0] in report["stdlib"]:
+                continue
+            own = _copied_from(name, origin, files, tails)
+            if own is not None:
+                return (f"module {name} was imported from an installed copy ({origin}), not from "
+                        f"the commit's {own}; install the project in editable mode")
+    return None
+
+
 def rerun(repo: Path, example_id: str, commit: str, *, timeout: float = 600,
           python: str | None = None) -> dict:
     """Run ``example_id`` on ``commit`` (a full commit id) and record the outcome.
@@ -154,17 +250,25 @@ def rerun(repo: Path, example_id: str, commit: str, *, timeout: float = 600,
     scratch = Path(tempfile.mkdtemp(prefix="prefrontal-rerun-"))
     tree = scratch / "tree"
     report = scratch / "junit.xml"
+    origins = scratch / "origins"
     environment = {name: value for name, value in os.environ.items()
                    if not name.startswith("PYTEST_")}
     environment["PYTHONDONTWRITEBYTECODE"] = "1"
     try:
         interpreter = _interpreter(python, environment, scratch)
         _git(repo, "worktree", "add", "--detach", "--quiet", str(tree), commit)
+        files = set(_git(repo, "ls-tree", "-r", "-z", "--name-only", commit).split("\0"))
         _restore(tree, example.path, content)
+        origins.mkdir()
+        (origins / f"{_PLUGIN}.py").write_text(_PLUGIN_SOURCE, encoding="utf-8")
+        inherited = environment.get("PYTHONPATH")
+        environment["PYTHONPATH"] = os.pathsep.join(
+            [*_commit_paths(interpreter, environment, repo, tree), str(origins),
+             *([inherited] if inherited else [])])
         group = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt"
                  else {"start_new_session": True})
         process = _popen(
-            [interpreter, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+            [interpreter, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", _PLUGIN,
              f"--junitxml={report}", example.test_id], cwd=tree, env=environment,
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             **group)
@@ -178,6 +282,10 @@ def rerun(repo: Path, example_id: str, commit: str, *, timeout: float = 600,
             # 50e3e63) or a normal exit, whose group may still hold a test's leftover children.
             _stop(process)
         passed = code == 0 and _ran_and_passed(report)
+        # Exits 0 and 1 are verdicts on code, so they must be verdicts on this commit's.
+        foreign = _foreign(origins, repo, tree, files) if code in (0, 1) else None
+        if foreign is not None:
+            raise RerunError(f"{foreign}; nothing recorded and {example_id} stays untested")
     finally:
         subprocess.run(["git", "-C", str(repo), "worktree", "remove", "--force", str(tree)],
                        capture_output=True)
