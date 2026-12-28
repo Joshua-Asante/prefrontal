@@ -108,3 +108,14 @@ synthetic cases. Neither belongs to the completed batch 18 run.
 These tests use supplied packets and temporary directories. They launch
 no agents. An independent prospective audit still needs fresh sessions,
 restricted read-only source access, system timing and retained access logs.
+
+### Prospective controls
+
+The current helper rejects the historical misquote before dispatch. The replay
+checks that rejection, restores the original line, then checks the independent
+Notice reply. The fixture manifest also maps a timestamp to a single record.
+The sequence tests insert supervisor and custodian inputs to exercise ordering,
+scope and stop handling. Their generated times demonstrate validation only.
+Linux transport tests run the constrained client, check single use and require
+a tally before E. A live audit still needs fresh sessions and a separate
+custodian, system clock and protected dispatch archive.

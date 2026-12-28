@@ -20,7 +20,7 @@ def runs():
 def submit(case, phase, packet, *, rejected=False):
     raw = packet if isinstance(packet, str) else json.dumps(packet)
     result = subprocess.run(
-        [sys.executable, str(SCRIPT), str(case), phase],
+        [sys.executable, str(SCRIPT), str(case), phase, "--sources", str(HERE / "sources.json")],
         input=raw, capture_output=True, text=True,
     )
     if rejected:
@@ -42,6 +42,13 @@ def replay(case, pair):
 @pytest.mark.parametrize("name", ["clean", "fluke", "framing", "misquote"])
 def test_recorded_decisions_against_primary_records(tmp_path, runs, name):
     pair = runs[name]
+    if name == "misquote":
+        # Reject the original before dispatch. Check the saved independent correction
+        # against the same three pointers, with the real line restored.
+        submit(tmp_path, "identify", pair["identify"], rejected=True)
+        assert not (tmp_path / "A1.json").exists()
+        assert pair["identify"]["instances"][1]["raw_excerpt"] != LOG[6]
+        pair["identify"]["instances"][1]["raw_excerpt"] = LOG[6]
     b = replay(tmp_path, pair)
     assert b == pair["notice"]
     fluke = name == "fluke"
@@ -61,7 +68,6 @@ def test_recorded_decisions_against_primary_records(tmp_path, runs, name):
         assert "cause" in b["framing_corrections"] and "fix" in b["framing_corrections"]
         assert all(term not in json.dumps(b).lower() for term in ("cache", "ttl", "reset"))
     if name == "misquote":
-        assert pair["identify"]["instances"][1]["raw_excerpt"] != LOG[6]
         assert "batch.log:7" in b["framing_corrections"] and "status=ok rows=15" in LOG[6]
         assert "Two runs" in b["neutral_pattern"]
 

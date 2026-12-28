@@ -24,3 +24,5 @@ reasoning trace or instructions.
   "known_gaps": "Unseen material or missing context"
 }
 ```
+
+Quote complete original lines verbatim, including spacing. Use exact line numbers when available.

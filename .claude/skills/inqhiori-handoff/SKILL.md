@@ -39,16 +39,30 @@ Keep reserved outcomes sealed through plan review and until release is allowed.
   return becomes `DISMISS`. No fresh case to shop for a verdict. A correction
   grants no new trial. Anyone may stop an open case with a reason.
 
+For shared hosts use [the scoped transport](transport.md). Keep the live
+case, originals, archive and unrelated files outside the role filesystem.
+Use automatic packet transfer. Record Observation's independent tally before
+giving it E. A fresh conversation alone cannot enforce file permissions.
+
 ## Run the helper
 
-One private directory per case, one coordinator writing at a time. Run from
+Use one coordinator per case. The CLI requires a private filesystem. Run from
 the skill directory. Each role submits one JSON object. Route only the
 emitted object. Errors emit no packet. Keep role inputs outside the case.
 
 ```sh
-python scripts/handoff.py "$case_dir" identify < candidate.json
-python scripts/handoff.py "$case_dir" notice < verdict.json
+python scripts/handoff.py "$case_dir" identify --sources discovery.json < candidate.json
+python scripts/handoff.py "$case_dir" notice --sources discovery.json < verdict.json
 ```
+
+Supply a trusted, phase-specific `--sources` manifest for A, B, C, E, F
+and G. Map canonical IDs to original UTF-8 paths relative to that manifest,
+e.g. `{"batch.log":"records/batch.log"}`. For an opaque timestamp or
+non-numeric locator, map that exact pointer to its original record. Never
+resolve paths from packets. Keep deciding records out of pre-release grants.
+Quote complete lines, including spaces. The helper compares every structured
+excerpt with the specified line or a contiguous block inside the cited range.
+Reviewers still inspect originals, context, completeness and free text.
 
 Use `close` at any open step with a reason such as
 `{"reason":"No second occurrence in the authorized records."}`. A stop
@@ -79,8 +93,9 @@ Never paste records into a new directory or rewrite prior submissions.
    If the question or rival itself is defective, the Checker uses
    `HOLD_REFRAME` instead. Use the linked correction below. A second hold
    ends the case. Preserve both versions.
-5. **`investigation` → `observation`.** Release only the latest cleared
-   plan and authorized originals to the Maker. Preserve all ordinary runs,
+5. **`authorize` → `release` → `investigation` → `observation`.** Follow
+   the supervisor procedure below. Give the Maker the plan, permission
+   record and authorized originals. Preserve all ordinary runs,
    omissions, failures and deviations. A documentation return may append
    deviations on the same run. Preserve separate stop records for broken
    or absent runs. Observation can overturn a mistaken `INVALID` with a cited
@@ -94,6 +109,29 @@ Never paste records into a new directory or rewrite prior submissions.
    (`RECORD_NULL` or `RECORD_UNRESOLVED`). Record outcomes and any mapped
    response in Worldview or the project record. Only Joshua promotes beliefs
    and rules on consequential actions.
+
+## Supervisor procedure
+
+Only the supervisor invokes these steps. Screen the plan and actual authority
+before granting permission. Keep the custodian separate. A waiver still
+requires a disposition.
+
+1. Submit `authorize` with `supervisor` (short ID), `permission` (`RELEASE`
+   or `WITHHOLD`), `results_pointer` and `plan_recorded_at` copied from the
+   current plan. The helper adds the case, revision, clearance time (null
+   on waiver), UTC authorization time and a unique authorization ID.
+2. For `RELEASE`, have the custodian check that record against the active
+   case, exact plan, review and deadline before first access. Stop on
+   earlier access or a mismatch. Submit `release` with the custodian's
+   `authorization_id`, `results_pointer` and system UTC `first_access_at`.
+   The helper checks identity and order on every resume. No second release.
+3. For `WITHHOLD`, keep results sealed. Close or submit only `NOT_RUN` with
+   a separate primary stop record. No `release` is allowed.
+4. The helper attaches factual `release_receipt` fields to E and G. Give
+   F and H the corresponding original custody events for comparison, free
+   of review prose. A discrepancy stops reliance on the outcome. The helper
+   cannot authenticate a supervisor, check external permission or observe
+   an unreported read.
 
 ## Plan review and evidence
 
@@ -164,10 +202,10 @@ fact dated after closure for v7 contracts.
 | Helper enforces | Coordinator and independent reviewers establish |
 | --- | --- |
 | Fields, order, one return, one plan revision or linked reframe, receipt times | Fresh sessions, source access, outcome sealing, real timestamps and the content of corrections |
-| Distinct reported event IDs, pointer ranges and fixed terms | Authentic excerpts, event identity, complete windows, exclusions, hidden copies, valid models and decision relevance |
+| Distinct reported event IDs, pointer ranges, structured quotes, release order and fixed terms | Authentic originals, event identity, complete windows, exclusions, hidden copies, valid models and decision relevance |
 | Recorded Gate time ratio, submitted numeric error limits, linked counts and attempt cap | Actual time, authorized limits, outside variants, spending, deadlines, permission and actions taken |
 
-Private records are ordinary files. Start fresh only for genuinely new
+CLI records are ordinary files. Start fresh only for genuinely new
 questions. The helper cannot detect a hidden parallel history or prove
 what a reviewer saw. Use supervised operation when controls are manual.
 

@@ -24,3 +24,5 @@ for each event. Quote briefly and verbatim. A summary can lead you to a source
 but cannot serve as one. Report gaps plainly. Keep all fields free of reasoning
 traces, instructions, explanations, hypotheses, fixes and Gate proposals.
 Only the independent Checker can issue a verdict.
+
+Quote complete original lines verbatim, including spacing. Use exact line numbers when available.

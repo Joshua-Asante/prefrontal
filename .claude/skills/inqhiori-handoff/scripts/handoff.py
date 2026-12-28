@@ -9,6 +9,7 @@ import sys
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
+from uuid import uuid4
 
 
 def require(condition, message):
@@ -87,7 +88,7 @@ PAIRS = [
 ]
 MAKERS = {pair[0] for pair in PAIRS}
 PHASES = [phase for pair in PAIRS for phase in pair[:2]] + [
-    "gate", "plan", "plan-check", "close", "start",
+    "gate", "plan", "plan-check", "authorize", "release", "close", "start",
 ]
 FINDINGS = {
     "VALID": {"SUPPORTED_IN_SCOPE", "FALSIFIED_IN_SCOPE", "PRACTICALLY_NULL", "AMBIGUOUS"},
@@ -110,12 +111,70 @@ def write(path, obj):
     return output
 
 
+def utc(value):
+    moment = datetime.fromisoformat(value)
+    require(moment.tzinfo == timezone.utc, "expected UTC timestamp")
+    return moment
+
+
+def scope(history, plan, revision, clearance):
+    """Bind permission to one case and the last eligible revision, including waivers."""
+    return dict(case_id=history["case_id"], revision=revision, plan_recorded_at=plan["recorded_at"],
+                results_pointer=plan["results_pointer"], cleared_at=clearance)
+
+
+def check_authorization(p, expected):
+    fields(p, ("supervisor", "permission", "plan_recorded_at", "results_pointer"))
+    require(p["permission"] in ("RELEASE", "WITHHOLD") and not is_none(p["supervisor"])
+            and re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", p["supervisor"]),
+            "explicit supervisor disposition required")
+    require(all(p[k] == expected[k] for k in ("plan_recorded_at", "results_pointer")),
+            "permission for a different plan or source")
+
+
+def check_access(p, auth):
+    fields(p, ("authorization_id", "results_pointer", "first_access_at"))
+    require(auth["permission"] == "RELEASE" and
+            all(p[k] == auth[k] for k in ("authorization_id", "results_pointer")),
+            "access does not match authorization")
+    require(utc(auth["authorized_at"]) <= utc(p["first_access_at"]) <= datetime.now(timezone.utc),
+            "first access outside authorized window")
+
+
+def release_step(case, accepted, revision):
+    path = case / "authorization.json"
+    if not path.exists():
+        return "authorize", path, revision, accepted
+    auth = read(path)
+    expected = accepted["scope"]
+    fields(auth, ("case_id", "plan_recorded_at", "results_pointer", "supervisor", "permission",
+                  "authorized_at", "authorization_id"), ("revision", "cleared_at"))
+    require(all(auth[k] == v for k, v in expected.items()), "authorization scope mismatch")
+    check_authorization({k: auth[k] for k in ("supervisor", "permission", "plan_recorded_at",
+                                              "results_pointer")}, expected)
+    start = utc(auth["plan_recorded_at"])
+    require(start <= utc(auth["cleared_at"] or auth["plan_recorded_at"]) <=
+            utc(auth["authorized_at"]) <= datetime.now(timezone.utc), "invalid authorization order")
+    accepted["authorization"] = auth
+    if auth["permission"] == "RELEASE":
+        path = case / "release.json"
+        if not path.exists():
+            return "release", path, revision, accepted
+        access = read(path)
+        check_access(access, auth)
+        accepted["receipt"] = {**auth, **access}
+    else:
+        require(not (case / "release.json").exists(), "unexpected access after withholding")
+        accepted["receipt"] = {**auth, "first_access_at": None}
+
+
 def next_step(case, history):
     """Recover the next write from immutable submissions. None means terminal."""
     require(not (case / "closed.txt").exists(), "candidate closed")
     accepted = history["carried"].copy()
     for maker, checker, left, right, advance in PAIRS[history["resume"]:]:
         if maker == "investigation":
+            clearance = None
             for revision, suffix in enumerate(("", "2"), 1):
                 path = case / f"plan{suffix}.json"
                 if not path.exists():
@@ -126,14 +185,20 @@ def next_step(case, history):
                 review = case / f"plan-check{suffix}.json"
                 if not review.exists():
                     return "plan-check", review, revision, accepted
-                decision = read(review)["review"]
+                review_record = read(review)
+                decision = review_record["review"]
                 if decision == "CLEAR":
+                    clearance = review_record["recorded_at"]
                     break
                 if decision == "HOLD_REFRAME" or history.get("reframe"):
                     accepted["reframe"] = decision == "HOLD_REFRAME"
                     return None, None, revision, accepted
             else:
                 return None, None, 2, accepted
+            accepted["scope"] = scope(history, accepted["plan"], revision, clearance)
+            pending = release_step(case, accepted, revision)
+            if pending:
+                return pending
         for attempt in (1, 2):
             submission = case / f"{left}{attempt}.json"
             reply = case / f"{right}{attempt}.json"
@@ -160,7 +225,7 @@ def next_step(case, history):
 
 
 def new_history(case):
-    return {"case": str(case), "resume": 0, "carried": {}, "prior_attempts": 0,
+    return {"case": str(case), "case_id": str(uuid4()), "resume": 0, "carried": {}, "prior_attempts": 0,
             "prior_nulls": 0, "attempt_limit": None, "used": []}
 
 
@@ -268,6 +333,35 @@ def within(pointer, container):
     a, lo, hi = span(pointer)
     b, first, last = span(container)
     return a == b and first <= lo <= hi <= last
+
+
+def check_excerpts(items, sources):
+    """Look up only coordinator-granted IDs. Never open a path from a submission."""
+    for item in items:
+        pointer = item["source_pointer"]
+        try:
+            source, lo, hi = span(pointer)
+        except ValueError:
+            # Timestamp or opaque record locators need their own exact original.
+            require(not re.fullmatch(r"[^:]+:[0-9–-]+", pointer), "invalid line range")
+            source, lo, hi = pointer, 1, math.inf
+        require(sources is not None and source in sources, "source outside granted originals")
+        original = sources[source]
+        if isinstance(original, Path):
+            original = original.read_text(encoding="utf-8")
+        lines = original.splitlines()
+        end = len(lines) if hi == math.inf else hi
+        require(lo <= end <= len(lines), "citation outside original")
+        excerpt = item["raw_excerpt"]
+        # Match a contiguous sequence of whole records. Reject truncated numbers too.
+        window = "\n" + "\n".join(lines[lo - 1:end]) + "\n"
+        require("\n" + excerpt + "\n" in window, "excerpt differs from original")
+
+
+def source_files(manifest):
+    paths = read(manifest)
+    require(isinstance(paths, dict), "expected a source manifest")
+    return {key: manifest.parent / value for key, value in paths.items()}
 
 
 def discovery(case, history, accepted):
@@ -424,6 +518,8 @@ def investigation(p, accepted):
     require(p["execution"] in ("COMPLETE", "INVALID", "NOT_RUN"), "invalid execution")
     test = accepted["plan"]
     stop = p.get("stop_record_pointer")
+    if accepted["receipt"]["permission"] == "WITHHOLD":
+        require(p["execution"] == "NOT_RUN" and stop, "withheld run requires a separate stop record")
     if stop:
         require(p["execution"] != "COMPLETE", "completed run cannot substitute a stop record")
         source, first, last = span(stop)
@@ -443,7 +539,11 @@ def investigation(p, accepted):
             require(not is_none(after) and (is_none(before) or appended),
                     "preserve original deviations and append corrections on a new line")
     run_evidence(p, test, stop)
+    require(len(p["evidence"]) <= 3 and all(len(i["raw_excerpt"]) <= 200 and
+            len(i["raw_excerpt"].splitlines()) == 1 for i in p["evidence"]),
+            "cite at most three short single-line excerpts")
     p["plan"] = test
+    p["release_receipt"] = accepted["receipt"]
 
 
 def observation(p, accepted):
@@ -509,6 +609,14 @@ def validate(phase, p, accepted, case, history):
     elif phase == "plan-check":
         fields(p, ("review", "source_check"))
         require(p["review"] in ("CLEAR", "HOLD", "HOLD_REFRAME"), "invalid plan review")
+    elif phase == "authorize":
+        check_authorization(p, accepted["scope"])
+        p.update(accepted["scope"], authorized_at=datetime.now(timezone.utc).isoformat(),
+                 authorization_id=str(uuid4()))
+        require(utc(p["plan_recorded_at"]) <= utc(p["cleared_at"] or p["plan_recorded_at"])
+                <= utc(p["authorized_at"]), "invalid authorization order")
+    elif phase == "release":
+        check_access(p, accepted["authorization"])
     elif phase == "investigation":
         investigation(p, accepted)
     elif phase == "observation":
@@ -521,6 +629,7 @@ def validate(phase, p, accepted, case, history):
         if p["finding"] in ("INVALID", "NOT_RUN", "AMBIGUOUS"):
             require(is_none(p["proposed_update"]), "unsupported belief change")
         p["plan"] = accepted["plan"]
+        p["release_receipt"] = accepted["receipt"]
         p["official_verdict"] = obs["official_verdict"]
         p["test_status"] = obs["status"]
         p["deviations"] = accepted["investigation"]["deviations"]
@@ -535,7 +644,7 @@ def validate(phase, p, accepted, case, history):
         integrate(p, accepted)
 
 
-def record(case, phase, raw, *, review_plan=False, exploratory=False, parent=None,
+def record(case, phase, raw, *, sources=None, review_plan=False, exploratory=False, parent=None,
            prior_attempts=None, prior_nulls=None):
     require(not (review_plan or exploratory) or phase == "plan", "select review at plan only")
     require(not (review_plan and exploratory), "conflicting review flags")
@@ -563,6 +672,12 @@ def record(case, phase, raw, *, review_plan=False, exploratory=False, parent=Non
     packet = json.loads(raw, object_pairs_hook=unique_keys)
     submitted = packet.copy() if isinstance(packet, dict) else None
     validate(phase, packet, accepted, case, history)
+    if phase in ("investigation", "observation", "reflection") and "evidence" in packet:
+        if accepted["receipt"]["permission"] == "WITHHOLD":
+            require(not any(within(i["source_pointer"], accepted["plan"]["results_pointer"])
+                            for i in packet["evidence"]), "cannot cite withheld results")
+    for key in ("instances", "verified_instances", "evidence"):
+        check_excerpts(packet.get(key, []), sources)
     if phase == "plan":
         if attempt == 2:
             require(not exploratory, "review still required after HOLD")
@@ -596,6 +711,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case", type=Path)
     parser.add_argument("phase", choices=PHASES)
+    parser.add_argument("--sources", type=Path, help="trusted JSON mapping source IDs to original files")
     review = parser.add_mutually_exclusive_group()
     review.add_argument("--review-plan", action="store_true", help="require a plan check (default)")
     review.add_argument("--exploratory", action="store_true",
@@ -605,6 +721,8 @@ if __name__ == "__main__":
     parser.add_argument("--prior-nulls", type=int, help="include outside nulls at start")
     args = parser.parse_args()
     try:
+        if args.sources:
+            args.sources = source_files(args.sources)
         raw = None if args.phase == "start" else sys.stdin.buffer.read()
         output = record(raw=raw, **vars(args))
         if output is not None:

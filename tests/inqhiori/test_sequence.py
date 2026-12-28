@@ -4,6 +4,7 @@ import json
 import math
 import runpy
 import shutil
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -12,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 SCRIPT = HERE.parents[1] / ".claude/skills/inqhiori-handoff/scripts/handoff.py"
 record = runpy.run_path(str(SCRIPT))["record"]
 STEPS = ("identify", "notice", "gate", "question", "hypothesize", "plan", "plan-check",
-         "investigation", "observation", "reflection", "integrate")
+         "authorize", "release", "investigation", "observation", "reflection", "integrate")
 RETURN = {"verdict": "RETURN_TO_MAKER", "source_check": "batch.log:3",
           "disposition_reason": "Check a missing citation."}
 
@@ -24,11 +25,30 @@ def inputs():
     data = first | json.loads((HERE / "census.json").read_text(encoding="utf-8"))
     data["notice"]["inspected_ranges"] = ["batch.log:1-11"]
     data["plan"]["uncertain_triggers"] = "none"
+    data.update(authorize={"supervisor": "fixture", "permission": "RELEASE"}, release={})
     return data
 
 
 def send(case, phase, packet, review=False):
-    return json.loads(record(case, phase, json.dumps(packet), review_plan=review))
+    if phase == "authorize":
+        name = "plan2.json" if (case / "plan2.json").exists() else "plan.json"
+        plan = json.loads((case / name).read_text())
+        packet = dict(plan_recorded_at=plan["recorded_at"], results_pointer=plan["results_pointer"]) | packet
+    if phase == "release":
+        auth = json.loads((case / "authorization.json").read_text())
+        packet = dict(authorization_id=auth["authorization_id"], results_pointer=auth["results_pointer"],
+                      first_access_at=datetime.now(timezone.utc).isoformat()) | packet
+    sources = {name: HERE / name for name in ("batch.log", "census.txt", "brief.txt")}
+    sources["other.log"] = HERE / "batch.log"
+    if (case / "release.json").exists():
+        sources.update({name: HERE / name for name in ("batch18.log", "stop.log", "failure.log")})
+        sources.update({f"test-{i}.log": HERE / "batch18.log" for i in range(3)})
+    return json.loads(record(case, phase, json.dumps(packet), review_plan=review, sources=sources))
+
+
+def permit(case, data):
+    send(case, "authorize", data["authorize"])
+    send(case, "release", data["release"])
 
 
 def until(case, data, step):
@@ -99,7 +119,7 @@ def test_context_and_retry_boundary(tmp_path, inputs, maker, checker):
     with pytest.raises(ValueError, match="identical"):
         send(tmp_path, maker, original)
     if maker == "investigation":
-        correction = dict(original, evidence=original["evidence"] + [
+        correction = dict(original, evidence=original["evidence"][:2] + [
             {"source_pointer": "batch18.log:6", "raw_excerpt": "run=05 status=ok rows=12"}])
     else:
         field = "known_gaps" if maker == "question" else "basis"
@@ -143,6 +163,7 @@ def test_documentation_cannot_replace_run_or_upgrade_without_proof(tmp_path, inp
     until(tmp_path, inputs, "plan")
     plan = send(tmp_path, "plan", inputs["plan"])
     send(tmp_path, "plan-check", inputs["plan-check"])
+    permit(tmp_path, inputs)
     e = inputs["investigation"]
     with pytest.raises(ValueError, match="unexpected"):
         send(tmp_path, "investigation", dict(e, plan=dict(plan, decision_rule="new")))
@@ -331,6 +352,7 @@ def test_one_revision_after_hold(tmp_path, inputs, decision):
             send(tmp_path, "investigation", inputs["investigation"])
         send(tmp_path, "plan-check", inputs["plan-check"] if decision == "CLEAR" else hold)
     if decision == "CLEAR":
+        permit(tmp_path, inputs)
         assert send(tmp_path, "investigation", inputs["investigation"])["plan"] == revised
     else:
         for phase in ("plan", "plan-check", "investigation"):
@@ -391,6 +413,7 @@ def test_serial_lineage_carries_counts_and_limits(tmp_path, inputs, target):
         assert plan["prior_attempts"] == plan["prior_nulls"] == index
         assert str(tmp_path) not in json.dumps(plan)
         send(case, "plan-check", inputs["plan-check"])
+        permit(case, inputs)
         for phase in ("investigation", "observation"):
             packet = inputs[phase]
             items = [dict(i, source_pointer=source + ":" + i["source_pointer"].split(":")[1])
@@ -480,6 +503,7 @@ def test_free_exploration_requires_explicit_waiver(tmp_path, inputs):
     until(tmp_path, inputs, "plan")
     plan = json.loads(record(tmp_path, "plan", json.dumps(inputs["plan"]), exploratory=True))
     assert not plan["review_requested"]
+    permit(tmp_path, inputs)
     assert send(tmp_path, "investigation", inputs["investigation"])["plan"] == plan
 
 
@@ -594,6 +618,7 @@ def test_linked_reframe_costs_one_correction_and_no_new_run(tmp_path, inputs, se
         send(child, "investigation", inputs["investigation"])
     send(child, "plan-check", dict(inputs["plan-check"], review=second))
     if second == "CLEAR":
+        permit(child, inputs)
         assert send(child, "investigation", inputs["investigation"])["plan"] == plan
     else:
         with pytest.raises(ValueError, match="closed"):
@@ -713,3 +738,97 @@ def test_null_record_is_not_a_route_to_close_an_update_or_a_failed_test(tmp_path
     with pytest.raises(ValueError, match="without an update"):
         send(tmp_path, "integrate", h)
     assert send(tmp_path, "integrate", dict(RETURN, verdict="DISMISS"))["verdict"] == "DISMISS"
+
+
+def test_access_order_and_factual_receipt_only(tmp_path, inputs):
+    until(tmp_path, inputs, "authorize")
+    e = inputs["investigation"]
+    with pytest.raises(ValueError, match="expected authorize"):
+        send(tmp_path, "investigation", e)
+    for bad in ({"permission": "CLEAR"}, {"results_pointer": "other.log"},
+                {"plan_recorded_at": "yesterday"}, {"supervisor": "none"}):
+        with pytest.raises(ValueError):
+            send(tmp_path, "authorize", inputs["authorize"] | bad)
+    auth = send(tmp_path, "authorize", inputs["authorize"])
+    with pytest.raises(ValueError, match="expected release"):
+        send(tmp_path, "investigation", e)
+    for bad in ({"authorization_id": "other"}, {"results_pointer": "other.log"},
+                {"first_access_at": auth["cleared_at"]}, {"first_access_at": "2999-01-01T00:00:00Z"},
+                {"first_access_at": "2026-01-01T00:00:00"}, {"review": "CLEAR"}):
+        with pytest.raises(ValueError):
+            send(tmp_path, "release", bad)
+    access = send(tmp_path, "release", {})
+    with pytest.raises(ValueError, match="expected investigation"):
+        send(tmp_path, "release", {})
+    with pytest.raises(ValueError, match="unexpected"):
+        send(tmp_path, "investigation", dict(e, release_receipt=auth))
+    packet = send(tmp_path, "investigation", e)
+    send(tmp_path, "observation", inputs["observation"])
+    g = send(tmp_path, "reflection", inputs["reflection"])
+    receipt = packet["release_receipt"]
+    assert receipt == g["release_receipt"] == auth | access
+    assert receipt["plan_recorded_at"] <= receipt["cleared_at"] <= receipt["authorized_at"]
+    assert receipt["authorized_at"] <= receipt["first_access_at"]
+    assert "source_check" not in json.dumps(receipt)
+
+
+def test_cross_case_replay_rejected_on_resume(tmp_path, inputs):
+    a, b = tmp_path / "a", tmp_path / "b"
+    for case in (a, b):
+        until(case, inputs, "investigation")
+    shutil.copy(a / "release.json", b)
+    with pytest.raises(ValueError, match="does not match"):
+        send(b, "investigation", inputs["investigation"])
+    shutil.copy(a / "authorization.json", b)
+    with pytest.raises(ValueError, match="scope mismatch"):
+        send(b, "investigation", inputs["investigation"])
+
+
+def test_withheld_results_require_independent_stop_record(tmp_path, inputs):
+    until(tmp_path, inputs, "authorize")
+    send(tmp_path, "authorize", dict(inputs["authorize"], permission="WITHHOLD"))
+    with pytest.raises(ValueError, match="expected investigation"):
+        send(tmp_path, "release", {})
+    for status in ("NOT_RUN", "COMPLETE", "INVALID"):
+        with pytest.raises(ValueError, match="withheld"):
+            send(tmp_path, "investigation", dict(inputs["investigation"], execution=status))
+    quote = {"source_pointer": "stop.log:2", "raw_excerpt": (HERE / "stop.log").read_text().splitlines()[1]}
+    e = dict(inputs["investigation"], execution="NOT_RUN", evidence=[quote], stop_record_pointer="stop.log")
+    reply = json.loads(record(tmp_path, "investigation", json.dumps(e), sources={"stop.log": HERE / "stop.log"}))
+    assert reply["release_receipt"]["first_access_at"] is None
+    assert not (tmp_path / "release.json").exists()
+
+
+@pytest.mark.parametrize("phase", ["identify", "notice", "question", "investigation", "observation", "reflection"])
+def test_exact_excerpts_required_at_each_step(tmp_path, inputs, phase):
+    until(tmp_path, inputs, phase)
+    packet = inputs[phase]
+    with pytest.raises(ValueError, match="outside granted originals"):
+        record(tmp_path, phase, json.dumps(packet))
+    if phase == "reflection":  # G inherits F verbatim, also compare with the current originals.
+        with pytest.raises(ValueError, match="differs"):
+            record(tmp_path, phase, json.dumps(packet), sources={"batch18.log": "other\n" * 11})
+    else:
+        key = {"identify": "instances", "notice": "verified_instances"}.get(phase, "evidence")
+        before = packet[key][-1]
+        if phase == "notice":
+            packet["framing_corrections"] = "Edited."
+        for quote in (before["raw_excerpt"][:-1], "made up"):
+            packet[key][-1] = dict(before, raw_excerpt=quote)
+            with pytest.raises(ValueError, match="differs"):
+                send(tmp_path, phase, packet)
+        packet[key][-1] = before
+    send(tmp_path, phase, packet)
+
+
+def test_reject_full_log_or_long_excerpts(tmp_path, inputs):
+    until(tmp_path, inputs, "investigation")
+    e = inputs["investigation"]
+    rows = (HERE / "batch18.log").read_text().splitlines()
+    for items in ([dict(source_pointer=f"batch18.log:{n}", raw_excerpt=line)
+                   for n, line in enumerate(rows, 1)],
+                  [dict(source_pointer="batch18.log:1-2", raw_excerpt="\n".join(rows[:2]))],
+                  [dict(source_pointer="batch18.log:2", raw_excerpt="a" * 201)]):
+        with pytest.raises(ValueError, match="short single-line"):
+            send(tmp_path, "investigation", dict(e, evidence=items))
+    assert send(tmp_path, "investigation", e)["evidence"] == e["evidence"]

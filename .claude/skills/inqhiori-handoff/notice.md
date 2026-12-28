@@ -49,3 +49,5 @@ Omit `disposition_reason` only on a pass.
   "disposition_reason": "Specific evidence gap or grounds for dismissal."
 }
 ```
+
+Quote complete original lines verbatim, including spacing. Use exact line numbers when available.

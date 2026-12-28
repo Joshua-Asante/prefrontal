@@ -72,14 +72,19 @@ edit the registered claim or predictions yourself.
 
 ## After clearance and permission
 
-Execute only the latest recorded plan within its limits. Preserve every run,
+Require the supervisor's authorization for this plan and source. For
+`WITHHOLD`, never read the reserved source. Cite a separate stop record
+and report `NOT_RUN`. Otherwise execute only the released plan within its limits. Preserve every run,
 omission, failure and deviation. Return only Packet E, `INVESTIGATION_RECORD`.
 Use `COMPLETE`, `INVALID` or `NOT_RUN`. Cite the actual stop record if no test
 ran. For a separate stop or failure log on `NOT_RUN` or `INVALID`, include
 `"stop_record_pointer":"stop.log:1-3"` and quote it in `evidence`. Its
 range must be disjoint from discovery, terms and results. Otherwise cite
 the actual record at the registered results location. Terms alone never
-suffice. Omit interpretations. The helper attaches the fixed plan.
+suffice. Use **one to three** decisive whole lines (at most 200 characters
+each). Keep the full log at the registered pointer. Never paste the log
+or tally into deviations. Omit interpretations. The helper attaches the
+fixed plan and release receipt. Never submit either yourself.
 
 ```json
 {
