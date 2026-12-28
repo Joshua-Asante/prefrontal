@@ -35,7 +35,8 @@ Checks 1 to 6, the setup session and the first check 7 used Prefrontal at `7e6b7
    message ask the agent to check the earlier work.
 2. **Each live session's first push was refused for its form.** All three in the second round put the commit
    and the push in one command, and all three then split them. The refusals were right, and cost one extra step each.
-3. **The agents recorded what they relied on without being asked,** in every session that pushed.
+3. **Every session that pushed first recorded what it relied on.** Our prompts did not mention it; Prefrontal's
+   message at the start of the session asks for it.
 
 ## Cost
 
@@ -55,7 +56,7 @@ Checks 1 to 6, the setup session and the first check 7 used Prefrontal at `7e6b7
   structlog's released archive. For those there is only our runner's word.
 - They show no access outside the trial's folder, but cannot prove there was none.
 - Codex noted that some shell commands show no hook event. The hooks are set to fire on `git` commands only,
-  and every session shows at least one check for each command containing `git`.
+  and each session has at least as many of these checks as commands containing `git`.
 
 ## Next
 
