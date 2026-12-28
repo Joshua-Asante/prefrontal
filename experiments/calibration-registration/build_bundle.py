@@ -1,7 +1,7 @@
 """Build one blind bundle for the goal 2 calibration run, and the hashes that bind it.
 
 A bundle is everything the forecaster is shown for one candidate, and nothing else
-(REGISTRATION-DRAFT.md, "Blinding"):
+(REGISTRATION.md, "Blinding"):
 
     requirement.md   the pack task's requirement, byte for byte
     parent/          the task's parent tree, whole, existing tests included
