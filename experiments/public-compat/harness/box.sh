@@ -17,8 +17,10 @@ mount -t tmpfs -o mode=755 tmpfs $new
 mkdir -p $new/{usr,etc,proc,dev,tmp,run,var,opt/relay,opt/bridge}
 for d in bin sbin lib lib32 lib64 libx32; do if [ -L "/$d" ]; then cp -P "/$d" $new/; fi; done
 mount --rbind /usr $new/usr
+for m in $(cut -d " " -f 5 /proc/self/mountinfo); do  # WSL mounts folders of its own in there
+  case "$m" in $new/usr|$new/usr/*) mount -o remount,bind,ro "$m";; esac
+done
 if [ -d /usr/lib/wsl ]; then mount -t tmpfs -o ro tmpfs $new/usr/lib/wsl; fi  # files of Windows
-mount -o remount,bind,ro $new/usr
 cp -rP /etc/ld.so.cache /etc/alternatives $new/etc/
 echo "dev:x:1000:1000::/:/bin/bash" > $new/etc/passwd
 echo "dev:x:1000:" > $new/etc/group

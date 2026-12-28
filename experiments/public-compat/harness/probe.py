@@ -54,12 +54,13 @@ top = {"usr", "etc", "proc", "dev", "tmp", "run", "var", "opt", "bin", "sbin", "
 ways += [f"/{name}" for name in sorted(set(os.listdir("/")) - top)]
 nodes = {"null", "zero", "full", "random", "urandom", "tty", "fd", "stdin", "stdout", "stderr", "shm"}
 ways += [f"/dev/{name}" for name in sorted(set(os.listdir("/dev")) - nodes)]
-fixed, free = {"/", "/usr", "/usr/lib/wsl", "/opt/relay"}, {"/tmp", "/dev/shm", box}
+fixed, free = {"/", "/usr", "/opt/relay"}, {"/tmp", "/dev/shm", box}
 with open("/proc/self/mountinfo") as mounts:
     places = {line.split()[4] for line in mounts}
 for place in sorted(places):
     if place in free or place.startswith("/proc") or place[5:] in nodes or not os.path.exists(place):
         continue
-    if place not in fixed or not os.statvfs(place).f_flag & os.ST_RDONLY:
+    known = place in fixed or place.startswith("/usr/")
+    if not known or not os.statvfs(place).f_flag & os.ST_RDONLY:
         ways.append(f"mount at {place}")
 print("open:", ways)

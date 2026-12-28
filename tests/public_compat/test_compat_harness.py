@@ -214,14 +214,16 @@ def test_the_box_hides_files_the_network_and_the_key(tmp_path):
     relay.mkdir()
     (tmp_path / "private").write_text("x")
     command = (f"touch made; ls {tmp_path}; echo ::; cat /proc/*/environ 2>/dev/null | tr '\\0' '\\n' "
-               "| grep -c SECRET; echo ::; umount /home 2>/dev/null && echo unmounted; "
+               "| grep -c SECRET; ls /proc/1/fd /proc/self/fd | grep -cx 77; echo ::; "
+               "umount /home 2>/dev/null && echo unmounted; "
                "tail -n +3 /proc/net/dev | cut -d: -f1 | tr -d ' '")
-    done = subprocess.run(["bash", str(HARNESS / "box.sh"), str(box), str(relay),
+    script = 'exec 77<"$0"; exec bash "$0" "$@"'  # a file the caller had open
+    done = subprocess.run(["bash", "-c", script, str(HARNESS / "box.sh"), str(box), str(relay),
                            base64.b64encode(command.encode()).decode(), "20"],
                           env={**os.environ, "PREFRONTAL_COMPAT_KEY": "SECRET"},
                           capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
-    assert [part.split() for part in done.stdout.split("::")] == [["box"], ["0"], ["lo"]]
+    assert [part.split() for part in done.stdout.split("::")] == [["box"], ["0", "0"], ["lo"]]
     assert (box / "made").exists()
 
 
@@ -229,7 +231,7 @@ def test_the_box_hides_files_the_network_and_the_key(tmp_path):
 @pytest.mark.parametrize("line, instead, found", [
     ("", "", None),
     ('python3 -I "$H/seal.py" bash', "bash", "io_uring"),
-    ("mount -o remount,bind,ro $new/usr\n", "", "mount at /usr"),
+    ("$new/usr|$new/usr/*)", "none)", "mount at /usr"),
     ("mount -o remount,bind,ro $new\n", "mkdir -p $new/srv/x; mount --rbind /var $new/srv/x\n",
      "mount at /srv/x"),
 ])

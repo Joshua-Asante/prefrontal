@@ -45,4 +45,5 @@ def seal() -> None:
 
 if __name__ == "__main__":
     seal()
+    os.closerange(3, os.sysconf("SC_OPEN_MAX"))  # what the caller had open
     os.execvp(sys.argv[1], sys.argv[1:])
