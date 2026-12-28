@@ -122,3 +122,14 @@ def test_identical_return_fails_and_timestamp_pointers_remain_valid(tmp_path, ru
     a = runs["clean"]["identify"]
     a["instances"][0]["source_pointer"] = "batch.log:2026-12-01T15:12:22Z"
     assert submit(other, "identify", a) == a
+
+
+def test_case_variants_do_not_create_distinct_events(tmp_path, runs):
+    a, b = runs["clean"]["identify"], runs["clean"]["notice"]
+    submit(tmp_path, "identify", a)
+    first, second = b["verified_instances"]
+    mixed = dict(second, event_id=" " + first["event_id"].swapcase() + " ")
+    submit(tmp_path, "notice", dict(b, verified_instances=[first, mixed]), rejected=True)
+    for ranges in ("batch.log", [""], [], ["batch.log:9-1"], [True]):
+        submit(tmp_path, "notice", dict(b, inspected_ranges=ranges), rejected=True)
+    assert submit(tmp_path, "notice", dict(b, inspected_ranges=["batch.log:1-11"]))["verdict"] == "PASS_TO_GATE"

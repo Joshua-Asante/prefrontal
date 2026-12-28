@@ -19,6 +19,7 @@ distinction on a complete record, return only a plan like this one.
   "measure": "Comparison, denominator and justification for each response map",
   "decision_rule": "Pass, fail and inconclusive thresholds",
   "responses": {"pass": "One action", "fail": "Other action", "uncertain": "Defer"},
+  "uncertain_triggers": "none",
   "under_claim": "pass",
   "under_rival": "fail",
   "error_limits": "logical",
@@ -44,10 +45,17 @@ These numbers illustrate the format only.
 }
 ```
 
-State assumptions, sample, meaningful effect, uncertainty, repeated-look
-adjustment and calculation in `measure`. Include uncertainty in wrong-action
-risk when it triggers that action. Use identical response text for identical
-actions. If risk is unknown, too large or contradicts the decision, stop.
+In both modes set `uncertain_triggers` to `pass` or `fail` if uncertainty
+triggers that action, even with extra steps or different wording. Use
+`none` only for a separate response. Add that probability to wrong-action
+risk under the opposite account when an action is triggered.
+
+For statistical designs state assumptions, sample, meaningful effect,
+uncertainty, repeated looks and calculations in `measure`. Each error limit
+must be below 0.5. The probability of pass under the claim plus that of
+fail under the rival must exceed 1. These screening rules reject permissive
+or mostly inconclusive plans. They cannot establish adequate power. Respect
+stricter operator limits. If the design fails a check, stop.
 
 Name the complete reserved run or stop record. Use separate sources by
 default. Only use the same source when the terms reserve a disjoint range
@@ -55,19 +63,23 @@ before discovery. Add e.g. `"discovery_ranges":["runs.log:1-11"]` for
 everything inspected and `"results_pointer":"runs.log:12-22"` for the sealed
 range. Confirm no overlapping events or copies. Preserve existing contracts.
 
-The helper attaches the decision, question, scope, caveats, claim, rival,
+The helper attaches the decision, question, answers, scope, caveats, claim, rival,
 predictions, falsifier, discovery pointers, prior counts, receipt time and
 review requirement. Never supply or rewrite those fields. A first `HOLD`
-allows one genuine correction while outcomes stay sealed. Stop if the
-question, predictions or authority would need to change.
+allows one genuine correction while outcomes stay sealed. For a
+`HOLD_REFRAME`, stop and let the coordinator return to Question. Never
+edit the registered claim or predictions yourself.
 
 ## After clearance and permission
 
 Execute only the latest recorded plan within its limits. Preserve every run,
 omission, failure and deviation. Return only Packet E, `INVESTIGATION_RECORD`.
 Use `COMPLETE`, `INVALID` or `NOT_RUN`. Cite the actual stop record if no test
-ran. Quote only the registered run or terms, including the result for a
-completed test. Omit interpretations. The helper attaches the fixed plan.
+ran. For a separate stop or failure log on `NOT_RUN` or `INVALID`, include
+`"stop_record_pointer":"stop.log:1-3"` and quote it in `evidence`. Its
+range must be disjoint from discovery, terms and results. Otherwise cite
+the actual record at the registered results location. Terms alone never
+suffice. Omit interpretations. The helper attaches the fixed plan.
 
 ```json
 {
@@ -78,5 +90,7 @@ completed test. Omit interpretations. The helper attaches the fixed plan.
 ```
 
 A return permits a documentation correction only. Preserve execution,
-deviations, the original run and the plan. Never rerun, replace the result,
-change the threshold or reset the budget. Observation judges validity.
+the original run, the stop pointer and the plan. Replace `none` with a
+missing deviation or append a correction on a new line after the existing
+text. Never erase a reported deviation, rerun, replace the result, change
+the threshold or reset the budget. Observation judges validity.

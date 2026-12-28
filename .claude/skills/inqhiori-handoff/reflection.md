@@ -16,8 +16,11 @@ scope. State the material uncertainty, exceptions and dependent decisions.
 
 Return only Packet G, `REFLECTION_CANDIDATE`. Give a short evidence basis
 with direct locations, no reasoning trace. Use `none` for a proposed update
-on ambiguity, invalidity or no test. The helper attaches the plan, original
-ruling, test status, deviations, Observation limits and primary citations.
+on ambiguity, invalidity or no test. A practical null may also warrant no
+update. The helper attaches the plan, original ruling and execution label,
+status, deviations, stop pointer, any validity correction and its supporting
+location, Observation limits and primary citations. Preserve corrected facts
+without importing the previous reviewer's comparison.
 For a broken or absent test keep this record brief. Preserve any official
 ruling even where the test provides no support for it.
 Do not promote a belief, choose the final disposition or authorize action.

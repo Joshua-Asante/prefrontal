@@ -80,3 +80,31 @@ The helper tests exercise all four return caps, revised and terminal holds,
 stops, evidence ranges, invalid labels, plan maps, carried caveats, linked
 iteration and neutral closure. The coordinator checks real permissions,
 source completeness, other variants and remaining budget.
+
+## Regression checks after Gemini's static review
+
+The 52 tests at `e6a5db0` passed while temporary cases reproduced the
+reported stop-log rejection, blocked deviation correction, dead end on a
+defective rival, weak probability maps, null closure failure, lost override,
+reuse of surrounding records, and time and identity edge cases.
+
+Run `python -m pytest tests/inqhiori -q` for the current cases. The earlier
+JSON files remain unchanged. For the updated census replay the test fixture
+adds `inspected_ranges: ["batch.log:1-11"]` to B and
+`uncertain_triggers: "none"` to the plan in memory. The standalone
+[stop](stop.log) and [failure](failure.log) records describe separate
+synthetic cases. Neither belongs to the completed batch 18 run.
+
+| Area | Required behavior |
+| --- | --- |
+| Stop and failure records | E and F cite the actual log. Its range cannot provide a valid result or become the next test. |
+| Documentation | Add missing deviations once, preserving any original text. A documentation correction cannot create a new run. |
+| Pre-outcome recovery | `HOLD_REFRAME` goes through one linked Question correction with fresh reviews. No fork, repeated reframe or extra plan revision. |
+| Risk | Check both wrong-action limits and the declared action on uncertainty. Require review for statistical tests and descendants of reviewed cases. |
+| Closure | `RECORD_NULL` retains a valid null without a forced update. Keep unsupported official rulings marked through unresolved closure. |
+| Context | Carry execution corrections and all Notice windows, including on return. Keep previous comparisons out of G. |
+| Boundaries | Case variants of a reported ID count once. 0.14 seconds out of 1.4 is exactly the allowed Gate share. |
+
+These tests use supplied packets and temporary directories. They launch
+no agents. An independent prospective audit still needs fresh sessions,
+restricted read-only source access, system timing and retained access logs.

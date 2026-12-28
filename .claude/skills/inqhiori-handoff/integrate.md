@@ -8,7 +8,9 @@ terms. Verify deciding events did not inform the claim, even through copies.
 Apply the fixed rule yourself. Check both accounts, scope, precision,
 denominator, Gate exclusions, deviations, side effects, official ruling,
 dependencies and limits. A failed forecast alone cannot prove its rival.
-Separate a ruling on a broken test from what the evidence supports.
+Compare `maker_execution` with `test_status`. Check any override against
+the complete run and reason. Inspect any separate stop log. Preserve an
+unsupported ruling as such.
 
 Return only Packet H, `INTEGRATION_VERDICT`. Select **one** disposition.
 
@@ -21,7 +23,12 @@ Return only Packet H, `INTEGRATION_VERDICT`. Select **one** disposition.
 - `INTEGRATE_AND_ITERATE` uses all six fields when both are warranted.
 - `RECORD_UNRESOLVED` closes an `AMBIGUOUS`, `INVALID` or `NOT_RUN` record
   without an update or new trial. Use only `verdict` and `source_check`.
-  The helper carries the original ruling, status and mapped uncertain response.
+  The helper carries the original ruling, its support flag when present,
+  status, any stop pointer and the mapped uncertain response.
+- `RECORD_NULL` closes a valid `PRACTICALLY_NULL` result with no proposed
+  update, including at the cap. Use only `verdict` and `source_check`.
+  Cite the bounds and the applicable prespecified action. This records
+  the null finding separately from an inconclusive result.
 - `RETURN_TO_MAKER` requests a specific correction once. `DISMISS` closes
   an unsupported proposal. For either, give only `verdict`, `source_check`
   and `disposition_reason`.

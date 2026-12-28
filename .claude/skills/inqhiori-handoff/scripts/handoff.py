@@ -7,12 +7,17 @@ import posixpath
 import re
 import sys
 from datetime import date, datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 
 
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def is_none(value):
+    return value.strip().casefold() == "none"
 
 
 def unique_keys(pairs):
@@ -41,7 +46,16 @@ def notice(a, b):
             "consequence_if_unchanged"]
     if isinstance(b, dict) and b.get("verdict") != "PASS_TO_GATE":
         text.append("disposition_reason")
-    fields(b, text, ("verified_instances", "effort_record"))
+    other = ["verified_instances", "effort_record"]
+    if "inspected_ranges" in b:
+        other.append("inspected_ranges")
+    fields(b, text, other)
+    if "inspected_ranges" in b:
+        windows = b["inspected_ranges"]
+        require(isinstance(windows, list) and windows and all(isinstance(w, str) for w in windows),
+                "expected inspected ranges")
+        for window in windows:
+            span(window)
     require(b["verdict"] in ("PASS_TO_GATE", "RETURN_TO_MAKER", "DISMISS"), "invalid verdict")
     turns = b["effort_record"]
     fields(turns, (), ("identify_turns", "notice_turns"))
@@ -54,13 +68,13 @@ def notice(a, b):
     for item in confirmed:
         fields(item, ("event_id", "source_pointer", "raw_excerpt"))
         pointer = item["source_pointer"]
-        event = item["event_id"].strip()
+        event = item["event_id"].strip().casefold()
         require(pointer in cited, "uncited location")
         require(event not in events and pointer not in quotes, "repeated event or location")
         events.add(event)
         quotes[pointer] = item["raw_excerpt"]
     if quotes != cited or len(quotes) != len(a["instances"]):
-        require(b["framing_corrections"].strip().lower() != "none", "flag evidence changes")
+        require(not is_none(b["framing_corrections"]), "flag evidence changes")
     if b["verdict"] == "PASS_TO_GATE":
         require(len(events) >= 2, "cannot pass fewer than two distinct events")
 
@@ -112,8 +126,12 @@ def next_step(case, history):
                 review = case / f"plan-check{suffix}.json"
                 if not review.exists():
                     return "plan-check", review, revision, accepted
-                if read(review)["review"] == "CLEAR":
+                decision = read(review)["review"]
+                if decision == "CLEAR":
                     break
+                if decision == "HOLD_REFRAME" or history.get("reframe"):
+                    accepted["reframe"] = decision == "HOLD_REFRAME"
+                    return None, None, revision, accepted
             else:
                 return None, None, 2, accepted
         for attempt in (1, 2):
@@ -159,23 +177,36 @@ def start(case, parent, prior_attempts, prior_nulls):
     if parent is not None:
         parent = parent.resolve()
         previous = history_for(parent)
-        step, _, _, accepted = next_step(parent, previous)
+        step, _, attempt, accepted = next_step(parent, previous)
         require(step is None, "parent is still open")
         history.update(parent=str(parent), used=previous["used"],
                        prior_attempts=previous["prior_attempts"], prior_nulls=previous["prior_nulls"],
-                       attempt_limit=previous["attempt_limit"])
+                       attempt_limit=previous["attempt_limit"],
+                       review_required=previous.get("review_required", False))
         if accepted.get("gate", {}).get("overrun"):
             history["used"] = discovery(parent, previous, accepted)
         else:
             final = accepted.get("integrate", {})
-            require(final.get("verdict") in ("ITERATE", "INTEGRATE_AND_ITERATE"),
+            reframe = accepted.get("reframe", False)
+            require(reframe or final.get("verdict") in ("ITERATE", "INTEGRATE_AND_ITERATE"),
                     "no follow-up recommended")
             plan = accepted["plan"]
-            history["used"] = plan["discovery_pointers"] + [plan["terms_pointer"], plan["results_pointer"]]
-            history["prior_attempts"] += 1
-            history["prior_nulls"] += int(accepted["reflection"]["finding"] in NULLS)
+            history["used"] = plan["discovery_pointers"] + [plan["terms_pointer"]]
+            history["review_required"] |= plan["review_requested"]
             history["attempt_limit"] = plan["attempt_limit"]
-            history["resume"] = TARGETS[final["next_phase"]]
+            if reframe:
+                require(attempt == 1 and not previous.get("reframe") and not (parent / "C2.json").exists(),
+                        "correction already used")
+                # No outcomes opened. Keep the previous formulation private to the coordinator.
+                history["reframe"] = formulation(accepted["question"], accepted["hypothesize"])
+                history["resume"] = TARGETS["question"]
+            else:
+                history["used"].append(plan["results_pointer"])
+                if "stop_record_pointer" in accepted["investigation"]:
+                    history["used"].append(accepted["investigation"]["stop_record_pointer"])
+                history["prior_attempts"] += 1
+                history["prior_nulls"] += int(accepted["reflection"]["finding"] in NULLS)
+                history["resume"] = TARGETS[final["next_phase"]]
             if history["resume"] >= 1:
                 for key in ("identify", "notice", "gate"):
                     history["carried"][key] = accepted[key]
@@ -206,6 +237,11 @@ def evidence(items):
 
 def distinct(a, b):
     require(a.strip().casefold() != b.strip().casefold(), "no distinguishing contrast")
+
+
+def formulation(question, hypothesis):
+    return [question[k] for k in ("question", "decision", "scope", "answer_a", "answer_b")] + [
+        hypothesis[k] for k in ("hypothesis", "rival", "prediction", "rival_prediction", "falsifier")]
 
 
 def span(pointer, *, discovery=False):
@@ -244,7 +280,18 @@ def discovery(case, history, accepted):
         for attempt in (1, 2):
             path = case / f"{name}{attempt}.json"
             if path.exists():
-                pointers.extend(item["source_pointer"] for item in read(path)[key])
+                cited = [item["source_pointer"] for item in read(path)[key]]
+                pointers.extend(cited)
+                if name == "A":
+                    # Keep both Notice windows, including a returned review. For an older
+                    # packet with no recorded coverage, reserve the whole source.
+                    windows = read(case / f"B{attempt}.json").get("inspected_ranges", [])
+                    pointers.extend(windows)
+                    for item in cited:
+                        source, lo, hi = span(item, discovery=True)
+                        if not any(s == source and a <= lo <= hi <= b
+                                   for s, a, b in map(span, windows)):
+                            pointers.append(source)
     if "question" in accepted:
         pointers.extend(i["source_pointer"] for i in accepted["question"]["evidence"])
     return list(dict.fromkeys(pointers))
@@ -254,6 +301,11 @@ def check_design(p):
     responses = p["responses"]
     fields(responses, ACTIONS)
     distinct(responses["pass"], responses["fail"])
+    trigger = p["uncertain_triggers"]
+    require(trigger in ("none", "pass", "fail"), "declare the action on uncertainty")
+    for action in ("pass", "fail"):
+        if responses["uncertain"].strip().casefold() == responses[action].strip().casefold():
+            require(trigger == action, "uncertain response conflicts with declared action")
     claim, rival, limits = p["under_claim"], p["under_rival"], p["error_limits"]
     if limits == "logical":
         require((claim, rival) == ("pass", "fail"), "logical test must separate both accounts")
@@ -266,17 +318,20 @@ def check_design(p):
                 "probabilities must be in [0,1]")
     for chances in (claim, rival):
         require(math.isclose(sum(chances.values()), 1), "probabilities must sum to one")
+    require(all(limit < .5 for limit in limits.values()), "error limits must be below 0.5")
+    require(claim["pass"] + rival["fail"] > 1, "insufficient decisive probability")
     require(claim["pass"] > rival["pass"] and rival["fail"] > claim["fail"],
             "responses do not distinguish the accounts")
     for outcome, chances in (("pass", rival), ("fail", claim)):
         risk = chances[outcome]
-        if responses["uncertain"].strip().casefold() == responses[outcome].strip().casefold():
+        if trigger == outcome:
             risk += chances["uncertain"]
         require(risk <= limits["false_" + outcome] + 1e-12, "wrong-action risk exceeds limit")
 
 
 def plan(p, accepted, case, history):
-    other = ["attempt_limit", "responses", "under_claim", "under_rival", "error_limits"]
+    other = ["attempt_limit", "responses", "under_claim", "under_rival", "error_limits",
+             "uncertain_triggers"]
     if "discovery_ranges" in p:
         other.append("discovery_ranges")
     fields(p, ("date", "terms_pointer", "test", "measure", "decision_rule", "limits",
@@ -303,7 +358,8 @@ def plan(p, accepted, case, history):
     p["discovery_pointers"] = list(dict.fromkeys(p["discovery_pointers"] + windows))
     for key in ("prior_attempts", "prior_nulls"):
         p[key] = history[key]
-    for key in ("question", "decision", "scope", "base_rate_note", "exclusions", "known_gaps"):
+    for key in ("question", "decision", "scope", "answer_a", "answer_b",
+                "base_rate_note", "exclusions", "known_gaps"):
         p[key] = accepted["question"][key]
     for key in ("hypothesis", "rival", "prediction", "rival_prediction", "falsifier"):
         p[key] = accepted["hypothesize"][key]
@@ -313,7 +369,8 @@ def integrate(p, accepted):
     verdict = p.get("verdict")
     update = verdict in ("INTEGRATE", "INTEGRATE_AND_ITERATE")
     iterate = verdict in ("ITERATE", "INTEGRATE_AND_ITERATE")
-    require(update or iterate or verdict == "RECORD_UNRESOLVED", "invalid final disposition")
+    require(update or iterate or verdict in ("RECORD_UNRESOLVED", "RECORD_NULL"),
+            "invalid final disposition")
     keys = ["verdict", "source_check"]
     if update:
         keys += ["bounded_update", "unchanged"]
@@ -325,7 +382,7 @@ def integrate(p, accepted):
     if update:
         proposal = reflection["proposed_update"]
         require(finding in FINDINGS["VALID"] and finding != "AMBIGUOUS"
-                and proposal.strip().casefold() != "none", "no warranted belief update")
+                and not is_none(proposal), "no warranted belief update")
         require(p["bounded_update"] == proposal, "return any new or revised proposal to Reflection")
     if iterate:
         require(p["next_phase"] in TARGETS, "invalid iteration target")
@@ -334,31 +391,59 @@ def integrate(p, accepted):
     if verdict == "RECORD_UNRESOLVED":
         require(finding in ("AMBIGUOUS", "INVALID", "NOT_RUN"), "finding is resolved")
         p["mapped_response"] = test["responses"]["uncertain"]
+    if verdict == "RECORD_NULL":
+        require(finding == "PRACTICALLY_NULL" and is_none(reflection["proposed_update"]),
+                "expected a practical null without an update")
+        p["finding"] = finding
+    if verdict in ("RECORD_UNRESOLVED", "RECORD_NULL"):
         p["official_verdict"] = reflection["official_verdict"]
         p["test_status"] = accepted["observation"]["status"]
+        for key in ("ruling_supported_by_valid_test", "stop_record_pointer"):
+            if key in reflection:
+                p[key] = reflection[key]
     p["recommendation_only"] = True
 
 
-def run_evidence(p, test, require_result):
+def run_evidence(p, test, stop=None):
     evidence(p["evidence"])
     pointers = [i["source_pointer"] for i in p["evidence"]]
-    require(all(within(i, test["results_pointer"]) or within(i, test["terms_pointer"])
-                for i in pointers), "citation outside the registered run or terms")
-    if require_result:
-        require(any(within(i, test["results_pointer"]) for i in pointers),
-                "cite the original deciding records")
+    allowed = [test["results_pointer"], test["terms_pointer"]]
+    if stop:
+        allowed.append(stop)
+    require(all(any(within(i, location) for location in allowed) for i in pointers),
+            "citation outside the registered run, stop or terms")
+    require(any(within(i, stop or test["results_pointer"]) for i in pointers),
+            "cite the actual run or stop record")
 
 
 def investigation(p, accepted):
-    fields(p, ("execution", "deviations"), ("evidence",))
+    keys = ["execution", "deviations"]
+    if "stop_record_pointer" in p:
+        keys.append("stop_record_pointer")
+    fields(p, keys, ("evidence",))
     require(p["execution"] in ("COMPLETE", "INVALID", "NOT_RUN"), "invalid execution")
+    test = accepted["plan"]
+    stop = p.get("stop_record_pointer")
+    if stop:
+        require(p["execution"] != "COMPLETE", "completed run cannot substitute a stop record")
+        source, first, last = span(stop)
+        for pointer in test["discovery_pointers"] + [test["terms_pointer"], test["results_pointer"]]:
+            other, lo, hi = span(pointer, discovery=True)
+            require(source != other or last < lo or hi < first, "stop record overlaps another record")
     if "investigation" in accepted:
         original = accepted["investigation"]
         require(p["execution"] == original["execution"],
                 "documentation return cannot replace the original execution")
-        require(p["deviations"] == original["deviations"], "preserve original deviations")
-    run_evidence(p, accepted["plan"], p["execution"] == "COMPLETE")
-    p["plan"] = accepted["plan"]
+        if "stop_record_pointer" in original:
+            require(stop == original["stop_record_pointer"], "preserve original stop record")
+        before = original["deviations"]
+        after = p["deviations"]
+        if after != before:
+            appended = after.startswith(before + "\n") and after[len(before):].strip()
+            require(not is_none(after) and (is_none(before) or appended),
+                    "preserve original deviations and append corrections on a new line")
+    run_evidence(p, test, stop)
+    p["plan"] = test
 
 
 def observation(p, accepted):
@@ -370,16 +455,19 @@ def observation(p, accepted):
         keys += ["override_reason", "complete_run_pointer"]
     fields(p, keys, ("evidence",))
     require(p["verdict"] == "PASS_TO_REFLECTION", "invalid observation verdict")
-    run_evidence(p, accepted["plan"], p["status"] == "VALID")
     require(p["status"] in FINDINGS, "invalid test status")
     if execution == "NOT_RUN":
         require(p["status"] == "NOT_RUN", "cannot upgrade an unperformed test")
+    stop = accepted["investigation"].get("stop_record_pointer")
+    if stop:
+        p["stop_record_pointer"] = stop
+    run_evidence(p, accepted["plan"], stop if p["status"] != "VALID" else None)
     results = accepted["plan"]["results_pointer"]
     if override:
         require(p["complete_run_pointer"] == results and
-                p["override_reason"].strip().casefold() != "none",
+                not is_none(p["override_reason"]),
                 "explain the override and cite the complete registered run")
-    if p["status"] != "VALID" and p["official_verdict"] != "none":
+    if p["status"] != "VALID" and not is_none(p["official_verdict"]):
         p["ruling_supported_by_valid_test"] = False
 
 
@@ -393,7 +481,8 @@ def validate(phase, p, accepted, case, history):
         fields(p, ("delete", "simplify", "accelerate"), ("identify_notice_seconds", "gate_seconds"))
         for key in ("identify_notice_seconds", "gate_seconds"):
             require(type(p[key]) in (int, float) and 0 < p[key] < math.inf, "invalid elapsed time")
-        p["overrun"] = p["gate_seconds"] * 10 > p["identify_notice_seconds"]
+        elapsed = Decimal(str(p["gate_seconds"]))
+        p["overrun"] = elapsed * 10 > Decimal(str(p["identify_notice_seconds"]))
     elif phase == "question":
         fields(p, ("decision", "question", "scope", "answer_a", "answer_b", "known_gaps"),
                ("evidence",))
@@ -413,11 +502,13 @@ def validate(phase, p, accepted, case, history):
         require(p["verdict"] == "PASS_TO_INVESTIGATION", "invalid hypothesis verdict")
         distinct(p["hypothesis"], p["rival"])
         distinct(p["prediction"], p["rival_prediction"])
+        require(history.get("reframe") != formulation(accepted["question"], p),
+                "unchanged question and hypothesis after reframe")
     elif phase == "plan":
         plan(p, accepted, case, history)
     elif phase == "plan-check":
         fields(p, ("review", "source_check"))
-        require(p["review"] in ("CLEAR", "HOLD"), "invalid plan review")
+        require(p["review"] in ("CLEAR", "HOLD", "HOLD_REFRAME"), "invalid plan review")
     elif phase == "investigation":
         investigation(p, accepted)
     elif phase == "observation":
@@ -428,15 +519,18 @@ def validate(phase, p, accepted, case, history):
         obs = accepted["observation"]
         require(p["finding"] in FINDINGS[obs["status"]], "finding incompatible with test status")
         if p["finding"] in ("INVALID", "NOT_RUN", "AMBIGUOUS"):
-            require(p["proposed_update"] == "none", "unsupported belief change")
+            require(is_none(p["proposed_update"]), "unsupported belief change")
         p["plan"] = accepted["plan"]
         p["official_verdict"] = obs["official_verdict"]
         p["test_status"] = obs["status"]
         p["deviations"] = accepted["investigation"]["deviations"]
         p["observation_limits"] = obs["limits"]
         p["evidence"] = obs["evidence"]
-        if "ruling_supported_by_valid_test" in obs:
-            p["ruling_supported_by_valid_test"] = False
+        p["maker_execution"] = accepted["investigation"]["execution"]
+        for key in ("override_reason", "complete_run_pointer", "stop_record_pointer",
+                    "ruling_supported_by_valid_test"):
+            if key in obs:
+                p[key] = obs[key]
     elif phase == "integrate":
         integrate(p, accepted)
 
@@ -474,6 +568,10 @@ def record(case, phase, raw, *, review_plan=False, exploratory=False, parent=Non
             require(not exploratory, "review still required after HOLD")
             require(packet["attempt_limit"] <= accepted["plan"]["attempt_limit"],
                     "cannot increase the shared attempt limit")
+        require(not exploratory or not history.get("review_required"),
+                "cannot waive inherited review")
+        require(not exploratory or packet["error_limits"] == "logical",
+                "statistical plans require review")
         packet["review_requested"] = not exploratory
     if attempt == 2 and (phase in MAKERS or phase == "plan"):
         previous = accepted[phase]
@@ -481,9 +579,10 @@ def record(case, phase, raw, *, review_plan=False, exploratory=False, parent=Non
         require(any(previous.get(k) != v for k, v in submitted.items())
                 or ("discovery_ranges" in previous and "discovery_ranges" not in submitted),
                 "identical resubmission")
-    if phase == "plan":
+    if phase in ("plan", "plan-check"):
         packet["recorded_at"] = datetime.now(timezone.utc).isoformat()
-    if attempt == 2 and packet.get("verdict") == "RETURN_TO_MAKER":
+    if (attempt == 2 or (history.get("reframe") and phase == "hypothesize")) and (
+            packet.get("verdict") == "RETURN_TO_MAKER"):
         packet["verdict"] = "DISMISS"
         packet["disposition_reason"] = "Return already used. " + packet["disposition_reason"]
     if phase == "notice":

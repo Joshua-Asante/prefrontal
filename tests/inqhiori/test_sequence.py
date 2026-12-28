@@ -20,7 +20,11 @@ RETURN = {"verdict": "RETURN_TO_MAKER", "source_check": "batch.log:3",
 @pytest.fixture
 def inputs():
     first = json.loads((HERE / "dry-run.json").read_text(encoding="utf-8"))["clean"]
-    return first | json.loads((HERE / "census.json").read_text(encoding="utf-8"))
+    # Extend historical packets in memory only. Preserve original replies on disk.
+    data = first | json.loads((HERE / "census.json").read_text(encoding="utf-8"))
+    data["notice"]["inspected_ranges"] = ["batch.log:1-11"]
+    data["plan"]["uncertain_triggers"] = "none"
+    return data
 
 
 def send(case, phase, packet, review=False):
@@ -62,7 +66,7 @@ def test_primary_sources_and_revised_sequence(tmp_path, inputs):
                         if "status=" in line)
         assert len(statuses) == 8 and list(statuses.values()).count("status=timeout") == expected
     assert sent["hypothesize"]["verdict"] == "PASS_TO_INVESTIGATION"
-    for key in ("question", "decision", "scope"):
+    for key in ("question", "decision", "scope", "answer_a", "answer_b"):
         assert sent["plan"][key] == sent["question"][key]
     for key in ("hypothesis", "rival", "prediction", "rival_prediction", "falsifier"):
         assert sent["plan"][key] == sent["hypothesize"][key]
@@ -182,7 +186,14 @@ def test_third_null_or_ambiguous_finding_stops_iteration(tmp_path, inputs, findi
     with pytest.raises(ValueError, match="three null"):
         send(tmp_path, "integrate", {"verdict": "ITERATE", "source_check": "batch18.log:3",
                                     "next_phase": "question", "open_question": "Different window?"})
-    send(tmp_path, "integrate", dict(RETURN, verdict="DISMISS", disposition_reason="Limit met."))
+    decision = "RECORD_NULL" if finding == "PRACTICALLY_NULL" else "RECORD_UNRESOLVED"
+    h = send(tmp_path, "integrate", {"verdict": decision, "source_check": "Limit met."})
+    assert h["verdict"] == decision and h["test_status"] == "VALID"
+    assert "bounded_update" not in h
+    if finding == "PRACTICALLY_NULL":
+        assert h["finding"] == finding and "mapped_response" not in h
+    with pytest.raises(ValueError, match="closed"):
+        send(tmp_path, "integrate", ITERATE)
 
 
 @pytest.mark.parametrize("decision", ["ITERATE", "INTEGRATE_AND_ITERATE"])
@@ -215,14 +226,18 @@ def test_fresh_checker_replies_and_invalid_override(tmp_path, inputs, reply):
         with pytest.raises(ValueError):
             send(tmp_path, "observation", wrong)
     assert send(tmp_path, "observation", f)["status"] == "VALID"
-    assert send(tmp_path, "reflection", inputs["reflection"])["test_status"] == "VALID"
+    g = send(tmp_path, "reflection", inputs["reflection"])
+    assert g["test_status"] == "VALID" and g["maker_execution"] == "INVALID"
+    assert g["override_reason"] == f["override_reason"]
+    assert g["complete_run_pointer"] == f["complete_run_pointer"]
+    assert "comparison" not in g and "source_check" not in g
     send(tmp_path, "integrate", inputs["integrate"])
 
 
 def test_plan_separation_and_both_wrong_action_risks(tmp_path, inputs):
     until(tmp_path, inputs, "plan")
     p = inputs["plan"]
-    for missing in ("under_claim", "under_rival", "error_limits"):
+    for missing in ("under_claim", "under_rival", "error_limits", "uncertain_triggers"):
         with pytest.raises(ValueError, match="unexpected"):
             send(tmp_path, "plan", {k: v for k, v in p.items() if k != missing})
     with pytest.raises(ValueError, match="logical"):
@@ -458,6 +473,7 @@ def test_unsupported_official_ruling_survives(tmp_path, inputs, status):
         assert packet["official_verdict"] == ruling and not packet["ruling_supported_by_valid_test"]
     final = send(tmp_path, "integrate", {"verdict": "RECORD_UNRESOLVED", "source_check": "No test."})
     assert final["official_verdict"] == ruling and final["test_status"] == status
+    assert final["ruling_supported_by_valid_test"] is False
 
 
 def test_free_exploration_requires_explicit_waiver(tmp_path, inputs):
@@ -465,3 +481,235 @@ def test_free_exploration_requires_explicit_waiver(tmp_path, inputs):
     plan = json.loads(record(tmp_path, "plan", json.dumps(inputs["plan"]), exploratory=True))
     assert not plan["review_requested"]
     assert send(tmp_path, "investigation", inputs["investigation"])["plan"] == plan
+
+
+@pytest.mark.parametrize("status,filename", [("NOT_RUN", "stop.log"), ("INVALID", "failure.log")])
+def test_separate_stop_or_failure_record(tmp_path, inputs, status, filename):
+    root = tmp_path / "root"
+    inputs["plan"]["attempt_limit"] = 2
+    until(root, inputs, "investigation")
+    record_range = filename + ":1-3"
+    rows = (HERE / filename).read_text(encoding="utf-8").splitlines()
+    excerpt = {"source_pointer": filename + ":2", "raw_excerpt": rows[1]}
+    e = dict(inputs["investigation"], stop_record_pointer=record_range,
+             execution=status, evidence=[excerpt], deviations="See stop record.")
+    with pytest.raises(ValueError, match="completed run"):
+        send(root, "investigation", dict(e, execution="COMPLETE"))
+    for bad in ("batch.log:4", "census.txt", "batch18.log:1-3"):
+        with pytest.raises(ValueError, match="overlaps"):
+            send(root, "investigation", dict(e, stop_record_pointer=bad))
+    with pytest.raises(ValueError, match="outside"):
+        send(root, "investigation", dict(e, evidence=[dict(excerpt, source_pointer=filename + ":4")]))
+    assert send(root, "investigation", e)["stop_record_pointer"] == record_range
+    send(root, "observation", RETURN)
+    with pytest.raises(ValueError, match="original stop"):
+        send(root, "investigation", dict(e, stop_record_pointer=filename + ":1-2"))
+    send(root, "investigation", dict(e, deviations="See stop record.\nNo complete comparison."))
+    f = dict(inputs["observation"], status=status, official_verdict=" None ", evidence=[excerpt],
+             source_check=record_range, observed=rows[1], denominator="unknown",
+             comparison="No valid test.", limits="Stopped.")
+    valid = dict(f, status="VALID")
+    if status == "INVALID":
+        valid.update(complete_run_pointer=inputs["plan"]["results_pointer"], override_reason="Check.")
+    with pytest.raises(ValueError, match="outside|cannot upgrade"):
+        send(root, "observation", valid)
+    with pytest.raises(ValueError, match="actual run or stop"):
+        send(root, "observation", dict(f, evidence=inputs["observation"]["evidence"]))
+    out = send(root, "observation", f)
+    assert out["stop_record_pointer"] == record_range
+    assert "ruling_supported_by_valid_test" not in out
+    g = send(root, "reflection", dict(inputs["reflection"], finding=status,
+                                     proposed_update=" NONE ", basis=rows[1]))
+    assert g["stop_record_pointer"] == record_range and g["maker_execution"] == status
+    assert "ruling_supported_by_valid_test" not in g
+    send(root, "integrate", ITERATE)
+    child = tmp_path / "child"
+    record(child, "start", None, parent=root)
+    with pytest.raises(ValueError, match="overlap"):
+        send(child, "plan", dict(inputs["plan"], results_pointer=record_range))
+
+
+@pytest.mark.parametrize("before", ["none", "Earlier deviation."])
+def test_documentation_adds_deviations_without_erasing(tmp_path, inputs, before):
+    inputs["investigation"]["deviations"] = before
+    until(tmp_path, inputs, "observation")
+    send(tmp_path, "observation", RETURN)
+    e = inputs["investigation"]
+    note = "Run 08 was missing."
+    if before != "none":
+        for erased in ("none", note, before + " Actually ignore this.", before + "\n "):
+            with pytest.raises(ValueError, match="preserve original deviations"):
+                send(tmp_path, "investigation", dict(e, deviations=erased))
+        note = before + "\n" + note
+    send(tmp_path, "investigation", dict(e, deviations=note))
+    assert json.loads((tmp_path / "E1.json").read_text())["deviations"] == before
+    send(tmp_path, "observation", dict(inputs["observation"], status="INVALID", limits=note))
+    g = send(tmp_path, "reflection", dict(inputs["reflection"], finding="INVALID",
+                                         proposed_update="none"))
+    assert g["deviations"] == g["observation_limits"] == note
+
+
+REFRAME = {"review": "HOLD_REFRAME", "source_check": "The rival leaves the action unchanged."}
+
+
+@pytest.mark.parametrize("second", ["CLEAR", "HOLD", "HOLD_REFRAME", "RETURN_TO_MAKER"])
+def test_linked_reframe_costs_one_correction_and_no_new_run(tmp_path, inputs, second):
+    root, child = tmp_path / "root", tmp_path / "child"
+    record(root, "start", None, prior_attempts=1, prior_nulls=1)
+    inputs["plan"].update(attempt_limit=3, discovery_ranges=["prior.log:1-8"])
+    until(root, inputs, "plan-check")
+    reply = send(root, "plan-check", REFRAME)
+    assert reply["recorded_at"].endswith("+00:00")
+    with pytest.raises(ValueError, match="closed"):
+        send(root, "plan", inputs["plan"])
+    record(child, "start", None, parent=root)
+    with pytest.raises(ValueError, match="already has"):
+        record(tmp_path / "fork", "start", None, parent=root)
+    with pytest.raises(ValueError, match="expected question"):
+        send(child, "plan", inputs["plan"])
+    c = send(child, "question", inputs["question"])
+    assert c["exclusions"] == inputs["gate"]["delete"] and "reframe" not in c
+    if second == "RETURN_TO_MAKER":
+        assert send(child, "hypothesize", RETURN)["verdict"] == "DISMISS"
+        with pytest.raises(ValueError, match="closed"):
+            send(child, "question", inputs["question"])
+        return
+    with pytest.raises(ValueError, match="unchanged question"):
+        send(child, "hypothesize", dict(inputs["hypothesize"], source_check="Different citations."))
+    d = dict(inputs["hypothesize"], rival="Fewer than two timeouts in the eight submitted IDs.")
+    send(child, "hypothesize", d)
+    p = inputs["plan"]
+    del p["discovery_ranges"]
+    with pytest.raises(ValueError, match="overlap"):
+        send(child, "plan", dict(p, results_pointer="prior.log:4"))
+    with pytest.raises(ValueError, match="cannot increase"):
+        send(child, "plan", dict(p, attempt_limit=4))
+    with pytest.raises(ValueError, match="inherited"):
+        record(child, "plan", json.dumps(p), exploratory=True)
+    plan = send(child, "plan", p)
+    assert plan["prior_attempts"] == plan["prior_nulls"] == 1
+    assert plan["rival"] == d["rival"] and "prior.log:1-8" in plan["discovery_pointers"]
+    assert "reframe" not in plan and "source_check" not in plan
+    with pytest.raises(ValueError, match="expected plan-check"):
+        send(child, "investigation", inputs["investigation"])
+    send(child, "plan-check", dict(inputs["plan-check"], review=second))
+    if second == "CLEAR":
+        assert send(child, "investigation", inputs["investigation"])["plan"] == plan
+    else:
+        with pytest.raises(ValueError, match="closed"):
+            send(child, "plan", p)
+        with pytest.raises(ValueError, match="already used|no follow-up"):
+            record(tmp_path / "third", "start", None, parent=child)
+
+
+def test_no_reframe_after_local_revision_or_question_return(tmp_path, inputs):
+    first, other = tmp_path / "first", tmp_path / "other"
+    until(first, inputs, "plan-check")
+    send(first, "plan-check", dict(REFRAME, review="HOLD"))
+    send(first, "plan", dict(inputs["plan"], test="Revision."))
+    send(first, "plan-check", REFRAME)
+    until(other, inputs, "hypothesize")
+    send(other, "hypothesize", RETURN)
+    send(other, "question", dict(inputs["question"], known_gaps="Corrected."))
+    for step in ("hypothesize", "plan"):
+        send(other, step, inputs[step])
+    send(other, "plan-check", REFRAME)
+    for parent in (first, other):
+        with pytest.raises(ValueError, match="already used"):
+            record(parent / "child", "start", None, parent=parent)
+
+
+def test_check_design_counts_uncertainty_by_action(tmp_path, inputs):
+    until(tmp_path, inputs, "plan")
+    p = inputs["plan"]
+    with pytest.raises(ValueError, match="declared action"):
+        send(tmp_path, "plan", dict(p, responses=dict(p["responses"], uncertain=" RECORD NO FLAG. ")))
+    with pytest.raises(ValueError, match="declare the action"):
+        send(tmp_path, "plan", dict(p, uncertain_triggers="maybe"))
+    numerical = dict(p, under_claim={"pass": .8, "fail": .1, "uncertain": .1},
+                     under_rival={"pass": .05, "fail": .85, "uncertain": .1},
+                     responses={"pass": "Carry", "fail": "Withhold", "uncertain": "Defer"},
+                     error_limits={"false_pass": .05, "false_fail": .1})
+    for key in numerical["error_limits"]:
+        for bad in (.5, .99, 1):
+            limits = dict(numerical["error_limits"], **{key: bad})
+            with pytest.raises(ValueError, match="below 0.5"):
+                send(tmp_path, "plan", dict(numerical, error_limits=limits))
+    with pytest.raises(ValueError, match="decisive probability"):
+        send(tmp_path, "plan", dict(numerical, under_claim={"pass": .02, "fail": 0, "uncertain": .98},
+                                    under_rival={"pass": .01, "fail": .01, "uncertain": .98}))
+    for action, text in (("fail", "Withhold the forecast and log gap."), ("pass", "Carry and log.")):
+        mapped = dict(numerical["responses"], uncertain=text)
+        with pytest.raises(ValueError, match="wrong-action"):
+            send(tmp_path, "plan", dict(numerical, responses=mapped, uncertain_triggers=action))
+    with pytest.raises(ValueError, match="statistical"):
+        record(tmp_path, "plan", json.dumps(numerical), exploratory=True)
+    assert send(tmp_path, "plan", numerical)["review_requested"]
+
+
+@pytest.mark.parametrize("legacy", [True, False])
+def test_no_results_inside_notices_uncited_window(tmp_path, inputs, legacy):
+    if legacy:
+        del inputs["notice"]["inspected_ranges"]
+    inputs["question"]["evidence"] = inputs["question"]["evidence"][1:3]
+    until(tmp_path, inputs, "plan")
+    p = inputs["plan"]
+    slices = ["batch.log:3", "batch.log:9"]
+    with pytest.raises(ValueError, match="overlap"):
+        send(tmp_path, "plan", dict(p, results_pointer="batch.log:4-8", discovery_ranges=slices))
+    other = dict(p, results_pointer="batch.log:12-22", discovery_ranges=["batch.log:1-11"])
+    if legacy:
+        with pytest.raises(ValueError, match="overlap"):
+            send(tmp_path, "plan", other)
+    else:
+        sent = send(tmp_path, "plan", other)
+        assert "batch.log:1-11" in sent["discovery_pointers"]
+
+
+def test_first_notice_window_survives_correction(tmp_path, inputs):
+    until(tmp_path, inputs, "notice")
+    send(tmp_path, "notice", dict(inputs["notice"], verdict="RETURN_TO_MAKER",
+                                  disposition_reason="Explain the gap.",
+                                  inspected_ranges=["batch.log:1-11", "prior.log:1-20"]))
+    inputs["identify"]["known_gaps"] = "No earlier records."
+    until(tmp_path, inputs, "plan")
+    with pytest.raises(ValueError, match="overlap"):
+        send(tmp_path, "plan", dict(inputs["plan"], results_pointer="prior.log:16"))
+
+
+@pytest.mark.parametrize("seconds,overrun", [(.14, False), (.1400001, True)])
+def test_exact_gate_boundary(tmp_path, inputs, seconds, overrun):
+    until(tmp_path, inputs, "gate")
+    result = send(tmp_path, "gate", dict(inputs["gate"], identify_notice_seconds=1.4,
+                                        gate_seconds=seconds))
+    assert result["overrun"] is overrun
+
+
+def test_review_propagates_through_gate_overrun(tmp_path, inputs):
+    root, child, linked = tmp_path / "root", tmp_path / "child", tmp_path / "linked"
+    inputs["plan"]["attempt_limit"] = 2
+    until(root, inputs, "integrate")
+    send(root, "integrate", dict(ITERATE, next_phase="identify"))
+    record(child, "start", None, parent=root)
+    until(child, inputs, "gate")
+    send(child, "gate", dict(inputs["gate"], gate_seconds=7))
+    record(linked, "start", None, parent=child)
+    until(linked, inputs, "plan")
+    p = dict(inputs["plan"], results_pointer="fresh.log")
+    with pytest.raises(ValueError, match="inherited"):
+        record(linked, "plan", json.dumps(p), exploratory=True)
+    assert send(linked, "plan", p)["prior_attempts"] == 1
+
+
+def test_null_record_is_not_a_route_to_close_an_update_or_a_failed_test(tmp_path, inputs):
+    until(tmp_path, inputs, "reflection")
+    g = dict(inputs["reflection"], finding="PRACTICALLY_NULL")
+    send(tmp_path, "reflection", g)
+    h = {"verdict": "RECORD_NULL", "source_check": "No action."}
+    with pytest.raises(ValueError, match="without an update"):
+        send(tmp_path, "integrate", h)
+    send(tmp_path, "integrate", RETURN)
+    send(tmp_path, "reflection", dict(g, finding="AMBIGUOUS", proposed_update=" None "))
+    with pytest.raises(ValueError, match="without an update"):
+        send(tmp_path, "integrate", h)
+    assert send(tmp_path, "integrate", dict(RETURN, verdict="DISMISS"))["verdict"] == "DISMISS"

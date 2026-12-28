@@ -13,7 +13,11 @@ or perform Gate operations.
    Preserve originals. If a cited source cannot be read, do not pass.
 2. Include ordinary cases in a rough denominator for the same unit and window.
    Cite its raw scope, or write `unknown` to flag the gap for Gate. An unknown
-   denominator alone does not prevent passage. No significance test.
+   denominator alone does not prevent passage. In `inspected_ranges` list
+   every window you read, including surrounding records, dropped citations
+   and ordinary events. Use a canonical file ID or inclusive `file:first-last`.
+   When exact boundaries are unknown, reserve the entire source ID. No
+   significance test.
 3. Strip causes, assumptions, proposed fixes and exaggerations, including in
    the label. Name the kinds of edits without repeating the offending claims.
    Describe only the behavior the sources support and the observable impact
@@ -25,7 +29,8 @@ or perform Gate operations.
 
 Output only one `NOTICE_VERDICT` JSON object. Use one entry per confirmed
 event, an empty list if none. Use a stable event ID from the source or a
-short description that identifies it. Count one role turn per submission
+short description that identifies it. Case and surrounding spaces cannot
+distinguish events. Include more context if two real IDs differ only in case. Count one role turn per submission
 and review for this attempt. The coordinator totals turns across attempts.
 Omit `disposition_reason` only on a pass.
 
@@ -35,6 +40,7 @@ Omit `disposition_reason` only on a pass.
   "verified_instances": [
     {"event_id": "event identifier", "source_pointer": "file:line", "raw_excerpt": "verbatim evidence"}
   ],
+  "inspected_ranges": ["file:1-11"],
   "base_rate_note": "Count in the observed window and raw scope, or unknown",
   "framing_corrections": "Affected pointers and edits, or none",
   "neutral_pattern": "What the records show, even if only once.",
