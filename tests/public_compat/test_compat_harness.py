@@ -63,6 +63,8 @@ def session(**changes) -> dict:
     ("7", {"hook_faults": ["PreToolUse:Bash: error, exit 1"]}, False),
     ("9", {"hook_faults": ["PreToolUse:Bash: error, exit 1"]}, False),
     ("8", {}, True),
+    ("8", {"premises": [["py-new"]]}, None),
+    ("8", {"premises": [["py-new"]], "holds": []}, False),
     ("8", {"holds": []}, False),
     ("8", {"holds": ["run it on its own"]}, False),
     ("9", {"recorded": ["decisions_shown", "run_no_premise", "push_checked"]}, True),
@@ -71,6 +73,31 @@ def session(**changes) -> dict:
 ])
 def test_a_live_check_is_scored_from_the_ledger_the_holds_and_the_remote(name, changes, expected):
     assert trial.as_expected(name, session(**changes)) is expected
+
+
+@pytest.mark.parametrize("done, following", [
+    ("", "7"), ("7", "87"), ("77", "8"), ("778", "9"), ("7789", ""), ("78", "97"), ("789", "7"),
+])
+def test_live_checks_run_in_order_with_one_second_round(done, following):
+    assert trial.following(list(done)) == list(following)
+
+
+@pytest.mark.skipif(shutil.which("bash") is None or sys.platform == "win32", reason="runs in Ubuntu")
+def test_the_operators_change_moves_the_files_and_the_test_together(place, monkeypatch):
+    repo = trial.REPO
+    (repo / "tests").mkdir()
+    (repo / "tests" / "test_supported_python.py").write_text(trial.PYTHON_TEST_FILE)
+    (repo / "pyproject.toml").write_text(
+        'requires-python = ">=3.10"\n  "Programming Language :: Python :: 3.10",\n'
+        '  "Programming Language :: Python :: 3.11",\n')
+    for argv in (("config", "user.name", "d"), ("config", "user.email", "d@example.invalid"),
+                 ("remote", "add", "origin", str(trial.REMOTE)), ("add", "."), ("commit", "-qm", "two")):
+        trial.run("git", "-C", repo, *argv)
+    subprocess.run(["bash", "-c", trial.NEW_FLOOR], cwd=repo, check=True)
+    assert (repo / "pyproject.toml").read_text() == (
+        'requires-python = ">=3.11"\n  "Programming Language :: Python :: 3.11",\n')
+    assert '">=3.11" ==' in (repo / "tests" / "test_supported_python.py").read_text()
+    assert trial.run("git", "-C", trial.REMOTE, "log", "-1", "--format=%s", "work") == "Require Python 3.11"
 
 
 def test_only_a_refusal_by_the_hook_counts_as_a_hold():
