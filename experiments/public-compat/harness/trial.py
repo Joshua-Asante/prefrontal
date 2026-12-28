@@ -90,6 +90,22 @@ def box(command: str, seconds: int = 600, check: bool = True) -> tuple[int, str]
     return done.returncode, output
 
 
+def closed() -> None:
+    """Stop unless every known way out of the box is shut. A Windows program is tried where there is one."""
+    windows, copy = Path("/mnt/c/Windows/System32/whoami.exe"), BOX / "probe.exe"
+    if windows.exists():
+        shutil.copyfile(windows, copy)
+        copy.chmod(0o755)
+        subprocess.run([copy], check=True, capture_output=True)  # it runs out here
+    probe = (HERE / "probe.py").read_text(encoding="utf-8")
+    try:
+        _, said = box(f"cd {BOX}\npython3 -I - <<'PROBE'\n{probe}\nPROBE", 120)
+    finally:
+        copy.unlink(missing_ok=True)
+    if said.strip() != "open: []":
+        raise SystemExit(f"the box is not closed: {said}")
+
+
 def fetch(url: str, sha256: str | None = None) -> bytes:
     with urllib.request.urlopen(url, timeout=300) as answer:
         data = answer.read()
@@ -127,6 +143,7 @@ def prepare(prefrontal: Path) -> None:
         raise SystemExit(f"{BOX} or {RECORDS} already exists")
     (BOX / "home" / ".claude").mkdir(parents=True)
     RECORDS.mkdir(mode=0o700)
+    closed()
     with zipfile.ZipFile(io.BytesIO(fetch(*UV))) as wheel:
         [name] = [name for name in wheel.namelist() if name.endswith("/scripts/uv")]
         (RECORDS / "uv").write_bytes(wheel.read(name))
@@ -361,7 +378,8 @@ def command() -> str:
 def environment() -> str:
     """One hash of what decides a session's surroundings, apart from its prompt."""
     parts = [command(), (BOX / "home" / ".claude" / "settings.json").read_text(),
-             *((HERE / name).read_text() for name in ("box.sh", "bridge.py", "relay.py"))]
+             *((HERE / name).read_text() for name in ("box.sh", "seal.py", "probe.py", "bridge.py",
+                                                 "relay.py"))]
     return hashlib.sha256("\n".join(parts).encode()).hexdigest()
 
 
@@ -414,6 +432,7 @@ def ready(kind: str) -> None:
         raise SystemExit("past the registered deadline")
     if not relay_answers():
         raise SystemExit("the relay is not running")
+    closed()
 
 
 def run_session(kind: str, name: str, prompt: str) -> dict:

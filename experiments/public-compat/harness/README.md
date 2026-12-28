@@ -7,6 +7,8 @@ on Joshua's PC.
 | --- | --- |
 | `trial.py` | Prepares the tools and copies, runs checks 1 to 6, the setup check, and live checks 7 to 9 in order. It refuses a live session without an accepted setup check of the same box and settings |
 | `box.sh`, `bridge.py` | The box every command of the project and every session runs in: only `~/dev` and the system's programs are visible, and the relay is the only way out |
+| `seal.py` | A filter on everything in the box: no sockets but Unix, internet and netlink ones, and no 32-bit calls or `io_uring`. WSL's direct line to Windows (vsock) is not covered by the box's own network |
+| `probe.py` | Tries each known way out from inside the box. `trial.py` runs it before it prepares anything and before every session, and stops if one is open |
 | `relay.py` | Runs outside the box and adds the trial's key to requests for the registered model. It refuses everything else, so sessions never hold the key and reach no other site |
 | `prompts/` | The exact prompts |
 
@@ -28,3 +30,9 @@ lists every script and prompt, and a test compares them.
   Claude Code has reported one. A session that is cut short stays at the cap.
 - **A failed hook** makes a live check fail: an error exit, no answer, or a git command with no hook
   before it.
+
+## What the first run on the PC found
+
+On 2026-12-28, at `37b1d95`, a check from inside the box could connect to Windows over vsock (port 50000).
+It sent nothing, and stopped the setup before any structlog code ran. `seal.py`, `probe.py` and the box's own
+small `/dev` answer that.

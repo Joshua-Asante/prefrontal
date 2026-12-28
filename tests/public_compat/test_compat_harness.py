@@ -116,6 +116,7 @@ def place(tmp_path, monkeypatch):
               "commit", "-q", "--allow-empty", "-m", "one")
     trial.run("git", "clone", "-q", "--bare", repo, remote)
     monkeypatch.setattr(trial, "relay_answers", lambda: True)
+    monkeypatch.setattr(trial, "closed", lambda: None)
     return records
 
 
@@ -222,3 +223,35 @@ def test_the_box_hides_files_the_network_and_the_key(tmp_path):
     assert done.returncode == 0, done.stderr
     assert [part.split() for part in done.stdout.split("::")] == [["box"], ["0"], ["lo"]]
     assert (box / "made").exists()
+
+
+@pytest.mark.skipif(not can_isolate(), reason="this machine does not allow user namespaces")
+@pytest.mark.parametrize("filtered", [True, False])
+def test_the_probe_finds_no_way_out_of_the_box_and_finds_them_without_the_filter(
+        tmp_path, monkeypatch, filtered):
+    here = tmp_path / "harness"
+    shutil.copytree(HARNESS, here)
+    if not filtered:
+        script = (here / "box.sh").read_text(encoding="utf-8")
+        assert 'python3 -I "$H/seal.py" bash' in script
+        (here / "box.sh").write_text(script.replace('python3 -I "$H/seal.py" bash', "bash"),
+                                     encoding="utf-8")
+    monkeypatch.setattr(trial, "HERE", here)
+    monkeypatch.setattr(trial, "BOX", tmp_path / "dev")
+    monkeypatch.setattr(trial, "RECORDS", tmp_path / "records")
+    (tmp_path / "dev").mkdir()
+    if filtered:
+        trial.closed()
+    else:
+        with pytest.raises(SystemExit, match="io_uring|vsock"):
+            trial.closed()
+
+
+def test_a_session_is_refused_when_the_box_is_open(place, monkeypatch):
+    def is_open():
+        raise SystemExit("the box is not closed")
+
+    monkeypatch.setattr(trial, "closed", is_open)
+    with pytest.raises(SystemExit, match="not closed"):
+        trial.run_session("live", "7", "7")
+    assert trial.spent() == 0 and not list(place.glob("live-*"))
