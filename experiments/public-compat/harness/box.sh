@@ -19,7 +19,7 @@ for d in bin sbin lib lib32 lib64 libx32; do if [ -L "/$d" ]; then cp -P "/$d" $
 mount --rbind /usr $new/usr
 if [ -d /usr/lib/wsl ]; then mount -t tmpfs -o ro tmpfs $new/usr/lib/wsl; fi  # files of Windows
 mount -o remount,bind,ro $new/usr
-cp -a /etc/ld.so.cache /etc/alternatives $new/etc/
+cp -rP /etc/ld.so.cache /etc/alternatives $new/etc/
 echo "dev:x:1000:1000::/:/bin/bash" > $new/etc/passwd
 echo "dev:x:1000:" > $new/etc/group
 echo "127.0.0.1 localhost" > $new/etc/hosts
