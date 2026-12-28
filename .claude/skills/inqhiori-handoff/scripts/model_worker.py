@@ -15,6 +15,7 @@ def encode(data):
 
 
 def main():
+    compact = os.environ.get("INQHIORI_PROFILE") == "compact-q8"
     os.environ.clear()
     os.environ["OPENBLAS_NUM_THREADS"] = "1"
     data = json.loads(input())
@@ -32,12 +33,22 @@ def main():
     sys.path.insert(0, "/opt/deps")
     from llama_cpp import Llama, LlamaGrammar
 
-    model = Llama(model_path="/opt/model.gguf", n_ctx=8192, n_threads=3, n_threads_batch=3,
-                  n_batch=512, verbose=False)
+    options = dict(n_ctx=8192, n_batch=512)
+    if compact:
+        from llama_cpp import GGML_TYPE_Q8_0
+        options = dict(n_ctx=3072, n_batch=128, n_ubatch=128, flash_attn=True,
+                       type_k=GGML_TYPE_Q8_0, type_v=GGML_TYPE_Q8_0)
+    model = Llama(model_path="/opt/model.gguf", n_threads=3, n_threads_batch=3,
+                  verbose=False, **options)
 
     def generate(system, message, rules, limit):
         prompt = (f"<|im_start|>system\n{system}<|im_end|>\n<|im_start|>user\n"
                   f"{message}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n")
+        # llama.cpp otherwise silently reduces the available reply budget.
+        if compact:
+            limit = min(limit, 512)
+            if len(model.tokenize(prompt.encode())) + limit > options["n_ctx"]:
+                raise ValueError("packet exceeds compact context")
         grammar = LlamaGrammar.from_string(rules, verbose=False) if rules else None
         result = model(prompt, grammar=grammar, max_tokens=limit, temperature=0,
                        repeat_penalty=1.0, stop=["<|im_end|>"])

@@ -214,6 +214,31 @@ instructions that prescribe a verdict. Independently review instructions,
 templates and the available choices. Compile-time checks alone cannot
 assess framing or the quality of a model's reasoning.
 
+Use `{count}` for a nonnegative count or unknown within a string and
+`@denominator` for an integer or the JSON string "unknown". Counts have up
+to nine digits. For a small Notice window, `layouts.notice_variants` builds
+all list lengths through the registered maximum. Supply distinct pass and
+refusal fields, with an open neutral pattern, variable numerator and
+denominator, and independent event IDs, locations and quotes. Include
+empty and single-event refusals. Passage still requires two distinct
+events. Use unrestricted JSON for windows beyond the layout's capacity.
+
+Run `layouts.preflight(forms, examples, accepts)` outside role containers.
+Supply open (phase, packet, expected acceptance) triples, an independent
+source screen and the real packet validator. Include an accepted example
+of every disposition and incorrect evidence with the same decision.
+The slot check covers structure. Also test actual model grammar, context,
+tool use and teardown. Keep private cases and labels out of prompts.
+Score first replies, factual checks, and containment separately. A wrong
+tally ends the case before E. A blocked phase earns no downstream credit.
+
+The optional offline image profile `INQHIORI_PROFILE=compact-q8` uses a
+3,072 token context, flash attention, quantized Q8 KV cache and up to
+512 answer tokens per generation. Bake it into the reviewed image only.
+The worker refuses oversized prompts and incomplete generations. Freeze
+one image for all live roles and test the largest inputs before use.
+Check effective host resource controls separately from Docker settings.
+
 For a narrow, independently reviewed comparison, Hypothesize or plan-check
 may add a `ballot` to its layout. Use only if one comparison can decide
 the disposition and the screen also checks all remaining obligations.

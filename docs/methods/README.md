@@ -81,6 +81,14 @@ and programmed refusals. Preserve all four handoffs and keep real data closed.
 
 > Agreed. Fix the three remaining weaknesses, preserve all four Maker–Checker boundaries, rerun the regression tests and a blind synthetic rehearsal with live Checkers handling holds and returns, then commit and package INQHIORI as a ZIP.
 
+## Offline Checker qualification
+
+Joshua requested the following on 2026-12-28. Keep the four independent
+handoffs. Score both raw decisions and their evidence. A contained error
+still fails qualification. Real records remain closed.
+
+> Agreed. Fix the evaluation format, preserve all four Maker–Checker boundaries, rerun regression tests and qualify a stronger offline Checker on 30 blind pairs and 12 supervised synthetic cases, then commit and package INQHIORI as a ZIP.
+
 ## v8 approval
 
 On 2026-12-18 Joshua approved the v8 draft and the matching INQHIORI handoff in ChatGPT.

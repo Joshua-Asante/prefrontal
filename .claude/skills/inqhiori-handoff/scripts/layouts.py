@@ -1,4 +1,6 @@
 """Compile field layouts to llama.cpp grammars. Never accept a menu of replies."""
+import copy
+import itertools
 import json
 import re
 
@@ -27,6 +29,8 @@ def literal(value):
 
 
 def slot(spec):
+    if spec == "count":
+        return '("0" | [1-9] [0-9]{0,8} | "unknown")'
     if spec in SLOTS:
         return SLOTS[spec]
     if re.fullmatch('count[1-9]', spec):
@@ -44,6 +48,8 @@ def compile_value(value):
     if isinstance(value, list):
         return '"[" ' + ' "," '.join(map(compile_value, value)) + ' "]"'
     if isinstance(value, str):
+        if value == "@denominator":
+            return '("0" | [1-9] [0-9]{0,8} | ' + literal("unknown") + ')'
         if value in NUMBERS:
             return NUMBERS[value]
         if '{' in value:
@@ -57,6 +63,97 @@ def compile_value(value):
                     bits.append(json.dumps(json.dumps(s)[1:-1]))
             return ' '.join(bits + [json.dumps('"')])
     return literal(value)
+
+
+def _notice_layouts(rows):
+    # A return may retain any subset, including none. Do not force a
+    # particular witness, a fixed denominator or a two-event pattern.
+    import custody
+
+    sizes = {v: set() for v in custody.REVIEWS["notice"]}
+    for row in rows:
+        confirmed = row.get("verified_instances")
+        require(isinstance(confirmed, list), "provide Notice evidence layouts")
+        require(all(isinstance(x, dict) and all("{" in x.get(k, "") for k in
+                    ("event_id", "source_pointer", "raw_excerpt")) for x in confirmed),
+                "allow independent witnesses, locations and quotes")
+        require(row["base_rate_note"] == "{words}" or row["base_rate_note"].count("{count}") >= 2,
+                "allow variable counts and an unknown denominator")
+        require(row["neutral_pattern"] == "{words}", "allow a neutral pattern for any event count")
+        for v in row["verdict"].strip("{}").split("|"):
+            require(v in sizes, "unknown Notice disposition")
+            if v == "PASS_TO_GATE":
+                require(len(confirmed) >= 2, "passing layout needs two events")
+            else:
+                require("{words}" in row.get("disposition_reason", ""), "allow an evidence gap")
+            sizes[v].add(len(confirmed))
+    require(sizes["PASS_TO_GATE"], "no passing evidence layout")
+    for v in ("RETURN_TO_MAKER", "DISMISS"):
+        require({0, 1} <= sizes[v], "support zero and one confirmed event on refusal")
+
+
+def notice_variants(pass_fields, refusal_fields, witness, maximum):
+    """For small windows, enumerate *lengths* only. Never enumerate reply content."""
+    require(type(maximum) is int and 2 <= maximum <= 12, "use unformatted JSON for larger windows")
+    return [dict(fields, verified_instances=[copy.deepcopy(witness) for _ in range(size)])
+            for fields, minimum in ((pass_fields, 2), (refusal_fields, 0))
+            for size in range(minimum, maximum + 1)]
+
+
+def _fits(layout, value):
+    """Mirror the finite slots used in the grammar for open example checks."""
+    if isinstance(layout, dict):
+        return (type(value) is dict and layout.keys() == value.keys()
+                and all(_fits(v, value[k]) for k, v in layout.items()))
+    if isinstance(layout, list):
+        return (type(value) is list and len(layout) == len(value)
+                and all(_fits(a, b) for a, b in zip(layout, value)))
+    if not isinstance(layout, str):
+        return type(layout) is type(value) and layout == value
+    if layout in NUMBERS or layout == "@denominator":
+        if layout == "@denominator" and value == "unknown":
+            return True
+        lower = -999999999 if layout == "@integer" else 0
+        return type(value) is int and lower <= value <= (9 if layout == "@digit" else 999999999)
+    if not isinstance(value, str):
+        return False
+    def fragment(s):
+        if s in SLOTS:
+            return SLOTS[s].replace("] [", "][")
+        if s == "count":
+            return "(?:0|[1-9][0-9]{0,8}|unknown)"
+        if re.fullmatch("count[1-9]", s):
+            return "(?:[0-" + s[-1] + "]|unknown)"
+        return "(?:" + "|".join(map(re.escape, s.split("|"))) + ")"
+    parts = re.split(r'\{([^{}]+)\}', layout)
+    return bool(re.fullmatch("".join(fragment(v) if i % 2 else re.escape(v)
+                                     for i, v in enumerate(parts)), value))
+
+
+def preflight(forms, examples, accepts):
+    """Check positive and negative controls offline. Keep examples outside the worker.
+
+    Each example is (phase, packet, expected_acceptance). The trusted caller
+    supplies an independent screen and validates the packet in its case.
+    """
+    compile_forms(forms)
+    covered = set()
+    routes = set()
+    required = {(phase, choice) for phase, form in forms.items() if phase in REVIEW
+                for row in form["layouts"] for choice in row[REVIEW[phase][0]].strip("{}").split("|")}
+    for phase, packet, expected in examples:
+        require(type(expected) is bool, "expected a boolean control result")
+        form = forms[phase]
+        require("ballot" not in form, "preflight ballots using the separate two-reading protocol")
+        require(any(_fits(row, packet) for row in form["layouts"]),
+                f"{phase} example outside the output format")
+        require(accepts(phase, copy.deepcopy(packet)) is expected, f"{phase} screen disagrees")
+        covered.add((phase, expected))
+        if expected and phase in REVIEW:
+            routes.add((phase, packet[REVIEW[phase][0]]))
+    require(required == routes, "missing accepted example for a disposition")
+    require(covered == set(itertools.product(forms, (True, False))),
+            "include accepted and rejected controls for each form")
 
 
 def compile_forms(forms):
@@ -75,8 +172,10 @@ def compile_forms(forms):
                     "review must allow refusal and advancement")
             for row in layouts:
                 for name in (("base_rate_note", "neutral_pattern") if phase == "notice" else ("source_check",)):
-                    require(re.search(r'\{(words|digit|mark|letter|count[1-9])\}', row[name]),
+                    require(re.search(r'\{(words|digit|mark|letter|count[1-9]?)\}', row[name]),
                             "checker must supply its own measurements or findings")
+        if phase == "notice":
+            _notice_layouts(layouts)
         if phase == 'tally':
             require(all(any(v in NUMBERS for v in row['observed'].values()) for row in layouts),
                     "blind measurement must be generated")

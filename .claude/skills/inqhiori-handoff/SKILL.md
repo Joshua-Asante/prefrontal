@@ -53,6 +53,10 @@ Keep reserved outcomes sealed through plan review and until release is allowed.
   return becomes `DISMISS`. No fresh case to shop for a verdict. A correction
   grants no new trial. Anyone may stop an open case with a reason.
 
+Before a blind qualification, [check the forms](live.md#optional-field-layouts)
+on open examples. Test refusal with fewer than two confirmed events.
+Freeze the model, forms, scoring rules and stop conditions before drawing cases.
+
 For live local inference use the [one-tool controller](live.md). It creates
 a fresh offline model worker for each Maker and Checker and grants one
 read of the approved original records. Its separate Gate preserves all data.
