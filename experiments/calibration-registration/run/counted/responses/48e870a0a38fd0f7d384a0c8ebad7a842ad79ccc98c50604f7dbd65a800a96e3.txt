@@ -1,0 +1,114 @@
+event: message_start
+data: {"type":"message_start","message":{"model":"claude-opus-5-5","id":"msg_011CiUkzN4kWd5bxVQ2DEUsn","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":97121,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":5,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}             }
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}         }
+
+event: ping
+data: {"type": "ping"}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":""}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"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"}       }
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0   }
+
+event: content_block_start
+data: {"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"{"}        }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"\"problems\": [\"When"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" a path starts with a slash"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" followed by current"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"-directory prefixes ("}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"e.g. '/./build"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"/output.txt' or '"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"/././a"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"'), only"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" the leading slash is removed"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":", because the './"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"' stripping s"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"its in the `else"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"` branch."}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" The result is './build/output."}     }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"txt', which still has a"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" leading './' component."}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" Such paths will"}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" still"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" miss an"}        }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"chored patterns like '/"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"build/' in both PathS"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"pec and GitIgn"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"oreSpec.\"], \""}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"p_registered_pass\":"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" 80, \"p_followups"}     }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"_pass\": 50"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"}"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":1        }
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":97121,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":648,"output_tokens_details":{"thinking_tokens":484}}  }
+
+event: message_stop
+data: {"type":"message_stop"  }
+
