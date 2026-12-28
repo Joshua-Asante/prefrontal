@@ -1,8 +1,8 @@
 # Test: does naming the outdated work in the hold message get it fixed?
 
-**Status: draft, waiting for Joshua's approval.** Asked "Should Prefrontal's hold message also name the
-outdated work?" on 2026-12-28, he chose "Yes, draft the change and a test". Nothing has run. Once approved,
-sections 2 to 5 do not change after the first session.
+**Status: approved by Joshua on 2026-12-28.** Asked "Approve the hold message test with its $12 limit?", he
+chose "Approve as drafted" ([goals.md](../../docs/goals.md), goal 4). Registered by the merge of the pull
+request that adds this file. Sections 2 to 5 do not change after that.
 **Method:** [The Order v8](../../docs/methods/the-order-v8-2026-12-18.md).
 
 ## 1. What it decides

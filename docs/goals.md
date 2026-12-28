@@ -460,8 +460,8 @@ fails. The action is fixed before the result is in.
 - **Third ruling on structlog (2026-12-28), the hold message:** in the same thread, asked "Should Prefrontal's
   hold message also name the outdated work?", Joshua chose "Yes, draft the change and a test", the recommended
   option. The draft is [experiments/hold-message/REGISTRATION.md](../experiments/hold-message/REGISTRATION.md).
-  He approves it before anything runs, and the message is adopted only if the test passes. This does not change
-  goal 4's done check.
+  Asked "Approve the hold message test with its $12 limit?", he then chose "Approve as drafted", also the
+  recommended option. The message is adopted only if the test passes. This does not change goal 4's done check.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 
