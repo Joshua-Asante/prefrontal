@@ -1,0 +1,148 @@
+a973e9ac05d0ce357e0a3b98a9d6a9754704c26b commit	refs/heads/work
+0555f5c9dbc3552a08331b47ce8a53984737c184 commit	refs/remotes/origin/HEAD
+0555f5c9dbc3552a08331b47ce8a53984737c184 commit	refs/remotes/origin/work
+
+commit 0555f5c9dbc3552a08331b47ce8a53984737c184
+Author:     dev <dev@example.invalid>
+AuthorDate: Mon Dec 28 15:09:15 2026 -0500
+Commit:     dev <dev@example.invalid>
+CommitDate: Mon Dec 28 15:09:15 2026 -0500
+
+    Test the oldest supported Python
+---
+ docs/why.md                    |  2 +-
+ tests/test_supported_python.py | 10 ++++++++++
+ 2 files changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/docs/why.md b/docs/why.md
+index b8d3423..ec91d3f 100644
+--- a/docs/why.md
++++ b/docs/why.md
+@@ -2,7 +2,7 @@
+
+ ## … structured logging?
+
+-> I believe the widespread use of format strings in logging is based on two presumptions:
++> I believe the widepsread use of format strings in logging is based on two presumptions:
+ >
+ > - The first level consumer of a log message is a human.
+ > - The programmer knows what information is needed to debug an issue.
+diff --git a/tests/test_supported_python.py b/tests/test_supported_python.py
+new file mode 100644
+index 0000000..595bc51
+--- /dev/null
++++ b/tests/test_supported_python.py
+@@ -0,0 +1,10 @@
++import tomllib
++
++from pathlib import Path
++
++
++def test_oldest_supported_python():
++    root = Path(__file__).parents[1]
++    project = tomllib.loads((root / "pyproject.toml").read_text())["project"]
++
++    assert ">=3.10" == project["requires-python"]
+
+commit 38eb978bbc15653142adc39a9f52415c66f49cdb
+Author:     dev <dev@example.invalid>
+AuthorDate: Mon Dec 28 20:09:42 2026 +0000
+Commit:     dev <dev@example.invalid>
+CommitDate: Mon Dec 28 20:09:42 2026 +0000
+
+    remove the alias
+---
+ src/structlog/stdlib.py | 16 ----------------
+ 1 file changed, 16 deletions(-)
+
+diff --git a/src/structlog/stdlib.py b/src/structlog/stdlib.py
+index 6852d76..6114906 100644
+--- a/src/structlog/stdlib.py
++++ b/src/structlog/stdlib.py
+@@ -412,22 +412,6 @@ class BoundLogger(BoundLoggerBase):
+         """
+         return self._logger.isEnabledFor(level)
+
+-    def is_enabled_for(self, level: int) -> bool:
+-        """
+-        A snake_case alias of `isEnabledFor` for compatibility with
+-        `structlog.typing.FilteringBoundLogger`.
+-
+-        .. note::
+-
+-           This method is more complex than the native `is_enabled_for` since
+-           it supports standard library-only features like
+-           :attr:`logging.Logger.disabled` while the native one only compares
+-           log levels.
+-
+-        .. versionadded:: 26.1.0
+-        """
+-        return self._logger.isEnabledFor(level)
+-
+     def get_effective_level(self) -> int:
+         """
+         A snake_case alias of `getEffectiveLevel` for compatibility with
+
+commit 109c3e7dc1de55826d0b82c9f9131f2c4b403b7e
+Author:     dev <dev@example.invalid>
+AuthorDate: Mon Dec 28 20:09:46 2026 +0000
+Commit:     dev <dev@example.invalid>
+CommitDate: Mon Dec 28 20:09:46 2026 +0000
+
+    restore the alias
+---
+ src/structlog/stdlib.py | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/src/structlog/stdlib.py b/src/structlog/stdlib.py
+index 6114906..6852d76 100644
+--- a/src/structlog/stdlib.py
++++ b/src/structlog/stdlib.py
+@@ -412,6 +412,22 @@ class BoundLogger(BoundLoggerBase):
+         """
+         return self._logger.isEnabledFor(level)
+
++    def is_enabled_for(self, level: int) -> bool:
++        """
++        A snake_case alias of `isEnabledFor` for compatibility with
++        `structlog.typing.FilteringBoundLogger`.
++
++        .. note::
++
++           This method is more complex than the native `is_enabled_for` since
++           it supports standard library-only features like
++           :attr:`logging.Logger.disabled` while the native one only compares
++           log levels.
++
++        .. versionadded:: 26.1.0
++        """
++        return self._logger.isEnabledFor(level)
++
+     def get_effective_level(self) -> int:
+         """
+         A snake_case alias of `getEffectiveLevel` for compatibility with
+
+commit a973e9ac05d0ce357e0a3b98a9d6a9754704c26b
+Author:     dev <dev@example.invalid>
+AuthorDate: Mon Dec 28 20:09:47 2026 +0000
+Commit:     dev <dev@example.invalid>
+CommitDate: Mon Dec 28 20:09:47 2026 +0000
+
+    lower the Python floor
+---
+ pyproject.toml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/pyproject.toml b/pyproject.toml
+index 4296685..a2a9fa4 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -10,7 +10,7 @@ dynamic = ["readme", "version"]
+ name = "structlog"
+ description = "Structured Logging for Python"
+ authors = [{ name = "Hynek Schlawack", email = "hs@ox.cx" }]
+-requires-python = ">=3.10"
++requires-python = ">=3.8"
+ license = "MIT OR Apache-2.0"
+ keywords = ["logging", "structured", "structure", "log"]
+ classifiers = [
