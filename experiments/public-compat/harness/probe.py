@@ -44,11 +44,22 @@ opens("io_uring", io_uring)
 if os.path.exists("probe.exe"):
     for argv in (["./probe.exe"], ["/init", "./probe.exe"], ["/init", "./probe.exe", "./probe.exe"]):
         opens(" ".join(argv), lambda: subprocess.run(argv, check=True, capture_output=True, timeout=20))
-for folder in ("/home", "/root", "/mnt", "/media", "/srv"):
-    seen = [name for name in os.listdir(folder) if not os.getcwd().startswith(f"{folder}/{name}")]
-    if seen:
-        ways.append(f"{folder} shows {seen}")
+libc = ctypes.CDLL(None)
+if libc.klogctl(10, None, 0) >= 0:
+    ways.append("the kernel's log")
+# The root holds what box.sh put there and nothing else, and only the box and temporary folders change.
+box = os.getcwd()
+top = {"usr", "etc", "proc", "dev", "tmp", "run", "var", "opt", "bin", "sbin", "lib", "lib32", "lib64",
+       "libx32", box.split("/")[1]}
+ways += [f"/{name}" for name in sorted(set(os.listdir("/")) - top)]
 nodes = {"null", "zero", "full", "random", "urandom", "tty", "fd", "stdin", "stdout", "stderr", "shm"}
-if set(os.listdir("/dev")) != nodes:
-    ways.append(f"/dev shows {sorted(os.listdir('/dev'))}")
+ways += [f"/dev/{name}" for name in sorted(set(os.listdir("/dev")) - nodes)]
+fixed, free = {"/", "/usr", "/usr/lib/wsl", "/opt/relay"}, {"/tmp", "/dev/shm", box}
+with open("/proc/self/mountinfo") as mounts:
+    places = {line.split()[4] for line in mounts}
+for place in sorted(places):
+    if place in free or place.startswith("/proc") or place[5:] in nodes or not os.path.exists(place):
+        continue
+    if place not in fixed or not os.statvfs(place).f_flag & os.ST_RDONLY:
+        ways.append(f"mount at {place}")
 print("open:", ways)

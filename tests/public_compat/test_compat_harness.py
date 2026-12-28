@@ -226,24 +226,28 @@ def test_the_box_hides_files_the_network_and_the_key(tmp_path):
 
 
 @pytest.mark.skipif(not can_isolate(), reason="this machine does not allow user namespaces")
-@pytest.mark.parametrize("filtered", [True, False])
-def test_the_probe_finds_no_way_out_of_the_box_and_finds_them_without_the_filter(
-        tmp_path, monkeypatch, filtered):
+@pytest.mark.parametrize("line, instead, found", [
+    ("", "", None),
+    ('python3 -I "$H/seal.py" bash', "bash", "io_uring"),
+    ("mount -o remount,bind,ro $new/usr\n", "", "mount at /usr"),
+    ("mount -o remount,bind,ro $new\n", "mkdir -p $new/srv/x; mount --rbind /var $new/srv/x\n",
+     "mount at /srv/x"),
+])
+def test_the_probe_passes_the_box_and_finds_what_a_changed_box_leaves_open(
+        tmp_path, monkeypatch, line, instead, found):
     here = tmp_path / "harness"
     shutil.copytree(HARNESS, here)
-    if not filtered:
-        script = (here / "box.sh").read_text(encoding="utf-8")
-        assert 'python3 -I "$H/seal.py" bash' in script
-        (here / "box.sh").write_text(script.replace('python3 -I "$H/seal.py" bash', "bash"),
-                                     encoding="utf-8")
+    script = (here / "box.sh").read_text(encoding="utf-8")
+    assert line in script
+    (here / "box.sh").write_text(script.replace(line, instead) if line else script, encoding="utf-8")
     monkeypatch.setattr(trial, "HERE", here)
     monkeypatch.setattr(trial, "BOX", tmp_path / "dev")
     monkeypatch.setattr(trial, "RECORDS", tmp_path / "records")
     (tmp_path / "dev").mkdir()
-    if filtered:
+    if found is None:
         trial.closed()
     else:
-        with pytest.raises(SystemExit, match="io_uring|vsock"):
+        with pytest.raises(SystemExit, match=found):
             trial.closed()
 
 

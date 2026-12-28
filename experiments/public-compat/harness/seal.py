@@ -10,7 +10,8 @@ import struct
 import sys
 
 X86_64 = 0xC000003E
-SOCKET, SOCKETPAIR, IO_URING = 41, 53, (425, 426, 427)
+SOCKET, SOCKETPAIR = 41, 53
+REFUSED = (425, 426, 427, 103)  # io_uring, and the kernel's log
 FAMILIES = (1, 2, 10, 16)  # Unix, IPv4, IPv6, netlink
 LOAD, EQUAL, AT_LEAST, RETURN = 0x20, 0x15, 0x35, 0x06
 ALLOW, NO_SUCH_CALL, NO_SUCH_FAMILY = 0x7FFF0000, 0x00050000 | 38, 0x00050000 | 97
@@ -21,7 +22,7 @@ def program() -> list[tuple[int, int, int, int]]:
     refuse = (RETURN, 0, 0, NO_SUCH_CALL)
     steps = [(LOAD, 0, 0, 4), (EQUAL, 1, 0, X86_64), refuse,
              (LOAD, 0, 0, 0), (AT_LEAST, 0, 1, 0x40000000), refuse]
-    for call in IO_URING:
+    for call in REFUSED:
         steps += [(EQUAL, 0, 1, call), refuse]
     steps += [(EQUAL, 2, 0, SOCKET), (EQUAL, 1, 0, SOCKETPAIR), (RETURN, 0, 0, ALLOW),
               (LOAD, 0, 0, 16)]
