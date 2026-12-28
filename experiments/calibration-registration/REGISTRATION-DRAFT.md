@@ -355,7 +355,9 @@ Requirements for the counted set, as ruled:
   refused. After the cutoff, `elicit.py close-admission` records the places and the vacancies,
   and only then may the fallback order fill them. So the final places can be reconstructed
   from the ledger alone.
-- **Never on `main` before the reveal.** Only the commitments are committed, in the ledger.
+- **Never in a public place before the reveal.** This repository is public, so packs, salts,
+  labels, plausible-wrong patches and blind bundles go in no branch, pull request, comment or
+  other public place before the reveal. Only the commitments are committed, in the ledger.
 
 ### Blinding (G2-f)
 
@@ -723,6 +725,12 @@ plausible-wrong one for the same task.
   training data, the forecaster may recognise it. Blinding the request does not blind the
   model's memory. Decision 6 requires private or post-training fixes, with a recorded fallback;
   any task admitted under the fallback carries its exposure risk into the result.
+- **Anyone who holds a bundle could recover its key (F11).** Every source repository is public
+  and a bundle's parent names its files, so its holder can find the merged fix and tell which
+  candidate it is. The forecaster's request stays blind: it has no tools, files or network. The
+  coordinator's does not. So the counted run's coordinator is a fresh session that has not read
+  `FREEZE-PACKAGE.md`, the reviews or the source mapping, and receives each bundle only when its
+  order entry is written. That rests on the session not looking, which nothing here enforces.
 - **The time evidence rests on GitHub's clock and on the key holder.** The published head shows
   the forecasts existed before a given moment. It does not show the key holder kept the key
   from the forecaster's operator. That rests on who holds what.

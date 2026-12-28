@@ -22,6 +22,7 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| Goal 2's scoped key is off hold: he created it and named its environment variable, so the transport check and the freeze go ahead under the 2026-12-18 rows. The counted run still waits for its separate go-ahead. Typed to the session that built plan 11 | "The hold is over, the variable is PREFRONTAL_G2_KEY." | `docs/goals.md` (goal 2, ruling of 2026-12-27 on the key) | — |
 | Goal 4's trial stops using the `rjmurillo/ai-agents` case. No comparison with Prefrontal is drafted or run on it, though stage 1 reached the registered line for drafting one. Goal 4 needs a different case, not yet chosen. Given in answer to "Stop using the ai-agents case?" | "Yes, stop it" | `docs/goals.md` (goal 4, ruling of 2026-12-27) | — |
 
 ## 2026-12-26
@@ -35,7 +36,7 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
-| Goal 2's scoped key, and with it the transport check and the freeze, are on hold until he brings them back. Delays the 2026-12-18 rows on the key and the freeze and replaces neither. Typed to the session handling the older open PRs; the second sentence of his message was about pull request #60 | "put the key on hold for now" | `docs/goals.md` (goal 2, ruling of 2026-12-24 on the key) | — |
+| Goal 2's scoped key, and with it the transport check and the freeze, are on hold until he brings them back. Delays the 2026-12-18 rows on the key and the freeze and replaces neither. Typed to the session handling the older open PRs; the second sentence of his message was about pull request #60 | "put the key on hold for now" | `docs/goals.md` (goal 2, ruling of 2026-12-24 on the key) | `docs/goals.md` (goal 2, ruling of 2026-12-27 on the key) |
 | The delegation of 2026-11-25 covered that night only and is not standing permission. A decision that needs him goes to him, even where Claude and Codex agree. Given in answer to a plan for the older open PRs, whose line on PR #74 read "Finish as a record of that night only" | "Approve the plan" | `docs/operator-delegation.md` (limit of 2026-12-24) | — |
 | This repository carries the MIT licence, added in pull request #84. It covers the repository's own material; what came from other projects keeps its own licence, in `THIRD_PARTY_NOTICES.md`. His answer when a local Claude session asked for MIT or Apache-2.0 and recommended MIT. Settles the licence that the first 2026-12-07 row on the kit left open, and does not replace that row. It does not decide whether a separate kit repository exists | "MIT, add the licence to #84" | `experiments/user-search/PUBLIC-REPO.md` (the licence) | — |
 | Goal 2's forecaster stays `claude-opus-5-5`. Confirms F1 of the freeze decision package (pull request #60), until then decided under the 2026-11-25 delegation, and settles the registration draft's condition "if that is still the pilot's model at the freeze". Typed to the session that owns #60. Freezes nothing and starts no run | "keep claude-opus-5-5 as the forecaster" | `docs/goals.md` (goal 2, ruling of 2026-12-24) | — |

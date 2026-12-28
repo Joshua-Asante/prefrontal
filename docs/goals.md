@@ -278,6 +278,10 @@ fails. The action is fixed before the result is in.
 - **Ruling (2026-12-24), the key on hold:** "put the key on hold for now", typed to the session
   handling the older open PRs. The scoped key is not created yet, so the transport check and the
   freeze wait until he brings it back. The rulings of 2026-12-18 stand; this only delays them.
+- **Ruling (2026-12-27), the key off hold:** "The hold is over, the variable is PREFRONTAL_G2_KEY.",
+  typed to the session that built plan 11. It ends the hold of 2026-12-24. The transport check
+  first sent was refused because the account had no credit; after he answered "Credit added,
+  resend", it completed on 2026-12-28. The counted run still waits for its separate go-ahead.
 
 ## 3. Record: put the design, the goals and the rulings in the repository
 
