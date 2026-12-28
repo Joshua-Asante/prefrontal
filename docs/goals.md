@@ -213,7 +213,7 @@ fails. The action is fixed before the result is in.
 | # | Goal | Status, 2026-11-21 |
 | --- | --- | --- |
 | 1 | Experiment: close T1–T4 (and the duration rehearsal) and report what broke | Done, 2026-11-25: T1–T4 closed (ledger seq 20, 55, 67, 88), duration rehearsal closed (seq 97), report accepted (`experiments/min-experiment/REPORT.md`) |
-| 2 | Calibration: decide if forecasts earn a place: 8 tasks, pass at 7 of 8, else cut | Registration frozen 2026-12-28 (PR #116). Instrument run done the same day: 4 of 4 pairs, not counted. The one amendment is made. Joshua has given the counted run's go-ahead; it waits for his review of the packs and their admission. Admission closes 2027-01-11 and the run closes 2027-01-21 |
+| 2 | Calibration: decide if forecasts earn a place: 8 tasks, pass at 7 of 8, else cut | Registration frozen 2026-12-28 (PR #116). Instrument run done the same day: 4 of 4 pairs, not counted. The one amendment is made. The 8 counted tasks are admitted and ordered, after Joshua's review and go-ahead. The counted run is next, by a fresh session; it closes 2027-01-21 |
 | 3 | Record: put the design, goals and rulings in the repo | Done check met (PR #16); kept current: each ruling goes into rulings.md in the PR that acts on it |
 | 4 | Pilot: build the acceptance layer, reusing what the experiment proved | Build waits on goal 1's report and on goal 7. Planning has moved: controller App created and identity test run 1 passed; plan 2's questions 7 to 11 ruled (PR #24); identity test run 2 workflows merged (PR #28), waiting on operator steps; stop-hook spec merged (PR #27); falsifier gate ruled and applied to plans 1, 2 and 5 and the spec (PRs #25, #37), change envelope parked |
 | 5 | Use: Joshua is the first user, and a search for outside users runs alongside | Not started |
@@ -262,9 +262,11 @@ fails. The action is fixed before the result is in.
 - **Amendment 1, 2026-12-28:** the control's verdict is now read from the answer's last line when
   an explanation comes first. Forecasts, prompts and the pass mark are unchanged. It is the one
   amendment the registration allows.
-- **Still open:** the counted run. Its go-ahead is given (below), but no counted request is sent
-  until Joshua has reviewed the eight plausible-wrong candidates and seen the surface-cue table,
-  and all 8 places are admitted and ordered. A fresh session runs it.
+- **Admission, 2026-12-28:** `g2-01` to `g2-08` are admitted and ordered (counted ledger, entries 2
+  to 17). The key-holding session wrote those entries; the fresh session that runs the forecasts is
+  the ledger's only writer after them.
+- **Still open:** the counted run's sends, by a session that has not seen the answers, then the
+  published head, the reveal and the score.
 - **Ruling (2026-12-13), Calibration and First Passage:** Calibration is "a cross-cutting,
   experimental mechanism for measuring and improving judgment across" the four faculties, and
   the ruling says "Preserve Goal 2’s existing criteria", so the done check, threshold and cut rule
@@ -306,6 +308,9 @@ fails. The action is fixed before the result is in.
 - **Ruling (2026-12-28), the amendment:** asked "Allow the one repair, so accept/reject answers with
   an explanation first are read?", he chose "Repair accept/reject answers only", not "Repair
   forecasts too" or "No repair".
+- **Ruling (2026-12-28), the packs:** after the amendment merged, asked to review the eight wrong
+  patches and give his go-ahead again, he wrote "I reviewed the eight wrong patches. All eight are
+  fine" and "Go ahead". The size table was on the page he reviewed; his message does not mention it.
 
 ## 3. Record: put the design, the goals and the rulings in the repository
 
