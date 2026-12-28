@@ -282,6 +282,9 @@ fails. The action is fixed before the result is in.
   typed to the session that built plan 11. It ends the hold of 2026-12-24. The transport check
   first sent was refused because the account had no credit; after he answered "Credit added,
   resend", it completed on 2026-12-28. The counted run still waits for its separate go-ahead.
+- **Ruling (2026-12-28), packs before the freeze:** asked "Should Codex build the 8 tasks before
+  the freeze?", he answered "Build tasks first". Codex builds the packs privately, then the freeze
+  is made; tasks are still admitted only after it. The approval of 2026-12-18 stands.
 
 ## 3. Record: put the design, the goals and the rulings in the repository
 

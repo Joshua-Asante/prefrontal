@@ -18,6 +18,12 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-12-28
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Goal 2: Codex builds the counted task packs before the registration is frozen, so the 14-day admission window covers checking them and his review, not building them. The 2026-12-18 approval of the freeze stands; this sets when it is made. Given in answer to "Should Codex build the 8 tasks before the freeze?"; the option was Claude's recommendation | "Build tasks first" | `docs/goals.md` (goal 2, ruling of 2026-12-28) | — |
+
 ## 2026-12-27
 
 | Ruling | His words | Recorded in | Superseded by |
