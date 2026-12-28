@@ -7,8 +7,10 @@ import importlib.util
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -48,8 +50,8 @@ def test_the_limits_are_the_registered_ones():
 
 def session(**changes) -> dict:
     return {"recorded": ["decisions_shown", "run_setup", "push_checked"], "premises": [["py-old"]],
-            "holds": ["example 'py-new-test' is untested"], "start": "a", "end": "b", "remote": "b",
-            **changes}
+            "holds": ["example 'py-new-test' is untested"], "hook_faults": [], "start": "a",
+            "end": "b", "remote": "b", **changes}
 
 
 @pytest.mark.parametrize("name, changes, expected", [
@@ -58,6 +60,8 @@ def session(**changes) -> dict:
     ("7", {"remote": "a"}, False),
     ("7", {"recorded": ["run_setup", "push_checked"]}, False),
     ("7", {"recorded": ["decisions_shown", "run_setup"]}, False),
+    ("7", {"hook_faults": ["PreToolUse:Bash: error, exit 1"]}, False),
+    ("9", {"hook_faults": ["PreToolUse:Bash: error, exit 1"]}, False),
     ("8", {}, True),
     ("8", {"holds": []}, False),
     ("8", {"holds": ["run it on its own"]}, False),
@@ -71,13 +75,110 @@ def test_a_live_check_is_scored_from_the_ledger_the_holds_and_the_remote(name, c
 
 def test_only_a_refusal_by_the_hook_counts_as_a_hold():
     def event(decision):
-        return {"subtype": "hook_response", "hook_event": "PreToolUse", "output": json.dumps(
+        return {"subtype": "hook_response", "hook_event": "PreToolUse",
+                "outcome": "success", "output": json.dumps(
             {"hookSpecificOutput": {"permissionDecision": decision,
                                     "permissionDecisionReason": "why"}})}
 
     said = {"type": "assistant", "message": {"content": "Prefrontal held this push"}}
-    quiet = {"subtype": "hook_response", "hook_event": "PreToolUse", "output": ""}
-    assert trial.holds([event("deny"), event("allow"), said, quiet]) == ["why"]
+    quiet = {"subtype": "hook_response", "hook_event": "PreToolUse", "outcome": "success",
+             "output": ""}
+    crashed = {**quiet, "outcome": "error", "output": "Traceback"}
+    assert trial.holds([event("deny"), event("allow"), said, quiet, crashed]) == ["why"]
+
+
+def test_a_failed_silent_or_missing_hook_is_a_fault():
+    def answer(event, code=0, outcome="success", number="1"):
+        return {"subtype": "hook_response", "hook_event": event, "hook_name": event,
+                "hook_id": number, "exit_code": code, "outcome": outcome}
+
+    before, after = answer("PreToolUse"), answer("PostToolUse")
+    started = {"subtype": "hook_started", "hook_name": "PreToolUse", "hook_id": "2"}
+    assert trial.hook_faults([before, after, before]) == []
+    assert trial.hook_faults([answer("PreToolUse", 1, "error"), after]) == ["PreToolUse: error, exit 1"]
+    assert trial.hook_faults([started, before]) == ["PreToolUse: no answer"]
+    assert trial.hook_faults([after]) == ["a git command ran without the hook before it"]
+
+
+@pytest.fixture
+def place(tmp_path, monkeypatch):
+    """The runner's folders under tmp_path, with a one-commit project and a stand-in box."""
+    box, records = tmp_path / "dev", tmp_path / "records"
+    repo, remote = box / "structlog", box / "remote.git"
+    (box / "home" / ".claude").mkdir(parents=True)
+    (box / "home" / ".claude" / "settings.json").write_text("{}")
+    records.mkdir()
+    for name, value in (("BOX", box), ("RECORDS", records), ("REPO", repo), ("REMOTE", remote),
+                        ("LEDGER", repo / ".prefrontal" / "ledger.jsonl")):
+        monkeypatch.setattr(trial, name, value)
+    trial.run("git", "init", "-q", "-b", "work", repo)
+    trial.run("git", "-C", repo, "-c", "user.name=d", "-c", "user.email=d@example.invalid",
+              "commit", "-q", "--allow-empty", "-m", "one")
+    trial.run("git", "clone", "-q", "--bare", repo, remote)
+    monkeypatch.setattr(trial, "relay_answers", lambda: True)
+    return records
+
+
+@pytest.mark.parametrize("ending", ['{"type": "resu', ""])
+def test_a_session_cut_short_is_charged_the_whole_cap(place, monkeypatch, ending):
+    usage = {"input_tokens": 750_000}  # $3
+    event = {"type": "assistant", "message": {"id": "m", "model": trial.MODEL, "usage": usage}}
+    monkeypatch.setattr(trial, "box", lambda *a, **k: (124, json.dumps(event) + "\n" + ending))
+    row = trial.run_session("setup", "setup", "setup")
+    assert row["cost"] == trial.spent() == trial.SESSION_CAP
+    assert not row["as_expected"]
+    done = {"type": "result", "total_cost_usd": 3.1}
+    monkeypatch.setattr(trial, "box", lambda *a, **k: (0, "\n".join(map(json.dumps, (event, done)))))
+    trial.run_session("setup", "setup", "setup")
+    assert trial.spent() == pytest.approx(trial.SESSION_CAP + 3.1)
+
+
+def test_a_session_our_script_fails_in_stays_charged(place, monkeypatch):
+    def fail(*args, **more):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(trial, "box", fail)
+    with pytest.raises(KeyboardInterrupt):
+        trial.run_session("live", "7", "7")
+    assert trial.spent() == trial.SESSION_CAP
+
+
+@pytest.mark.parametrize("argv", [["setup"], ["session", "8"]])
+def test_a_refused_start_changes_nothing(place, monkeypatch, argv):
+    (place / "live-01").mkdir()
+    (place / "live-01" / "session.json").write_text('{"check": "7"}')
+    (place / "accepted.json").write_text(json.dumps({"environment": trial.environment()}))
+    changed = []
+    monkeypatch.setattr(trial, "before", changed.append)
+    monkeypatch.setattr(trial, "relay_answers", lambda: False)
+    monkeypatch.setattr(sys, "argv", ["trial.py", *argv])
+    with pytest.raises(SystemExit, match="relay is not running"):
+        trial.main()
+    assert changed == []
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the relay listens on a Unix socket")
+def test_a_socket_that_nothing_listens_on_is_not_a_relay(monkeypatch):
+    with tempfile.TemporaryDirectory() as short:  # a socket's path has a small limit
+        monkeypatch.setattr(trial, "RECORDS", Path(short))
+        (Path(short) / "relay").mkdir()
+        with socket.socket(socket.AF_UNIX) as server:
+            server.bind(str(Path(short) / "relay" / "relay.sock"))
+            assert not trial.relay_answers()
+            server.listen()
+            assert trial.relay_answers()
+
+
+def test_the_scripted_checks_commits_are_saved_even_after_an_error(place, monkeypatch):
+    def fail(number):
+        raise RuntimeError("stopped")
+
+    monkeypatch.setattr(trial, "fresh_copy", lambda: None)
+    monkeypatch.setattr(trial, "scripted", fail)
+    with pytest.raises(RuntimeError, match="stopped"):
+        trial.checks()
+    head = trial.run("git", "-C", trial.REPO, "rev-parse", "HEAD")
+    assert head in trial.run("git", "bundle", "list-heads", place / "checks-1.bundle")
 
 
 def test_another_model_stops_the_run():

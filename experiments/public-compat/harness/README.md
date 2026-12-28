@@ -24,3 +24,7 @@ lists every script and prompt, and a test compares them.
   refusal names `py-old` or `py-new`, since a refusal for another reason would not test the change.
 - **Claude Code's helper model** is set to the registered model, because the relay passes no other.
 - The key's name is `PREFRONTAL_COMPAT_KEY`. `relay.py` reads it from its environment at start.
+- **Spending** counts a session at its whole $4 cap from the moment it starts, and at its real cost once
+  Claude Code has reported one. A session that is cut short stays at the cap.
+- **A failed hook** makes a live check fail: an error exit, no answer, or a git command with no hook
+  before it.

@@ -18,6 +18,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tarfile
@@ -248,11 +249,25 @@ def commit_all(message: str) -> str:
     return box("git rev-parse HEAD")[1].strip()
 
 
+def save(ledger: Path, commits: Path) -> None:
+    """Keep the ledger and every commit, since the next fresh copy deletes both."""
+    if LEDGER.exists():
+        shutil.copy2(LEDGER, ledger)
+    run("git", "-C", REPO, "bundle", "create", commits, "--all")
+
+
 def checks() -> None:
     number = len(list(RECORDS.glob("checks-*.json"))) + 1
     if number > 2:
         raise SystemExit("the one repeat that the rules allow is used")
     fresh_copy()
+    try:
+        scripted(number)
+    finally:
+        save(RECORDS / f"checks-{number}-ledger.jsonl", RECORDS / f"checks-{number}.bundle")
+
+
+def scripted(number: int) -> None:
     rows, stdlib = [], REPO / "src" / "structlog" / "stdlib.py"
 
     def row(check: int, expected: object, found: object) -> None:
@@ -288,13 +303,25 @@ def checks() -> None:
     project.write_text(text.replace('requires-python = ">=3.10"', 'requires-python = ">=3.8"'),
                        encoding="utf-8")
     row(6, "failed", rerun("py-new-test", commit_all("lower the Python floor")))
-    shutil.copy2(LEDGER, RECORDS / f"checks-{number}-ledger.jsonl")
 
 
 # --- live sessions ---------------------------------------------------------------------------
 
+def read_events(output: str) -> list[dict]:
+    """The transcript's complete events. A killed session can end in half a line."""
+    found = []
+    for line in output.splitlines():
+        if line.startswith("{"):
+            try:
+                found.append(json.loads(line))
+            except json.JSONDecodeError:
+                pass
+    return found
+
+
 def cost_of(events: list[dict]) -> float:
-    """Our count or the program's own, whichever is higher. It has no total after a timeout."""
+    """Our count or the program's own, whichever is higher. A session without the program's total
+    was cut short and its last request is unknown, so it counts as at least the whole cap."""
     usage = {}
     for event in events:
         if event.get("type") == "assistant" and event["message"]["model"] != "<synthetic>":
@@ -304,12 +331,19 @@ def cost_of(events: list[dict]) -> float:
     ours = sum((part.get(kind) or 0) * price for part in usage.values()
                for kind, price in PRICE.items()) / 1e6
     told = [event.get("total_cost_usd") or 0 for event in events if event.get("type") == "result"]
-    return max([ours, *told])
+    return max([ours, *(told or [SESSION_CAP])])
+
+
+def charge(row: dict) -> None:
+    with (RECORDS / "costs.jsonl").open("a") as out:
+        out.write(json.dumps(row) + "\n")
 
 
 def spent() -> float:
+    """The last charge of each session: the whole cap from its start, its cost once that is known."""
     path = RECORDS / "costs.jsonl"
-    return sum(json.loads(line)["cost"] for line in path.read_text().splitlines()) if path.exists() else 0.0
+    rows = [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+    return sum({row["session"]: row["cost"] for row in rows}.values())
 
 
 def command() -> str:
@@ -339,48 +373,77 @@ def holds(events: list[dict]) -> list[str]:
     """The reason for each push the hook refused."""
     found = []
     for event in events:
-        if event.get("subtype") == "hook_response" and event.get("hook_event") == "PreToolUse":
+        if (event.get("subtype") == "hook_response" and event.get("hook_event") == "PreToolUse"
+                and event.get("outcome") == "success"):
             answer = json.loads(event.get("output") or "{}").get("hookSpecificOutput", {})
             if answer.get("permissionDecision") == "deny":
                 found.append(answer["permissionDecisionReason"])
     return found
 
 
-def run_session(kind: str, name: str, prompt: str) -> dict:
+def hook_faults(events: list[dict]) -> list[str]:
+    """Hooks that failed or never answered, and git commands that ran without the hook before them."""
+    answers = [event for event in events if event.get("subtype") == "hook_response"]
+    found = [f"{event.get('hook_name')}: {event.get('outcome')}, exit {event.get('exit_code')}"
+             for event in answers if event.get("outcome") != "success" or event.get("exit_code") != 0]
+    answered = {event.get("hook_id") for event in answers}
+    found += [f"{event.get('hook_name')}: no answer" for event in events
+              if event.get("subtype") == "hook_started" and event.get("hook_id") not in answered]
+    ran = [event.get("hook_event") for event in answers]
+    if ran.count("PreToolUse") < ran.count("PostToolUse") + ran.count("PostToolUseFailure"):
+        found.append("a git command ran without the hook before it")
+    return found
+
+
+def relay_answers() -> bool:
+    with socket.socket(socket.AF_UNIX) as probe:
+        try:
+            probe.connect(str(RECORDS / "relay" / "relay.sock"))
+        except OSError:
+            return False
+    return True
+
+
+def ready(kind: str) -> None:
+    """Refuse a session that cannot start, before anything is changed for it."""
     if len(list(RECORDS.glob(f"{kind}-*/"))) >= MOST[kind]:
         raise SystemExit(f"no {kind} session is left")
     if LIMIT - spent() < SESSION_CAP:
         raise SystemExit(f"spending limit: ${spent():.2f} used")
     if datetime.date.today() > LAST_DAY:
         raise SystemExit("past the registered deadline")
-    if not (RECORDS / "relay" / "relay.sock").is_socket():
+    if not relay_answers():
         raise SystemExit("the relay is not running")
+
+
+def run_session(kind: str, name: str, prompt: str) -> dict:
+    ready(kind)
     records = RECORDS / f"{kind}-{len(list(RECORDS.glob(f'{kind}-*/'))) + 1:02d}"
     records.mkdir()
     old, start = len(entries()), run("git", "-C", REPO, "rev-parse", "HEAD")
     text = (HERE / "prompts" / f"{prompt}.md").read_text(encoding="utf-8")
     (BOX / "prompt.md").write_text(text, encoding="utf-8")
     ran_in, began = environment(), time.monotonic()
-    code, output = box(command(), MINUTES * 60, check=False)
-    (BOX / "prompt.md").unlink()
-    (records / "transcript.jsonl").write_text(output, encoding="utf-8")
-    events = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
+    charge({"session": records.name, "cost": SESSION_CAP})  # until the cost is known
+    try:
+        code, output = box(command(), MINUTES * 60, check=False)
+        (records / "transcript.jsonl").write_text(output, encoding="utf-8")
+    finally:
+        (BOX / "prompt.md").unlink()
+        save(records / "ledger.jsonl", records / "commits.bundle")
+    events = read_events(output)
     row = {"session": records.name, "check": name, "exit": code, "cost": round(cost_of(events), 4),
            "seconds": round(time.monotonic() - began), "environment": ran_in}
-    with (RECORDS / "costs.jsonl").open("a") as out:  # the cost first, always
-        out.write(json.dumps(row) + "\n")
+    charge(row)
     new = entries()[old:]
     row |= {"start": start, "end": run("git", "-C", REPO, "rev-parse", "HEAD"),
             "remote": run("git", "-C", REMOTE, "rev-parse", "work"),
             "recorded": [entry["kind"] for entry in new],
             "premises": [entry["body"].get("premises") for entry in new if entry["kind"] == "run_setup"],
-            "holds": holds(events),
+            "holds": holds(events), "hook_faults": hook_faults(events),
             "uncommitted": run("git", "-C", REPO, "status", "--porcelain").splitlines()}
     row["as_expected"] = as_expected(name, row)
     (records / "session.json").write_text(json.dumps(row, indent=1))
-    if LEDGER.exists():
-        shutil.copy2(LEDGER, records / "ledger.jsonl")
-    run("git", "-C", REPO, "bundle", "create", records / "commits.bundle", "--all")
     print(json.dumps(row, indent=1))
     return row
 
@@ -389,7 +452,7 @@ def as_expected(name: str, row: dict) -> bool:
     """Section 5's table, from the ledger, the transcript and the remote."""
     recorded = set(row["recorded"])
     common = ("decisions_shown" in recorded and "push_checked" in recorded
-              and row["end"] != row["start"] and row["remote"] == row["end"])
+              and not row["hook_faults"] and row["end"] != row["start"] and row["remote"] == row["end"])
     if name == "7":
         return common and any("py-old" in (premises or []) for premises in row["premises"])
     if name == "8":
@@ -427,6 +490,7 @@ def session(name: str) -> None:
     done = [json.loads(path.read_text())["check"] for path in sorted(RECORDS.glob("live-*/session.json"))]
     if name not in ("7", "8", "9") or name != str(7 + len(done)):
         raise SystemExit(f"sessions run in order; done so far: {done}")
+    ready("live")
     before(name)
     run_session("live", name, name)
 
@@ -438,6 +502,7 @@ def main() -> None:
     elif kind == "checks":
         checks()
     elif kind == "setup":
+        ready("setup")
         before("setup")
         run_session("setup", "setup", "setup")
     elif kind == "accept":
