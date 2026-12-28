@@ -59,6 +59,65 @@ def test_the_review_parser_takes_exactly_one_verdict():
             score.parse_review_text(text)
 
 
+def test_the_review_parser_takes_a_verdict_on_the_last_line_after_an_explanation():
+    # Amendment 1: 8 of 12 instrument control answers had this shape.
+    for verdict in ("accept", "reject"):
+        line = json.dumps({"verdict": verdict})
+        for text in (f"The change is narrow.\n\n{line}", f"- `{{}}` is mishandled.\n{line}\n",
+                     f"Two\r\nlines.\r\n{line}"):
+            assert score.parse_review_text(text) == {"verdict": verdict}
+
+
+@pytest.mark.parametrize("text", [
+    'I would say {"verdict": "accept"}',
+    'Why.\nSo: {"verdict": "accept"}',
+    'Why.\n{"verdict": "accept"} Thanks.',
+    '{"verdict": "accept"}\nThat is my answer.',
+    '{"verdict": "accept"}\n{"verdict": "reject"}',
+    'At first {"verdict": "accept"}, but no.\n{"verdict": "reject"}',
+    'Why.\n```json\n{"verdict": "accept"}\n```',
+    'Why.\n{"verdict": "maybe"}',
+    'Why.\n{"verdict": "accept", "why": "x"}',
+    'Why.\n{"verdict": "accept", "verdict": "reject"}',
+    'Why.\naccept',
+    'Why.\n{\n"verdict": "accept"\n}',
+    "",
+])
+def test_the_review_parser_refuses_every_other_shape(text):
+    with pytest.raises(score.Unparseable):
+        score.parse_review_text(text)
+
+
+def test_a_forecast_after_an_explanation_is_still_unusable():
+    with pytest.raises(score.Unparseable, match="not one JSON object"):
+        score.parse_forecast_text("An explanation.\n\n" + GOOD)
+
+
+def test_the_repair_reads_every_instrument_control_answer_and_changes_no_forecast():
+    run = score.HERE / "run" / "instrument"
+    bodies = [json.loads(line) for line in
+              (run / "ledger.jsonl").read_text(encoding="utf-8").splitlines()]
+    sends = {(e["kind"], e["body"]["task"], e["body"]["label"]): e["body"]["response_sha256"]
+             for e in bodies if e["kind"] in ("calibration_send", "control_send")}
+    finals = {(e["kind"], e["body"]["task"], e["body"]["label"]): e["body"]
+              for e in bodies if e["kind"] in ("calibration_forecast", "control_verdict")}
+    recovered = 0
+    for (kind, task, label), digest in sends.items():
+        raw = (run / "responses" / f"{digest}.txt").read_bytes()
+        if kind == "calibration_send":
+            derived = score.derive(raw, "claude-opus-5-5", "forecast")
+            stored = finals["calibration_forecast", task, label]
+        else:
+            derived = score.derive(raw, "claude-opus-5-5", "control")
+            stored = finals["control_verdict", task, label]
+            if not stored["usable"]:
+                assert derived["usable"], (task, label)
+                recovered += 1
+                continue
+        assert {key: stored[key] for key in derived} == derived
+    assert len(sends) == 24 and recovered == 8
+
+
 @pytest.mark.parametrize("raw", [
     json.dumps({"model": "claude-opus-5-5", "stop_reason": "end_turn",
                 "content": [{"type": "text", "text": ["x"]}]}).encode(),
