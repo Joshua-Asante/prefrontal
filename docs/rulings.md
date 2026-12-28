@@ -22,6 +22,7 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| Goal 4: a compatibility trial of the `prefrontal` command and hooks on structlog may run as registered, with a $20 limit and the project's code only in isolated copies on his PC, once a false pass in `prefrontal rerun` is fixed in its own pull request. It is not a test of value. Given in answer to "Approve the structlog trial with its $20 limit?"; the option was Claude's recommendation | "Approve, fix the defect first" | `docs/goals.md` (goal 4, ruling of 2026-12-28 on structlog) | — |
 | Goal 2: the calibration registration is frozen with one spare task, `g2-s1`. `g2-s2` (filelock) is dropped, because its pack could not be finished. This changes F8 of the freeze decision package; the rest of the 2026-12-18 approval stands. Given in answer to "Freeze with one spare task instead of two?"; the option was Claude's recommendation | "One spare is fine" | `docs/goals.md` (goal 2, ruling of 2026-12-28 on the spares) | — |
 | Goal 2: Codex builds the counted task packs before the registration is frozen, so the 14-day admission window covers checking them and his review, not building them. The 2026-12-18 approval of the freeze stands; this sets when it is made. Given in answer to "Should Codex build the 8 tasks before the freeze?"; the option was Claude's recommendation | "Build tasks first" | `docs/goals.md` (goal 2, ruling of 2026-12-28) | — |
 
