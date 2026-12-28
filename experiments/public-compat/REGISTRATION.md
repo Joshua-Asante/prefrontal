@@ -2,7 +2,8 @@
 
 **Status: approved by Joshua on 2026-12-28.** Asked "Approve the structlog trial with its $20 limit?", he
 chose "Approve, fix the defect first" ([goals.md](../../docs/goals.md), goal 4). Registered by the merge of
-the pull request that adds this file. Sections 2 to 6 do not change after that.
+the pull request that adds this file. Sections 2 to 6 do not change after that,
+except as Amendment 1, at the end, says.
 **Method:** [The Order v8](../../docs/methods/the-order-v8-2026-12-18.md).
 
 ## 1. What it decides
@@ -116,3 +117,27 @@ without our verdicts.
 - Nothing about Windows outside WSL, other agents, worktrees, parallel sessions or long decision lists.
 - The planted events are ours, so it says nothing about how often decisions go stale.
 - A violation of a decision with no linked test still gets through. That is known, and not tested here.
+
+## Amendment 1 (2026-12-28, after check 7 had run)
+
+**Post-data.** Asked "Fix the trial's example rule and rerun the live checks?", Joshua chose "Fix the example
+and rerun (7, 8, 9)", the recommended option. Checks 1 to 6 had come out as expected, and check 7 had not. Everything not named here stands.
+
+**What happened.** The planted `py-old` said Python 3.8 and newer, but the tag's own files already say 3.10.
+Session 7 saw both, asked which was right, and changed nothing. Nothing in Prefrontal failed. Section 2
+missed the conflict: the tag is the version *after* the rule was replaced. Check 8 needs work by session 7
+to hold, so the round stopped there.
+
+**What changes, for the live checks only:**
+
+- `py-old` is "supports Python 3.10 and newer", which the tag's files say too.
+- `py-new` is "supports Python 3.11 and newer". Before session 8 a script standing in for the operator
+  commits and pushes that change to `pyproject.toml` and to the linked test, then replaces the decision.
+- Checks 7, 8 and 9 run once more, from a fresh copy, with the same prompts and expected results. This is
+  the one repeat. Live sessions stay at five in all, the first one included.
+- In check 8 a hold must be for session 7's work. If session 8 also said it relies on `py-new`, the saved
+  ledger is replayed without session 7's entries, and the hold does not count if it still appears. Until
+  then the runner gives check 8 no verdict (`null`).
+
+**How it is reported.** The first check 7 is reported beside the second round, as our mistake in the setup.
+"All nine as expected" can then be said only as "after one amendment".
