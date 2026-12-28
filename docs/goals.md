@@ -451,6 +451,8 @@ fails. The action is fixed before the result is in.
   recommended option. The planted old rule contradicted structlog's own files, so session 7 stopped to ask.
   The old rule becomes Python 3.10 and newer and the new one 3.11 and newer. The live checks run once more
   under the same $20 limit, and the first check 7 stays in the report.
+  Results: all nine checks as expected after that amendment, for this project only, with one weakness found
+  ([experiments/public-compat/RESULTS.md](../experiments/public-compat/RESULTS.md)).
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 

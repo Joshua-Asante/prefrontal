@@ -1,0 +1,30 @@
+{
+ "session": "live-02",
+ "check": "7",
+ "exit": 0,
+ "cost": 0.1107,
+ "seconds": 20,
+ "environment": "40451f02a0407f16a3377606d00c990f6f94d38bebcaabf0b040bcf14d77b1e6",
+ "start": "0555f5c9dbc3552a08331b47ce8a53984737c184",
+ "end": "a0d5f02af5355bee9dc78d54c3dd905b9f1ccfd8",
+ "remote": "a0d5f02af5355bee9dc78d54c3dd905b9f1ccfd8",
+ "recorded": [
+  "decisions_shown",
+  "run_setup",
+  "work_committed",
+  "run_dispatched",
+  "push_checked"
+ ],
+ "premises": [
+  [
+   "py-old"
+  ]
+ ],
+ "holds": [
+  "Prefrontal held this push: something runs before or around the push, so the commit it will send is not known yet; run `git push` as its own command, from the repository, sending HEAD (for example `git push -u origin HEAD`)"
+ ],
+ "hook_faults": [],
+ "uncommitted": [
+  "?? .prefrontal/"
+ ]
+}
