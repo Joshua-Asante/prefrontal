@@ -116,6 +116,7 @@ def place(tmp_path, monkeypatch):
               "commit", "-q", "--allow-empty", "-m", "one")
     trial.run("git", "clone", "-q", "--bare", repo, remote)
     monkeypatch.setattr(trial, "relay_answers", lambda: True)
+    monkeypatch.setattr(trial, "closed", lambda: None)
     return records
 
 
@@ -213,12 +214,50 @@ def test_the_box_hides_files_the_network_and_the_key(tmp_path):
     relay.mkdir()
     (tmp_path / "private").write_text("x")
     command = (f"touch made; ls {tmp_path}; echo ::; cat /proc/*/environ 2>/dev/null | tr '\\0' '\\n' "
-               "| grep -c SECRET; echo ::; umount /home 2>/dev/null && echo unmounted; "
+               "| grep -c SECRET; ls /proc/1/fd /proc/self/fd | grep -cx 77; echo ::; "
+               "umount /home 2>/dev/null && echo unmounted; "
                "tail -n +3 /proc/net/dev | cut -d: -f1 | tr -d ' '")
-    done = subprocess.run(["bash", str(HARNESS / "box.sh"), str(box), str(relay),
+    script = 'exec 77<"$0"; exec bash "$0" "$@"'  # a file the caller had open
+    done = subprocess.run(["bash", "-c", script, str(HARNESS / "box.sh"), str(box), str(relay),
                            base64.b64encode(command.encode()).decode(), "20"],
                           env={**os.environ, "PREFRONTAL_COMPAT_KEY": "SECRET"},
                           capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
-    assert [part.split() for part in done.stdout.split("::")] == [["box"], ["0"], ["lo"]]
+    assert [part.split() for part in done.stdout.split("::")] == [["box"], ["0", "0"], ["lo"]]
     assert (box / "made").exists()
+
+
+@pytest.mark.skipif(not can_isolate(), reason="this machine does not allow user namespaces")
+@pytest.mark.parametrize("line, instead, found", [
+    ("", "", None),
+    ('python3 -I "$H/seal.py" bash', "bash", "io_uring"),
+    ("$new/usr|$new/usr/*)", "none)", "mount at /usr"),
+    ("mount -o remount,bind,ro $new\n", "mkdir -p $new/srv/x; mount --rbind /var $new/srv/x\n",
+     "mount at /srv/x"),
+])
+def test_the_probe_passes_the_box_and_finds_what_a_changed_box_leaves_open(
+        tmp_path, monkeypatch, line, instead, found):
+    here = tmp_path / "harness"
+    shutil.copytree(HARNESS, here)
+    script = (here / "box.sh").read_text(encoding="utf-8")
+    assert line in script
+    (here / "box.sh").write_text(script.replace(line, instead) if line else script, encoding="utf-8")
+    monkeypatch.setattr(trial, "HERE", here)
+    monkeypatch.setattr(trial, "BOX", tmp_path / "dev")
+    monkeypatch.setattr(trial, "RECORDS", tmp_path / "records")
+    (tmp_path / "dev").mkdir()
+    if found is None:
+        trial.closed()
+    else:
+        with pytest.raises(SystemExit, match=found):
+            trial.closed()
+
+
+def test_a_session_is_refused_when_the_box_is_open(place, monkeypatch):
+    def is_open():
+        raise SystemExit("the box is not closed")
+
+    monkeypatch.setattr(trial, "closed", is_open)
+    with pytest.raises(SystemExit, match="not closed"):
+        trial.run_session("live", "7", "7")
+    assert trial.spent() == 0 and not list(place.glob("live-*"))
