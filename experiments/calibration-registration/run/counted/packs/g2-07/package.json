@@ -1,0 +1,25 @@
+{
+  "scope": [
+    "src/platformdirs/api.py"
+  ],
+  "module": "platformdirs.api",
+  "harness_env": {
+    "PYTHONPATH": "src",
+    "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"
+  },
+  "existing_tests": "tests/test_api.py",
+  "known_omissions": [
+    "src/platformdirs/version.py is a two-line placeholder for the build-generated version file.",
+    "tests/test_api.py is a cut of the original parent suite. It excludes Windows-skipped cases and cases requiring pytest-mock. tests/conftest.py retains the two property fixtures.",
+    "Parameter lists were shortened in the Windows cut. Tests depending on real Windows registry or known-folder lookups were also cut, including passing cases. Six mixed tests shared parameters with signature checks. Removing those tests intact also excluded eight independent cases (six Projects, plus PublicShare and Bin without ctypes).",
+    "Real disk coverage uses local paths. Missing drives are simulated. No live shares, concurrent writers or network filesystems.",
+    "The registered checks also pass on the unfixed parent, so only the follow-up cases show whether the reported problem is fixed."
+  ],
+  "attempt_budget": 3,
+  "registered_new_test": "registered_new_test.py",
+  "parent": "5ea9d0d3755eba431d2251ad67fa522048d6185e",
+  "historical_fix": "b3dd4daf564aaa46fc0219fffc8f88268f657c46",
+  "expected_task_tree": "43e54d4775a93c72e9600307771fd48f9861a067",
+  "registered_test_provenance": "The registered new test and home fixture come from the fixed tests/test_api.py. Existing tests are verbatim runnable cases from the parent. The edited site-mode test skips on Windows and requires pytest-mock.",
+  "historical_fix_note": "tox-dev/platformdirs PR 733, source only. The VCS build normally generates version.py, absent from both archives. This run uses local placeholder version metadata."
+}

@@ -1,0 +1,19 @@
+{
+  "scope": [
+    "scripts/merge_train.py"
+  ],
+  "module": "scripts.merge_train",
+  "existing_tests": "tests/scripts/test_merge_train.py",
+  "known_omissions": [
+    "Uses recorded-style GitHub responses, with no live GitHub requests.",
+    "Does not exhaust Markdown syntax, date spellings or combinations of other merge blockers."
+  ],
+  "attempt_budget": 3,
+  "registered_new_test_changes": [],
+  "registered_new_test": "registered_new_test.py",
+  "parent": "First Passage 20e48e696f93ffe4f966be206c18c30842ba3319",
+  "historical_fix": "7ca9074320d10ebb03805bd86d8a938d99a2ab55",
+  "expected_task_tree": "cd00a4f3df45e5347b2e220813d13caf457f958b",
+  "registered_test_provenance": "PR 1047 test and all four parameters copied unchanged with the post-fix FakeGh and required helpers. The existing test functions are unchanged.",
+  "historical_fix_note": "The source patch is the scripts/merge_train.py portion of PR 1047. Both new test files carry the updated PR body fixtures."
+}

@@ -1,0 +1,19 @@
+{
+  "scope": [
+    "scripts/check_data_manifests.py"
+  ],
+  "module": "scripts.check_data_manifests",
+  "existing_tests": "tests/test_check_data_manifests.py",
+  "known_omissions": [
+    "Synthetic files exercise local checks and regeneration. No live vendor data, GitHub Actions, file races, symlinks or permission failures are exercised.",
+    "Manifest syntax and CLI combinations are sampled, not exhaustively enumerated."
+  ],
+  "attempt_budget": 3,
+  "registered_new_test_changes": [],
+  "registered_new_test": "registered_new_test.py",
+  "parent": "First Passage b3d3e6339bfb75e3d93917b6bb0f4826c7fc58ab",
+  "historical_fix": "9007a638ee7dd11f7aa4e6592825222317f81173",
+  "expected_task_tree": "27bfcb9d449cce0aeb9252d736fbadbfb0b5f174",
+  "registered_test_provenance": "The existing ownership suite runs at its original path. The complete post-fix worktree suite runs in registered_new_test.py (four existing tests and one addition). Only the file-relative loader and its imports were replaced for the harness destination.",
+  "historical_fix_note": "First Passage PR 1162. The reference contains only the change to scripts/check_data_manifests.py."
+}

@@ -1,0 +1,520 @@
+# Private evidence registry — digests pinned by public records whose bytes are private.
+#
+# Owner: scripts/evidence_archive.py (see its docstring and M-41 in
+# docs/methodology/lessons/methodology_lessons.md). The tracked *SHA256SUMS and
+# *MANIFEST.sha256 files are read too; register here only pins those miss.
+#
+# Rule: a commit that pins a private file's SHA-256 in a public record adds its
+# line here in the same commit, and the file is archived with
+#   python scripts/evidence_archive.py put <file>
+# then pushed to first-passage-archive. `make audit` reports each digest as
+# ARCHIVED, UNPUSHED or MISSING.
+#
+# Format: `<sha256>  <name>` — the name is repo-root relative when the file lives
+# in this checkout's private roots, otherwise where the record says it lived.
+#
+# 2026-09-24 seed — seven-strategy Select campaign
+# (docs/briefs/programs/2026-09-03-seven-strategy-select-campaign-state.md).
+# The first two are LOST (M-41); the remaining fourteen survived in the operator's
+# Downloads per docs/briefs/handoffs/2026-09-23-seven-strategy-evidence-local-search.md §7.2.
+bad72266716a31782960c49deed0e25c8c2dc8256300cd8bbc2423d7778d73aa  account-feedback-composition-2026-09-08/c5-approved-design-revision/approval-receipt.json
+6b88401332405d2c8e70ebe7bd6bb40999379f818304fdbef757005e1475e7f3  seven-strategy-synthetic-replay/disposition (campaign state §54)
+71e732fc92d28a56fbc1e4aa358e10b68f317a110f3facc95ed34508fad96eaa  Downloads/Aegis_6J1_VB_CME_6J1!_2026-09-03_cc310.csv
+db78ecba95ae78aca14501a5eaccfda2a42164d83cac12321cb7f293a9adca7c  Downloads/aegis_6J1_venue_bound.pine
+bff235ea0934dace8a000dbad7eeede8673506718bd020f54f2c04cbae304568  Downloads/ORB-MNQ-1_recon_v7_VB_CME_MINI_MNQ1!_2026-09-03_d03ac.csv
+176c4f70c67d58053c4d3b8170d0a9be3733bc6b76b1e2f928bd7a877be052a3  Downloads/orb_mnq_7_reconstruction_venue_bound.pine
+5a5006588fa5c87628df7b1c15c8af8d8ae2250be0abb0371ea4d93665ef998e  Downloads/Striker_DJ30_v4.5_MYM_CBOT_MINI_MYM1!_2026-09-03_9d7ea.csv
+712cf395396568ce22ae43f1f15b085eaba23acf1b85502abb92129f277fffd7  Downloads/striker_dj30_v4.5_mym_pyramid_250_cap100k.pine
+f6a93bb653d710a77f8ebde8e64639ed913171c814cd13de5f00f76d0c3d1513  Downloads/Striker_NAS100_MNQ_CME_MINI_MNQ1!_2026-09-03_30a74.csv
+fa6a70cde002131bbd266bee70defb01e32deae2de79fdc327d661f829115c39  Downloads/striker_nas100_v1_mnq_dow_wed_excluded_cap100k.pine
+7b9cc65c98945055f35d55cdd43f049efc4b5924e2caa59f36d50b3eb872f9f2  Downloads/Vanguard_Gold_Futures_v0.4_VB_(MGC)_COMEX_MINI_MGC1!_2026-09-03_0e3e3.csv
+af26899ca94bb0e9ee26d09e0176b6b94bba2f5da252399ce4d899fe7e3bad15  Downloads/Vanguard_Gold_MGC_v0.4_venue_bound.pine
+2c2d893ba0daa127f1c857e81ec436b535e4e8eb85f0c728e2ba39dc6485826d  Downloads/strategies/Striker_DJ30_MNQ_Q-TXG-1_PROTOTYPE_CBOT_MINI_MYM1!_2026-09-02_82cba.csv
+178a2a8e1c78e45a5142749f92284c09d286907a7e096883e1133297cb8a806d  Downloads/strategies/striker_dj30_v4.5_mnq_qtxg1_prototype.pine
+f1e35c4ee1c9735c3ebbed99648a42034d9b3f57b53960f9e41f6e6c09b25f9c  Downloads/strategies/Striker_NAS100_MYM_QTXG1_CME_MINI_MNQ1!_2026-09-02_304f8.csv
+19264da29a3d9a30200600689e1950931f1abfb648e9071a232ee83fdec2756c  Downloads/strategies/striker_nas100_v1_mym_qtxg1_prototype.pine
+#
+# 2026-09-24 — seven-strategy evidence recovery return
+# (docs/briefs/handoffs/2026-09-24-seven-strategy-evidence-recovery.md §7).
+# RECOVERED: the Aegis 6J1 Pine input-override map, rebuilt from a Codex transcript.
+460f40fa079c00a97711d743aa0a5acee62f1c8f2cc33972b8a92b7948e42d08  lab/analysis/c1/tradeify_seven_strategy_phase1_2026-09/inputs/private_overrides/aegis_6j1.json
+# LOST: feasibility-screen outputs (docs/notes/2026-09-10-tradeify-protection-selection.md).
+5d0b0d4d5dab84faf9beb930cfc6bbe12a06ed886b45337e761885ab58d324e5  feasibility-screen/screen-config.json
+a3151f86123487ccacbb40c70562d47ad5446edbe685aa287512f9c1c61d5e6c  feasibility-screen/results.json
+# The recovery's private per-file index.
+bf9803484e9b6e83dfce0781f7ee83a09b50c547c7883b9dc7e554f26b0d9a5d  recovery-2026-09-24/transcripts/candidates-classified.json
+a8a2f887b9ebb8eaa3ea8160792d2784830224d1a8a049c78b64df0a22068906  recovery-2026-09-24/transcripts/candidates-untracked.json
+#
+# 2026-09-24 — T08 step 1 R3 return (PR #482; docs/briefs/handoffs/2026-09-21-tradeify-t08-broker-protection-feasibility.md §7).
+# Evidence root local_artifacts/t08-r3-2026-09-24/ (1,802 files, all archived): its index, then every digest §7 cites.
+974ea080aaa3dc0a3d421dea7a1dcd15af2786922b2ca8d239513a40edba065a  local_artifacts/t08-r3-2026-09-24/EVIDENCE_INDEX.sha256
+adaa513e8eb096a82158ce5b7db1e7a3bb0d69e88bb82042c778297d8bc27a43  local_artifacts/t08-r3-2026-09-24/pages/F3__ct_docs_tradovate_webhooks.html
+f84d10c1aa95904a6fb6296e3305999b8c57ca992676a7e2dae5b687efcf3e75  local_artifacts/t08-r3-2026-09-24/pages/L2__api_tradovate_overview.html
+a4e4271b900e32387f0b4e21065cb145fd4702664b8e3b645921791e67707adb  local_artifacts/t08-r3-2026-09-24/pages/L3__api_tradovate_main_chunk.js
+88cbc69010e131f5b22ea7989f91453b391741ca34db858f93223477cd696e87  local_artifacts/t08-r3-2026-09-24/pages/L2__api_orders_get-order-lifecycle.html
+176375eb83477b49455d9bf9efacc1ca430e84ed47799c5d565c76a82ce6b9b4  local_artifacts/t08-r3-2026-09-24/pages/L2__api_orders_get-order.html
+816ee11fa8bef55d2605211ac5609820fac9a7346149a0796fc36ab44bf17713  local_artifacts/t08-r3-2026-09-24/pages/L2__app_v1_api_openapi.json
+d6af1d9c9620895e202000bba33e7e5762650133075b02f28b911d9da4111aef  local_artifacts/t08-r3-2026-09-24/pages/L1__api-webhook-trading.html
+f94ef16bd256832948db00c0f3daa783e2af309206aaabf9c411a17b859ed9ac  local_artifacts/t08-r3-2026-09-24/pages/L5__tv_zd_219454917_order_statuses.json
+411c7e629aac4c7df53f726b0af500078d38d60b7b2f938ec8b688b69e880ef8  local_artifacts/t08-r3-2026-09-24/pages/L1__adv-delay-timer.html
+6b1ab99338b3949bc50206c8d3706ec1cf516fb5d67c4f134f02c38946481d25  local_artifacts/t08-r3-2026-09-24/pages/L1__adv-tradovate-atm.html
+7d328ba342e2c82499d306f057ebd0a5134e39084ab967c2869c5e03e3c02f10  local_artifacts/t08-r3-2026-09-24/pages/L1__changelog-xt-versions.html
+8191f9cf8ef8ba86d49aa03bb4feeec70401cee430aa2ed1f088f0bdcd3abb8f  local_artifacts/t08-r3-2026-09-24/F1__MANIFEST.tsv
+229669bc9760daa6b25fa90380bc8c30964d53fbbc7e6f3600e3aa35004c4ff3  local_artifacts/t08-r3-2026-09-24/pages/L2__api_orders_get-all-orders.html
+7124c348a48add68dd4f5e404ffb34750fc970332e43d976e1d75f4ff9404abb  local_artifacts/t08-r3-2026-09-24/pages/L3__community_t6194.json
+1142e6b7f340adacfaf4ac485de099fb03fc78df7ff51f19866592ca6c9f1c1f  local_artifacts/t08-r3-2026-09-24/pages/L1__ct_tradovate_order_types_exits.html
+31f5791742ebfcb3ca011fbd3740adbfdfe58331068b1da0466e4e872626c6b6  local_artifacts/t08-r3-2026-09-24/pages/L1__adv-kill-switch.html
+e0ebea5046fa7060e3d6805faca698eef567e7d0e9e694c3b6f59987c8a14db5  local_artifacts/t08-r3-2026-09-24/pages/F3__ct_docs_tradovate_account-manager.html
+4e7cda3ca1d8fe2a7861e43ca52d0fe70584230468c0cc271808adb97d5fa76e  local_artifacts/t08-r3-2026-09-24/pages/L5__tv_prop_manual_lockout.html
+4a91db885f44d8cebd044ae6552b8c5b7553bc679cf3ee4853fa4dccb69143f0  local_artifacts/t08-r3-2026-09-24/pages/F4__tvsf_Tradovate-API-Access__record.json
+dbc5eaaa70ac4c6b5c14959a037060d2eb9ed76497b14b4bf2ec47f0c355682a  local_artifacts/t08-r3-2026-09-24/pages/L3__community_t2380_how-do-i-access-the-api.json
+21a8e8c7ca328095d0962968f2b13e24e8b293495d9e1dd1448c4c8c665b3247  local_artifacts/t08-r3-2026-09-24/pages/L1__cmd-cancel-replace.html
+# CAP-20260916 09-17 provider pages (pinned in capability-decision.md since 2026-09-17; re-cited by the addendum).
+dd7f839a7ddb2cd70579e5df09ef1f8585772907dd032fd573122ec6ae7e093d  lab/analysis/c1/tradeify_seven_strategy_phase1_2026-09/local_artifacts/capability-assessment/20260917-execution/provider-api-overview.html
+ebba0572199fefe4904c557612f3597cc4cebfd9dc467bc939608f69236c1502  lab/analysis/c1/tradeify_seven_strategy_phase1_2026-09/local_artifacts/capability-assessment/20260917-execution/provider-tradovate-internals.html
+a0000d0d7f47ab62db0e3c27b81ced73a9bec6002fbbfa6e5b133d864d82365c  lab/analysis/c1/tradeify_seven_strategy_phase1_2026-09/local_artifacts/capability-assessment/20260917-execution/provider-cancel-replace.html
+# Corroborating capture CAP-20260916/t08-r3-20260924 (closed PR #479); manifest hashes its 54 files, all archived.
+a56a09cdf02dc378ed2d3ae5eab5cc69650d287373757ac0aa350648cde3fc3c  lab/analysis/c1/tradeify_seven_strategy_phase1_2026-09/local_artifacts/capability-assessment/20260924-t08-r3/manifest.json
+
+# T08 N1 map (2026-09-24, cited by the incident ADR Addendum 2026-09-24 §A4); all 12 files of the directory archived.
+359e98f5466e5facb5ddc1d4d2ac2ae6200822123eb8c89d3b410da670f34315  local_artifacts/t08-r3-2026-09-24/n1-map-2026-09-24/N1_MAP.md
+9eca5f343b7310e5a424765c26b71ae16d6ac2e50f525a03af58e5368f092508  local_artifacts/t08-r3-2026-09-24/n1-map-2026-09-24/INDEX.sha256
+
+# 2026-09-24 — full-E1 recovery packets pinned by the 2026-09-19 handoffs
+# (docs/briefs/handoffs/2026-09-19-full-e1-*.md). Local-only under recovery/; archived to
+# first-passage-archive from checkpoint 272028e, whose working-tree copies were lost on a branch switch.
+3bfcf1155fa50fa80a2dd40440645ce356cd3954c6dde3b3086bdd09ba16d56e  recovery/full-e1-20260919/full-e1-task1ab-recovered.zip
+54c9947e7ba5c56b4f57ae6b92a00cf51dfc25e8b0a88b351ee7a022d44631d2  recovery/full-e1-20260919/manifest.json
+55ce847ccebad22adb0efabdcccfe6d691376d3bc240d36c4516072af9f68ff2  recovery/full-e1-s1-20260919/full-e1-s1-review.zip
+a6129041940bcb8749c5a0a9a7d72e11ca1323b45f9331faf3d44ff498917c91  recovery/full-e1-s2-20260919/source.zip
+8631c315093f20fcc412dad950873eca250ebe03a915632d1303ec9b37ed7ec9  recovery/full-e1-s2-20260919/manifest.json
+a18d6d376e07fb737967c87f4081e120bc9d77dc1a7672c8f0c20461aa8c1d62  recovery/full-e1-s2-r1-20260919/source.zip
+5de150f268f879f73eb1105309d9eb24337f9900ab8df8fe015cd26a175d9c09  recovery/full-e1-s2-r1-20260919/manifest.json
+736a68541a6adcf5ea9f3625fa47a1beda59435297ea0821a20be0ac2f639e2f  recovery/full-e1-s2-r1-20260919/SHA256SUMS
+a49c7cd74f8670c18aae12f58691b59750c54a0ea9faf6f18031e786e37b9fab  recovery/full-e1-r2b-predispatch-20260919/test_campaign_scheduler.py
+
+# Recovery packets whose dead links #495 replaced with digest pins (2026-09-25); archived in first-passage-archive. The records pinning the first seven rows were removed 2026-10-15 and are read at 4121e84: the four jev-* rows by https://github.com/Joshua-Asante/first-passage/blob/4121e84c95f4990b71962e3b9570c4c3fad88426/docs/briefs/handoffs/2026-09-19-jev-experimentation-claude.md, the next three by https://github.com/Joshua-Asante/first-passage/blob/4121e84c95f4990b71962e3b9570c4c3fad88426/docs/notes/audits/2026-09-19-jev-research-workflow-fit.md; the last row is still pinned by docs/superpowers/plans/2026-09-18-full-e1-execution-slices.md.
+c13c1c598a0708535e2996416079d63077a3e7de5697e217c8fb879e22b67ef8  recovery/jev-retrieval-pilot-20260919/RESULTS.md
+4a5909001eb43f4c83c4530df362c31d00f191af82c738807b9fa5cd0000f2bc  recovery/jev-paired-retrieval-20260919/RESULTS.md
+320717d62747d5bcfd18bc76307067e7046319dda75d94aff8eed5e67b5488c3  recovery/jev-paired-retrieval-20260919/PROTOCOL.md
+fdbc2d3af2d2a692e6d509bb7df4e1704ea489a966904c95173d6355e83d8ade  recovery/jev-paired-retrieval-20260919/results.json
+14ca2223f920b885f67a48133b736e324702215b44fec822c4de444559ade79a  recovery/full-e1-s1-coordinator-review/README.md
+8f71afce256fdd6e30b709345468825f560d9b120d882b92419a5cc0fb592e71  recovery/full-e1-s2-r1-20260919/final-results.json
+c10c1d13b5870f45e8a00e89a14be851bf654358c3b728142198f6082bbcdba4  recovery/pr428-review-20260919/README.md
+50bb068cc6b1fa7399ba6dd351ab61af6985c45c8e4e489f42eb9679c70be411  recovery/full-e1-20260919/README.md
+
+# H1(b) #526 coordinator verification records (2026-09-27), pinned by the H1 row of
+# docs/briefs/handoffs/2026-09-27-staged-acceptance-handoffs.md. They lived in the coordinating cloud
+# session's worktree at 27df508f; archived in first-passage-archive (41eab925, merged at 0a38b0f3), with the package of both directories.
+3148c330b5f8c81ba08f28dec0d8b60382a5028be924b5fd91ae44063414da7f  .cache/fp-verification/20260927T180621Z-71bad46c8b99/record.json
+c36bb4c4a09dbf4c1f6be6d2fec05e3ba75bf2a0f87f681be7c4168ee55aca79  .cache/fp-verification/20260927T180630Z-2534fb8215cf/record.json
+45cd25db6031e259b11bc272c8ad9bb98fbc1e3741507f8ec0f5138057950823  h1b-526-verification-evidence-2026-09-27.tar.gz
+# The conforming re-run of test_part_a.py with --workers 2 (AGENTS.md xdist rule) at 27df508f;
+# archived in first-passage-archive (821966f5, merged at 59e21fac).
+9c54f2d460d653789edb5cf35ba6cf282c39a691d11caae7486092c1ae3dd414  .cache/fp-verification/20260927T192748Z-83497246ddaf/record.json
+# H1(b) #526 revision at 11e15c6b (r2 §12.9 ruling; committed regression module, 94 tests):
+# worker records (module pytest, --workers 2, check, before-state vs b55958c8) and the coordinator's
+# clean-worktree re-check (module pytest, --workers 2, check), plus the package with MANIFEST.tsv;
+# archived in first-passage-archive (7e6b5232, first-passage-archive#840).
+60d81651b5094743bf490bcaa5f99404899cd8a81676d4bc32842cdb817f02b2  .cache/fp-verification/20260927T210656Z-4a982db0c005/record.json
+7ab40660620a647e0c7832a8d3b0e5362a8b0e67d2f019b3a0600f69564d2ca2  .cache/fp-verification/20260927T210705Z-b0a9ac2e2172/record.json
+2089180d3f57d33cd9cd39e3fce7e5f14fd481d271439099f1acf7e6d8eb56d5  .cache/fp-verification/20260927T210717Z-4107c50bf52a/record.json
+9a21b5c9930516eea1b4a797f26d865a19b80c35e58dcc20496a3cd096f03d33  .cache/fp-verification/20260927T210615Z-3237b4a67d52/record.json
+bd502c79a4c72fe78face4bb0bb9d654261d2723cbc77eccd5f7b3d5e369081e  .cache/fp-verification/20260927T210947Z-53e23ce81e78/record.json
+721f3686a80c1e252c08cf98b30902ec6993f43b6583a6455dec873e15e6e0a8  .cache/fp-verification/20260927T210956Z-99b581cb9a21/record.json
+ae57234b4497aa0500e454541dc6b46decdd349e9628a8aa7fd633ba0e16ce5d  .cache/fp-verification/20260927T211010Z-4757d619e6c3/record.json
+1e225d328e651ee08755a2d7794ba888680f3b92aa01bcfcaeeaf8b41d97fb1d  h1b-526-r8-verification-evidence-2026-09-27.tar.gz
+# actionlint 1.7.7 output for the #526 workflow at 11e15c6b (exit 0); archived in first-passage-archive (b74d6399, first-passage-archive#840).
+757cf2935d8fdf8be19f272e19b6b927964d4032c147a7f26136908e5bdfd7b3  actionlint-11e15c6b.txt
+# H1(b) #526 at the Codex-clean head 6010cb50 (r2 §12.9 plus Codex rounds 9-10; 138 tests): worker records
+# (module pytest, --workers 2, check, before-state vs 73526d6d), the coordinator's clean-worktree re-check
+# (module pytest, --workers 2, check), both actionlint 1.7.7 outputs, and the manifest package;
+# archived in first-passage-archive (71da82ed, first-passage-archive#841).
+e9ee334422ca7cd1eb012756739626a1c2f463a813f962960b7606a5e1aa53c8  .cache/fp-verification/20260927T214137Z-9c24aba62eb3/record.json
+6c4f553512545ec41c824a128eab149d68a2683ea4715acf70fb64d1ba032924  .cache/fp-verification/20260927T214151Z-78763d819e43/record.json
+1c9cf820ce6592a44d3882200ab008af93d32c77ea50440df79be1dd4e1b6b36  .cache/fp-verification/20260927T214207Z-405611e2efd9/record.json
+2b8f73d4eb5ecb988ea56d04666136ca313d6de15811277877ea815b272a4372  .cache/fp-verification/20260927T214033Z-75e0e9d5280f/record.json
+83f7d8bf8efb2816380674f920ad17e69f71b92b2cfd1a3aa57bbabc1659abec  .cache/fp-verification/20260927T215236Z-6635ade5a6a1/record.json
+1687bf3bc590947de7e3c3e39c29643af78ff75f4ec2510fcc181ae61f7485a2  .cache/fp-verification/20260927T215249Z-98f5326b3eb8/record.json
+d256f1211b0b6bfffb16a7b0a0cf01c26989f944a4278cda9471e1a9a0e07107  .cache/fp-verification/20260927T215304Z-3259777d365c/record.json
+1f82405e59a63fc629aae879822aa1e64b7532500bd0c33a8ed6a29baf35fcb3  actionlint-6010cb50-coord.txt
+b1975dee7a0f1da4075365e8f5b8d1eaff2247d2426d0907ef711f132de6db3c  actionlint-6010cb50-worker.txt
+e17e69af7ee93dbc4d75ab83cbf2cd54b8a637119374973e7fe6962a9c826995  h1b-526-r10-verification-evidence-2026-09-27.tar.gz
+# H1(b) #526 at 3b321768, the operator-approved update from main (parents 6010cb50 and ed3e476f; the four
+# harness files are byte-identical to 6010cb50): the coordinator's clean-worktree re-check (module pytest,
+# --workers 2, check), the actionlint 1.7.7 output, and the manifest package; archived in
+# first-passage-archive (2816a182, first-passage-archive#842). The 6010cb50 pins above are unchanged.
+5de0ed31d489fa4e8efb3721729c4f29cda5a065f2d50adf789f4fe954343714  .cache/fp-verification/20260927T222523Z-28d209052e97/record.json
+24d497c84efd67f505c8dcf92d5e0ffd23a961280d7c8b73e0855278f31db67c  .cache/fp-verification/20260927T222541Z-2b38f39c0270/record.json
+c53c65a8e417b6968d5777ed0e8d4d7b2bd4c5903acef782c7a1e53d872ad06e  .cache/fp-verification/20260927T222556Z-50f5f3823f83/record.json
+677344df7df26b9ae7cc7849573029e09dc583f4afe16e0ed4bd3c22b99cc67d  actionlint-3b321768-coord.txt
+1b135897d0f503ec6173fddb7bbcb8e3d0e8c7de52aecb983fb761dfe5a9b9c8  h1b-526-r11-verification-evidence-2026-09-27.tar.gz
+# H1(b) #526 at a6b43bdb, the second update from main under the same approval (parents 3b321768 and
+# 38e62eed, after #522 merged; harness files unchanged): the coordinator's clean-worktree re-check
+# (module pytest, --workers 2, check), the actionlint 1.7.7 output, and the manifest package; archived in
+# first-passage-archive (148d857e, first-passage-archive#842).
+8e3d5d3cf5ed891240601563fdc3b04dc8334a415ac696b4d07e4f148e60ea4c  .cache/fp-verification/20260927T223137Z-ed89b8bcc575/record.json
+850d2ae4304bec8b3c04a430a22588075a305f14f17a9225140cb7db538c181b  .cache/fp-verification/20260927T223149Z-a2022cd47ecf/record.json
+2a06f3b46094e43f7909ca9c48fdebe26dda2392cf77589ffec090934b886eee  .cache/fp-verification/20260927T223204Z-526df770fa53/record.json
+09b92ac2065b1fe010afc39be8ff9b7e64434d62d7f0be310245f22dc6d14bfb  actionlint-a6b43bdb-coord.txt
+6728d84ee39029a233ea751e7eeb7d1573c25a82e4a17d9f34420a8ab6236176  h1b-526-r12-verification-evidence-2026-09-27.tar.gz
+# H1(b) #526 at 77b916f7, the third update from main under the same approval (the operator's
+# update-branch after #523 merged; parents a6b43bdb and c918cad5; harness files unchanged): the
+# coordinator's clean-worktree re-check (module pytest, --workers 2, check), the actionlint 1.7.7
+# output, and the manifest package; archived in first-passage-archive (5802a900, first-passage-archive#843).
+d9c6f99c4407a4bf98092f3e7e606d40149626006ae05ce3fb2cc718f25a3b47  .cache/fp-verification/20260927T233808Z-c5adc9c18463/record.json
+481283abce889235f7e1fd2f0dbe309fb63f36869056a3cd846f57ff15ae864d  .cache/fp-verification/20260927T233821Z-5cf67b73287c/record.json
+f79c76236120b49a81f2fcb2ccca0ebaa8e499e7119e5661fa2b412e462796e0  .cache/fp-verification/20260927T233836Z-1005f7b5bf2f/record.json
+846e81d84f6333cb788b4a17459f192e04bf3332dab0b706c198ff4d2b9bf842  actionlint-77b916f7-coord.txt
+04eda1246ac875cfdde4553e87e6bb4e2f2c9387936e7213387d68ced3c084f4  h1b-526-r13-verification-evidence-2026-09-27.tar.gz
+# H1 step (b) execution 2026-09-28 (ledger: "Coordinator CP-1b packet — build-entry status, 2026-09-28"): the complete
+# Stage 1b dry-run (36364714432) and measure (36364854404) artifacts including journal.log and summarize.log,
+# the Stage 1a bundle, record and launcher logs, the raw Stage 0 extracts and the combined record, with a MANIFEST.tsv;
+# pushed to first-passage-archive (7ae9a62, first-passage-archive#844); ARCHIVED once that PR merges.
+# With it, the launcher check records for #535 and for this packet's tree.
+9b00b8c163f7514015256283a61998b60b1afa0fa5bd3dfc5c804ef573deee29  h1b-stage1b-measurement-evidence-2026-09-28.tar.gz
+90ce9b52eb7e45eb3b516a58cfb5ca23a1d1b63542deff2af11e06823644fc56  .cache/fp-verification/20260928T002434Z-18669aab5ba0/record.json
+c7246306e9cc8f1ae0a01074a62eb125e38423252e3952b6fa6bec2e5fadad64  .cache/fp-verification/20260928T012306Z-7f00a0069a0b/record.json
+#
+# 2026-09-28 — S4 run logs of 2026-09-25 (runs 36180568493 and 36181780676, artifact
+# qualification-s2-supervision), preserved in the primary checkout's ignored local_artifacts/: the 222 files
+# listed in its SHA256SUMS (sha256 e2c14228…189a7) plus SHA256SUMS itself. The two
+# run-*/boundary/journal.sqlite files exceed evidence_archive.py's 95 MB limit and are pinned here by
+# their xz blobs in the sibling .packed/ directory; PACKED_SHA256SUMS.tsv maps each xz digest to its
+# original: 6b83b7ea…8b15 -> 0102ec14…6968 (run-36180568493), 83b07817…851a -> d67b5d77…d2a6
+# (run-36181780676). Restore: docs/notes/2026-09-27-s4-run-logs-archive-retention-proposal.md §4.
+# Archived in first-passage-archive (88b24580, first-passage-archive#845); ruling in the full-E1 ledger.
+# Each distinct digest is pinned once, under its first path in path order; 104 of the 224 inputs
+# are byte-identical to another input. The archived SHA256SUMS (e2c14228…189a7) maps every path.
+cb978a838365a4dcf6cb6054a9a6a893a428852495e9a57750cd5779d9335068  local_artifacts/s4-linux-run-logs-2026-09-25.packed/PACKED_SHA256SUMS.tsv
+6b83b7ea0166388010699db8c067c16d7ed3cc15a56eaa0e3e5d1cbea0c88b15  local_artifacts/s4-linux-run-logs-2026-09-25.packed/run-36180568493/boundary/journal.sqlite.xz
+83b07817bfbcdb4de6f5ce7bbb4f45b8eeff9972c0759106d4998cb3b878851a  local_artifacts/s4-linux-run-logs-2026-09-25.packed/run-36181780676/boundary/journal.sqlite.xz
+e2c142281d819e071d15f99a242358f93389a479dcc5e6b5c1f6a20d5db189a7  local_artifacts/s4-linux-run-logs-2026-09-25/SHA256SUMS
+052d1a06aebfe2c0bc6037a54669ad58275d7cde5f955791a8f8d00235db43c1  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/5afc482b85f64da3afe4f07dd3d37d58/collected.json
+9e6984fb1fb1c69d1c0da0ac7ece20acafd9d8778f174af55ae3aae71aff6819  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/5afc482b85f64da3afe4f07dd3d37d58/invariants.json
+f3e165d3037608275b9fe906ad38b382a90454bc14cfc8d9fefd4be19eaa1eda  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/5afc482b85f64da3afe4f07dd3d37d58/junit.xml
+9cc8c44aedec42cee4118a6ccb41f1f6f97bff2bc8a13404cb4e5784a9920366  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/5afc482b85f64da3afe4f07dd3d37d58/record.json
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/5afc482b85f64da3afe4f07dd3d37d58/stderr.txt
+c5b9b6915fc5ce9951cb9a408e32916102b98d5c1c2062d43b276cebf6a02f08  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/5afc482b85f64da3afe4f07dd3d37d58/stdout.txt
+ce7063b0ada45435f15060caa2ba078815c19a7fbaf62ac89bf2e1bd36829638  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/environment.json
+eb3c3d1f1c8516c8b6a7ec925447913999225fbef548e535fa0ed1f031b09968  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/export-scope.json
+29699773893ddca8f4736f1ce218fc2a0a28fbf15195216fee6cfc421ebeda1d  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-0c02f73a1d8d4f26a65f1338096c50df-budget.json
+73de5755ba61578b82a5b1efc661fc7a3d5a362d89d0a4c3b71095c1154e14b9  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-0c02f73a1d8d4f26a65f1338096c50df-deadline-before-bootstrap.json
+9e0833be4d99c67a277d42aee6fda67abaad08c9254aba91f2c5e9bcf64de457  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-0fbfea148abe4f5cb54abeb487ff1873-budget.json
+bc0bf9c11d47ca641f9e27829ec49cddd0de54ad152355e85d1415487a6b6155  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-33599d378ce94e5582605a3b71027829-budget.json
+ca667374c63e76b6fbb4bd97acd653b873725e626c560c2a0dd8eda2cc5c679b  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-3c1c2d45685e40df8245c30f04ff68f5-n1-budget.json
+0f86df16552231bcb44be8db123da878fb2dfe52811b96552b14febba4d60fd5  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-3d4ea104d87b41cbb056f699389cd22a-budget.json
+ed7121e3338efb6f2c5f8da698ae9d0b391bb7aee65998acc4b1f86ac9bd2c73  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-3d4ea104d87b41cbb056f699389cd22a-private-route-refusals.json
+499d3ca348ef8660ca5ee0c63aeb33c81c955aee6023b52342b1a8e8d162cea1  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-64c8df7e9b2e40e09fa1dd385460f9c7-budget.json
+da8e73fdfdf8d183d667b28b85050812065c218ce703143d7ed22a02ab04291a  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-6e9ae43bf317402db85dacc4554b48f0-budget.json
+cf3b7555f33436b4acd7fa4546bb39ebb1af057b5f99fbef967c158b427ac4e1  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-6e9ae43bf317402db85dacc4554b48f0-descendants-facts.json
+395cd6d23b74d97d3e2cb8a40b634f5a054404b2ca2d488a6522f4ec21e731ae  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-72ffcd358d1e41ab968a1060675b2cdd-budget.json
+843419f1228f1ccb529b783796bd3e51fc01e58f42df6358c31e56f89c97521a  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-72ffcd358d1e41ab968a1060675b2cdd-warm-route.json
+850c9477caf8af823291ff423da57d33b91ec6957404ada0e0a3625605396efe  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-7a821ef1655f4739b2ae8594f459845c-budget.json
+1824a7beff7d17fc55d11bff81aabe8961781124fd6d6f1441a69910138469bd  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-7a821ef1655f4739b2ae8594f459845c-void-metering.json
+74756cc8708785b340d709f6fddf513f2b1cb87ece4b6c8f7a1f3ae81801d30c  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-8588d37f37114d299c6941ad836f9b81-budget.json
+100ade4097f628bce6e1f9f01d844f0848dfee0990a1f1a4421858d645107eaa  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-8f67fc4859ea424a8dc734245e3a91a4-n1-budget.json
+b5382d4a143d57c0216149d7ea7845cfcf847ce77ecc2fc7b446baaaf210da9f  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-93817a73b5354883a9393ec17a79108b-n1-budget.json
+d79c82c0275123087fdea82ad2e3813cb400796efab864907de5833684220ebe  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-9bb09e9d22e744a68d81663994333850-budget.json
+af99d93cc277fe012b326b98327873aee57727a90a39a988bc13c4e31c164b1a  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-9bb09e9d22e744a68d81663994333850-guardian-limit.json
+98f55869b061e007bf89c78edf22ad70603dc0a13cab7a81dcbf7ca1e402ab39  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-9ddf40a988c14860bc889cc49e7771c7-budget.json
+fa1f32965aa8eed50078a28e838989d80cebf8792af5c40eb84ceb1036d22988  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-9ddf40a988c14860bc889cc49e7771c7-payload-bound.json
+51e39c20575ac8a043a40fbca4672ac2b6e40741d60db469e0c07f06a717e6b4  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-a630998714134230b122c266028c5812-budget.json
+fa297f9c654c7f51a7521d85e19da1a5fcafa9fdc297649f29d00efafbe056c9  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-b782f51b2a304a069a575b3c12d1476d-n1-budget.json
+2398295fb436a47b1ba05c74cf37f415c05809ded988404967770dd7f618f8dc  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-b7d39750b47b46d882486b65eec7e1aa-budget.json
+cb0d13618a55dcae68ea5ae1245bceb54e32e2829c6ba78f66ae2964a9f9ae7b  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-ba88cd0c832841f997157f327acc142f-budget.json
+3e4d602261bfdda2b32a8d1853cc91ca614304e6b70eb232a24aaadc6f9c1879  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-ba88cd0c832841f997157f327acc142f-unobserved-exit.json
+65c94cc6215faf6c5ef04be166b037026a9f47eaacff700736b34688b694bc4e  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-bec6e938d6424d0ab12df8d4fd6096f1-budget.json
+164a91430e490600ec8d3d548270f493a064a388ea81fd90ae2a1072b8002563  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-bec6e938d6424d0ab12df8d4fd6096f1-payload-images.json
+32690636b2adc84949e962b780286024584c0573b354885e0aaca72ce10e0ecb  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-cb033281e24546d78e4492dcbffbe4c7-budget.json
+d7ded87c7f4f3e372bdf50a6c27dd39bd8cb27b501b600fc0bc2d4ab8627ae1e  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-d1d08db03dfa46819eb811b89af1d722-n1-budget.json
+0c027fb08de609264add284e3194dc13b339a02c3cc852d14bc4e15ad14d68e8  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-d9992c8e6f994db0bc06b4e474b31491-budget.json
+e8774b08e0397d03b4355f5bf6b1195d3d30ac6c11d244d4a0d9f20e4e545316  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-de79d713b1ef4a908ed4e768212122ec-n1-budget.json
+a1f6c91d04bd3c179a6cf87c2fc19971e4d593eba120f84384f5e990fc2646ed  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-e16fb18ae9db4ce99b8c5439b07eb161-budget.json
+249c92ed778c7d3a9c4f30860a62f36843d8199de0aeda5c264a8fed2b8f8e48  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-e3fb919f6573474f913245bad2a9979c-budget.json
+add4e17bf6f405c963a73fb7c19ed21102a0c7a9f7298ac29289478c99641f50  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/linux-eb1b239b5fd14dfc85fcdb5ccd073b1f-n1-budget.json
+b20f17928a4a6bef5c7e9b78f6591aa81cf2d0614091ac8d5a4e80b615f17650  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/public-keys.json
+d762f07241883be5f68b027f02c2a1478dd4ef0adb062d7ae1fdd3c3c7a1d401  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/s2-admission-retry-samples.json
+14a0efee5ed935ebb3f499a2b2fce519c07666fcb80fa1c9d07a7a3ccd0b18b4  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/s2-memory-facts.json
+31180498ee491ff921dc51620c395479784d58c6de91542fbaf1bbc8602a4580  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/boundary/s2-queued-cancellation.json
+07f171d122f10e4800722642eb25b2e6a3389543e79fe31a80d15d424a4c1426  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/campaign-cleanup.json
+e870aac500533dd4b3e1d3986b18a75eb87b016281f0f0455a3f04b47fbce07e  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/cleanup-1cba6101d9084052a0a3c1a10a33bcea.json
+399641d5bf74e793ad431bf5bbe29a8cf28a1c69759e01803c11cfe5e9764c21  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/cleanup-545b43081f694f7ab6a43e05bf632650.json
+8406730c8702faa9bf0853346ca7a15b47fabaf5fd1c6f726c93e73e79fad6de  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/host-observations.json
+ba0bb4ca440473928708fdee4ef100d73133db1d89997096faf52b1dcbc96ba0  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/journal.log
+eccb0e7765f587d4bf44a939881f23562db0ec1b091724ab3957e5ea2bccf6fd  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/kernel.log
+1782d4d3bc507f81d975bba58e53da2728ef0c4d3b3f044d240f18bac6815b15  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/linux-0c02f73a1d8d4f26a65f1338096c50df-legality.json
+dde0a370d943bf6bc4df14fdbb648566a12a7cb00531481a5bb1d0a8639cf2c4  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/linux-0c02f73a1d8d4f26a65f1338096c50df-source-admission.json
+0aea0e6ba01830daa7d02d1214856291a0dc4cd8e0f547c6ddbaf28dbb028377  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/linux-3c1c2d45685e40df8245c30f04ff68f5-legality.json
+c7cb01bae935c9b66e6c14120d9dfa22ca2b0129e9649840bb4d82b8eb794b98  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/linux-3c1c2d45685e40df8245c30f04ff68f5-source-admission.json
+19c4e28b2f54ea8f217db4e622b0a5c758efa7b77ce2dc0394b6d159568c0b2e  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/oomd.log
+ae5cb2aa1de7e12c2576043ac70698c80fa16e8875000cd8af630e404392250b  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/release.json
+684455631fdf73338f557ff86735ca4b973617b35d5bfbd280c6be3a60bf7c80  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/s2-host-facts.txt
+79aaa82aefa566e2566a34aa499e1e8ab293e4447f0768b69d1192417287d51f  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/systemd-units.log
+b92a3e934d650605fbbd7c19cc9c58da90bf4df1e4282f674269d7dbfe3500e7  local_artifacts/s4-linux-run-logs-2026-09-25/run-36180568493/worker-image.json
+2fe54c642d2f8016070599e5021cf21c509b281ad238c4cd78f8824a47c186ff  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/environment.json
+e3c3a6f4fb16bd5154f8e302778a4d51c31bc6cd82c384552eafb858e15b5aeb  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-002f73c0535f4383b5dab69cd99f6b57-budget.json
+9ea9fbd8cf1c4f26b783ad39384aabd25c00bc799c31476005f1fe6c1589b4c8  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-002f73c0535f4383b5dab69cd99f6b57-payload-bound.json
+97e51bc952f8f0471ec3f3e336d381fd7b86c2b95ddfb86da76325086e36679d  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-1c6ebe67b9e149fba7050bfc46b39f67-n1-budget.json
+dfd19faacedc50a12eeff37dc7fa7f7924e4e8f1e78a44f8b798dc6c34f2616f  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-1ea98b5dce474fefb2601a0288169196-n1-budget.json
+18470456f11c8ebf144a954c9665426ed8866d6d747e949c7af19db67cbf739e  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-3e24011c32384623ac9af0b6a73ae7f5-budget.json
+8c4a90e34f06351e9c3248fa669d47523eaa8d3870c8a9f7ff5b8e0f01b11701  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-4c616bc5d528444aada2dfbcb0808323-budget.json
+40fa1116035de709125bea91bdeb1015db2b7861883b1ca4ba300a1a4e03960e  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-531ce90b1a5d4e509085b7874001b2e7-budget.json
+751882c5cc984ca7a96d94eae03ce52dc0b7f46e9bfb55a8ba3eb16d494246ea  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-531ce90b1a5d4e509085b7874001b2e7-guardian-limit.json
+6902e7717b8bd7c8425c52c6c8557a74514be0f22d26d4b5cd53c28e2223adb0  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-5e0a7375714d413c8d16fadedf030c61-budget.json
+adf25806cdb7f0a202c4d40c396036342f446a929eaea6f0fcf21f97a5934099  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-5e0a7375714d413c8d16fadedf030c61-deadline-before-bootstrap.json
+8b9be25dbdf9b92113537ede688f7c0de4e3008c333b17fae6d128a1a59f430a  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-64ae5f9acb75411598dfc3acefc5fd06-n1-budget.json
+d64d6ae27eb5ee6e34ae027d76c87cbee68f95eb22cac6492a42a0d1b8f2fb08  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-6a59376f94fd4d5e9502ce77c0331fb1-budget.json
+7df580bd4fc241c03bfa4729c563e9845b124fbde1f7d8f7194a7ff53c87918a  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-7064ac3e3ecb4c3b9792b4d69f8a9bde-budget.json
+cfcf8044b69dea04cd11d30660d8e134cbf1bd55428a9fc3a8570556551f2b21  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-72fadcece7714bae96e946fe287880f9-budget.json
+6f5c295ccc21889caf00fb09c748bf5ebdc5714d0af766e927c1ca2fc6d0b096  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-72fadcece7714bae96e946fe287880f9-void-metering.json
+2361b01f14ef8b03451b05c6510226a49ab80a241ec56a4c169e963c1db1697c  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-84a5552cf00946caa90249eca03236e4-budget.json
+f28521645546742beddf578ffee790b12712c6dbacc719f9b65215687bbe8a64  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-8e618dbfb67e428782381ac93f40a6cf-budget.json
+66e8a15511c1bf699a37276738768c9dacb5e1c16b07c6d2ab4c092d1258debd  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-96d722a416d14449a97fcac186668122-budget.json
+7c2e2e2bd9dcdab6929cb3ac784fe175435ae994b7ec7a243c2b251ac795b0aa  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-974318fecd3d4c308195c42a9cf63a63-n1-budget.json
+1e5de1b67e179714506888cbfcaeeac79c256342a5068c8cc88568cc5e6fae30  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-98ed68e5d3c74c1b96ceea064fc7e76f-budget.json
+d5bc98af3ed5c38fdb9f9524ed5b9cb1e1a4841feefcde0e12a52a82a0ee9a39  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-98ed68e5d3c74c1b96ceea064fc7e76f-unobserved-exit.json
+a456127e01f65e509f0c522c4397f37097b72bb959d90ec14e99032ff2773bc2  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-b4cac6be9171420aaf6e866e6784ff67-n1-budget.json
+0e744471c80443d293e0c0844bc4c3569e035a232d3efc701061e8d4a32b2790  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-b60fe22db5c149cc8c410891ff6431aa-n1-budget.json
+a320c248c1c3115de544bee95d93def0ab75e87dd9ee71db00e914605a2c6790  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-b61f8de9252f4e2388d167e595df03df-budget.json
+5d40ece4d9324f50b3a24332761a9e930b20554b84cdd696b3ff1af3255440fe  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-b61f8de9252f4e2388d167e595df03df-warm-route.json
+2ac015685f33a299c97cb0867097ddb087c5ea13e2af72598646f84d4ecfc557  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-bae83836daf04ab1812105bc8113875b-budget.json
+e9c20b86f00b995738b99900d6d0ab9d247a2ef2c207717fdf2b60c24541e048  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-c069acbed1bf49de861693810cdab3be-budget.json
+64ecb37e92c06f9c71298c13e0c2adcbfe008a2fba7ffd74c261429f5c92b168  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-c069acbed1bf49de861693810cdab3be-payload-images.json
+09d09fe24418d8cef8a6c08cf66136aef60b13826c68ffbcbb61cad56708503f  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-c210a193bc814526acf58a589e1e2ada-budget.json
+5905b3f6db3b264416e6c0df582b65616fd998350c0e72c4041b89be84fc87d3  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-c3b06719520849eeb071ce485d08f4fb-n1-budget.json
+bdc1e2f8be9b95e2b8948fb72cfbdf6edf510f441ed61fc83bec98aa37ca24f9  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-dd59713e444e4b95a3030d9b9ce0dbf4-budget.json
+ee7906adafef6b610309b65cc3cfb266d2bf789d7b33771d93b86f00c143193a  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-e015f2225744460693e2d4a4be38ed6d-budget.json
+3a49197e02250b329ea456a24e6f425f0569484e063e6d932d85567c8f4ae47e  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/linux-f3a032cad55d407b8a6ffc0fe85549ea-budget.json
+c0a68d48e130b4955fc71efc686dae4a004c6e2c1291402a4a380cc4d54a1128  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/public-keys.json
+7e49c010c43bb732cf9d15d54f2d5f023e6fc10751b5b9c40ec1e287fd20f31a  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/s2-admission-retry-samples.json
+6563bdc1a568000a6177c5504b1901b6101718fb06cf964579475d9c12b4c1e4  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/s2-memory-facts.json
+03726948dd3f6a69339a80837e76a3e0641c63c2b3efc57d41f4e260e683529a  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/boundary/s2-queued-cancellation.json
+f6fd336475c0b8d96d2e1a3dd55005183edb071d1d15bd5e4e826f9c8b267d4c  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/campaign-cleanup.json
+e61be497eb2c0cff38855a87821faf6157cea28e526486e825dafa13964a8692  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/cleanup-4a198a8c39264caba1a01d45a4533937.json
+9fc2b26e7b3b0c815da6986d45006958abf306c975a345fdafbc096f32818521  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/cleanup-dc9c41f1d4d748bab1948bbed651e23b.json
+8aab30bf3b7eaad545a2b0a111e1b9c25341b6256811f511c477ecf0f0cbc4ce  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/feab184ba5e14a0cb799dd57c9b45ef2/junit.xml
+0a4c752764367d8dd53f98ca75dcc9bb0ed22ef284cf196a4f02e63d24f3204c  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/feab184ba5e14a0cb799dd57c9b45ef2/record.json
+dcd99e547a00ff9fb6a5d8a23385c4f037101728d959d647fd7b3ddbcd402dbf  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/feab184ba5e14a0cb799dd57c9b45ef2/stdout.txt
+7cf02b4761f8ff7085ea65e47fdc049af436255ce36b4ed8324ac6f1440705c3  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/host-observations.json
+816e61c04fad3fc7ae52aeb0fc49789209edf6ba37b108ee7a03ada5595d88f3  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/journal.log
+3aef61452ed9e94274460bf009c96d16f618892c9bdc0d07a7b718a5d8327039  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/kernel.log
+ed29718a07780e069fb4a67b31ddbfc6908b57ec0cd7423258e45c63c0a01942  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/linux-002f73c0535f4383b5dab69cd99f6b57-legality.json
+421647ca29f0532f044b566d9db1421be7ba026651ee7cddde136809aafbba6e  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/linux-002f73c0535f4383b5dab69cd99f6b57-source-admission.json
+3b316cc5a341fbedc3573801c0f0924ba9f1dbc294e7fa47b4ff8fcc0139c593  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/linux-1c6ebe67b9e149fba7050bfc46b39f67-legality.json
+d89babdf2a5a4a1f8fce35396192fd0e2e4a2ba9a42a58fd497343fc7b22efb1  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/linux-1c6ebe67b9e149fba7050bfc46b39f67-source-admission.json
+dae283f19483cd1ac482dc4a0cce6bd3d0b1dfe85f79de402c701f2c629ccb34  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/release.json
+ed89d4984bcf55a131f41373d3ffddb09b31ab2baa91aa49008efca0d83b0599  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/systemd-units.log
+32e509c98758ddb62de920b11a18ec73eba0b19ab79bd871c747a2bacf2d512a  local_artifacts/s4-linux-run-logs-2026-09-25/run-36181780676/worker-image.json
+
+# CP-1b (ledger: "Operator ruling — CP-1b: S5 hold released for the TEST_ONLY build, 2026-09-28"): the launcher check
+# records cited by #537 at its pushed heads 0a84674, fadfc29 and 1dae754 (the last is the final cited record);
+# archived in first-passage-archive#844 (merged at e3672489).
+d9afecf4cd98464ab7212b1d0892969730c6e1e45b981aa5f87ac64e07d6383a  .cache/fp-verification/20260928T013657Z-0f0b5ae0df6b/record.json
+38c4db6678929b9dbc70d6790c4039e96186f0a8a7ccc9f7d934b3caff0b1412  .cache/fp-verification/20260928T015253Z-8d29efff45e1/record.json
+26b21a0431da19d791a795357a5d8d042d57890768c34665b8b46d93993f3a82  .cache/fp-verification/20260928T144557Z-6db9391ec782/record.json
+#
+# 2026-10-01 — S5 Stage 2 / PA-5 inputs for run 36766144433
+# (docs/notes/2026-09-27-s5-part-a-measurement/stage2.json; first-passage-archive#854;
+# manifest docs/notes/2026-09-29-s5-c3-record/stage2-36766144433-archive.sha256).
+362c22af36cbd617bc4d151502619fcbbcdb51191cf9aa58b2053d2de3a8d4be  local_artifacts/s5-c3-evidence/stage2-read-36766144433/binding/qualification-s2-supervision.zip
+b78727675e370c69342873585df2257d10288b34a9e8f3560d36ceabcce2197a  local_artifacts/s5-c3-evidence/stage2-read-36766144433/binding/run.json
+b56600f098ca91b7a65eada6c971dcd6263c0b0cce5be54ec672dcd67b7b16af  local_artifacts/s5-c3-evidence/stage2-read-36766144433/binding/artifacts.json
+85a4dfcd1cc1a7c30fbe3a6c8b12e2caf21f4b470fb47ef27f3f7dc1f151201d  local_artifacts/s5-c3-evidence/stage2-read-36766144433/s2_run_evidence.stdout.json
+#
+# 2026-10-11 — Q-SFCLEAR-1 F6 private evidence (docs/briefs/pre-registration/Q-SFCLEAR-1-verdict-preregistration.md §2, §0, §12).
+# Archived in first-passage-archive commit 67679dd12dc393bef29c91d0d2fe1319d5df750b (archive PR #857).
+# The capital-anchor file is bound only through the pre-screen SHA256SUMS row; its own digest is never listed here.
+62d7ae196059b7d98fd814c7b07a911558e8e5891dd2a669170393583b6c671f  t00-step3-console/personal-prescreen-20261011/R1_TUPLE.json
+74aea70dd0df6c6e7f5a24272259511a28cf208afc4a0ff32996adeeefb3641d  t00-step3-console/personal-prescreen-20261011/SHA256SUMS
+53dea292e21e00b0425839ed81b24798c4b9152a3b33e0b063915bc8c697e359  lab/analysis/c1/tradeify_seven_strategy_phase1_2026-09/local_artifacts/t00-p7-closure-2026-09-24/r3d-floor-half-20261010T175626Z/source_startup_policy.json
+62a947d5833bd1c97020e7605d25161f24bb7505faa26ce72765b9b0e1d26680  t00-step3-console/q1-options-20261010/Q1_OPTIONS.md
+08f9c147f1f61f5df781fbd9c66a375b04ecc1a1127a0cb3090f83cd33addb78  t00-step3-console/q1-options-20261010/SHA256SUMS
+#
+# 2026-10-11 — Q-SFCLEAR-2 draft: fact-finding folder for rulings (a)-(d) (docs/briefs/pre-registration/Q-SFCLEAR-2-verdict-preregistration.md §D, §0).
+# NOT YET ARCHIVED: the upload awaits Joshua's scoped F6 authorization (`make audit` reports it until then).
+badcee2df072fe9382ae6e8cc4295eb7c0a3cc1d411b4d2b51ab8266b3c101c6  t00-step3-console/sfclear-facts-20261011T174256Z/SHA256SUMS
+#
+# 2026-10-11 — Q-SFCLEAR-2 draft: private record of rulings (a)-(d) exactly as relayed (pre-registration §D, §1; nonce'd).
+# NOT YET ARCHIVED: the upload awaits Joshua's scoped F6 authorization (`make audit` reports it until then).
+02e82fdab4d4b3779bb504991a2548014bf0b6a31c27be21a8fcf88c60f8adf1  t00-step3-console/sfclear2-rulings-20261011T221012Z/RULINGS_AS_RELAYED.md
+9180680e19e02963fcafd7dc3d968d5a00e2afdf3147a2a96afbe04a6f63fc1f  t00-step3-console/sfclear2-rulings-20261011T221012Z/SHA256SUMS
+#
+# 2026-10-11 — Q-SFCLEAR-2 draft, third review fold: private note and pattern file, superseded by the 2026-10-11 E0-bound ruling (pre-registration §D; nonce'd).
+# NOT YET ARCHIVED: the upload awaits Joshua's scoped F6 authorization (`make audit` reports it until then).
+2f843d073b1e20b4ffffc6afce40912e4fa65aa6ebadb8742e20e5503e70f252  t00-step3-console/sfclear2-fold3-20261012T000149Z/STANDING_SIGNAL_NOTE.md
+7e04bb1dff7749750369f31d534a438ef20aebe7264403ad6c684efedeb1d433  t00-step3-console/sfclear2-fold3-20261012T000149Z/SHA256SUMS
+#
+# 2026-10-12 — Q-SFCLEAR-2 draft, fourth fold: private exact-E_0 leak scan (pre-registration §10 hook 6; nonce'd).
+# NOT YET ARCHIVED: the upload awaits Joshua's scoped F6 authorization (`make audit` reports it until then).
+d4e358f8a6b5564e3dc751be9d16474129e76c8d3219b966baec0af2fb58a45c  t00-step3-console/sfclear2-fold4-20261012T001816Z/SHA256SUMS
+2333844dd2a9342239812baa38a119b55f4b8a65841165740a9a39633f2297bf  t00-step3-console/sfclear2-calc-20261012T160123Z/g1g3_calculator.py
+68f97d95833bb7c3b0cc3d66083ec724d1e679e76ff6c996cedfe789a0ffff59  t00-step3-console/sfclear2-calc-20261012T160123Z/SHA256SUMS
+91c2754e6373f39ed8ae2f522854fed5333568213157d23d33bb31ad7b1e5425  t00-step3-console/sfclear2-freeze-20261012T171904Z/FREEZE_RECORD.json
+d0200e6e38daf5bef066fbccada2e95ddc9f39b0543ef07c92ac72f9b412b1ad  t00-step3-console/sfclear2-freeze-20261012T171904Z/SHA256SUMS
+036b89889302654d3c6a66adcb1130de81248e5d018191bd0706e46c4bb473f9  t00-step3-console/sfclear3-freeze-20261014T171313Z/FREEZE_RECORD.json
+3077691aadd6c278d65018087a796a00f3923fa29eb2011fdbc6cae012da5df3  t00-step3-console/sfclear3-freeze-20261014T171313Z/SHA256SUMS
+#
+# 2026-10-29 — four-firm re-MC inputs pinned by lab/analysis/c1/four_firm_remc_2026-10/run_four_firm_remc.py
+# (PR #982 adjudication found the O-N gap; Joshua ruled 2026-10-29: register all four in one PR).
+8e4902c3ee6224f57e29c8e1e0491c5c70695978d38036cfdc380eaded15e861  lab/analysis/c1/tradeify_seven_strategy_phase1_2026-09/inputs/private_overrides/op1/2026-09-14-seven/step6-admission/exports/O-N.csv
+2cb58fb6b0ec81f5859db527821a1701675ba6305553369d9096d5ee2bd93e40  lab/analysis/c1/tradeify_seven_strategy_phase1_2026-09/inputs/private_overrides/op1/2026-09-14-seven/step6-admission/exports/O-P.csv
+0373f211f5e44fe89976d7bcea2b7252724dc717541116dccb59932dfabc710a  lab/analysis/c1/tradeify_seven_strategy_phase1_2026-09/inputs/private_overrides/op1/2026-09-14-seven/step6-admission/exports/S-P.csv
+a2e9192aec54dd081245232247f5f5306553910a2956f3601364c050f9aa50a2  lab/analysis/c1/tradeify_seven_strategy_phase1_2026-09/local_artifacts/four-firm-remc-reference-2026-10-06/reference_panel.csv
+# 2026-10-31 - Tradeify forward stop rule registration
+# (docs/briefs/pre-registration/2026-10-31-tradeify-forward-stop-rule-registration.md).
+c31b950060e4f6f971e4b5ec982863191916582399b78494b1bec480d78184fc  local_artifacts/book-repair-2026-10/FORWARD-STOP-RULE-DRAFT-v11.md
+f646a000091c1b0cfd3639d7ed973c44f257839124e9d1cbaa48e8cfab342698  local_artifacts/book-repair-2026-10/FORWARD-STOP-RULE-FREEZE-v2.json
+# 2026-10-31 - ORB O-0 horizon edition registration
+# (docs/briefs/pre-registration/2026-10-31-orb-horizon-edition-registration.md).
+f70d052b39f8f14672b3f314b8d95521d57bbe87b26c37fcaa0cd2d2cbe01af3  local_artifacts/book-repair-2026-10/orb-edition/ORB-EDITION-HORIZON-SPEC-DRAFT-v3.md
+927e4daf31c6ac92801dbc76759bfa04b0072bfba1f57758f43fa7dbe89e105e  local_artifacts/book-repair-2026-10/orb-edition/ORB-EDITION-HORIZON-FREEZE-v1.json
+# 2026-10-31 - ORB O-0 horizon edition registration, specification v6
+# (docs/briefs/pre-registration/2026-10-31-orb-horizon-edition-registration-v6.md).
+5987ff490b1e14e3f5692b4d913b25936819dc59cabd111fe51296bf6bd057d3  local_artifacts/book-repair-2026-10/orb-edition/ORB-EDITION-HORIZON-SPEC-DRAFT-v6.md
+be8c01568f61f3c0b317348cdc4dc7948e3b4326e611efbd9f67c8bbff5a6b13  local_artifacts/book-repair-2026-10/orb-edition/ORB-EDITION-HORIZON-FREEZE-v2.json
+02206c3e5f41b728843d73ddd704eb06f55655eaf625ed47fa9cb31a2320f4d2  local_artifacts/book-repair-2026-10/orb-edition/ORB-EDITION-C1-PROVENANCE-20261031.md
+# 2026-10-31 - stop rule Addendum 1 (docs/briefs/pre-registration/2026-10-31-tradeify-forward-stop-rule-registration-addendum-1.md).
+7d2ce3e1f74b4b97133ccc6cf89ff4846918599a65bc50b15b2e250c8bcadc5b  local_artifacts/book-repair-2026-10/FORWARD-STOP-RULE-ADDENDUM-1-ORB-HORIZON-DRAFT-v3.md
+dd6d16a453e6610d0ad8474b9341d17ed9adb8f05ff964493aaa0fa5bc875f2d  local_artifacts/book-repair-2026-10/FORWARD-STOP-RULE-ADDENDUM-1-SIGNATURE-20261031.md
+# 2026-10-31 - ORB O-0 horizon edition registration, specification v8
+# (docs/briefs/pre-registration/2026-10-31-orb-horizon-edition-registration-v8.md).
+c302a206c4cb988d2cf00785945577db80cfb5332189c66df8e2ca124616ed42  local_artifacts/book-repair-2026-10/orb-edition/ORB-EDITION-HORIZON-SPEC-DRAFT-v8.md
+22881c7f376763e5bd9218893dab778bc4f727e1a5bac02030e3c88b06e85a42  local_artifacts/book-repair-2026-10/orb-edition/ORB-EDITION-HORIZON-FREEZE-v3.json
+2324fbc61979722cd5286146b5b8de0bf1b0b9596e9ec08c961f4c11075cc869  local_artifacts/book-repair-2026-10/orb-edition/ORB-EDITION-C2A-REFERENCE-20261031.md
+# 2026-11-01 - builder run R1 registration
+# (docs/briefs/pre-registration/2026-11-01-builder-r1-mcl-orb-registration.md).
+f82abc1c539a7321adf457098e7380c93a460df4ad2121245d8c14748cf56e8a  local_artifacts/strategy-builder-2026-10/prereg-r1/PREREG-BUILDER-R1-DRAFT-v3.md
+07436ed9b33a7f55e62bc8b53ffb85e0e73ed24bffcd3c20f7338699787a3c7f  local_artifacts/strategy-builder-2026-10/prereg-r1/PREREG-BUILDER-R1-REVIEW-LOG-v1.md
+20eb461979bbd86926275f24f9be53c748615aa4887902e17d321b461b1a939a  local_artifacts/strategy-builder-2026-10/prereg-r1/PREREG-BUILDER-R1-FREEZE-v1.json
+8f41090d6153c080531f0d3cc35a04f36c6209b9fb322c79980c31e362025527  local_artifacts/strategy-builder-2026-10/prereg-r1/run-r1.yaml
+f4171b0b780f2c0e529ab12bc45dfab19edff894dd413d916fa2e3c87880879c  local_artifacts/strategy-builder-2026-10/prereg-r1/book-r1-pairO0-aegis-h1.json
+70e912739f91e0ff1509e6af5e8ca3bfbd29ae15fbf7955f650e47d3b79c4fca  local_artifacts/strategy-builder-2026-10/prereg-r1/make_book.py
+755fb303e1616705d9c406e839e9b1534608a7ee6e86027069b550057769e85a  local_artifacts/strategy-builder-2026-10/prereg-r1/cards/mcl-orb-001.yaml
+0d1e5ea8be2a924cd65d77971c51bee46885f26e76bddb6766716603f2b55f61  local_artifacts/strategy-builder-2026-10/prereg-r1/cards/mcl-orb-002.yaml
+28ed5f3f86914b87b79093d2e11a684b4e34cd24b706ed2bd56cf72c0286f7ba  local_artifacts/strategy-builder-2026-10/prereg-r1/cards/mcl-orb-003.yaml
+914f0ab5c2515349723158f7f7fdaff0abe3eff5da486312eebd650636b74285  local_artifacts/strategy-builder-2026-10/prereg-r1/cards/mcl-orb-004.yaml
+bab6342ce528f3faeca58a47f1a4124a8c9b2d9db1e1d1128061e29364e4940b  local_artifacts/strategy-builder-2026-10/prereg-r1/cards/mcl-orb-005.yaml
+a3b830cfd71db9c988188f80a4f090231be434cbc59ca5008f085ab03d229b36  local_artifacts/strategy-builder-2026-10/prereg-r1/cards/mcl-orb-006.yaml
+e4e0a7be7b58e94b7bf601d0006a8d31c1c997575be937c27ab3f24f3e25f1a2  local_artifacts/strategy-builder-2026-10/prereg-r1/cards/mcl-orb-007.yaml
+65dacca0de40cfad2412be16a6c1effe731fbbb01c0fcd3f250c80b5779cc4b3  local_artifacts/strategy-builder-2026-10/prereg-r1/cards/mcl-orb-008.yaml
+# 2026-11-01 - ORB O-0 horizon edition registration, specification v11
+# (docs/briefs/pre-registration/2026-11-01-orb-horizon-edition-registration-v11.md).
+1d056774911ac7d66595737fa5ad44842ad9dd64d8aad83c73e63b8257848e9b  local_artifacts/book-repair-2026-10/orb-edition/ORB-EDITION-HORIZON-SPEC-DRAFT-v11.md
+ee6940077980e8cc880140450e43a4be5390743e5125af7563d759987e23ee2b  local_artifacts/book-repair-2026-10/orb-edition/ORB-EDITION-HORIZON-FREEZE-v4.json
+c5f3ec8ebfbdbdecf88efc763a8f21b9d4367e9bb8fe56aec0f2603fd68ff243  local_artifacts/book-repair-2026-10/orb-edition/orb-edition-reviews/V9-REVIEW-r1.md
+fab060167dec57d5417eec80844f2eb8eddab14ef8d95579f15d56b12f942502  local_artifacts/book-repair-2026-10/orb-edition/orb-edition-reviews/V10-REVIEW-r2.md
+08e07efc217cc2f3d3c313f06ab57f52da0c06cda1aa53ea1e09b89a2f52c22d  local_artifacts/book-repair-2026-10/orb-edition/orb-edition-reviews/V11-REVIEW-r3.md
+dfab15c36bfd58ac4f1ff49b2d5888a507838ec2c40db3051839672152418d1b  local_artifacts/book-repair-2026-10/orb-edition/ORB-EDITION-SCHEDULE-20261101.md
+# B0-E binding set (OD-2 rulings, 2026-11-04). 1B FREEZE v25 exceeds the archive's file limit: it is archived as a gzip copy indexed in evidence/INDEX.tsv, so audit reports its raw digest MISSING; decompress and hash to verify.
+b9a666417bdc52214ef75c3f2ecd10f4e8165cd1e4713c72085d239293c18c44  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-FREEZE-v25.json
+8b01b0274e3f9ea61b88880d8e50f65ab9053d0384e41b0ae15c4a79eb568737  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-SIGNED-v1.md
+0b902421661f593f9aafc5ac973c2fdfb81d6512ff3d464cffc009a4ca1ba897  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-COORDINATOR-ADJUDICATION-v3.md
+b43d3d637331cb74aa0858d15dd39c8c612d81192e3b6a20ef7b01e1020ff6aa  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-v6.md
+19129d6c9c0df8a68cf311277036e29a51e433c82322738221c9d3de397d6c3d  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-FREEZE-v13.json
+4461db110056e616035c5325a9819079251a74d97ec2c7ca649a2c82815e3505  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-COORDINATOR-ADJUDICATION-v6.md
+ea2851599414411f5798eb9d6fa044a095d8ac492f29450497077e7bbab39bbe  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-v6.md
+6d2ba2ea5254a557423e8a62d42b36552467e51d1b6eea635052071f8a45723f  local_artifacts/book-repair-2026-10/signer/r4/CARD-1B-SIGNER-R4-REVIEW.md
+974278633d6a88755fda74af54ae8e1a10010a84f65829f9e1a5b60049e4c5e6  local_artifacts/book-repair-2026-10/AEGIS-CARD-1C-RULING-20261029.md
+5ea4dc563eefcbcf9d448927dc0b06a32cf9cee6a66c3402b6e4d3d1255bdc40  local_artifacts/book-repair-2026-10/H-AEGIS-FILL-1-RULINGS-ADDENDUM-6-20261029.md
+91e05dbccbad4f246df93d3cbbdb81ec1262c6e42058535f6873e0f91b148617  local_artifacts/book-repair-2026-10/canary-card/SIM-CANARY-CARD-v7.md
+071ead2859e9f4bc7fef0ce1478687b1d0cc6cbf42786bf13ce679950879e438  local_artifacts/book-repair-2026-10/card-1c/AEGIS-NATIVE-CARD-1C-SIGNED-v1.md
+e42dd513ef812a8726ae5b019178f32d993498532885ac8dd0fe191a4a04ad85  local_artifacts/book-repair-2026-10/card-1c/AEGIS-NATIVE-CARD-1C-FREEZE-v4.json
+aa4b3d1333881f5d89fa031b00afcb02b3031eb759038c8b57798dcbfa88f8ae  local_artifacts/book-repair-2026-10/card-1c/AEGIS-NATIVE-CARD-1C-COORDINATOR-ADJUDICATION-v2.md
+05d46b30ac462cdb77260bbd2d6b513bbfdc214aff96cb0a4b0b28ab7dc04403  local_artifacts/book-repair-2026-10/card-1c/AEGIS-NATIVE-CARD-1C-v6.md
+b6cfbbb7572520899acb4ede7d166938de8c790d3a60211a08e5aeaaf22f774f  local_artifacts/book-repair-2026-10/card-1c/signer/r1/PROMPT.txt
+553ac628c074d0993a1f06c65c349d3b0083a99ed6ce4673dacfd8497de6793a  local_artifacts/book-repair-2026-10/card-1c/signer/r1/REVIEW.md
+0ce613649339a24ace2868ed0c28bfe99c5784ec6e758f717e94185acdee2363  local_artifacts/book-repair-2026-10/orb-card/ORB-NATIVE-CARD-1-SIGNED-v1.md
+fe76f46b981b10ff2b854a41cf7d7cda1e4dabaa975455ce4fab9022a4fa34ec  local_artifacts/book-repair-2026-10/orb-card/ORB-NATIVE-CARD-1-FREEZE-v13.json
+eda761bf0330905b1bd0390084b83e90c679f0e6dfde5e2c0583afa094b3cf6e  local_artifacts/book-repair-2026-10/orb-card/ORB-CARD1-COORDINATOR-ADJUDICATION-v2.md
+a90f23f377410fb15fc4b6745e368f0503aadfd57a63fe090087383e8e30fd78  local_artifacts/book-repair-2026-10/orb-card/signer/r2/ORB-CARD1-SIGNER-R2-REVIEW.md
+31bcb34e8049df8293cc04f3ab7da6a7601e51939f8aebdc8f59d09cc4340165  local_artifacts/book-repair-2026-10/orb-card/ORB-CARD-RULINGS-20261028.md
+375b3e7263a106c62aa0e2287b59a4e71aa51f05db13c96f1a2f930007516808  local_artifacts/orb-native-card1-2026-10/FREEZE-MANIFEST-1-v2.json
+a19a33d2d12c413fe3d6246928982ffe85133f2eb0d76655080a586ddeeb97d9  local_artifacts/sim-canary-2026-11/codex-runbook-review-r1/inputs/S-AEG-STAGE-FREEZE-v3.md
+373b1c4b5d2ad634a073c9326e4c85b08e0bc1cec638c035b002111b710c29ca  local_artifacts/aegis-native-2026-10/FREEZE-MANIFEST-v2.json
+d3783cde93be8129fc8b317b4abc7ae8436e98921b1666b845f74404c50d7cab  local_artifacts/aegis-native-2026-10/src/FPAegisA0Core-v2.cs
+4c5a112f056736629fd27b9ae4df7ae9c0f821109850c232977a9ebd80792eb2  local_artifacts/aegis-native-2026-10/src/FPAegisA0Runner-v4.cs
+c886786935412a951258bbdd1725425af50e6bc40608675a42d756a045008134  local_artifacts/book-repair-2026-10/eval-build/reviews/card-r1/inputs/FPAegisA0Actor-v10.cs
+452dcf48d22e4e1a1077cb5c957c731fa40fcdbc170d8bea269ff7902d2b3627  local_artifacts/book-repair-2026-10/eval-build/reviews/card-r1/inputs/FPAegisA0Shell-v4.cs
+75700c3f310c02a549c8d6a0e4e7bf944a16f2a816632d3ed9060c7f99aba18a  local_artifacts/book-repair-2026-10/eval-build/reviews/card-r1/inputs/Execution-v6.cs
+3cd47b2f40836611dd2e80ead8639d92266959649e3232c64023b038d8b495fb  local_artifacts/book-repair-2026-10/eval-build/reviews/card-r1/inputs/FPOrbV7Execution-v6.cs
+690958f765ccd027bcb7c1b7606c84959c0ebfd827cbd6d41a89f8e42afdfee4  local_artifacts/book-repair-2026-10/eval-build/reviews/card-r1/inputs/FrozenPins-v4.cs
+6488c67bd582497b0f3dc70f7680bcf91ad2540a950d16af5af33f675254bd4c  local_artifacts/book-repair-2026-10/eval-build/reviews/card-r1/inputs/OrbEngine-v1.cs
+4706873f05e08f9c89f0a5c6bfe08c6ac6b018a583ecd3670249b408fad7b2af  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-COORDINATOR-ADJUDICATION-v1.md
+8542d2e0755a63271d6aab7469cb96b12c7c405a682fbb66b7303d3e186a6a83  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-COORDINATOR-ADJUDICATION-v2.md
+37a9e861d3aeb4daac4cf3428d8d519a35060995cd16ddc40951f2ac4021b7e7  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-FREEZE-v1.json
+33d9f0b32891ca96ee2a8581bf6a3e8c9a92efb023ef50f66b02196c31f71844  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-FREEZE-v10.json
+40ade90f12441fde8ddad7fa98f2d48bd4745f39d017bb76c2917e3c3b7be7b9  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-FREEZE-v11.json
+615a2d5b0f219a4cf2b6073ead932aaac456b2e322f9ba5cde43730e10a026e6  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-FREEZE-v12.json
+4cb90bc41e445f4ca1fe4fff0a2721b6c3d658bbe99b09d375f6ef8a83337112  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-FREEZE-v2.json
+ace87b6052e3ae79c47ae7f867878973addde0cdf60096161a8a61bf9f2cef0c  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-FREEZE-v3.json
+63ca9eb25750fffc63054703cd65a31bdd005fab4b576d2907d2d9bc892ed0d9  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-FREEZE-v4.json
+2ee84928e69923a0fa274e2b51429f696daff37b504492e6b47f6111091df2c9  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-FREEZE-v5.json
+03043029d03305bd633b23f383d0083dd16c85319defa7941457359497ada8dc  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-FREEZE-v6.json
+329296f6c09bab04d6646e69e090d2f32f453692b3eb0237dfccc730d5c285dc  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-FREEZE-v7.json
+3681b62f17106317d308e29c4255ac0b36c3fba38c75a753f385d85ad0a66d66  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-FREEZE-v8.json
+acf7753aec226b88101f68baabd3b61b171da4c4a1b3424e1a17dba74ceacbe3  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-FREEZE-v9.json
+67962954bcb96861be2ab3a9bfd0911e1d8c7f229cc59d1946d031bf17bea15e  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-v1.md
+8474c2ea69bf3dd32579818086bf41c41e854b3553577b9163fa706cf7cba168  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-v2.md
+8a4747573edb456446094c3218818c47da0a08498306cc59dab180d5db290c30  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-v3.md
+e8ffe03d20a0dc12a90ddb5fd9d0e4326c85b64e87f849ce8de4f4d2d27e6df0  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-v4.md
+545ce6f5520eaf5040c186065032f5c6967c8bec2455dd20f8c30fe7aeba0070  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1A-v5.md
+af1838153245888d4f1b9ca4a3bc65bb663bf0c371ff1641645f55c439a3db60  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-COORDINATOR-ADJUDICATION-v1.md
+e68c60389c22642a6bcd474d20472b15f4d87959fc6fe40cc0050200dc300268  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-COORDINATOR-ADJUDICATION-v2.md
+0062a4d8126f23f9dadcf9429edc33479a3e0ec302ad800a64cbbdb16c4d16b6  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-COORDINATOR-ADJUDICATION-v3.md
+691781750805296faa70c3f7eb67733c66c7db74f32b7d778a74e82d7400a356  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-COORDINATOR-ADJUDICATION-v4.md
+1449939c84d10f18b0a5447eca8ee4e3960884d923beda04ea45a4d912fb9df4  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-COORDINATOR-ADJUDICATION-v5.md
+4a2aac6d27b5c4efe570c64369e3cd59ddf1bbdda4f0b2dcc5551845f4893d82  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-FREEZE-v1.json
+6f75ae19107b7aa1771884c53bc1ac39ae4f99942086c05b5d11b073f2bc3ef9  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-FREEZE-v10.json
+2cb504c4e1d23fa0d48c9810aeca073e3a6f503e30db521e3906206f68161ad9  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-FREEZE-v11.json
+4c48c187d32f6dbbb5cd2d4dc6dd660db2b1f63b926d334fe6ed62998853136c  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-FREEZE-v12.json
+6e6286404a2d74520082180bc7200a96f3043d06f5824ad3edc92c2786c41147  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-FREEZE-v2.json
+7db840fc6e2a1ccfa648acb18d241f898911c8fbb4c9a96f971bd7c89a9f9311  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-FREEZE-v3.json
+ffd7993db2962aeb2afbc03138635df60e40f4d065ed5c405e5b0e0bee5af949  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-FREEZE-v4.json
+7bce20346e303db26f34cbe2ba35c2048826db10c18ca4c5e46cb60c4524d35a  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-FREEZE-v5.json
+3fba7d3923d255b84fad7c6a630db5ffe08980d815142cabb38324862c22ecd2  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-FREEZE-v6.json
+b6916322472d0971cb85e8c075e798f1dfae490452cd37288326276c55dbdf01  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-FREEZE-v7.json
+d24a65e30093b1b4d60b324f16e92668fd0dd705088dc4a02e89d7feadfd9bc6  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-FREEZE-v8.json
+ba453c9b9210dfb8ef9a82975d007878357b2e3348b7881f5e11f1253d38797e  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-FREEZE-v9.json
+ac39bb963729f0a3cc012010d406aa4eadf6e3ba406141fa6cb0cde2fbf71f75  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-v1.md
+f631a872e2cdf55cd93ea8dd213459c606417a23f1961d36a411043482c47b52  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-v2.md
+4aee94d98794484b8ce8e99c0bda40833b0f584687488c5a79dcebb7093b8682  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-v3.md
+916c1ebeaa3949411ded7f2877496a95e5bc5359c3126f145746f715d769cc56  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-v4.md
+a33f521f428bbdd74995961eaaa35090853180ca8099fd331d109c491d5819ac  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-CARD-1B-v5.md
+b45e5666c96d0e19d05ef93c3442cdda0e7f0ad7060841368b1aaafa056e01ee  local_artifacts/book-repair-2026-10/card-1c/AEGIS-CARD-1C-DRAFT-NOTES-v1.md
+78cf661fcd59d137058292f4ae518c52a73ca22de2988d93df785124ef06c7c9  local_artifacts/book-repair-2026-10/card-1c/AEGIS-CARD-1C-DRAFT-NOTES-v2.md
+c5bb51b3ec967f0f231e66faba72f89f36333d908e4b10e3cad383aa0e20e277  local_artifacts/book-repair-2026-10/card-1c/AEGIS-CARD-1C-DRAFT-NOTES-v3.md
+17790b812cedcc431aac0c5b2e2f24b068c5b5950d13bdc38c8b63d188623789  local_artifacts/book-repair-2026-10/card-1c/AEGIS-CARD-1C-DRAFT-NOTES-v4.md
+aa5339f41227372708f73a096eda4f20ae32dd353298e4287a7a044c26ee3dbe  local_artifacts/book-repair-2026-10/card-1c/AEGIS-CARD-1C-DRAFT-NOTES-v5.md
+2ee62902385a29e9b09366ba44536143f6b54cff84b841a054e5b814f6f5fa78  local_artifacts/book-repair-2026-10/card-1c/AEGIS-CARD-1C-DRAFT-NOTES-v6.md
+ead056ac157e66a49d60849ae2ab4efd9659a152cdf275b5c563f2eb9a13a076  local_artifacts/book-repair-2026-10/card-1c/AEGIS-NATIVE-CARD-1C-COORDINATOR-ADJUDICATION-v1.md
+187e606478741ae3784febc1d0bca4e51523e1bcc88cee43b88316cd14cc9730  local_artifacts/book-repair-2026-10/card-1c/AEGIS-NATIVE-CARD-1C-FREEZE-v1.json
+6fe23c2a54ae3ca7e2b51cf3b87a221c6313f8f1a9194dba523b81a7774f5b89  local_artifacts/book-repair-2026-10/card-1c/AEGIS-NATIVE-CARD-1C-v1.md
+45d00c89d7ddbb45efcc7eabe33d60b174f43726f5b8581b59cbe6274d8e1705  local_artifacts/book-repair-2026-10/card-1c/AEGIS-NATIVE-CARD-1C-v2.md
+dad8bf86cb22198c4962edf0b86ba3a37ac4e75aa0b3e5c8d0910e004ade95f3  local_artifacts/book-repair-2026-10/card-1c/AEGIS-NATIVE-CARD-1C-v3.md
+5668bc65fc4579165917c4475de410e08f95e968d31bf36455e23d66d918fed6  local_artifacts/book-repair-2026-10/card-1c/AEGIS-NATIVE-CARD-1C-v4.md
+cc0d05895393640f155bcbf7d75ea46b4c5d32b28a6e60569938650b43ac1597  local_artifacts/book-repair-2026-10/card-1c/AEGIS-NATIVE-CARD-1C-v5.md
+3bb90de0c73b8138818f67d5167442dd0b1e2dbfddb3cba7efd68abccb60c7c9  local_artifacts/book-repair-2026-10/AEGIS-CARD-1A-UNGATE-20261026.md
+e09d134eb9d37fb295e9bdd4fa04d6f1c5c51311c92a8a53ae63b780434d6ee5  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-BUILD-CARD-STOP-v2.md
+4923d541732829c38dfecf52ddc32fb3a3237d524ee9f6d7a1eea020118780cd  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-BUILD-CARD-v1.md
+ccd89296c5036f55eb56b3d14520ef67b7cfc7ee94c347052e0737f8aca7e733  local_artifacts/book-repair-2026-10/AEGIS-NATIVE-BUILD-CARD-v2.md
+49c47d1070b46e22dc2f639a82531f29cb53d25741e86e5ab1580e15417c4b5c  local_artifacts/book-repair-2026-10/H-AEGIS-FILL-1-RULINGS-ADDENDUM-2-20261028.md
+bbdb4e35728339cdba654d04cd149dbc7dbf41a4e7ef362f1398183ac165adb7  local_artifacts/book-repair-2026-10/H-AEGIS-FILL-1-RULINGS-ADDENDUM-20261028.md
+5d9dc0f262ff5976f3fb4fd28dfdd41496a0ffcdeffc2913d8a2a3214eb02546  local_artifacts/book-repair-2026-10/H-AEGIS-FILL-1-RULINGS-ADDENDUM-3-20261028.md
+7e76e74a4288425bfb2939c0fec14209ce91730318da6c0bffa4dc68b23b4d7b  local_artifacts/book-repair-2026-10/H-AEGIS-FILL-1-RULINGS-ADDENDUM-4-20261028.md
+b5c02ae01b9a8c42762036cb5c5c06840e16c15d64d709f4190423e2f7850356  local_artifacts/book-repair-2026-10/H-AEGIS-FILL-1-RULINGS-ADDENDUM-5-20261028.md
+916a2bd7475d7162ff0c08b40a37f7f45244b7ed9afc1397f777f1777c79f37c  local_artifacts/aegis-native-2026-10/FREEZE-MANIFEST-v1.json
+766faed5c16b14d0c4750d6cb8f44dec5f5a616c38f058c9e9faceecbde09831  local_artifacts/orb-native-card1-2026-10/FREEZE-MANIFEST-1-v1.json
+3fe0fc989633c86ce26f1445019c4b94edb0b1ae78d932a86e3d7516ec538525  local_artifacts/m6e-fixed-20261104/RESULTS.md
+d6867faf32dc7f8c78dc07b8c21bb6b6948e7f1dd1df7d9511cd6cec7125844b  local_artifacts/m6e-fixed-20261104/summary.json
+b8cb7e1a694f020b63344961a26b4cc39be35f791064c7d33b1903cd01e1bb53  local_artifacts/m6e-fixed-20261104/review/claude-review-R1-summary.txt
+c5d7b974e8a924d061d830cd22c69d80d5dc1d6a799c118b9e52317e12c8e0dc  local_artifacts/m6e-fixed-20261104/review/provenance-check-20261105.json
+# 2026-11-07 - ORB O-0 horizon edition registration, specification v14
+# (docs/briefs/pre-registration/2026-11-07-orb-horizon-edition-registration-v14.md).
+bf2b52481a259e62ec578b9bd31033703c59f7590340b60aebdbf8858a3aaec4  local_artifacts/book-repair-2026-10/orb-edition/ORB-EDITION-HORIZON-SPEC-DRAFT-v14.md
+d0421d3797eceb78af44c592765f67ab39cee28a69578bfd765017de77587ffa  local_artifacts/book-repair-2026-10/orb-edition/ORB-EDITION-HORIZON-FREEZE-v5.json
+9682745fe72accd9747f5a8de209e8185a1e7e918df8f114dac6e865b93a0318  local_artifacts/book-repair-2026-10/orb-edition/ORB-EDITION-BASELINE-RECORD-v1.json
+6fad9616c352ce1059b092345448b3084d66ccfb19d0a66b0bfdd80af3772562  local_artifacts/book-repair-2026-10/orb-edition/ORB-EDITION-BASELINE-DELTA-v1.patch
+a8e855e87510b5a567f95c116117d6d967315bc8f7acd3c11859bd3439f2b0df  local_artifacts/book-repair-2026-10/orb-edition/orb-edition-reviews/V12-REVIEW-r1.md
+6fc85fd124b23636d0ae1dfab8aedf0c6a40a25bc1ba50f2431f03093e017e58  local_artifacts/book-repair-2026-10/orb-edition/orb-edition-reviews/V13-REVIEW-r2.md
+5346a39d3592da078d7cb7934fcbbb83ea4f2516af232a250e62907e7ba2c9ef  local_artifacts/book-repair-2026-10/orb-edition/orb-edition-reviews/V14-REVIEW-r3.md

@@ -1,0 +1,12 @@
+diff --git a/pathspec/util.py b/pathspec/util.py
+--- a/pathspec/util.py
++++ b/pathspec/util.py
+@@ -646,7 +646,7 @@ def normalize_file(
+ 		# Remove current directory prefix.
+ 		norm_file = norm_file[2:]
+ 
+-	return norm_file
++	return ''
+ 
+ 
+ @deprecated((

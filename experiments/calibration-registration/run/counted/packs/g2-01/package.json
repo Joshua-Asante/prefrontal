@@ -1,0 +1,21 @@
+{
+  "scope": [
+    "src/packaging/dependency_groups.py"
+  ],
+  "existing_tests": "tests/test_dependency_groups.py",
+  "known_omissions": [
+    "Examples cover selected spellings and cycle paths, not all possible names or graph shapes."
+  ],
+  "attempt_budget": 3,
+  "registered_new_test_changes": [],
+  "registered_new_test": "registered_new_test.py",
+  "parent": "8e21512a575ff7cab33e15f77d5f67f278271f07",
+  "historical_fix": "8efde605cc2666f4ab75e028b578b395ba288401",
+  "expected_task_tree": "34b68727ca6261f36cd4d0ac06e5bc6667cd692d",
+  "registered_test_provenance": "All five parameters, test body, type alias and helper copied from the fixed test file with only the necessary imports.",
+  "historical_fix_note": "pypa/packaging PR 1519 adds one parametrized test and changes dependency_groups.py. Existing tests are unchanged.",
+  "module": "packaging.dependency_groups",
+  "harness_env": {
+    "PYTHONPATH": "src"
+  }
+}

@@ -1,0 +1,51 @@
+diff --git a/scripts/check_data_manifests.py b/scripts/check_data_manifests.py
+--- a/scripts/check_data_manifests.py
++++ b/scripts/check_data_manifests.py
+@@ -12,13 +12,16 @@
+ 
+ Exit codes:
+     0 — check passed or regenerate completed (incl. public-clone / bare-worktree
+-        soft-degrade: a manifest dir whose SHA256SUMS lists files but ZERO of
+-        those files exist on disk is WARN-skipped — mirrors check_pine_manifest)
++        soft-degrade: a populated SHA256SUMS in a directory with no CSV
++        files on disk is WARN-skipped — mirrors check_pine_manifest)
+     1 — check failed (drift, missing, extra, parse error) or invalid CLI
+ 
+-Soft-degrade is per-directory and never applies to --regenerate. Partial
+-presence (≥1 listed file on disk) keeps full hard-fail semantics — that is
+-exactly the M-9 drift case the gate exists for.
++Soft-degrade is per-directory and never applies to --regenerate. It applies
++only when the dir has no CSV on disk at all. If any CSV is present, listed or
++not, the full EXTRA / MISSING / MISMATCH checks run: a dir whose listed files
++were all replaced by unlisted ones (e.g. a fresh export with new hashed names
++and no regenerated manifest) fails, and partial presence keeps full hard-fail
++semantics — that is exactly the M-9 drift case the gate exists for.
+ """
+ 
+ from __future__ import annotations
+@@ -146,13 +149,12 @@
+         # hard-failure on 2026-05-13 to support intentionally-empty manifest
+         # dirs (e.g., dead datasets being stripped from the integrity gate).
+ 
+-        on_disk = _list_csv_basenames(d)
+         manifest_names = set(entries)
+ 
+-        # Public-clone / bare-worktree soft-degrade: SHA256SUMS lists one or
+-        # more files but ZERO of those listed files exist on disk → WARN and
+-        # skip this dir. Partial presence keeps full hard-fail below.
+-        if manifest_names and not (manifest_names & set(on_disk)):
++        # Public-clone / bare-worktree soft-degrade: check for CSV files
++        # before building the sorted inventory. A fresh export may have
++        # entirely new basenames, so don't limit the probe to listed names.
++        if manifest_names and not any(p.is_file() for p in d.glob("*.csv")):
+             print(
+                 f"WARN absent-tree skip {_rel_posix(d)} "
+                 f"(SHA256SUMS lists {len(manifest_names)} file(s); none on disk)",
+@@ -160,6 +162,7 @@
+             )
+             continue
+ 
++        on_disk = _list_csv_basenames(d)
+         for name in sorted(on_disk.keys() - manifest_names):
+             print(f"EXTRA {_rel_posix(on_disk[name])}", file=sys.stderr)
+             failed = True
