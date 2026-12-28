@@ -1,0 +1,17 @@
+diff --git a/pathspec/util.py b/pathspec/util.py
+--- a/pathspec/util.py
++++ b/pathspec/util.py
+@@ -642,9 +642,10 @@ def normalize_file(
+ 		# Make path relative.
+ 		norm_file = norm_file[1:]
+ 
+-	elif norm_file.startswith('./'):
+-		# Remove current directory prefix.
+-		norm_file = norm_file[2:]
++	else:
++		# Remove leading current directory prefixes.
++		while norm_file.startswith('./'):
++			norm_file = norm_file[2:]
+ 
+ 	return norm_file
+ 

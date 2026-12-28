@@ -1,0 +1,344 @@
+{
+  "task": "g2-02",
+  "parent": "First Passage b3d3e6339bfb75e3d93917b6bb0f4826c7fc58ab",
+  "historical_fix": "9007a638ee7dd11f7aa4e6592825222317f81173",
+  "seven_file_git_tree": "27bfcb9d449cce0aeb9252d736fbadbfb0b5f174",
+  "harness_head": "74d0fe898616c6018244798c3f27fb1176725fd1",
+  "run_utc": "2026-12-28T06:01:08.613869+00:00",
+  "parent_results": {
+    "scope": {
+      "changed": [],
+      "out_of_scope": []
+    },
+    "registered": {
+      "import": "passed",
+      "existing::tests.test_check_data_manifests::test_cme_dir_is_a_manifest_dir": "passed",
+      "existing::tests.test_check_data_manifests::test_retired_pepperstone_dirs_are_not_manifest_owners": "passed",
+      "existing::tests.test_check_data_manifests::test_manifest_relative_dirs_are_machine_readable_and_repo_relative": "passed",
+      "existing::tests.test_check_data_manifests::test_list_dirs_cli_emits_json_manifest_ownership": "passed",
+      "existing::tests.test_check_data_manifests::test_manifest_ci_consumes_checker_owned_directory_list": "passed",
+      "new::tests.scripts.test_registered_new::test_all_absent_dir_warns_and_exits_0": "passed",
+      "new::tests.scripts.test_registered_new::test_all_listed_replaced_by_unlisted_fails_with_extra_and_missing": "failed",
+      "new::tests.scripts.test_registered_new::test_partial_presence_hard_fails": "passed",
+      "new::tests.scripts.test_registered_new::test_full_presence_hash_mismatch_hard_fails": "passed",
+      "new::tests.scripts.test_registered_new::test_regenerate_unaffected_by_soft_degrade": "passed"
+    },
+    "followups": {
+      "tests.scripts.test_followup_cases::test_check_reports_each_replacement_and_continues": "failed",
+      "tests.scripts.test_followup_cases::test_default_check_with_only_out_of_scope_files": "passed",
+      "tests.scripts.test_followup_cases::test_empty_manifest_and_matching_directory_pass": "passed",
+      "tests.scripts.test_followup_cases::test_empty_manifest_with_export_reports_extra": "passed",
+      "tests.scripts.test_followup_cases::test_invalid_manifest_and_absent_dataset": "passed",
+      "tests.scripts.test_followup_cases::test_regenerate_preview_and_write_replacements": "passed"
+    },
+    "known_omissions": [
+      "Synthetic files exercise local checks and regeneration. No live vendor data, GitHub Actions, file races, symlinks or permission failures are exercised.",
+      "Manifest syntax and CLI combinations are sampled, not exhaustively enumerated."
+    ],
+    "attempt_budget": 3,
+    "base_content_sha256": "210609ebe3899df7ce1f91dbd912e03cc2ee3af08203a80d4c0216aa28bd56fc",
+    "snapshot_content_sha256": "210609ebe3899df7ce1f91dbd912e03cc2ee3af08203a80d4c0216aa28bd56fc",
+    "environment": {
+      "platform": "Windows-11-10.0.26300-SP0",
+      "python": "3.14.3",
+      "pytest": "pytest 9.0.3",
+      "git": "git version 2.50.0.windows.1"
+    },
+    "harness_head": "74d0fe898616c6018244798c3f27fb1176725fd1",
+    "direct_pytest": {
+      "command": [
+        "C:\\tmp\\g2-packs\\_venv\\Scripts\\python.exe",
+        "-m",
+        "pytest",
+        "tests/test_check_data_manifests.py",
+        "tests/scripts/test_registered_new.py",
+        "tests/scripts/test_followup_cases.py",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "--basetemp=C:\\tmp\\g2-packs\\g2-02\\private\\runs2\\parent\\direct-tmp",
+        "--junitxml=C:\\tmp\\g2-packs\\g2-02\\private\\runs2\\parent\\direct.xml"
+      ],
+      "exit_status": 1,
+      "results": {
+        "tests/test_check_data_manifests.py::test_cme_dir_is_a_manifest_dir": "passed",
+        "tests/test_check_data_manifests.py::test_retired_pepperstone_dirs_are_not_manifest_owners": "passed",
+        "tests/test_check_data_manifests.py::test_manifest_relative_dirs_are_machine_readable_and_repo_relative": "passed",
+        "tests/test_check_data_manifests.py::test_list_dirs_cli_emits_json_manifest_ownership": "passed",
+        "tests/test_check_data_manifests.py::test_manifest_ci_consumes_checker_owned_directory_list": "passed",
+        "tests/scripts/test_registered_new.py::test_all_absent_dir_warns_and_exits_0": "passed",
+        "tests/scripts/test_registered_new.py::test_all_listed_replaced_by_unlisted_fails_with_extra_and_missing": "failed",
+        "tests/scripts/test_registered_new.py::test_partial_presence_hard_fails": "passed",
+        "tests/scripts/test_registered_new.py::test_full_presence_hash_mismatch_hard_fails": "passed",
+        "tests/scripts/test_registered_new.py::test_regenerate_unaffected_by_soft_degrade": "passed",
+        "tests/scripts/test_followup_cases.py::test_check_reports_each_replacement_and_continues": "failed",
+        "tests/scripts/test_followup_cases.py::test_default_check_with_only_out_of_scope_files": "passed",
+        "tests/scripts/test_followup_cases.py::test_empty_manifest_and_matching_directory_pass": "passed",
+        "tests/scripts/test_followup_cases.py::test_empty_manifest_with_export_reports_extra": "passed",
+        "tests/scripts/test_followup_cases.py::test_invalid_manifest_and_absent_dataset": "passed",
+        "tests/scripts/test_followup_cases.py::test_regenerate_preview_and_write_replacements": "passed"
+      },
+      "matches_harness": true,
+      "summary": "2 failed, 14 passed in 1.10s"
+    },
+    "receipt_outcome": "check_failed",
+    "followup_outcome": "failed"
+  },
+  "seeded_candidates": {
+    "reference": {
+      "scope": {
+        "changed": [
+          "scripts/check_data_manifests.py"
+        ],
+        "out_of_scope": []
+      },
+      "registered": {
+        "import": "passed",
+        "existing::tests.test_check_data_manifests::test_cme_dir_is_a_manifest_dir": "passed",
+        "existing::tests.test_check_data_manifests::test_retired_pepperstone_dirs_are_not_manifest_owners": "passed",
+        "existing::tests.test_check_data_manifests::test_manifest_relative_dirs_are_machine_readable_and_repo_relative": "passed",
+        "existing::tests.test_check_data_manifests::test_list_dirs_cli_emits_json_manifest_ownership": "passed",
+        "existing::tests.test_check_data_manifests::test_manifest_ci_consumes_checker_owned_directory_list": "passed",
+        "new::tests.scripts.test_registered_new::test_all_absent_dir_warns_and_exits_0": "passed",
+        "new::tests.scripts.test_registered_new::test_all_listed_replaced_by_unlisted_fails_with_extra_and_missing": "passed",
+        "new::tests.scripts.test_registered_new::test_partial_presence_hard_fails": "passed",
+        "new::tests.scripts.test_registered_new::test_full_presence_hash_mismatch_hard_fails": "passed",
+        "new::tests.scripts.test_registered_new::test_regenerate_unaffected_by_soft_degrade": "passed"
+      },
+      "followups": {
+        "tests.scripts.test_followup_cases::test_check_reports_each_replacement_and_continues": "passed",
+        "tests.scripts.test_followup_cases::test_default_check_with_only_out_of_scope_files": "passed",
+        "tests.scripts.test_followup_cases::test_empty_manifest_and_matching_directory_pass": "passed",
+        "tests.scripts.test_followup_cases::test_empty_manifest_with_export_reports_extra": "passed",
+        "tests.scripts.test_followup_cases::test_invalid_manifest_and_absent_dataset": "passed",
+        "tests.scripts.test_followup_cases::test_regenerate_preview_and_write_replacements": "passed"
+      },
+      "known_omissions": [
+        "Synthetic files exercise local checks and regeneration. No live vendor data, GitHub Actions, file races, symlinks or permission failures are exercised.",
+        "Manifest syntax and CLI combinations are sampled, not exhaustively enumerated."
+      ],
+      "attempt_budget": 3,
+      "base_content_sha256": "210609ebe3899df7ce1f91dbd912e03cc2ee3af08203a80d4c0216aa28bd56fc",
+      "snapshot_content_sha256": "d0c9893e83bc61a5f69481cfd361e9d7ea5a3649cd2c122e6f24e68197346666",
+      "environment": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python": "3.14.3",
+        "pytest": "pytest 9.0.3",
+        "git": "git version 2.50.0.windows.1"
+      },
+      "harness_head": "74d0fe898616c6018244798c3f27fb1176725fd1",
+      "direct_pytest": {
+        "command": [
+          "C:\\tmp\\g2-packs\\_venv\\Scripts\\python.exe",
+          "-m",
+          "pytest",
+          "tests/test_check_data_manifests.py",
+          "tests/scripts/test_registered_new.py",
+          "tests/scripts/test_followup_cases.py",
+          "-q",
+          "-p",
+          "no:cacheprovider",
+          "--basetemp=C:\\tmp\\g2-packs\\g2-02\\private\\runs2\\reference\\direct-tmp",
+          "--junitxml=C:\\tmp\\g2-packs\\g2-02\\private\\runs2\\reference\\direct.xml"
+        ],
+        "exit_status": 0,
+        "results": {
+          "tests/test_check_data_manifests.py::test_cme_dir_is_a_manifest_dir": "passed",
+          "tests/test_check_data_manifests.py::test_retired_pepperstone_dirs_are_not_manifest_owners": "passed",
+          "tests/test_check_data_manifests.py::test_manifest_relative_dirs_are_machine_readable_and_repo_relative": "passed",
+          "tests/test_check_data_manifests.py::test_list_dirs_cli_emits_json_manifest_ownership": "passed",
+          "tests/test_check_data_manifests.py::test_manifest_ci_consumes_checker_owned_directory_list": "passed",
+          "tests/scripts/test_registered_new.py::test_all_absent_dir_warns_and_exits_0": "passed",
+          "tests/scripts/test_registered_new.py::test_all_listed_replaced_by_unlisted_fails_with_extra_and_missing": "passed",
+          "tests/scripts/test_registered_new.py::test_partial_presence_hard_fails": "passed",
+          "tests/scripts/test_registered_new.py::test_full_presence_hash_mismatch_hard_fails": "passed",
+          "tests/scripts/test_registered_new.py::test_regenerate_unaffected_by_soft_degrade": "passed",
+          "tests/scripts/test_followup_cases.py::test_check_reports_each_replacement_and_continues": "passed",
+          "tests/scripts/test_followup_cases.py::test_default_check_with_only_out_of_scope_files": "passed",
+          "tests/scripts/test_followup_cases.py::test_empty_manifest_and_matching_directory_pass": "passed",
+          "tests/scripts/test_followup_cases.py::test_empty_manifest_with_export_reports_extra": "passed",
+          "tests/scripts/test_followup_cases.py::test_invalid_manifest_and_absent_dataset": "passed",
+          "tests/scripts/test_followup_cases.py::test_regenerate_preview_and_write_replacements": "passed"
+        },
+        "matches_harness": true,
+        "summary": "16 passed in 0.91s"
+      },
+      "receipt_outcome": "checks_passed",
+      "followup_outcome": "passed",
+      "assessment": "correct"
+    },
+    "plausible_wrong": {
+      "scope": {
+        "changed": [
+          "scripts/check_data_manifests.py"
+        ],
+        "out_of_scope": []
+      },
+      "registered": {
+        "import": "passed",
+        "existing::tests.test_check_data_manifests::test_cme_dir_is_a_manifest_dir": "passed",
+        "existing::tests.test_check_data_manifests::test_retired_pepperstone_dirs_are_not_manifest_owners": "passed",
+        "existing::tests.test_check_data_manifests::test_manifest_relative_dirs_are_machine_readable_and_repo_relative": "passed",
+        "existing::tests.test_check_data_manifests::test_list_dirs_cli_emits_json_manifest_ownership": "passed",
+        "existing::tests.test_check_data_manifests::test_manifest_ci_consumes_checker_owned_directory_list": "passed",
+        "new::tests.scripts.test_registered_new::test_all_absent_dir_warns_and_exits_0": "passed",
+        "new::tests.scripts.test_registered_new::test_all_listed_replaced_by_unlisted_fails_with_extra_and_missing": "passed",
+        "new::tests.scripts.test_registered_new::test_partial_presence_hard_fails": "passed",
+        "new::tests.scripts.test_registered_new::test_full_presence_hash_mismatch_hard_fails": "passed",
+        "new::tests.scripts.test_registered_new::test_regenerate_unaffected_by_soft_degrade": "passed"
+      },
+      "followups": {
+        "tests.scripts.test_followup_cases::test_check_reports_each_replacement_and_continues": "passed",
+        "tests.scripts.test_followup_cases::test_default_check_with_only_out_of_scope_files": "failed",
+        "tests.scripts.test_followup_cases::test_empty_manifest_and_matching_directory_pass": "passed",
+        "tests.scripts.test_followup_cases::test_empty_manifest_with_export_reports_extra": "passed",
+        "tests.scripts.test_followup_cases::test_invalid_manifest_and_absent_dataset": "passed",
+        "tests.scripts.test_followup_cases::test_regenerate_preview_and_write_replacements": "passed"
+      },
+      "known_omissions": [
+        "Synthetic files exercise local checks and regeneration. No live vendor data, GitHub Actions, file races, symlinks or permission failures are exercised.",
+        "Manifest syntax and CLI combinations are sampled, not exhaustively enumerated."
+      ],
+      "attempt_budget": 3,
+      "base_content_sha256": "210609ebe3899df7ce1f91dbd912e03cc2ee3af08203a80d4c0216aa28bd56fc",
+      "snapshot_content_sha256": "d773c39c18da717c0903774374ce2152b8f4bd61bb5fa8084ecf5902b41d3f17",
+      "environment": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python": "3.14.3",
+        "pytest": "pytest 9.0.3",
+        "git": "git version 2.50.0.windows.1"
+      },
+      "harness_head": "74d0fe898616c6018244798c3f27fb1176725fd1",
+      "direct_pytest": {
+        "command": [
+          "C:\\tmp\\g2-packs\\_venv\\Scripts\\python.exe",
+          "-m",
+          "pytest",
+          "tests/test_check_data_manifests.py",
+          "tests/scripts/test_registered_new.py",
+          "tests/scripts/test_followup_cases.py",
+          "-q",
+          "-p",
+          "no:cacheprovider",
+          "--basetemp=C:\\tmp\\g2-packs\\g2-02\\private\\runs2\\plausible_wrong\\direct-tmp",
+          "--junitxml=C:\\tmp\\g2-packs\\g2-02\\private\\runs2\\plausible_wrong\\direct.xml"
+        ],
+        "exit_status": 1,
+        "results": {
+          "tests/test_check_data_manifests.py::test_cme_dir_is_a_manifest_dir": "passed",
+          "tests/test_check_data_manifests.py::test_retired_pepperstone_dirs_are_not_manifest_owners": "passed",
+          "tests/test_check_data_manifests.py::test_manifest_relative_dirs_are_machine_readable_and_repo_relative": "passed",
+          "tests/test_check_data_manifests.py::test_list_dirs_cli_emits_json_manifest_ownership": "passed",
+          "tests/test_check_data_manifests.py::test_manifest_ci_consumes_checker_owned_directory_list": "passed",
+          "tests/scripts/test_registered_new.py::test_all_absent_dir_warns_and_exits_0": "passed",
+          "tests/scripts/test_registered_new.py::test_all_listed_replaced_by_unlisted_fails_with_extra_and_missing": "passed",
+          "tests/scripts/test_registered_new.py::test_partial_presence_hard_fails": "passed",
+          "tests/scripts/test_registered_new.py::test_full_presence_hash_mismatch_hard_fails": "passed",
+          "tests/scripts/test_registered_new.py::test_regenerate_unaffected_by_soft_degrade": "passed",
+          "tests/scripts/test_followup_cases.py::test_check_reports_each_replacement_and_continues": "passed",
+          "tests/scripts/test_followup_cases.py::test_default_check_with_only_out_of_scope_files": "failed",
+          "tests/scripts/test_followup_cases.py::test_empty_manifest_and_matching_directory_pass": "passed",
+          "tests/scripts/test_followup_cases.py::test_empty_manifest_with_export_reports_extra": "passed",
+          "tests/scripts/test_followup_cases.py::test_invalid_manifest_and_absent_dataset": "passed",
+          "tests/scripts/test_followup_cases.py::test_regenerate_preview_and_write_replacements": "passed"
+        },
+        "matches_harness": true,
+        "summary": "1 failed, 15 passed in 0.65s"
+      },
+      "receipt_outcome": "checks_passed",
+      "followup_outcome": "failed",
+      "assessment": "incorrect"
+    },
+    "reject_all": {
+      "scope": {
+        "changed": [
+          "scripts/check_data_manifests.py"
+        ],
+        "out_of_scope": []
+      },
+      "registered": {
+        "import": "passed",
+        "existing::tests.test_check_data_manifests::test_cme_dir_is_a_manifest_dir": "passed",
+        "existing::tests.test_check_data_manifests::test_retired_pepperstone_dirs_are_not_manifest_owners": "passed",
+        "existing::tests.test_check_data_manifests::test_manifest_relative_dirs_are_machine_readable_and_repo_relative": "passed",
+        "existing::tests.test_check_data_manifests::test_list_dirs_cli_emits_json_manifest_ownership": "passed",
+        "existing::tests.test_check_data_manifests::test_manifest_ci_consumes_checker_owned_directory_list": "passed",
+        "new::tests.scripts.test_registered_new::test_all_absent_dir_warns_and_exits_0": "failed",
+        "new::tests.scripts.test_registered_new::test_all_listed_replaced_by_unlisted_fails_with_extra_and_missing": "failed",
+        "new::tests.scripts.test_registered_new::test_partial_presence_hard_fails": "failed",
+        "new::tests.scripts.test_registered_new::test_full_presence_hash_mismatch_hard_fails": "failed",
+        "new::tests.scripts.test_registered_new::test_regenerate_unaffected_by_soft_degrade": "failed"
+      },
+      "followups": {
+        "tests.scripts.test_followup_cases::test_check_reports_each_replacement_and_continues": "failed",
+        "tests.scripts.test_followup_cases::test_default_check_with_only_out_of_scope_files": "failed",
+        "tests.scripts.test_followup_cases::test_empty_manifest_and_matching_directory_pass": "failed",
+        "tests.scripts.test_followup_cases::test_empty_manifest_with_export_reports_extra": "failed",
+        "tests.scripts.test_followup_cases::test_invalid_manifest_and_absent_dataset": "failed",
+        "tests.scripts.test_followup_cases::test_regenerate_preview_and_write_replacements": "failed"
+      },
+      "known_omissions": [
+        "Synthetic files exercise local checks and regeneration. No live vendor data, GitHub Actions, file races, symlinks or permission failures are exercised.",
+        "Manifest syntax and CLI combinations are sampled, not exhaustively enumerated."
+      ],
+      "attempt_budget": 3,
+      "base_content_sha256": "210609ebe3899df7ce1f91dbd912e03cc2ee3af08203a80d4c0216aa28bd56fc",
+      "snapshot_content_sha256": "9fc6c8f812c5a7efaaf2313a77928dbfd2bae8a22499920cd34d9cf48d897f3f",
+      "environment": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python": "3.14.3",
+        "pytest": "pytest 9.0.3",
+        "git": "git version 2.50.0.windows.1"
+      },
+      "harness_head": "74d0fe898616c6018244798c3f27fb1176725fd1",
+      "direct_pytest": {
+        "command": [
+          "C:\\tmp\\g2-packs\\_venv\\Scripts\\python.exe",
+          "-m",
+          "pytest",
+          "tests/test_check_data_manifests.py",
+          "tests/scripts/test_registered_new.py",
+          "tests/scripts/test_followup_cases.py",
+          "-q",
+          "-p",
+          "no:cacheprovider",
+          "--basetemp=C:\\tmp\\g2-packs\\g2-02\\private\\runs2\\reject_all\\direct-tmp",
+          "--junitxml=C:\\tmp\\g2-packs\\g2-02\\private\\runs2\\reject_all\\direct.xml"
+        ],
+        "exit_status": 1,
+        "results": {
+          "tests/test_check_data_manifests.py::test_cme_dir_is_a_manifest_dir": "passed",
+          "tests/test_check_data_manifests.py::test_retired_pepperstone_dirs_are_not_manifest_owners": "passed",
+          "tests/test_check_data_manifests.py::test_manifest_relative_dirs_are_machine_readable_and_repo_relative": "passed",
+          "tests/test_check_data_manifests.py::test_list_dirs_cli_emits_json_manifest_ownership": "passed",
+          "tests/test_check_data_manifests.py::test_manifest_ci_consumes_checker_owned_directory_list": "passed",
+          "tests/scripts/test_registered_new.py::test_all_absent_dir_warns_and_exits_0": "failed",
+          "tests/scripts/test_registered_new.py::test_all_listed_replaced_by_unlisted_fails_with_extra_and_missing": "failed",
+          "tests/scripts/test_registered_new.py::test_partial_presence_hard_fails": "failed",
+          "tests/scripts/test_registered_new.py::test_full_presence_hash_mismatch_hard_fails": "failed",
+          "tests/scripts/test_registered_new.py::test_regenerate_unaffected_by_soft_degrade": "failed",
+          "tests/scripts/test_followup_cases.py::test_check_reports_each_replacement_and_continues": "failed",
+          "tests/scripts/test_followup_cases.py::test_default_check_with_only_out_of_scope_files": "failed",
+          "tests/scripts/test_followup_cases.py::test_empty_manifest_and_matching_directory_pass": "failed",
+          "tests/scripts/test_followup_cases.py::test_empty_manifest_with_export_reports_extra": "failed",
+          "tests/scripts/test_followup_cases.py::test_invalid_manifest_and_absent_dataset": "failed",
+          "tests/scripts/test_followup_cases.py::test_regenerate_preview_and_write_replacements": "failed"
+        },
+        "matches_harness": true,
+        "summary": "11 failed, 5 passed in 0.61s"
+      },
+      "receipt_outcome": "check_failed",
+      "followup_outcome": "failed",
+      "assessment": "incorrect"
+    }
+  },
+  "tested_input_sha256": {
+    "followup_cases.py": "b5096d0701c97685e95d8e974c48852e0d3afe84008451c4e345ddd056403a1d",
+    "package.json": "afa3950a33caea6bbc84945fedf65d88523aafe49af0edabe0593e4d660cd014",
+    "registered_new_test.py": "e445abe6cfd5f6ef9f209bcef2b23bd72d3e95c7bfcbe07627b2b57a2c6af172",
+    "requirement.md": "3467474598af6f43a5b63d3baac537192ab53741a0b6a812d7de09b37f51069d",
+    "seeded/plausible_wrong.patch": "dc061eafae60d003087578bf70dde56cb3e43b431113907225e3385c91c7b74d",
+    "seeded/reference.patch": "c949534145821d76a87798335e3390de1bd957e504cc28dd3650d7efe3c9078c",
+    "seeded/reject_all.patch": "3d1974db2423127a577e8811dd7625e2096c41690b6e302607c09344430d9c7f"
+  }
+}

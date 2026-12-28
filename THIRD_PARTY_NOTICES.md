@@ -70,6 +70,17 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
+## Calibration task packs
+
+`experiments/calibration-registration/run/counted/packs/` holds parts of
+[pypa/packaging](https://github.com/pypa/packaging),
+[cpburnz/python-pathspec](https://github.com/cpburnz/python-pathspec),
+[tox-dev/platformdirs](https://github.com/tox-dev/platformdirs) and First Passage. The commits,
+licences and copyright lines are in
+[`pack-licenses/README.md`](experiments/calibration-registration/run/counted/pack-licenses/README.md),
+beside copies of the licence texts. The First Passage parts are all rights reserved by Joshua
+Asante, and this repository's MIT licence does not cover them.
+
 ## Public PyPI data
 
 `experiments/packaging-perf/corpus/` holds data, not code: the project names and download counts

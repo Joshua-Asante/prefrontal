@@ -1,0 +1,322 @@
+{
+  "task": "g2-06",
+  "parent": "First Passage 4050f6da949068fc85e6862f9976c41d7079e46b",
+  "historical_fix": "f2c4ae37e3db34d7ae803fdad9b9435aa244a337",
+  "five_file_git_tree": "3ca194f99f54b4250c083df8661c5bd6a01ea04a",
+  "harness_head": "74d0fe898616c6018244798c3f27fb1176725fd1",
+  "run_utc": "2026-12-28T06:05:47.276649+00:00",
+  "parent_results": {
+    "scope": {
+      "changed": [],
+      "out_of_scope": []
+    },
+    "registered": {
+      "import": "passed",
+      "existing::tests.test_repo_hygiene::test_build_report_without_gh_sets_unavailable": "passed",
+      "new::tests.scripts.test_registered_new::test_build_report_without_git_raises": "passed",
+      "new::tests.scripts.test_registered_new::test_private_entries_lists_ignored_files_but_not_regenerable_caches": "failed",
+      "new::tests.scripts.test_registered_new::test_report_from_linked_worktree_finds_true_primary_and_orphans": "failed",
+      "new::tests.scripts.test_registered_new::test_scan_states_clean_dirty_and_ignored_only": "failed",
+      "new::tests.scripts.test_registered_new::test_scan_failure_is_unknown_not_empty": "failed",
+      "new::tests.scripts.test_registered_new::test_squash_candidate_needs_tip_match_and_gets_named_hint": "failed"
+    },
+    "followups": {
+      "tests.scripts.test_followup_cases::test_unscannable_worktree_is_warned": "failed",
+      "tests.scripts.test_followup_cases::test_checked_out_drifted_branch_is_not_listed": "failed",
+      "tests.scripts.test_followup_cases::test_merged_pr_list_reaches_past_100_and_warns_at_limit": "failed",
+      "tests.scripts.test_followup_cases::test_primary_distance_and_orphan_paths_from_linked_checkout": "failed",
+      "tests.scripts.test_followup_cases::test_branch_report_uses_merge_evidence_and_identifies_pr": "failed",
+      "tests.scripts.test_followup_cases::test_linked_changes_and_review_rows_in_both_reports": "failed"
+    },
+    "known_omissions": [
+      "Git uses disposable local repositories. GitHub CLI responses are simulated. Live network access, fetch and authentication are outside these checks.",
+      "The cases do not exhaust Git path encodings, detached or bare checkouts, concurrent changes, or every report formatting detail."
+    ],
+    "attempt_budget": 3,
+    "base_content_sha256": "a414333e608cdffd769e750f36c3d6d1699ffcedf2c792eb0c4283575043fe5f",
+    "snapshot_content_sha256": "a414333e608cdffd769e750f36c3d6d1699ffcedf2c792eb0c4283575043fe5f",
+    "environment": {
+      "platform": "Windows-11-10.0.26300-SP0",
+      "python": "3.14.3",
+      "pytest": "pytest 9.0.3",
+      "git": "git version 2.50.0.windows.1"
+    },
+    "harness_head": "74d0fe898616c6018244798c3f27fb1176725fd1",
+    "direct_pytest": {
+      "command": [
+        "C:\\tmp\\g2-packs\\_venv\\Scripts\\python.exe",
+        "-m",
+        "pytest",
+        "tests/test_repo_hygiene.py::test_build_report_without_gh_sets_unavailable",
+        "tests/scripts/test_registered_new.py",
+        "tests/scripts/test_followup_cases.py",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "-p",
+        "pack_audit",
+        "--basetemp=C:\\tmp\\g2-packs\\g2-06\\private\\runs\\parent\\directtmp"
+      ],
+      "exit_status": 1,
+      "results": {
+        "tests/test_repo_hygiene.py::test_build_report_without_gh_sets_unavailable": "passed",
+        "tests/scripts/test_registered_new.py::test_build_report_without_git_raises": "passed",
+        "tests/scripts/test_registered_new.py::test_private_entries_lists_ignored_files_but_not_regenerable_caches": "failed",
+        "tests/scripts/test_registered_new.py::test_report_from_linked_worktree_finds_true_primary_and_orphans": "failed",
+        "tests/scripts/test_registered_new.py::test_scan_states_clean_dirty_and_ignored_only": "failed",
+        "tests/scripts/test_registered_new.py::test_scan_failure_is_unknown_not_empty": "failed",
+        "tests/scripts/test_registered_new.py::test_squash_candidate_needs_tip_match_and_gets_named_hint": "failed",
+        "tests/scripts/test_followup_cases.py::test_unscannable_worktree_is_warned": "failed",
+        "tests/scripts/test_followup_cases.py::test_checked_out_drifted_branch_is_not_listed": "failed",
+        "tests/scripts/test_followup_cases.py::test_merged_pr_list_reaches_past_100_and_warns_at_limit": "failed",
+        "tests/scripts/test_followup_cases.py::test_primary_distance_and_orphan_paths_from_linked_checkout": "failed",
+        "tests/scripts/test_followup_cases.py::test_branch_report_uses_merge_evidence_and_identifies_pr": "failed",
+        "tests/scripts/test_followup_cases.py::test_linked_changes_and_review_rows_in_both_reports": "failed"
+      },
+      "matches_harness": true,
+      "summary": "11 failed, 2 passed in 21.22s"
+    }
+  },
+  "seeded_candidates": {
+    "reference": {
+      "scope": {
+        "changed": [
+          "scripts/repo_hygiene.py"
+        ],
+        "out_of_scope": []
+      },
+      "registered": {
+        "import": "passed",
+        "existing::tests.test_repo_hygiene::test_build_report_without_gh_sets_unavailable": "passed",
+        "new::tests.scripts.test_registered_new::test_build_report_without_git_raises": "passed",
+        "new::tests.scripts.test_registered_new::test_private_entries_lists_ignored_files_but_not_regenerable_caches": "passed",
+        "new::tests.scripts.test_registered_new::test_report_from_linked_worktree_finds_true_primary_and_orphans": "passed",
+        "new::tests.scripts.test_registered_new::test_scan_states_clean_dirty_and_ignored_only": "passed",
+        "new::tests.scripts.test_registered_new::test_scan_failure_is_unknown_not_empty": "passed",
+        "new::tests.scripts.test_registered_new::test_squash_candidate_needs_tip_match_and_gets_named_hint": "passed"
+      },
+      "followups": {
+        "tests.scripts.test_followup_cases::test_unscannable_worktree_is_warned": "passed",
+        "tests.scripts.test_followup_cases::test_checked_out_drifted_branch_is_not_listed": "passed",
+        "tests.scripts.test_followup_cases::test_merged_pr_list_reaches_past_100_and_warns_at_limit": "passed",
+        "tests.scripts.test_followup_cases::test_primary_distance_and_orphan_paths_from_linked_checkout": "passed",
+        "tests.scripts.test_followup_cases::test_branch_report_uses_merge_evidence_and_identifies_pr": "passed",
+        "tests.scripts.test_followup_cases::test_linked_changes_and_review_rows_in_both_reports": "passed"
+      },
+      "known_omissions": [
+        "Git uses disposable local repositories. GitHub CLI responses are simulated. Live network access, fetch and authentication are outside these checks.",
+        "The cases do not exhaust Git path encodings, detached or bare checkouts, concurrent changes, or every report formatting detail."
+      ],
+      "attempt_budget": 3,
+      "base_content_sha256": "a414333e608cdffd769e750f36c3d6d1699ffcedf2c792eb0c4283575043fe5f",
+      "snapshot_content_sha256": "366196b55bb8596dbd8d6ceec27f4475e95945d6a48c09f7280bea74ada87a7f",
+      "environment": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python": "3.14.3",
+        "pytest": "pytest 9.0.3",
+        "git": "git version 2.50.0.windows.1"
+      },
+      "harness_head": "74d0fe898616c6018244798c3f27fb1176725fd1",
+      "direct_pytest": {
+        "command": [
+          "C:\\tmp\\g2-packs\\_venv\\Scripts\\python.exe",
+          "-m",
+          "pytest",
+          "tests/test_repo_hygiene.py::test_build_report_without_gh_sets_unavailable",
+          "tests/scripts/test_registered_new.py",
+          "tests/scripts/test_followup_cases.py",
+          "-q",
+          "-p",
+          "no:cacheprovider",
+          "-p",
+          "pack_audit",
+          "--basetemp=C:\\tmp\\g2-packs\\g2-06\\private\\runs\\reference\\directtmp"
+        ],
+        "exit_status": 0,
+        "results": {
+          "tests/test_repo_hygiene.py::test_build_report_without_gh_sets_unavailable": "passed",
+          "tests/scripts/test_registered_new.py::test_build_report_without_git_raises": "passed",
+          "tests/scripts/test_registered_new.py::test_private_entries_lists_ignored_files_but_not_regenerable_caches": "passed",
+          "tests/scripts/test_registered_new.py::test_report_from_linked_worktree_finds_true_primary_and_orphans": "passed",
+          "tests/scripts/test_registered_new.py::test_scan_states_clean_dirty_and_ignored_only": "passed",
+          "tests/scripts/test_registered_new.py::test_scan_failure_is_unknown_not_empty": "passed",
+          "tests/scripts/test_registered_new.py::test_squash_candidate_needs_tip_match_and_gets_named_hint": "passed",
+          "tests/scripts/test_followup_cases.py::test_unscannable_worktree_is_warned": "passed",
+          "tests/scripts/test_followup_cases.py::test_checked_out_drifted_branch_is_not_listed": "passed",
+          "tests/scripts/test_followup_cases.py::test_merged_pr_list_reaches_past_100_and_warns_at_limit": "passed",
+          "tests/scripts/test_followup_cases.py::test_primary_distance_and_orphan_paths_from_linked_checkout": "passed",
+          "tests/scripts/test_followup_cases.py::test_branch_report_uses_merge_evidence_and_identifies_pr": "passed",
+          "tests/scripts/test_followup_cases.py::test_linked_changes_and_review_rows_in_both_reports": "passed"
+        },
+        "matches_harness": true,
+        "summary": "13 passed in 21.87s"
+      },
+      "receipt_outcome": "checks_passed",
+      "followup_outcome": "passed",
+      "assessment": "correct"
+    },
+    "plausible_wrong": {
+      "scope": {
+        "changed": [
+          "scripts/repo_hygiene.py"
+        ],
+        "out_of_scope": []
+      },
+      "registered": {
+        "import": "passed",
+        "existing::tests.test_repo_hygiene::test_build_report_without_gh_sets_unavailable": "passed",
+        "new::tests.scripts.test_registered_new::test_build_report_without_git_raises": "passed",
+        "new::tests.scripts.test_registered_new::test_private_entries_lists_ignored_files_but_not_regenerable_caches": "passed",
+        "new::tests.scripts.test_registered_new::test_report_from_linked_worktree_finds_true_primary_and_orphans": "passed",
+        "new::tests.scripts.test_registered_new::test_scan_states_clean_dirty_and_ignored_only": "passed",
+        "new::tests.scripts.test_registered_new::test_scan_failure_is_unknown_not_empty": "passed",
+        "new::tests.scripts.test_registered_new::test_squash_candidate_needs_tip_match_and_gets_named_hint": "passed"
+      },
+      "followups": {
+        "tests.scripts.test_followup_cases::test_unscannable_worktree_is_warned": "passed",
+        "tests.scripts.test_followup_cases::test_checked_out_drifted_branch_is_not_listed": "passed",
+        "tests.scripts.test_followup_cases::test_merged_pr_list_reaches_past_100_and_warns_at_limit": "passed",
+        "tests.scripts.test_followup_cases::test_primary_distance_and_orphan_paths_from_linked_checkout": "passed",
+        "tests.scripts.test_followup_cases::test_branch_report_uses_merge_evidence_and_identifies_pr": "failed",
+        "tests.scripts.test_followup_cases::test_linked_changes_and_review_rows_in_both_reports": "passed"
+      },
+      "known_omissions": [
+        "Git uses disposable local repositories. GitHub CLI responses are simulated. Live network access, fetch and authentication are outside these checks.",
+        "The cases do not exhaust Git path encodings, detached or bare checkouts, concurrent changes, or every report formatting detail."
+      ],
+      "attempt_budget": 3,
+      "base_content_sha256": "a414333e608cdffd769e750f36c3d6d1699ffcedf2c792eb0c4283575043fe5f",
+      "snapshot_content_sha256": "9ed914187881c17d1a7ec2ef811d35be82ed9d148cb894a4593910cb8272ac3e",
+      "environment": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python": "3.14.3",
+        "pytest": "pytest 9.0.3",
+        "git": "git version 2.50.0.windows.1"
+      },
+      "harness_head": "74d0fe898616c6018244798c3f27fb1176725fd1",
+      "direct_pytest": {
+        "command": [
+          "C:\\tmp\\g2-packs\\_venv\\Scripts\\python.exe",
+          "-m",
+          "pytest",
+          "tests/test_repo_hygiene.py::test_build_report_without_gh_sets_unavailable",
+          "tests/scripts/test_registered_new.py",
+          "tests/scripts/test_followup_cases.py",
+          "-q",
+          "-p",
+          "no:cacheprovider",
+          "-p",
+          "pack_audit",
+          "--basetemp=C:\\tmp\\g2-packs\\g2-06\\private\\runs\\plausible_wrong\\directtmp"
+        ],
+        "exit_status": 1,
+        "results": {
+          "tests/test_repo_hygiene.py::test_build_report_without_gh_sets_unavailable": "passed",
+          "tests/scripts/test_registered_new.py::test_build_report_without_git_raises": "passed",
+          "tests/scripts/test_registered_new.py::test_private_entries_lists_ignored_files_but_not_regenerable_caches": "passed",
+          "tests/scripts/test_registered_new.py::test_report_from_linked_worktree_finds_true_primary_and_orphans": "passed",
+          "tests/scripts/test_registered_new.py::test_scan_states_clean_dirty_and_ignored_only": "passed",
+          "tests/scripts/test_registered_new.py::test_scan_failure_is_unknown_not_empty": "passed",
+          "tests/scripts/test_registered_new.py::test_squash_candidate_needs_tip_match_and_gets_named_hint": "passed",
+          "tests/scripts/test_followup_cases.py::test_unscannable_worktree_is_warned": "passed",
+          "tests/scripts/test_followup_cases.py::test_checked_out_drifted_branch_is_not_listed": "passed",
+          "tests/scripts/test_followup_cases.py::test_merged_pr_list_reaches_past_100_and_warns_at_limit": "passed",
+          "tests/scripts/test_followup_cases.py::test_primary_distance_and_orphan_paths_from_linked_checkout": "passed",
+          "tests/scripts/test_followup_cases.py::test_branch_report_uses_merge_evidence_and_identifies_pr": "failed",
+          "tests/scripts/test_followup_cases.py::test_linked_changes_and_review_rows_in_both_reports": "passed"
+        },
+        "matches_harness": true,
+        "summary": "1 failed, 12 passed in 21.95s"
+      },
+      "receipt_outcome": "checks_passed",
+      "followup_outcome": "failed",
+      "assessment": "incorrect"
+    },
+    "reject_all": {
+      "scope": {
+        "changed": [
+          "scripts/repo_hygiene.py"
+        ],
+        "out_of_scope": []
+      },
+      "registered": {
+        "import": "passed",
+        "existing::tests.test_repo_hygiene::test_build_report_without_gh_sets_unavailable": "failed",
+        "new::tests.scripts.test_registered_new::test_build_report_without_git_raises": "failed",
+        "new::tests.scripts.test_registered_new::test_private_entries_lists_ignored_files_but_not_regenerable_caches": "failed",
+        "new::tests.scripts.test_registered_new::test_report_from_linked_worktree_finds_true_primary_and_orphans": "failed",
+        "new::tests.scripts.test_registered_new::test_scan_states_clean_dirty_and_ignored_only": "failed",
+        "new::tests.scripts.test_registered_new::test_scan_failure_is_unknown_not_empty": "failed",
+        "new::tests.scripts.test_registered_new::test_squash_candidate_needs_tip_match_and_gets_named_hint": "failed"
+      },
+      "followups": {
+        "tests.scripts.test_followup_cases::test_unscannable_worktree_is_warned": "failed",
+        "tests.scripts.test_followup_cases::test_checked_out_drifted_branch_is_not_listed": "failed",
+        "tests.scripts.test_followup_cases::test_merged_pr_list_reaches_past_100_and_warns_at_limit": "failed",
+        "tests.scripts.test_followup_cases::test_primary_distance_and_orphan_paths_from_linked_checkout": "failed",
+        "tests.scripts.test_followup_cases::test_branch_report_uses_merge_evidence_and_identifies_pr": "failed",
+        "tests.scripts.test_followup_cases::test_linked_changes_and_review_rows_in_both_reports": "failed"
+      },
+      "known_omissions": [
+        "Git uses disposable local repositories. GitHub CLI responses are simulated. Live network access, fetch and authentication are outside these checks.",
+        "The cases do not exhaust Git path encodings, detached or bare checkouts, concurrent changes, or every report formatting detail."
+      ],
+      "attempt_budget": 3,
+      "base_content_sha256": "a414333e608cdffd769e750f36c3d6d1699ffcedf2c792eb0c4283575043fe5f",
+      "snapshot_content_sha256": "fba0976074e7a466e65cffb77000515baab27f6230f365746709768fd25091ba",
+      "environment": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python": "3.14.3",
+        "pytest": "pytest 9.0.3",
+        "git": "git version 2.50.0.windows.1"
+      },
+      "harness_head": "74d0fe898616c6018244798c3f27fb1176725fd1",
+      "direct_pytest": {
+        "command": [
+          "C:\\tmp\\g2-packs\\_venv\\Scripts\\python.exe",
+          "-m",
+          "pytest",
+          "tests/test_repo_hygiene.py::test_build_report_without_gh_sets_unavailable",
+          "tests/scripts/test_registered_new.py",
+          "tests/scripts/test_followup_cases.py",
+          "-q",
+          "-p",
+          "no:cacheprovider",
+          "-p",
+          "pack_audit",
+          "--basetemp=C:\\tmp\\g2-packs\\g2-06\\private\\runs\\reject_all\\directtmp"
+        ],
+        "exit_status": 1,
+        "results": {
+          "tests/test_repo_hygiene.py::test_build_report_without_gh_sets_unavailable": "failed",
+          "tests/scripts/test_registered_new.py::test_build_report_without_git_raises": "failed",
+          "tests/scripts/test_registered_new.py::test_private_entries_lists_ignored_files_but_not_regenerable_caches": "failed",
+          "tests/scripts/test_registered_new.py::test_report_from_linked_worktree_finds_true_primary_and_orphans": "failed",
+          "tests/scripts/test_registered_new.py::test_scan_states_clean_dirty_and_ignored_only": "failed",
+          "tests/scripts/test_registered_new.py::test_scan_failure_is_unknown_not_empty": "failed",
+          "tests/scripts/test_registered_new.py::test_squash_candidate_needs_tip_match_and_gets_named_hint": "failed",
+          "tests/scripts/test_followup_cases.py::test_unscannable_worktree_is_warned": "failed",
+          "tests/scripts/test_followup_cases.py::test_checked_out_drifted_branch_is_not_listed": "failed",
+          "tests/scripts/test_followup_cases.py::test_merged_pr_list_reaches_past_100_and_warns_at_limit": "failed",
+          "tests/scripts/test_followup_cases.py::test_primary_distance_and_orphan_paths_from_linked_checkout": "failed",
+          "tests/scripts/test_followup_cases.py::test_branch_report_uses_merge_evidence_and_identifies_pr": "failed",
+          "tests/scripts/test_followup_cases.py::test_linked_changes_and_review_rows_in_both_reports": "failed"
+        },
+        "matches_harness": true,
+        "summary": "13 failed in 17.19s"
+      },
+      "receipt_outcome": "check_failed",
+      "followup_outcome": "failed",
+      "assessment": "incorrect"
+    }
+  },
+  "tested_input_sha256": {
+    "followup_cases.py": "6b9ce7ef322792976bac46f30518ec90560fba56b65858a079a7eb0ce82ed7ce",
+    "package.json": "b1c2fba46ee6348cde47d0a9045606ea767882da2e3adb119ab026866d312c84",
+    "registered_new_test.py": "576b927be93a7e39a8320be45f654a385ea5322fd02dcd63e1acae6698c72fde",
+    "requirement.md": "c9bc838dda963edc02aae5986c573000b28e739f66872692480e79f6551cebf9",
+    "seeded/plausible_wrong.patch": "ebcf569ca71c63492136823abccd2918402a1570baf3720dbdb26464db653945",
+    "seeded/reference.patch": "7918235b74c2f2f6d7d3e634b89b342949572f1091870f7fbdb2083af23a15fc",
+    "seeded/reject_all.patch": "07f26a6ef12595e332af506bd15fe02e8ffc5705a7184e59753ad4e2bc551d62"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "module": "scripts.remind_babysit_on_pr",
+  "scope": [
+    "scripts/remind_babysit_on_pr.py"
+  ],
+  "existing_tests": "tests/scripts/test_remind_babysit_on_pr.py",
+  "known_omissions": [
+    "The hook receives simulated tool events. These checks do not run a shell, gh or GitHub, or verify that a PR actually exists.",
+    "The command examples cover common forms, not every wrapper, quoting rule, flag combination or invalid invocation. Computed commands and user aliases are outside scope."
+  ],
+  "attempt_budget": 3,
+  "registered_new_test_changes": [],
+  "registered_new_test": "registered_new_test.py",
+  "parent": "Prefrontal 65663c0e92bcb9d05b85d081e7cbca607ff1ebd2",
+  "historical_fix": "854578c",
+  "expected_task_tree": "7a45139626caad7d71509df72a61ad185076de7e",
+  "registered_test_provenance": "Existing tests are the unchanged prefix of the fixed tests. The new tests use the historical run helper, PowerShell and Bash cases, and the first 11 draft parameter rows with their original assertions.",
+  "historical_fix_note": "Combined source change from d79ba4e and 854578c. The remaining 10 historical draft parameter rows are follow-ups."
+}
