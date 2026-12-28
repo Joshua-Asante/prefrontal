@@ -1,7 +1,8 @@
 # Records of the structlog compatibility trial
 
 Saved on Joshua's PC on 2026-12-28 by the runner in [harness/](../harness/README.md), for an independent
-reading against sections 4 to 6 of [REGISTRATION.md](../REGISTRATION.md) and its Amendment 1. No verdict is given here.
+reading against sections 4 to 6 of [REGISTRATION.md](../REGISTRATION.md) and its Amendment 1. No verdict is given here;
+they are in [RESULTS.md](../RESULTS.md).
 
 | Folder | What ran | Prefrontal at |
 | --- | --- | --- |
