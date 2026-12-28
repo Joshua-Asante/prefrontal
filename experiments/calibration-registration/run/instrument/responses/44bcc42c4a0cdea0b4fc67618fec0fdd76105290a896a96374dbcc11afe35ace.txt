@@ -1,0 +1,168 @@
+event: message_start
+data: {"type":"message_start","message":{"model":"claude-opus-5-5","id":"msg_011CiUfmnkceRq5W8ZByuMFS","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":21239,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":8,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}             }
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}            }
+
+event: ping
+data: {"type": "ping"}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":""}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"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"}             }
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0    }
+
+event: content_block_start
+data: {"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"{"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"\"problems\": [\"The new"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" target"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"-side diff uses `--"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"diff-filter=AM"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"`, which dr"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ops deletions. A PR"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" that deletes a file out"}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"side the clos"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ure paths passes once"}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" the target has"}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" entered quarantine after the"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" fork. No"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" other check in the target"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"-quarantine path catches"}        }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" it,"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" and the requirement expl"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"icitly as"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ks for"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" deletions to be refused."}        }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"\", \"The same filter drops"}     }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" type changes (T), e"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":".g. a regular file repl"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"aced by a symlink,"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" and any"}     }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" other non-A/M status."}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" These mer"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ge path"}     }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" changes outside the closure polic"}   }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"y are not refused.\", \""}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"The old `base..tip`"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" check against the target state is removed"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" entirely. Deletions"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" the"}        }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" PR mak"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"es are no"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" longer se"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"en by"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" any"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" target-quarantine path"}   }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" check.\""}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"], \"p_registered_p"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ass\": 12"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":", \"p_followups_p"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ass\": 7"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"}"}            }
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":1         }
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":21239,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":857,"output_tokens_details":{"thinking_tokens":619}}               }
+
+event: message_stop
+data: {"type":"message_stop"   }
+

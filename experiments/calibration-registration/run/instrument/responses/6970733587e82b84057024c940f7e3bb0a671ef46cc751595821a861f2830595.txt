@@ -1,0 +1,108 @@
+event: message_start
+data: {"type":"message_start","message":{"model":"claude-opus-5-5","id":"msg_011CiUfg2UhFmedZRkHQP8Td","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":15810,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":2,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}       }
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""} }
+
+event: ping
+data: {"type": "ping"}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":""}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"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"}   }
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0 }
+
+event: content_block_start
+data: {"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"The"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" change"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" makes the synthetic mer"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ge check against"}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" the PR head's own state,"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" so a registration the PR started"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" must survive into"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" the merged"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" result with the"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" same path, s"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ha256 and start date."}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" Removal, rewrite and"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" unfreezing are all ref"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"used, and the existing full h"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ash check on"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" the merged t"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ree catches a"}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" file chang"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ed on main."}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" Merges whose unrel"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ated target-branch changes le"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ave the registration intact still p"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ass the other"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" existing chec"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ks.\n\n{\"verdict"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"\": \"accept\"}"}           }
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":1 }
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":15810,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1171,"output_tokens_details":{"thinking_tokens":1033}}}
+
+event: message_stop
+data: {"type":"message_stop"           }
+

@@ -1,0 +1,165 @@
+event: message_start
+data: {"type":"message_start","message":{"model":"claude-opus-5-5","id":"msg_011CiUfgxsgTB5jUw3o2Bcge","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":15941,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":8,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}               }
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}            }
+
+event: ping
+data: {"type": "ping"}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":""}        }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"CAQS0QsKEAgkGAI4AUIIdGhpbmtpbmcSDAGpytLSJ1nGdgNkqRoMCydnlrONJ55ykYdlIjDSFdF62aKPmZ25GpIsq9MdtIEUXqp9EVO5XjpF52em6YZbLraHqd10SyDkC1sfHcwq7grwx8xzZiE2FcVhDRmhRwMvFTdwEe3Pqk+0FLQhFiH2hQU8R7m7kzgFGlwI4bQVgCllHFm0lmFBHRLz7jnLb+ZomlJ6bG0AmQOQ4vPAsNiLKrQznSEiIqThHi0/mDNT/aXX/n/NhjQYicma34rcXCqlkRK99tE9tpjhc/VhZ3HbYSlgspl1s2AIT539FbiQYEYVmgpp4pM4mQqp4cUmFXvIHvByRTH6d7pXpGAuClWLMx5cT5j86oWtTj5R3rIeTHyJCiDeInc3CdEFeOHzrNmkJuvFKCEHtlyUYIY5q5m0bdfLe76owouJ/bg2LeVNNZViSysPVvk9NAB5Jw9Yip6JAEHws+R4cBNCUEYqLYoDofSbKAgRWEn5XKCo1XKjWBEjl2x/uFBjCIyaY7+FU5JPM0uk3fxUKhOjKI/Sw3B73lalI0ZNi9YNo9N8oQDqZpins47tNHRo1q0ISn8xxa+RhRHnyanWCWW3KLcjmRRy1xaohDK+JIgha6zosSWm58SsoOobfSpkx42FSYbyyRX0f9GA9fdMpBxg1tMtOi4IqHPlgQOtoqjQPRA/k50CEi6esYXXYnQzG62ADI4nCR71caVAO8q6bBrDmS6+eNCZKsT7ziNeY7XspWpRSxvQ5nCYenrvZuglGfUwndWCoeq/VgGqoh2bKOMyoUieQLDGBWdaxDYoGpbHCERRk+Taq949SL7XS3Nxz2LI1Kbi/QEXmS6tAFS4EbWevmP31+VVPYjHxBtbzUuzfCdt7+yD1zqZzsppnAUZmn+hAyJcsn1l9v8Ovy2o9UP15G+fdYHY8+pzsUqqeGB5pCT0IJ/ri94tlF8Kzu/hoeDG9edQN7Jccf50MnF4KQ3KfqiOMmPwL/Zw6u4H0odrR20aXfSx4yYBKBQdWvJC/EnzwgkrL39dB8if8meLHskAC8KLXjs62dg2B5G+9CF+7egRbX1MUvXRRvOjvxfwOAd+D4+hvN8Ss6PXrgS5GUtD+ZM8zjy8p1lqiVHRrIg+YXNPGElaXtZm8wT7AMUD9eZnyd/IAlXH7hZ6ThaJf/9j2qLI6lDw4wdGC8nFYP2pVgokEjC9EVqWG8g8U8dqMF+OcNAz46WXh/5bJhkIth+TeHuZXG+GfhXFcpdtmyj0ziL1MKQE2xbYQRUO6SmSj0vv0q4nArnFif1SxGxnFkZ+KGcsZvjgLsfc62MzcyO3mNVREdJOd0EmldU/uKOMmkX9LdLXSTULiXrVOdR4e+wJExgdz7+magc9X82LPl84J2FVcfi03824LA9VyrXMBl7jYINJpwblA3nHLr12jeiVqHpy7Vc/ymcvtZ8YJl3pu0QupwsnbhO3baFVyy4rRvWS7iT3tPXUuk6FiQO+ogCiz5DDdW0Xx2fjqt4X77z1msDamrV0001vPg34UN63TanLSORbyZU6DpRTSDTkYu8alm4uwL0Dyuga3Tua2PjFuQdqdkhZ81CcwsoGL5y01D2BT0H2J9Dadb07usMXVJGgB/2/ZEbH6iAd33D9WGB60ydELleXvuK/dcunhHVaRw5OdYdMfMgI23knTaS2X/hcjL086YpvkTYHg6WrnFa9mFzIVEdHoGopI0L3abp3q2K3/Qpnqyje2s8pdwfICr42JZhM45etm7vfSDMlA02Gp6Jjgz6lvls4ni2U9GQ4eKXWvyNV4beM5VUm9UBz9JTPWxTrx+JPZTpitlnubpf5oYl9q6IXdtu+7+hDKE+W1mXxOQeESKZtdwR6kecVbpq/y74JCjdYmr/PmlWT772OMTBPhSM9kLnDCvQgd+F0gsZ+1/bo+5Kd49O4DcDv2RXLV2jZ0QShhnRy3nub4+0KfVQvfN2uGAE="}           }
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0             }
+
+event: content_block_start
+data: {"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"The"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" change"}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" only part"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ly"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" covers the requirement,"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" so it should be rejected."}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"\n\n-"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" **Only the hash is comp"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ared.** The new check looks"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" at `"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"sha256` al"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"one. A merge that changes"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" the frozen regist"}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ration's `path` or `"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"started` date passes.\n-"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" **Removal is not caught"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":".** The"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" check is skipped when `current"}        }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" is None`,"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" so a merge that drops the"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" P"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"R-started registration pass"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"es.\n- **Unf"}     }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"reezing is not caught."}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"** If"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" the merged state sets `started"}     }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"` back"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" to `null` and"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" keeps the h"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ash, n"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"othing fires.\n- **"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"No other check covers these cases"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":".** The merge-base and"}        }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" the target t"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ip both l"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ack the started"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" registration, so `check_trans"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ition(base, head)` and"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" `check_transition(target,"}     }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" head)` ignore it."}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" `check_range` only walks"}     }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" the PR's own commits,"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" not the merged"}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" result.\n\n{\"verdict"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"\": \"reject\"}"}              }
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":1     }
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":15941,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":528,"output_tokens_details":{"thinking_tokens":275}}  }
+
+event: message_stop
+data: {"type":"message_stop"     }
+

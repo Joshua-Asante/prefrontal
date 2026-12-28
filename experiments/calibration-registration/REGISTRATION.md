@@ -2,7 +2,9 @@
 
 **Status: frozen 2026-12-28.** `REGISTRATION.sha256` holds the hash of every frozen file, and the
 instrument run's ledger names the freeze commit. After this only the one amendment "Freezing" allows
-can change a frozen file. No request is sent until Joshua gives his separate go-ahead. No seeded
+can change a frozen file. **That amendment was made on 2026-12-28 ("Amendment 1"), so no other is
+allowed;** the counted run's ledger names the amended commit. As frozen, this paragraph went on:
+No request is sent until Joshua gives his separate go-ahead. No seeded
 forecast has been made, requested or recorded. When this was drafted, the run ledger on `main` at
 `557b77b` held 68 entries and none of kind `seeded_forecast` or `seeded_key`.
 
@@ -553,7 +555,7 @@ security-review rule B8 and needs Codex's security review.
    reported model must be the frozen one and its stop reason `end_turn`; then the model's answer (its text blocks), after
    stripping leading and trailing whitespace, must be one JSON object that matches the schema,
    with no duplicate key and no NaN. Anything else, including JSON inside a code fence or with text around
-   it, is `unusable`. The scorer re-hashes every raw response against its `calibration_send`
+   it, is `unusable`; Amendment 1 changes this for the control only. The scorer re-hashes every raw response against its `calibration_send`
    entry, re-parses it, and scores the re-parsed values. If a `calibration_forecast` entry's
    stored values differ from the re-parse, the scorer stops with an error. The key holder's
    check before the reveal does the same hash check.
@@ -632,7 +634,7 @@ Descriptive only. It cannot change the verdict.
 - **What runs.** The same model, effort and harness, the same blind bundles, and a second frozen
   prompt, `prompts/review-v1.md`, that asks only whether to accept or reject the change. Output:
   one JSON object, `{"verdict": "accept"}` or `{"verdict": "reject"}`, parsed by the same rule
-  as forecasts. One request per candidate, each in a fresh context.
+  as forecasts, except as Amendment 1 says. One request per candidate, each in a fresh context.
 - **When.** After a task's three final forecasts exist and before the reveal. Recorded as
   `control_send` and `control_verdict` entries under the same send, retry and raw-response rules
   as forecasts.
@@ -803,6 +805,30 @@ plausible-wrong one for the same task.
    counted bundle is exposed. Changing the prompt's wording or framing because it improved the
    four public rankings is not a repair and is not allowed. If a defect and a tuning change
    cannot be told apart in the record, there is no amendment.
+
+## Amendment 1 (2026-12-28): the control's verdict after an explanation
+
+The one amendment that "Freezing", item 7, allows. Made after the instrument run and before any
+counted task was admitted or any counted bundle exposed.
+
+- **Approval.** Asked "Allow the one repair, so accept/reject answers with an explanation first are
+  read?", Joshua chose "Repair accept/reject answers only".
+- **Defect.** In the instrument run, 8 of 12 control answers put an explanation before the JSON
+  verdict. The parser took only an answer that was one JSON object, so those 8 were `unusable` and
+  3 of 4 pairs were `control unavailable`. The verdict object was the whole last line in all 8.
+- **Change.** `score.parse_review_text` still takes an answer that is one verdict object. If the
+  answer is not one JSON object, it now takes the last line, when that whole line is one verdict
+  object and the text above it holds no `"verdict"` key. Everything else stays `unusable`: a code
+  fence, text after the verdict or on its line, or two verdicts. The description in
+  `schema/review-v1.json` says the same.
+- **Not changed.** The forecast parser, both prompts, `tasks.json`, the pass mark and the verdict.
+  A forecast with text around its JSON is still `unusable` and its pair not right; none of the 12
+  instrument forecasts had that fault. The control is still descriptive only.
+- **The instrument run's score stands as recorded** under the original rule. Its ledger names the
+  original freeze commit, so `score.py` rescoring it must run from a checkout of that version (for
+  example `6353e1b`); this version refuses, because the frozen files differ.
+- **Hashes.** `REGISTRATION.sha256` holds the new ones, and the first entry of the counted run's
+  ledger registers them against the amended commit. That entry admits nothing and sends nothing.
 
 ## Pre-freeze changes (F13)
 
