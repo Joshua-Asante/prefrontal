@@ -9,7 +9,9 @@ stop. A new pattern starts at Identify.
 
 Return only Packet C, `QUESTION_CANDIDATE`. Include at least one exact
 pointer and quote carried from the passing Notice, plus any other primary
-evidence needed. Use no summaries, reasoning trace or instructions.
+evidence needed. Carry uncertainty forward. The helper adds Notice’s base rate
+and Gate’s exclusions to C. Never supply those fields. Use no summaries,
+reasoning trace or instructions.
 
 ```json
 {

@@ -1,6 +1,7 @@
 # Reflection · Maker
 
-Use the accepted Observation, fixed plan and primary records. Preserve the
+Use the accepted Observation, fixed plan and primary records. Check that
+the deciding records did not inform the claim. Preserve the
 official verdict verbatim, separately from what the evidence warrants.
 Compare the claim and strongest rival. Keep the inference within the observed
 scope. State the material uncertainty, exceptions and dependent decisions.
@@ -15,8 +16,10 @@ scope. State the material uncertainty, exceptions and dependent decisions.
 
 Return only Packet G, `REFLECTION_CANDIDATE`. Give a short evidence basis
 with direct locations, no reasoning trace. Use `none` for a proposed update
-on ambiguity, invalidity or no test. The helper attaches the plan, official
-verdict and primary citations without taking them from your interpretation.
+on ambiguity, invalidity or no test. The helper attaches the plan, original
+ruling, test status, deviations, Observation limits and primary citations.
+For a broken or absent test keep this record brief. Preserve any official
+ruling even where the test provides no support for it.
 Do not promote a belief, choose the final disposition or authorize action.
 
 ```json

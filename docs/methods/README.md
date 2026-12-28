@@ -40,7 +40,9 @@ Use the [four pairs](../../.claude/skills/inqhiori-handoff/SKILL.md) with a
 fresh Checker per review and one return per pair. A returned packet permits
 a correction to the record. It grants no trial, spend or belief promotion.
 The [independent review and dry run](../../tests/inqhiori/README.md#question-through-integrate)
-cover the optional plan review and the final disposition.
+cover the historical plan failure, the pre-outcome check and the final
+disposition. The helper requires review by default and records linked attempts.
+Use the waiver only for free, read-only exploration without commitments.
 
 ## v8 approval
 

@@ -77,7 +77,7 @@ def test_one_return_even_after_relabeling(tmp_path, runs):
 def test_no_second_event_closes_without_a_fictitious_review(tmp_path, runs):
     submit(tmp_path, "close", "", rejected=True)
     replay(tmp_path, runs["fluke"])
-    submit(tmp_path, "close", "")
+    submit(tmp_path, "close", {"reason": "No second event."})
     assert "DISMISS" in (tmp_path / "closed.txt").read_text(encoding="utf-8")
     assert not (tmp_path / "B2.json").exists()
     submit(tmp_path, "identify", runs["retry"]["identify"], rejected=True)
@@ -112,3 +112,13 @@ def test_fail_closed_on_bad_notice(tmp_path, runs):
     b["base_rate_note"] = "unknown"
     assert submit(tmp_path, "notice", b) == b
     submit(tmp_path, "identify", a, rejected=True)
+
+
+def test_identical_return_fails_and_timestamp_pointers_remain_valid(tmp_path, runs):
+    pair = runs["fluke"]
+    replay(tmp_path, pair)
+    submit(tmp_path, "identify", pair["identify"], rejected=True)
+    other = tmp_path / "timestamp"
+    a = runs["clean"]["identify"]
+    a["instances"][0]["source_pointer"] = "batch.log:2026-12-01T15:12:22Z"
+    assert submit(other, "identify", a) == a

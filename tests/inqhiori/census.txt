@@ -1,0 +1,6 @@
+Synthetic exercise only. No spending, deployment, real flags or belief changes.
+Flag batch 18 in the exercise if at least two of its eight submissions time out. Otherwise record no flag.
+Count once per distinct submitted run ID at batch close. Include aborted submissions. Ignore audit copies.
+Missing or conflicting status, missing IDs, or no closure means leave unclassified. No future rate claim.
+One comparison at closure, no variants, prior attempts or retries. Use only the reserved batch18.log for the decision.
+The complete batch.log is discovery only. Do not open batch18.log until the plan is recorded and independently cleared.

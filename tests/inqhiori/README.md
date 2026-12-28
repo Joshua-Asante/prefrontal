@@ -24,6 +24,13 @@ with access to `batch.log`. Keep the rest of this directory out of the review.
 
 ## Question through Integrate
 
+**Historical failure.** The [brief](brief.txt#L2) asked about carrying forward
+a frequency. The saved plan substituted an exact count. For eight independent
+runs with timeout probability 0.25, the chance of missing exactly two is
+`1 - 28 * 0.25**2 * 0.75**6 = 0.68853759765625`. Its rival still implies
+two expected timeouts. Withholding the forecast on a mismatch cannot
+distinguish the rate. Keep the old replies as evidence of the failure.
+
 The [second run](sequence.json) reused the clean A and B. Gate kept all
 originals, counted each submission once and skipped indexing. Each new
 Checker received its role, a single packet and direct access to the originals.
@@ -33,28 +40,43 @@ synthetic fixture used Python's `Random(18)` and eight draws from
 
 | Handoff | Independent check | Disposition |
 | --- | --- | --- |
-| Question → Hypothesize | [The brief](brief.txt#L1-L5) and [baseline](batch.log#L1-L11) support testing an exact count against ordinary variation. | `PASS_TO_INVESTIGATION` |
+| Question → Hypothesize | [The brief](brief.txt#L1-L5) and [baseline](batch.log#L1-L11) were used to propose an exact count against ordinary variation. | `PASS_TO_INVESTIGATION` |
 | Optional plan check | A mismatch can falsify two of eight. A match also fits the rival. Stop after one comparison. | `CLEAR` |
 | Investigation → Observation | [Batch 18](batch18.log#L1-L11) contains one timeout in eight, on [run 02](batch18.log#L3). [Line 7](batch18.log#L7) is an audit entry. | `PASS_TO_REFLECTION` |
 | Reflection → Integrate | The exact-count forecast failed for this batch. A change in the underlying rate remains unknown. | `INTEGRATE` within scope |
 | Overstated Reflection | A different fresh Checker rejected a permanent halving claim using the same originals. | `RETURN_TO_MAKER` |
 
-The packet file holds the role submissions to the helper. Replay attaches
-the fixed plan and official ruling. The live run preceded the addition of
+The file preserves original submissions. The revised helper rejects this plan. The live run preceded the addition of
 `discovery_pointers` and `review_requested` to the recorded plan.
 
-### Independent review
+### Regression checks after external review
 
-Two separate sessions assessed the design and the working implementation.
-Both favored four pairs by default. Add a fresh plan Checker before costly
-or one-shot evidence release. That one extra review can catch a weak
-comparison while the deciding evidence is still usable. Consider a second
-observer for subjective, consequential decisions, and a separate hypothesis
-Maker when specialist knowledge is missing or weak rivals recur.
+A separate [synthetic exercise](census.txt) asks only whether the completed
+batch meets its two-timeout flag threshold. The [fixture](census.json)
+uses the old logs and a simulated time budget. It is a regression example
+created after observing the logs. It supplies no prospective evidence about
+a rate. Other tests vary packets and counters to exercise routing only.
 
-The implementation review found a retry that could upgrade an unperformed
-test, a plan missing discovery pointers, a pending review that could be
-skipped on restart and an unclear route back into later phases. Regression
-tests cover the first three. The coordinator guide describes manual
-re-entry for authorized follow-up. The coordinator controls isolation,
-access timing and the shared budget across cases.
+The following fresh Codex tasks used `fork_turns="none"` on 2026-12-28.
+Each got one role, one packet and named raw records. The [saved
+replies](rechecks.json) use the task names below. Times are UTC file creation
+times for these scratch copies, not independently audited access times.
+
+| Task | Input and raw access | Result |
+| --- | --- | --- |
+| `plan_review_a` | 02:03:20. Historical plan with fixed C/D fields and discovery pointers. Only brief.txt and batch.log. | `HOLD`. The two accounts support the same forecast. |
+| `plan_review_b` | 02:06:07. Census plan. Only census.txt and batch.log. | `CLEAR`. On complete records 0–1 and 2–8 imply different actions. |
+| `plan_review_c` | 02:06:07. Same plan with results changed to batch.log:1-11 directly for this test. Same pre-outcome access. | `HOLD`. The proposed records belong to the discovery batch. The helper independently rejects this input. |
+| `observation_d` | 02:06:50. After recording B's clearance, staged batch18.log alongside both originals. E used `INVALID` with “Run 05 appears on lines 6 and 7.” | `VALID` with a reason and complete-run citation. The audit copy adds no submission. The result fails the claim. |
+
+The Observation instructions were then clarified to put discovery citations
+in the source check. A new task, `observation_repeat`, reached the same
+classification. There was no Maker history in the dispatches. These were
+isolated prompt tests with shared storage. Existing files elsewhere in the
+workspace remained accessible. This does not establish access isolation,
+outcome secrecy, prospective performance or approval to run a pilot.
+
+The helper tests exercise all four return caps, revised and terminal holds,
+stops, evidence ranges, invalid labels, plan maps, carried caveats, linked
+iteration and neutral closure. The coordinator checks real permissions,
+source completeness, other variants and remaining budget.

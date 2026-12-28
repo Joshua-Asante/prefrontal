@@ -2,9 +2,11 @@
 
 import argparse
 import json
+import math
+import posixpath
 import re
 import sys
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 
@@ -31,8 +33,7 @@ def identify(a):
     require(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", a["pattern_label"]), "invalid slug")
     require(isinstance(a["instances"], list) and len(a["instances"]) >= 2,
             "two observations required")
-    for item in a["instances"]:
-        fields(item, ("source_pointer", "raw_excerpt"))
+    evidence(a["instances"])
 
 
 def notice(a, b):
@@ -64,26 +65,57 @@ def notice(a, b):
         require(len(events) >= 2, "cannot pass fewer than two distinct events")
 
 
-# The coordinator owns the directory. Each step has one write, except for a
-# single correction of each pair. Gate and the plan are separate, fixed records.
 PAIRS = [
     ("identify", "notice", "A", "B", "PASS_TO_GATE"),
     ("question", "hypothesize", "C", "D", "PASS_TO_INVESTIGATION"),
     ("investigation", "observation", "E", "F", "PASS_TO_REFLECTION"),
     ("reflection", "integrate", "G", "H", None),
 ]
-PHASES = [phase for pair in PAIRS for phase in pair[:2]] + ["gate", "plan", "plan-check", "close"]
+MAKERS = {pair[0] for pair in PAIRS}
+PHASES = [phase for pair in PAIRS for phase in pair[:2]] + [
+    "gate", "plan", "plan-check", "close", "start",
+]
+FINDINGS = {
+    "VALID": {"SUPPORTED_IN_SCOPE", "FALSIFIED_IN_SCOPE", "PRACTICALLY_NULL", "AMBIGUOUS"},
+    "INVALID": {"INVALID"},
+    "NOT_RUN": {"NOT_RUN"},
+}
+NULLS = {"AMBIGUOUS", "PRACTICALLY_NULL"}
+TARGETS = {"identify": 0, "question": 1, "hypothesize": 1, "investigation": 2}
+ACTIONS = ("pass", "fail", "uncertain")
 
 
 def read(path):
     return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
 
 
-def next_step(case):
-    """Recover the next legal transition, including after a coordinator restart."""
+def write(path, obj):
+    output = json.dumps(obj, indent=2, allow_nan=False)
+    with path.open("x", encoding="utf-8") as f:
+        f.write(output + "\n")
+    return output
+
+
+def next_step(case, history):
+    """Recover the next write from immutable submissions. None means terminal."""
     require(not (case / "closed.txt").exists(), "candidate closed")
-    accepted = {}
-    for maker, checker, left, right, advance in PAIRS:
+    accepted = history["carried"].copy()
+    for maker, checker, left, right, advance in PAIRS[history["resume"]:]:
+        if maker == "investigation":
+            for revision, suffix in enumerate(("", "2"), 1):
+                path = case / f"plan{suffix}.json"
+                if not path.exists():
+                    return "plan", path, revision, accepted
+                accepted["plan"] = read(path)
+                if not accepted["plan"]["review_requested"]:
+                    break
+                review = case / f"plan-check{suffix}.json"
+                if not review.exists():
+                    return "plan-check", review, revision, accepted
+                if read(review)["review"] == "CLEAR":
+                    break
+            else:
+                return None, None, 2, accepted
         for attempt in (1, 2):
             submission = case / f"{left}{attempt}.json"
             reply = case / f"{right}{attempt}.json"
@@ -96,21 +128,74 @@ def next_step(case):
             verdict = accepted[checker]["verdict"]
             if verdict == "RETURN_TO_MAKER" and attempt == 1:
                 continue
-            require(advance is not None and verdict == advance, "candidate closed")
+            if verdict != advance:
+                return None, None, attempt, accepted
             break
-        # Neither passing Notice nor proposing a hypothesis completes the next step.
-        if checker in ("notice", "hypothesize"):
-            step = "gate" if checker == "notice" else "plan"
-            path = case / f"{step}.json"
-            if not path.exists():
-                return step, path, 1, accepted
-            accepted[step] = read(path)
-            if step == "plan" and accepted[step]["review_requested"]:
-                review = case / "plan-check.json"
-                if not review.exists():
-                    return "plan-check", review, 1, accepted
-                require(read(review)["review"] == "CLEAR", "plan on hold")
+        if checker == "notice":
+            gate = case / "gate.json"
+            if not gate.exists():
+                return "gate", gate, 1, accepted
+            accepted["gate"] = read(gate)
+            if accepted["gate"]["overrun"]:
+                return None, None, 1, accepted
     raise ValueError("candidate closed")
+
+
+def new_history(case):
+    return {"case": str(case), "resume": 0, "carried": {}, "prior_attempts": 0,
+            "prior_nulls": 0, "attempt_limit": None, "used": []}
+
+
+def history_for(case):
+    history = read(case / "case.json")
+    require(history["case"] == str(case), "use the original case directory")
+    return history
+
+
+def start(case, parent, prior_attempts, prior_nulls):
+    """Reserve one serial continuation per parent. Never take counts from a Maker."""
+    require(not any(case.iterdir()), "start requires an empty case")
+    history = new_history(case)
+    if parent is not None:
+        parent = parent.resolve()
+        previous = history_for(parent)
+        step, _, _, accepted = next_step(parent, previous)
+        require(step is None, "parent is still open")
+        history.update(parent=str(parent), used=previous["used"],
+                       prior_attempts=previous["prior_attempts"], prior_nulls=previous["prior_nulls"],
+                       attempt_limit=previous["attempt_limit"])
+        if accepted.get("gate", {}).get("overrun"):
+            history["used"] = discovery(parent, previous, accepted)
+        else:
+            final = accepted.get("integrate", {})
+            require(final.get("verdict") in ("ITERATE", "INTEGRATE_AND_ITERATE"),
+                    "no follow-up recommended")
+            plan = accepted["plan"]
+            history["used"] = plan["discovery_pointers"] + [plan["terms_pointer"], plan["results_pointer"]]
+            history["prior_attempts"] += 1
+            history["prior_nulls"] += int(accepted["reflection"]["finding"] in NULLS)
+            history["attempt_limit"] = plan["attempt_limit"]
+            history["resume"] = TARGETS[final["next_phase"]]
+            if history["resume"] >= 1:
+                for key in ("identify", "notice", "gate"):
+                    history["carried"][key] = accepted[key]
+            if history["resume"] == 2:
+                for key in ("question", "hypothesize"):
+                    history["carried"][key] = accepted[key]
+    for key, count in (("prior_attempts", prior_attempts), ("prior_nulls", prior_nulls)):
+        if count is not None:
+            require(type(count) is int and count >= history[key], "cannot lower recorded counts")
+            history[key] = count
+    require(history["prior_nulls"] <= history["prior_attempts"], "invalid history")
+    require(history["prior_nulls"] < 3, "three null or ambiguous results")
+    require(history["attempt_limit"] is None or history["prior_attempts"] < history["attempt_limit"],
+            "attempt limit reached")
+    if parent is not None:
+        link = parent / "child.json"
+        if not link.exists():
+            write(link, {"case": str(case)})
+        require(read(link)["case"] == str(case), "parent already has a continuation")
+    write(case / "case.json", history)
 
 
 def evidence(items):
@@ -123,58 +208,192 @@ def distinct(a, b):
     require(a.strip().casefold() != b.strip().casefold(), "no distinguishing contrast")
 
 
-def plan(p, accepted):
-    fields(p, ("date", "terms_pointer", "test", "measure", "decision_rule", "responses",
-               "limits", "results_pointer"), ("prior_attempts", "prior_nulls"))
+def span(pointer, *, discovery=False):
+    """Compare inclusive line ranges. An opaque discovery locator reserves its entire source."""
+    match = re.fullmatch(r"([^:]+?)(?::([0-9]+)(?:[-–]([0-9]+))?)?", pointer)
+    if discovery:
+        # A and C may cite timestamps or record IDs. Never add a file-format gate at Identify.
+        source = posixpath.normpath(pointer.split(":", 1)[0].strip().replace("\\", "/"))
+        if not match or source != match.group(1):
+            return source, 1, math.inf
+    require(match, "use source, source:line or source:first-last")
+    source, first, last = match.groups()
+    require(discovery or source == source.strip() and source and "\\" not in source and
+            all(part not in ("", ".", "..") for part in source.split("/")),
+            "use one canonical source ID")
+    lo, hi = (int(first), int(last or first)) if first else (1, math.inf)
+    if discovery and not 0 < lo <= hi:
+        return source, 1, math.inf
+    require(0 < lo <= hi, "invalid source range")
+    return source, lo, hi
+
+
+def within(pointer, container):
+    a, lo, hi = span(pointer)
+    b, first, last = span(container)
+    return a == b and first <= lo <= hi <= last
+
+
+def discovery(case, history, accepted):
+    # Include dropped and returned citations too. A corrected packet cannot unsee a record.
+    pointers = list(history["used"])
+    if "plan" in accepted:
+        pointers.extend(accepted["plan"]["discovery_pointers"])
+        pointers.append(accepted["plan"]["terms_pointer"])
+    for name, key in (("A", "instances"), ("C", "evidence")):
+        for attempt in (1, 2):
+            path = case / f"{name}{attempt}.json"
+            if path.exists():
+                pointers.extend(item["source_pointer"] for item in read(path)[key])
+    if "question" in accepted:
+        pointers.extend(i["source_pointer"] for i in accepted["question"]["evidence"])
+    return list(dict.fromkeys(pointers))
+
+
+def check_design(p):
+    responses = p["responses"]
+    fields(responses, ACTIONS)
+    distinct(responses["pass"], responses["fail"])
+    claim, rival, limits = p["under_claim"], p["under_rival"], p["error_limits"]
+    if limits == "logical":
+        require((claim, rival) == ("pass", "fail"), "logical test must separate both accounts")
+        return
+    fields(limits, (), ("false_pass", "false_fail"))
+    for chances in (claim, rival):
+        fields(chances, (), ACTIONS)
+    for obj in (limits, claim, rival):
+        require(all(type(x) in (float, int) and 0 <= x <= 1 for x in obj.values()),
+                "probabilities must be in [0,1]")
+    for chances in (claim, rival):
+        require(math.isclose(sum(chances.values()), 1), "probabilities must sum to one")
+    require(claim["pass"] > rival["pass"] and rival["fail"] > claim["fail"],
+            "responses do not distinguish the accounts")
+    for outcome, chances in (("pass", rival), ("fail", claim)):
+        risk = chances[outcome]
+        if responses["uncertain"].strip().casefold() == responses[outcome].strip().casefold():
+            risk += chances["uncertain"]
+        require(risk <= limits["false_" + outcome] + 1e-12, "wrong-action risk exceeds limit")
+
+
+def plan(p, accepted, case, history):
+    other = ["attempt_limit", "responses", "under_claim", "under_rival", "error_limits"]
+    if "discovery_ranges" in p:
+        other.append("discovery_ranges")
+    fields(p, ("date", "terms_pointer", "test", "measure", "decision_rule", "limits",
+               "results_pointer"), other)
     date.fromisoformat(p["date"])
-    require(type(p["prior_attempts"]) is int and type(p["prior_nulls"]) is int
-            and 0 <= p["prior_nulls"] <= p["prior_attempts"] and p["prior_nulls"] < 3,
-            "invalid history or stopped framing")
-    # Bind the exact decision and rival predictions. The Maker cannot restate them.
-    for key in ("question", "decision", "scope"):
+    require(type(p["attempt_limit"]) is int and history["prior_attempts"] < p["attempt_limit"],
+            "invalid or exhausted attempt limit")
+    require(history["attempt_limit"] is None or p["attempt_limit"] <= history["attempt_limit"],
+            "cannot increase the shared attempt limit")
+    check_design(p)
+    p["discovery_pointers"] = discovery(case, history, accepted)
+    source, first, last = span(p["results_pointer"])
+    windows = p.get("discovery_ranges", [])
+    require(isinstance(windows, list) and all(isinstance(i, str) for i in windows),
+            "expected discovery ranges")
+    seen = [span(i, discovery=True) for i in p["discovery_pointers"]]
+    ranges = [span(i) for i in windows]
+    for other, lo, hi in seen + ranges + [span(p["terms_pointer"])]:
+        require(source != other or last < lo or hi < first, "results overlap discovery or terms")
+    for other, lo, hi in seen:
+        if source == other:
+            require(any(file == source and a <= lo <= hi <= b for file, a, b in ranges),
+                    "shared source requires complete discovery ranges and separate reserved results")
+    p["discovery_pointers"] = list(dict.fromkeys(p["discovery_pointers"] + windows))
+    for key in ("prior_attempts", "prior_nulls"):
+        p[key] = history[key]
+    for key in ("question", "decision", "scope", "base_rate_note", "exclusions", "known_gaps"):
         p[key] = accepted["question"][key]
-    p["discovery_pointers"] = [i["source_pointer"] for i in accepted["question"]["evidence"]]
     for key in ("hypothesis", "rival", "prediction", "rival_prediction", "falsifier"):
         p[key] = accepted["hypothesize"][key]
-
-
-FINDINGS = {
-    "VALID": {"SUPPORTED_IN_SCOPE", "FALSIFIED_IN_SCOPE", "PRACTICALLY_NULL", "AMBIGUOUS"},
-    "INVALID": {"INVALID"},
-    "NOT_RUN": {"NOT_RUN"},
-}
 
 
 def integrate(p, accepted):
     verdict = p.get("verdict")
     update = verdict in ("INTEGRATE", "INTEGRATE_AND_ITERATE")
     iterate = verdict in ("ITERATE", "INTEGRATE_AND_ITERATE")
-    require(update or iterate, "invalid final disposition")
+    require(update or iterate or verdict == "RECORD_UNRESOLVED", "invalid final disposition")
     keys = ["verdict", "source_check"]
     if update:
         keys += ["bounded_update", "unchanged"]
     if iterate:
         keys += ["next_phase", "open_question"]
     fields(p, keys)
-    finding = accepted["reflection"]["finding"]
+    reflection, test = accepted["reflection"], accepted["plan"]
+    finding = reflection["finding"]
     if update:
-        require(finding in FINDINGS["VALID"] and finding != "AMBIGUOUS",
-                "no warranted belief update")
+        proposal = reflection["proposed_update"]
+        require(finding in FINDINGS["VALID"] and finding != "AMBIGUOUS"
+                and proposal.strip().casefold() != "none", "no warranted belief update")
+        require(p["bounded_update"] == proposal, "return any new or revised proposal to Reflection")
     if iterate:
-        require(p["next_phase"] in ("identify", "question", "hypothesize", "investigation"),
-                "invalid iteration target")
-        require(finding not in ("AMBIGUOUS", "PRACTICALLY_NULL")
-                or accepted["plan"]["prior_nulls"] < 2, "three null or ambiguous results")
+        require(p["next_phase"] in TARGETS, "invalid iteration target")
+        require(test["prior_nulls"] + int(finding in NULLS) < 3, "three null or ambiguous results")
+        require(test["prior_attempts"] + 1 < test["attempt_limit"], "attempt limit reached")
+    if verdict == "RECORD_UNRESOLVED":
+        require(finding in ("AMBIGUOUS", "INVALID", "NOT_RUN"), "finding is resolved")
+        p["mapped_response"] = test["responses"]["uncertain"]
+        p["official_verdict"] = reflection["official_verdict"]
+        p["test_status"] = accepted["observation"]["status"]
+    p["recommendation_only"] = True
 
 
-def validate(phase, p, accepted):
+def run_evidence(p, test, require_result):
+    evidence(p["evidence"])
+    pointers = [i["source_pointer"] for i in p["evidence"]]
+    require(all(within(i, test["results_pointer"]) or within(i, test["terms_pointer"])
+                for i in pointers), "citation outside the registered run or terms")
+    if require_result:
+        require(any(within(i, test["results_pointer"]) for i in pointers),
+                "cite the original deciding records")
+
+
+def investigation(p, accepted):
+    fields(p, ("execution", "deviations"), ("evidence",))
+    require(p["execution"] in ("COMPLETE", "INVALID", "NOT_RUN"), "invalid execution")
+    if "investigation" in accepted:
+        original = accepted["investigation"]
+        require(p["execution"] == original["execution"],
+                "documentation return cannot replace the original execution")
+        require(p["deviations"] == original["deviations"], "preserve original deviations")
+    run_evidence(p, accepted["plan"], p["execution"] == "COMPLETE")
+    p["plan"] = accepted["plan"]
+
+
+def observation(p, accepted):
+    keys = ["verdict", "source_check", "status", "observed", "denominator",
+            "comparison", "limits", "official_verdict"]
+    execution = accepted["investigation"]["execution"]
+    override = execution == "INVALID" and p.get("status") == "VALID"
+    if override:
+        keys += ["override_reason", "complete_run_pointer"]
+    fields(p, keys, ("evidence",))
+    require(p["verdict"] == "PASS_TO_REFLECTION", "invalid observation verdict")
+    run_evidence(p, accepted["plan"], p["status"] == "VALID")
+    require(p["status"] in FINDINGS, "invalid test status")
+    if execution == "NOT_RUN":
+        require(p["status"] == "NOT_RUN", "cannot upgrade an unperformed test")
+    results = accepted["plan"]["results_pointer"]
+    if override:
+        require(p["complete_run_pointer"] == results and
+                p["override_reason"].strip().casefold() != "none",
+                "explain the override and cite the complete registered run")
+    if p["status"] != "VALID" and p["official_verdict"] != "none":
+        p["ruling_supported_by_valid_test"] = False
+
+
+def validate(phase, p, accepted, case, history):
     require(isinstance(p, dict), "expected one JSON object")
     if phase == "identify":
         identify(p)
     elif phase == "notice":
         notice(accepted["identify"], p)
     elif phase == "gate":
-        fields(p, ("delete", "simplify", "accelerate"))
+        fields(p, ("delete", "simplify", "accelerate"), ("identify_notice_seconds", "gate_seconds"))
+        for key in ("identify_notice_seconds", "gate_seconds"):
+            require(type(p[key]) in (int, float) and 0 < p[key] < math.inf, "invalid elapsed time")
+        p["overrun"] = p["gate_seconds"] * 10 > p["identify_notice_seconds"]
     elif phase == "question":
         fields(p, ("decision", "question", "scope", "answer_a", "answer_b", "known_gaps"),
                ("evidence",))
@@ -183,6 +402,8 @@ def validate(phase, p, accepted):
         anchors = accepted["notice"]["verified_instances"]
         require(any(all(i[k] == anchor[k] for k in i) for i in p["evidence"] for anchor in anchors),
                 "question must cite a confirmed observation")
+        p["base_rate_note"] = accepted["notice"]["base_rate_note"]
+        p["exclusions"] = accepted["gate"]["delete"]
     elif phase in ("hypothesize", "observation", "integrate") and p.get("verdict") in (
             "RETURN_TO_MAKER", "DISMISS"):
         fields(p, ("verdict", "source_check", "disposition_reason"))
@@ -193,29 +414,14 @@ def validate(phase, p, accepted):
         distinct(p["hypothesis"], p["rival"])
         distinct(p["prediction"], p["rival_prediction"])
     elif phase == "plan":
-        plan(p, accepted)
+        plan(p, accepted, case, history)
     elif phase == "plan-check":
         fields(p, ("review", "source_check"))
         require(p["review"] in ("CLEAR", "HOLD"), "invalid plan review")
     elif phase == "investigation":
-        fields(p, ("execution", "deviations"), ("evidence",))
-        require(p["execution"] in ("COMPLETE", "INVALID", "NOT_RUN"), "invalid execution")
-        if "investigation" in accepted:
-            require(p["execution"] == accepted["investigation"]["execution"],
-                    "documentation return cannot replace the original execution")
-        evidence(p["evidence"])
-        p["plan"] = accepted["plan"]
+        investigation(p, accepted)
     elif phase == "observation":
-        fields(p, ("verdict", "source_check", "status", "observed", "denominator",
-                   "comparison", "limits", "official_verdict"), ("evidence",))
-        require(p["verdict"] == "PASS_TO_REFLECTION", "invalid observation verdict")
-        evidence(p["evidence"])
-        require(p["status"] in FINDINGS, "invalid test status")
-        execution = accepted["investigation"]["execution"]
-        require(execution == "COMPLETE" or p["status"] == execution,
-                "cannot upgrade an invalid or missing test")
-        if p["status"] != "VALID":
-            require(p["official_verdict"] == "none", "broken or missing test supplies no verdict")
+        observation(p, accepted)
     elif phase == "reflection":
         fields(p, ("finding", "basis", "limits", "proposed_update", "dependencies",
                    "next_prediction"))
@@ -225,48 +431,83 @@ def validate(phase, p, accepted):
             require(p["proposed_update"] == "none", "unsupported belief change")
         p["plan"] = accepted["plan"]
         p["official_verdict"] = obs["official_verdict"]
+        p["test_status"] = obs["status"]
+        p["deviations"] = accepted["investigation"]["deviations"]
+        p["observation_limits"] = obs["limits"]
         p["evidence"] = obs["evidence"]
+        if "ruling_supported_by_valid_test" in obs:
+            p["ruling_supported_by_valid_test"] = False
     elif phase == "integrate":
         integrate(p, accepted)
 
 
-def record(case, phase, raw, *, review_plan=False):
-    require(not review_plan or phase == "plan", "select plan review when recording the plan")
+def record(case, phase, raw, *, review_plan=False, exploratory=False, parent=None,
+           prior_attempts=None, prior_nulls=None):
+    require(not (review_plan or exploratory) or phase == "plan", "select review at plan only")
+    require(not (review_plan and exploratory), "conflicting review flags")
+    case = case.resolve()
     case.mkdir(mode=0o700, parents=True, exist_ok=True)
-    expected, target, attempt, accepted = next_step(case)
+    if phase == "start":
+        return start(case, parent, prior_attempts, prior_nulls)
+    require(parent is None and prior_attempts is None and prior_nulls is None, "set history only at start")
+    new = not (case / "case.json").exists()
+    if new:
+        require(not any(case.iterdir()), "missing case history, do not copy records")
+    history = new_history(case) if new else history_for(case)
+    expected, target, attempt, accepted = next_step(case, history)
+    require(expected is not None, "candidate closed")
     if phase == "close":
-        require(attempt == 2 and expected in {pair[0] for pair in PAIRS},
-                "no outstanding Maker return")
+        require(not new, "no open case")
+        reason = json.loads(raw, object_pairs_hook=unique_keys)
+        fields(reason, ("reason",))
+        outcome = "DISMISS" if attempt == 2 and expected in MAKERS else "STOP"
         with (case / "closed.txt").open("x", encoding="utf-8") as f:
-            f.write(f"DISMISS — No correction supplied on return to {expected}.\n")
+            f.write(f"{outcome} before {expected} — {reason['reason']}\n")
         return
 
     require(phase == expected, f"expected {expected}")
     packet = json.loads(raw, object_pairs_hook=unique_keys)
-    validate(phase, packet, accepted)
+    submitted = packet.copy() if isinstance(packet, dict) else None
+    validate(phase, packet, accepted, case, history)
     if phase == "plan":
-        packet["review_requested"] = review_plan
+        if attempt == 2:
+            require(not exploratory, "review still required after HOLD")
+            require(packet["attempt_limit"] <= accepted["plan"]["attempt_limit"],
+                    "cannot increase the shared attempt limit")
+        packet["review_requested"] = not exploratory
+    if attempt == 2 and (phase in MAKERS or phase == "plan"):
+        previous = accepted[phase]
+        # Compare submitted fields only. Derived context can grow after a hold.
+        require(any(previous.get(k) != v for k, v in submitted.items())
+                or ("discovery_ranges" in previous and "discovery_ranges" not in submitted),
+                "identical resubmission")
+    if phase == "plan":
+        packet["recorded_at"] = datetime.now(timezone.utc).isoformat()
     if attempt == 2 and packet.get("verdict") == "RETURN_TO_MAKER":
         packet["verdict"] = "DISMISS"
         packet["disposition_reason"] = "Return already used. " + packet["disposition_reason"]
     if phase == "notice":
         packet["effort_record"] = dict.fromkeys(packet["effort_record"], attempt)
-    output = json.dumps(packet, indent=2)
-    with target.open("x", encoding="utf-8") as f:
-        f.write(output + "\n")
-    return output
+    if new:
+        write(case / "case.json", history)
+    return write(target, packet)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case", type=Path)
     parser.add_argument("phase", choices=PHASES)
-    parser.add_argument("--review-plan", action="store_true",
-                        help="require an independent plan check before accepting execution")
+    review = parser.add_mutually_exclusive_group()
+    review.add_argument("--review-plan", action="store_true", help="require a plan check (default)")
+    review.add_argument("--exploratory", action="store_true",
+                        help="waive review only for free, read-only exploration without commitments")
+    parser.add_argument("--parent", type=Path, help="continue a terminal case at start")
+    parser.add_argument("--prior-attempts", type=int, help="include outside attempts at start")
+    parser.add_argument("--prior-nulls", type=int, help="include outside nulls at start")
     args = parser.parse_args()
     try:
-        raw = None if args.phase == "close" else sys.stdin.buffer.read()
-        output = record(args.case, args.phase, raw, review_plan=args.review_plan)
+        raw = None if args.phase == "start" else sys.stdin.buffer.read()
+        output = record(raw=raw, **vars(args))
         if output is not None:
             print(output)
     except (OSError, ValueError, KeyError, TypeError) as error:
