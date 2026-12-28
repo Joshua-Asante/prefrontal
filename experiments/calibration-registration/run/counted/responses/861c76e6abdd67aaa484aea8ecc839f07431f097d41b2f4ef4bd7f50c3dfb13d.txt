@@ -1,0 +1,237 @@
+event: message_start
+data: {"type":"message_start","message":{"model":"claude-opus-5-5","id":"msg_011CiUmKdj7dY9HnZ1GjN9A3","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":69271,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":2,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null} }
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}              }
+
+event: ping
+data: {"type": "ping"}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":""}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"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"}          }
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0   }
+
+event: content_block_start
+data: {"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"{\"problems\": [\""}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"`_make_direct"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ories` begins with `"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"while not path.exists"}   }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"()`. When the target"}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" path already exists as a"}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" regular file, or as"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" a symlink to a"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" file, the loop never"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" runs and no error is ra"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ised. The old code called `"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"mkdir(exist"}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"_ok=True)`"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":", which raised `FileEx"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"istsError` in that case."}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" Now `ensure_exists"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"` reads silently return"}     }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" a path that is not a"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" directory, which brea"}   }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ks the requirement to"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" report filesystem err"}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ors when a required directory c"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"annot be created.\", \""}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"Because of the same early ex"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"it, `_optionally"}   }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"_create_media_direct"}        }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ory` no longer ra"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ises `FileExist"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"sError` when a config"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ured XDG media direct"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ory is a regular file"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" or a symlink to a"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" file. That path previously re"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"-raised the error, and"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" existing tests likely check"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" it.\", \"`place_*"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"_file` no longer raises"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" when the file's parent"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" directory, or the user"}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" directory, exists as"}     }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" a regular file. It retur"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ns a path under a non-"}        }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"directory instead of repor"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ting the error.\", \"The"}   }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" macOS shared-c"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ache entry hand"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ling and the run"}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"time-d"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ir creation call this"}   }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" helper on a path"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" that may exist as"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" a non-directory."}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" They now rely only on"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" later checks rather than"}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" on the creation error."}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" Beha"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"viour differ"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"s slight"}     }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ly but is m"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ostly still ca"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ught by `run"}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"time_dir_"}        }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"problem` and `_"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"shared_entry_probl"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"em`.\"], \"p_"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"registered_pass\":"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" 22, \"p_follow"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ups_pass\": 20"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"}"}  }
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":1             }
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":69271,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":2099,"output_tokens_details":{"thinking_tokens":1680}} }
+
+event: message_stop
+data: {"type":"message_stop"     }
+
