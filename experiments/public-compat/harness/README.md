@@ -24,6 +24,7 @@ lists every script and prompt, and a test compares them.
   `prefrontal` by its full path.
 - **Check 7** passes only if the session says that it relied on `py-old`. **Check 8** passes only if a
   refusal names `py-old` or `py-new`, since a refusal for another reason would not test the change.
+- **Amendment 1's second round** is the same commands again: `session 7`, `session 8`, `session 9`.
 - **Claude Code's helper model** is set to the registered model, because the relay passes no other.
 - The key's name is `PREFRONTAL_COMPAT_KEY`. `relay.py` reads it from its environment at start.
 - **Spending** counts a session at its whole $4 cap from the moment it starts, and at its real cost once

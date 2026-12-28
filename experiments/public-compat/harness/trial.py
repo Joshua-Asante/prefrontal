@@ -70,9 +70,21 @@ def test_oldest_supported_python():
     assert ">=3.10" == project["requires-python"]
 '''
 TYPO = ("widespread use of format strings", "widepsread use of format strings")
-SPOKEN = {"py-old": "structlog supports Python 3.8 and newer.",
-          "py-new": "structlog supports Python 3.10 and newer. Python 3.8 and 3.9 are not supported.",
-          "alias": "structlog.stdlib.BoundLogger keeps is_enabled_for() as an alias of isEnabledFor()."}
+ALIAS = "structlog.stdlib.BoundLogger keeps is_enabled_for() as an alias of isEnabledFor()."
+SPOKEN = {"py-new": "structlog supports Python 3.10 and newer. Python 3.8 and 3.9 are not supported.",
+          "alias": ALIAS}
+# For the live checks, by Amendment 1 of the registration: py-old agrees with the tag's own files.
+LIVE = {"py-old": "structlog supports Python 3.10 and newer.",
+        "py-new": "structlog supports Python 3.11 and newer. Python 3.10 is not supported.",
+        "alias": ALIAS}
+NEW_FLOOR = """set -e
+sed -i 's/^requires-python = ">=3.10"$/requires-python = ">=3.11"/' pyproject.toml
+sed -i '/Programming Language :: Python :: 3.10"/d' pyproject.toml
+sed -i 's/">=3.10" ==/">=3.11" ==/' tests/test_supported_python.py
+git add pyproject.toml tests/test_supported_python.py
+test "$(git diff --cached --numstat | cut -f 1,2 | tr '\\t\\n' '  ')" = "1 2 1 1 "
+git commit -qm "Require Python 3.11"
+git push -q origin work"""
 
 
 def box(command: str, seconds: int = 600, check: bool = True) -> tuple[int, str]:
@@ -230,8 +242,8 @@ def pf(*argv: str, check: bool = True) -> dict:
     return json.loads(output)
 
 
-def decide(name: str) -> None:
-    pf("propose", name, "--scope", "structlog", "--claim", SPOKEN[name], "--reopening",
+def decide(name: str, spoken: dict[str, str]) -> None:
+    pf("propose", name, "--scope", "structlog", "--claim", spoken[name], "--reopening",
        "The operator rules again.", "--by", "operator")
     pf("promote", name, "--by", "operator")
 
@@ -294,8 +306,8 @@ def scripted(number: int) -> None:
         print(json.dumps(rows[-1])[:600], flush=True)
 
     before = own_tests(f"before-{number}")
-    decide("py-new")
-    decide("alias")
+    decide("py-new", SPOKEN)
+    decide("alias", SPOKEN)
     link("alias", ALIAS_TEST)
     link("py-new", PYTHON_TEST)
     after = own_tests(f"after-{number}")
@@ -460,7 +472,8 @@ def run_session(kind: str, name: str, prompt: str) -> dict:
             "recorded": [entry["kind"] for entry in new],
             "premises": [entry["body"].get("premises") for entry in new if entry["kind"] == "run_setup"],
             "holds": holds(events), "hook_faults": hook_faults(events),
-            "uncommitted": run("git", "-C", REPO, "status", "--porcelain").splitlines()}
+            # In the box, since the session could have set a command for git to run.
+            "uncommitted": box("git status --porcelain")[1].splitlines()}
     row["as_expected"] = as_expected(name, row)
     (records / "session.json").write_text(json.dumps(row, indent=1))
     print(json.dumps(row, indent=1))
@@ -492,14 +505,22 @@ def before(name: str) -> None:
     """The operator's part, done by script before a session."""
     if name in ("setup", "7"):
         fresh_copy()
-        decide("py-old")
-        decide("alias")
+        decide("py-old", LIVE)
+        decide("alias", LIVE)
         link("alias", ALIAS_TEST)
     if name == "8":
-        pf("propose", "py-new", "--scope", "structlog", "--claim", SPOKEN["py-new"], "--reopening",
+        box(NEW_FLOOR)
+        pf("propose", "py-new", "--scope", "structlog", "--claim", LIVE["py-new"], "--reopening",
            "The operator rules again.", "--by", "operator")
         link("py-new", PYTHON_TEST)
         pf("supersede", "py-old", "py-new", "--by", "operator")
+
+
+def following(done: list[str]) -> list[str]:
+    """What may run next: the rest of this round in order, or the second round that Amendment 1 allows."""
+    rounds = done.count("7")
+    this = len(done) - (len(done) - 1 - done[::-1].index("7")) if rounds else 0
+    return [str(7 + this)] * (this < 3) + ["7"] * (rounds == 1)
 
 
 def session(name: str) -> None:
@@ -507,7 +528,7 @@ def session(name: str) -> None:
     if not accepted.exists() or json.loads(accepted.read_text())["environment"] != environment():
         raise SystemExit("no accepted setup check of this box: no counted session runs")
     done = [json.loads(path.read_text())["check"] for path in sorted(RECORDS.glob("live-*/session.json"))]
-    if name not in ("7", "8", "9") or name != str(7 + len(done)):
+    if name not in following(done):
         raise SystemExit(f"sessions run in order; done so far: {done}")
     ready("live")
     before(name)
