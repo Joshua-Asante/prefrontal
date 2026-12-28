@@ -417,6 +417,13 @@ fails. The action is fixed before the result is in.
   different case, which he has not chosen. The result is in
   [experiments/ai-agents-replay/RESULTS.md](../experiments/ai-agents-replay/RESULTS.md). This does not
   change goal 4's done check.
+- **Ruling (2026-12-28), a compatibility trial on structlog:** in a Claude project thread, asked "Approve the
+  structlog trial with its $20 limit?", Joshua chose "Approve, fix the defect first", the recommended
+  option. So a false pass in `prefrontal rerun` is fixed in its own pull request, and then the nine
+  checks in [experiments/public-compat/REGISTRATION.md](../experiments/public-compat/REGISTRATION.md) may
+  run, with structlog's code only in isolated copies on his PC. The trial finds what breaks on a real
+  public project. It does not test whether Prefrontal helps, so it is not the trial on an independent
+  codebase, which still needs a case. This does not change goal 4's done check.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 

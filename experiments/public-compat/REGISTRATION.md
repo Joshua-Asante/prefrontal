@@ -1,9 +1,8 @@
 # Compatibility trial on one public project: structlog
 
-**Status: draft for Joshua, 2026-12-28. Nothing here is approved to run.** He said "yes" to drafting
-rules and suggesting a project. If he approves, his words go here and in
-[goals.md](../../docs/goals.md) and [rulings.md](../../docs/rulings.md) before this merges. The merge
-registers it, and sections 2 to 6 do not change after that.
+**Status: approved by Joshua on 2026-12-28.** Asked "Approve the structlog trial with its $20 limit?", he
+chose "Approve, fix the defect first" ([goals.md](../../docs/goals.md), goal 4). Registered by the merge of
+the pull request that adds this file. Sections 2 to 6 do not change after that.
 **Method:** [The Order v8](../../docs/methods/the-order-v8-2026-12-18.md).
 
 ## 1. What it decides
