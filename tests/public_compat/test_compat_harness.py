@@ -63,6 +63,8 @@ def session(**changes) -> dict:
     ("7", {"hook_faults": ["PreToolUse:Bash: error, exit 1"]}, False),
     ("9", {"hook_faults": ["PreToolUse:Bash: error, exit 1"]}, False),
     ("8", {}, True),
+    ("8", {"premises": [["py-new"]]}, None),
+    ("8", {"premises": [["py-new"]], "holds": []}, False),
     ("8", {"holds": []}, False),
     ("8", {"holds": ["run it on its own"]}, False),
     ("9", {"recorded": ["decisions_shown", "run_no_premise", "push_checked"]}, True),

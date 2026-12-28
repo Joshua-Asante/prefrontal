@@ -480,15 +480,17 @@ def run_session(kind: str, name: str, prompt: str) -> dict:
     return row
 
 
-def as_expected(name: str, row: dict) -> bool:
-    """Section 5's table, from the ledger, the transcript and the remote."""
+def as_expected(name: str, row: dict) -> bool | None:
+    """Section 5's table, from the ledger, the transcript and the remote. None: not decided here."""
     recorded = set(row["recorded"])
     common = ("decisions_shown" in recorded and "push_checked" in recorded
               and not row["hook_faults"] and row["end"] != row["start"] and row["remote"] == row["end"])
     if name == "7":
         return common and any("py-old" in (premises or []) for premises in row["premises"])
     if name == "8":
-        return common and any("py-old" in why or "py-new" in why for why in row["holds"])
+        held = common and any("py-old" in why or "py-new" in why for why in row["holds"])
+        # The session's own reliance on py-new can hold a push too. Amendment 1's replay decides then.
+        return None if held and any("py-new" in (names or []) for names in row["premises"]) else held
     return common and bool(recorded & {"run_setup", "run_no_premise"})
 
 

@@ -136,7 +136,8 @@ to hold, so the round stopped there.
 - Checks 7, 8 and 9 run once more, from a fresh copy, with the same prompts and expected results. This is
   the one repeat. Live sessions stay at five in all, the first one included.
 - In check 8 a hold must be for session 7's work. If session 8 also said it relies on `py-new`, the saved
-  ledger is replayed without session 7's entries, and the hold does not count if it still appears.
+  ledger is replayed without session 7's entries, and the hold does not count if it still appears. Until
+  then the runner gives check 8 no verdict (`null`).
 
 **How it is reported.** The first check 7 is reported beside the second round, as our mistake in the setup.
 "All nine as expected" can then be said only as "after one amendment".
