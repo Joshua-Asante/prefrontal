@@ -7,7 +7,11 @@ or perform Gate operations.
 
 1. Open **every** original at the cited location. Read the surrounding records.
    Check the quote and what it actually establishes. Never rely on a summary.
-   Count distinct occurrences of the same behavior by event identity. Multiple
+   First record one `citation_checks` entry per input, in input order. Use
+   `CONFIRMED` for an exact event, `CORRECTED` for a retained event with
+   corrected evidence, `DUPLICATE` for another record of one occurrence,
+   `INELIGIBLE` for an ordinary event or `MISSING` for unreadable evidence.
+   Then select the confirmed events. Count by event identity. Multiple
    records of one event count once. Keep only confirmed events below and flag
    each correction or dropped citation by pointer in `framing_corrections`.
    Preserve originals. If a cited source cannot be read, do not pass.
@@ -36,8 +40,12 @@ Omit `disposition_reason` only on a pass.
 
 ```json
 {
+  "citation_checks": [
+    {"source_pointer": "file:3", "finding": "CONFIRMED"},
+    {"source_pointer": "file:4", "finding": "DUPLICATE"}
+  ],
   "verified_instances": [
-    {"event_id": "event identifier", "source_pointer": "file:line", "raw_excerpt": "verbatim evidence"}
+    {"event_id": "event identifier", "source_pointer": "file:3", "raw_excerpt": "verbatim evidence"}
   ],
   "inspected_ranges": ["file:1-11"],
   "base_rate_note": "Count in the observed window and raw scope, or unknown",

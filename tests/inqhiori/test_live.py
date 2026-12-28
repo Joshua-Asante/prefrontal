@@ -22,9 +22,9 @@ def encoded(value):
 
 
 @pytest.fixture
-def rig(live, tmp_path, monkeypatch):
+def rig(live, tmp_path, monkeypatch, runs):
     channel = live.channel
-    records = json.loads((HERE / "dry-run.json").read_text())["clean"]
+    records = runs["clean"]
     records.update(json.loads((HERE / "census.json").read_text()))
     records["notice"]["inspected_ranges"] = ["batch.log:1-11"]
     records["plan"]["uncertain_triggers"] = "none"
@@ -88,6 +88,9 @@ def rig(live, tmp_path, monkeypatch):
     live.handoff.record(tmp_path, "start", None)
     link = MagicMock(spec=live.custody.Link)
     link.name = "fixture"
+    link.event.side_effect = lambda e: (dict(measurement_status="MEASURED", observed={"timeouts": 1},
+                                             denominator=8, checked_ranges=["batch18.log:1-11"])
+                                       if e.get("stage") == "tally" else None)
     runner = live.Controller(tmp_path, log, link=link, discovery=[original("batch.log")], terms=original("census.txt"),
                              reserved=("batch18.log:1-11", "fixed"))
     def grant(permission="RELEASE"):
@@ -248,3 +251,25 @@ def test_worker_timeout_revokes_and_stops(rig, live, monkeypatch):
         c.dispatch()
     assert current["removed"] and events[-1]["event"] == "revoked"
     assert (c.case / "closed.txt").exists() and not (c.case / "A1.json").exists()
+
+
+def test_only_launcher_selects_offline_memory_profile(live):
+    for mib in (2048, 4608):
+        worker = live.Session("offline", dict(phase="notice"), [live.Source("a", "v", "record")],
+                              {}, lambda _: None, 1, memory_mib=mib)
+        assert worker.memory_mib == mib and "memory_mib" not in worker.instructions
+    for mib in (True, 0, 2048.0, 9999999, "4608"):
+        with pytest.raises(ValueError, match="memory"):
+            live.channel.worker_memory(mib)
+
+
+def test_no_e_on_missing_or_incorrect_private_receipt(rig):
+    c, events, _, state, grant, link = rig
+    grant()
+    c.release()
+    c.dispatch()
+    link.event.side_effect = lambda _: None
+    with pytest.raises(ValueError, match="independent recount"):
+        c.dispatch()
+    assert not state.get("loaded") and state["removed"] and c.stopped
+    assert not any(e["event"] in ("packet_loaded", "tally_recorded") for e in events)

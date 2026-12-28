@@ -46,7 +46,7 @@ import channel, handoff
 case = channel.PrivateCase("census", archive)  # archive(name, bytes)
 handoff.record(case, "start", None, tier="full")
 # For each pending role supply only that phase's approved source texts.
-packet = channel.dispatch(case, programs, originals, grants, log)
+packet = channel.dispatch(case, programs, originals, grants, log, recount=private_count)
 ```
 
 - `programs` maps phase names to preapproved standalone Python source.
@@ -76,7 +76,10 @@ the start signal after input readiness and ends it on reply. Provisioning,
 input transfer and teardown have separate event times.
 
 Observation also defines `tally(data)`. Its first input contains only the
-role, originals and ordered `targets`. The supervisor commits the tally
+role, originals and ordered `targets`. Before dispatch, the supervisor
+obtains `private_count` from a separate reader of the authorized originals.
+Use the four-field object only for Observation. Keep it outside worker
+inputs. The supervisor checks equality and commits the tally
 through the helper before sending `packets.investigation` and `tally` to
 the same worker. Acknowledgement precedes comparison. See
 [Observation](observation.md) for the schema. An interrupted tally cannot

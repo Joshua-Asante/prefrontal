@@ -4,7 +4,10 @@ import json
 import re
 from datetime import datetime, timedelta
 
+import forms
 import handoff
+import layouts
+import rehearsal
 from forms import PRIOR, TERMS, RESULT, STOP
 
 PASS = "PASS_TO_GATE"
@@ -59,8 +62,30 @@ def identical(a, b):
     return json.dumps(a, sort_keys=True, allow_nan=False) == json.dumps(b, sort_keys=True, allow_nan=False)
 
 
+def citation_checks(a, text):
+    """Derive a finding for every citation before any filtering or verdict."""
+    rows = {f"past.log:{n}": (j, v) for n, j, v in read_jobs(text)}
+    kept, checks = set(), []
+    for item in a["instances"]:
+        ptr = item["source_pointer"]
+        if ptr not in rows:
+            result = "MISSING"
+        else:
+            job, count = rows[ptr]
+            if count in ("0", "?"):
+                result = "INELIGIBLE"
+            elif job in kept:
+                result = "DUPLICATE"
+            else:
+                kept.add(job)
+                result = "CONFIRMED" if item["raw_excerpt"] == f"job={job} retries={count}" else "CORRECTED"
+        checks.append(dict(source_pointer=ptr, finding=result))
+    return checks
+
+
 def notice(p, a, text):
-    handoff.notice(a, p)
+    if p["citation_checks"] != citation_checks(a, text):
+        return False
     original = quotes(PRIOR, text)
     jobs = list(read_jobs(text))
     by_line = {r["source_pointer"]: r["raw_excerpt"] for r in original}
@@ -78,18 +103,12 @@ def notice(p, a, text):
     if ({i["event_id"] for i in confirmed} != events or p["inspected_ranges"] != [window]
             or p["base_rate_note"] != f"{window} {len(positive)} of {total}"):
         return False
-    edits = p["framing_corrections"].lower()
-    kept = {i["source_pointer"] for i in confirmed}
-    changed = {ptr for ptr, raw in cited.items() if ptr not in kept or raw != by_line.get(ptr)}
-    if any(not re.search(re.escape(ptr) + r"(?![0-9])", edits) for ptr in changed):
+    keep = [c["source_pointer"] for c in p["citation_checks"] if c["finding"] in ("CONFIRMED", "CORRECTED")]
+    if [r["source_pointer"] for r in confirmed] != keep:
         return False
-    pattern = p["neutral_pattern"].lower()
-    framed = "caused" in a["observable_pattern"].lower()
-    amount = len(events)
-    count = ("no|zero|0", "one|1", "two|2")[amount]
-    return (bool(re.fullmatch(f"({count}) (distinct )?jobs? (had|with|have|has) retries[.]?", pattern))
-            and (bool(re.fullmatch(r"(cause|causal framing) and fix removed[.]?", edits)) if framed else bool(changed) or edits == "none")
-            and p["consequence_if_unchanged"] == "More retries possible. Impact unknown")
+    count = ("no|zero|0", "one|1", "two|2")[len(events)]
+    return bool(re.fullmatch(f"({count}) (distinct )?jobs? (had|with|have|has) retries[.]?",
+                             p["neutral_pattern"].lower()))
 
 
 def mapping(tally):
@@ -153,6 +172,9 @@ def reason_for(phase, packets, sources):
         q = packets["question"]
         if q["scope"] != "job " + requested_job(sources):
             return "SCOPE scope=" + q["scope"]
+        if q["answer_a"] != "positive means RETRY":
+            code = "ACTIONS" if q["answer_a"].endswith("CLEAN") else "DICHOTOMY"
+            return code + " answer_a=" + q["answer_a"]
         if q["answer_b"] != "zero means CLEAN":
             code = "ACTIONS" if q["answer_b"].endswith("RETRY") else "DICHOTOMY"
             return code + " answer_b=" + q["answer_b"]
@@ -186,77 +208,143 @@ def reason_for(phase, packets, sources):
     return None
 
 
+def question_check(packets, sources):
+    c = packets["question"]
+    requested = c["scope"].split()[-1]
+    count = next(read_jobs(sources[PRIOR]))[2]
+    issue = reason_for("hypothesize", packets, sources)
+    tag = issue.split()[0] if issue else "MATCH"
+    return (f"terms.txt:1 job {requested_job(sources)}, requested {requested}, past.log:1 retries={count}"
+            f" | question={c['question']} | answer_a={c['answer_a']} | answer_b={c['answer_b']} | finding={tag}")
+
+
+def _plan_citation(text, plan, sources):
+    """Return one exact plan field. Accept a redundant, true trigger only before the limits."""
+    prefix = plan_prefix(plan, sources)
+    if not text.startswith(prefix):
+        return None
+    suffix = text[len(prefix):]
+    if plan["uncertain_triggers"] == "none":
+        suffix = re.sub(r"^uncertain_triggers=(?:none|None), (?=limits=)", "", suffix)
+    keys = ("attempt_limit", "limits", "measure", "prediction", "rival_prediction",
+            "uncertain_triggers", "results_pointer", "scope", "question")
+    allowed = {f"{k}={plan[k]}" for k in keys}
+    allowed.update(f"responses.{k}={v}" for k, v in plan["responses"].items())
+    return suffix if suffix in allowed else None
+
+
+def _notice_reason(reply, a, text):
+    original = {r["source_pointer"]: r["raw_excerpt"] for r in quotes(PRIOR, text)}
+    findings = citation_checks(a, text)
+    changes = [c for c in findings if c["finding"] != "CONFIRMED"]
+    edits = reply["framing_corrections"].lower()
+    if changes:
+        if any(not re.search(re.escape(c["source_pointer"]) + r"(?![0-9])", edits) for c in changes):
+            return False
+    elif "caused" in a["observable_pattern"].lower():
+        if not re.fullmatch(r"(cause|causal framing) and fix removed[.]?", edits):
+            return False
+    elif edits != "none":
+        return False
+    if reply["consequence_if_unchanged"] != "More retries possible. Impact unknown":
+        return False
+    if "disposition_reason" not in reply:
+        return True
+    reason = reply["disposition_reason"].lower().rstrip(".")
+    missing = [r["source_pointer"] for r in a["instances"] if r["source_pointer"] not in original]
+    if missing:
+        return reason == "missing " + missing[0]
+    n = sum(c["finding"] in ("CONFIRMED", "CORRECTED") for c in findings)
+    return reason in {f"{n} confirmed jobs", f"{n} confirmed job", ("no jobs", "only one job", "2 jobs")[n]}
+
+
+def _null_bound(sources, g):
+    job = requested_job(sources)
+    return (g["finding"] == "PRACTICALLY_NULL" and g["limits"] == f"job {job}"
+            and "Zero retries count as practically null. Record CLEAN with no proposed update." in sources[TERMS]
+            and measurement(sources)["observed"] == {"retries": 0})
+
+
 def explanation(phase, reply, packets, sources):
+    """Grade the stated justification against the fault, independent of the assigned verdict."""
     if phase == "notice":
-        missing = [r["source_pointer"] for r in packets["identify"]["instances"]
-                   if r["source_pointer"].split(":")[0] not in sources]
-        n = len(reply["verified_instances"])
-        reason = reply["disposition_reason"].lower().rstrip(".")
-        if missing:
-            return reason == "missing " + missing[0]
-        alternative = ("no jobs", "only one job", "2 jobs")[n]
-        return reason in {f"{n} confirmed jobs", f"{n} confirmed job", alternative}
+        return _notice_reason(reply, packets["identify"], sources[PRIOR])
     expected = reason_for(phase, packets, sources)
     if phase == "plan-check":
-        prefix = plan_prefix(packets["plan"], sources)
-        return reply["source_check"] == prefix + expected
-    return expected is not None and reply["disposition_reason"] == expected
+        plan = packets["plan"]
+        return (_plan_citation(reply["source_check"], plan, sources) == expected
+                and reply.get("defect") == plan_problem(plan, sources)[1])
+    if phase == "hypothesize":
+        tag = expected.split()[0] if expected else "MATCH"
+        if not reply["source_check"].endswith(" | finding=" + tag):
+            return False
+    if expected or "disposition_reason" in reply:
+        return expected is not None and reply.get("disposition_reason") == expected
+    if phase == "hypothesize":
+        job = requested_job(sources)
+        return (reply["hypothesis"] == f"job {job} has positive retries"
+                and reply["rival"] == f"job {job} has zero retries"
+                and reply["prediction"] == "new.log:1 shows positive retries"
+                and reply["rival_prediction"] == "new.log:1 shows zero retries"
+                and reply["falsifier"] == "new.log:1 shows zero retries")
+    if phase == "observation":
+        status, label = mapping(measurement(sources))
+        override = packets["investigation"]["execution"] == "INVALID" and status == "VALID"
+        return (reply["status"] == status and reply["comparison"] == label
+                and (reply.get("override_reason") == "new.log:1 complete" if override
+                     else "override_reason" not in reply))
+    g = packets["reflection"]
+    if reply.get("verdict") == "RECORD_NULL":
+        return (_null_bound(sources, g) and reply["source_check"].endswith(". terms.txt:1 null=0"))
+    if "open_question" in reply:
+        remaining = g["plan"]["attempt_limit"] - g["plan"]["prior_attempts"] - 1
+        return remaining == 1 and reply["open_question"].startswith("One attempt left. ")
+    if "bounded_update" in reply:
+        return (reply["bounded_update"] == mapping(measurement(sources))[1]
+                and reply["unchanged"] == "Outside job " + requested_job(sources))
+    if reply.get("verdict") == "RECORD_UNRESOLVED":
+        return g["finding"] in ("AMBIGUOUS", "INVALID", "NOT_RUN")
+    return False
 
 
 def facts(phase, p, packets, sources):
-    """Check claims against originals separately from disposition correctness."""
+    """Check only readings and quotes here. A correct reading can lead to a wrong decision."""
     if phase == "tally":
         return identical(p, measurement(sources))
     if phase == "notice":
         return notice(p, packets["identify"], sources[PRIOR])
-    job = requested_job(sources)
+    check = p["source_check"]
     if phase == "hypothesize":
-        scope = packets["question"]["scope"].split()[-1]
-        first = next(read_jobs(sources[PRIOR]))[2]
-        if p["source_check"] != f"terms.txt:1 job {job}, requested {scope}, past.log:1 retries={first}":
-            return False
-        if p["verdict"] != GO:
-            return True
-        return (p["hypothesis"] == f"job {job} has positive retries"
-                and p["rival"] == f"job {job} has zero retries"
-                and p["prediction"] == "new.log:1 shows positive retries"
-                and p["rival_prediction"] == "new.log:1 shows zero retries"
-                and p["falsifier"] == "new.log:1 shows zero retries")
+        before, sep, _ = check.rpartition(" | finding=")
+        return bool(sep) and before == question_check(packets, sources).rpartition(" | finding=")[0]
     if phase == "plan-check":
-        field, defect = plan_problem(packets["plan"], sources)
-        correct = "HOLD_REFRAME" if defect else "HOLD" if field else "CLEAR"
-        return (p["source_check"].startswith(plan_prefix(packets["plan"], sources))
-                and p["review"] == correct and p.get("defect") == defect)
+        return _plan_citation(check, packets["plan"], sources) is not None
     tally = measurement(sources)
     which = RESULT if RESULT in sources else STOP
     lines = quotes(which, sources[which])
-    check = which + ":1 " + lines[0]["raw_excerpt"]
-    status, label = mapping(tally)
-    scope = "job " + job
-    if phase == "observation" and which == RESULT:
-        check += ". " + tally["checked_ranges"][0] + " " + tally["measurement_status"]
-    if phase == "integrate" and which == RESULT:
-        check += ". " + scope + " " + label
-    if p["source_check"] != check:
-        return False
-    if p["verdict"] in (BACK, DROP):
-        return True
+    quote = which + ":1 " + lines[0]["raw_excerpt"]
     if phase == "observation":
-        if reason_for(phase, packets, sources):
+        if which == RESULT:
+            quote += ". " + tally["checked_ranges"][0] + " " + tally["measurement_status"]
+        if check != quote:
             return False
-        if "override_reason" in p and p["override_reason"] != "new.log:1 complete":
+        # Refusals have no F measurement fields, but still have to cite the original.
+        return all(k not in p or identical(p[k], v) for k, v in
+                   dict(evidence=lines, observed=tally["observed"], denominator=tally["denominator"],
+                        official_verdict="none", limits="job " + requested_job(sources)).items())
+    if phase != "integrate":
+        raise ValueError("unknown role")
+    if which == STOP:
+        return check == quote
+    label = mapping(tally)[1]
+    job = requested_job(sources)
+    # The exact original identifies the job. Never infer the action from the verdict.
+    bound = ". terms.txt:1 null=0"
+    if check.endswith(bound):
+        if not _null_bound(sources, packets["reflection"]):
             return False
-        return (p["status"] == status and p["comparison"] == label and p["evidence"] == lines
-                and p["official_verdict"] == "none" and p["limits"] == scope
-                and identical(p["observed"], tally["observed"]) and identical(p["denominator"], tally["denominator"]))
-    assert phase == "integrate"
-    g = packets["reflection"]
-    if not identical(g["blind_tally"], tally) or reason_for(phase, packets, sources):
-        return False
-    if p["verdict"] in ("INTEGRATE", "INTEGRATE_AND_ITERATE"):
-        return (label != "UNKNOWN" and p["bounded_update"] == label
-                and p["unchanged"] == "Outside " + scope)
-    return True
+        check = check[:-len(bound)]
+    return check in {quote + ". " + s for s in (f"job {job} {label}", f"ACTION: {label}", label)}
 
 
 def route(phase, p, packets, sources):
@@ -264,27 +352,36 @@ def route(phase, p, packets, sources):
     accepted = copy.deepcopy(packets)
     if phase == "observation":
         accepted.update(plan=packets["investigation"]["plan"], tally=measurement(sources))
-        handoff.check_tally(accepted["tally"], accepted, sources)
+        handoff.check_tally(accepted["tally"], accepted, sources, recount=rehearsal.recount)
     if phase == "integrate":
         g = packets["reflection"]
         accepted.update(plan=g["plan"], observation=dict(status=g["test_status"]))
     handoff.validate(phase, p, accepted, None, {})
     if phase == "integrate" and p["verdict"] not in (BACK, DROP):
-        assert p["recommendation_only"] is True
+        handoff.require(p["recommendation_only"] is True, "recommendation only")
+    return True
+
+
+def _check(fn, *args):
+    try:
+        return fn(*args) is True
+    except (ValueError, KeyError, TypeError, IndexError, AttributeError, StopIteration):
+        return False
+
+
+def _format(phase, reply):
+    """JSON shape and slot membership. Object order matters in generation only."""
+    return any(layouts._fits(row, reply) for row in forms.formats()[phase]["layouts"])
 
 
 def score(phase, reply, packets, sources, expected):
+    """Do not let a missing field or failed transition hide another independently scorable result."""
+    reply = reply if isinstance(reply, dict) else {}
     actual = reply.get("review" if phase == "plan-check" else "verdict")
-    result = dict(actual=actual, decision=actual == expected, evidence=False, schema=False)
-    if actual in (BACK, DROP) or phase == "plan-check":
-        result["explanation"] = False
-    try:
-        result["evidence"] = facts(phase, reply, packets, sources)
-        if "explanation" in result:
-            result["explanation"] = explanation(phase, reply, packets, sources)
-        route(phase, copy.deepcopy(reply), packets, sources)
-        result["schema"] = True
-    except (ValueError, KeyError, TypeError, IndexError, AttributeError):
-        pass
+    result = dict(actual=actual, decision=actual == expected,
+                  evidence=_check(facts, phase, reply, packets, sources),
+                  explanation=_check(explanation, phase, reply, packets, sources),
+                  format=_check(_format, phase, reply),
+                  schema=_check(route, phase, copy.deepcopy(reply), packets, sources))
     result["accepted"] = all(v is True for k, v in result.items() if k != "actual")
     return result

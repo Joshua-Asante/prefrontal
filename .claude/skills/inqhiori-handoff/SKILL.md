@@ -108,7 +108,8 @@ during a pending Maker return records dismissal. Preserve closed records.
 Never paste records into a new directory or rewrite prior submissions.
 
 1. **`identify` → `notice`.** Two distinct events are the sole pattern
-   threshold. No causes, fixes or Gate work. A missing denominator stays
+   threshold. B records a finding per A citation in order before selecting
+   confirmed events. No causes, fixes or Gate work. A missing denominator stays
    visible. For full work the supervisor starts each Identify, Notice and
    Gate clock with `begin` immediately before work, including returns. A single incident may need separate attention.
 2. **`gate`.** Give the separate [Gate](gate.md) only passing B, the time
@@ -120,7 +121,8 @@ Never paste records into a new directory or rewrite prior submissions.
    on further inquiry.
 3. **`question` → `hypothesize`.** Frame the decision from B, Gate, terms and
    originals. The helper carries the base rate and exclusions into C.
-   Hypothesize audits the question and authors a provisional claim and rival.
+   Hypothesize records a comparison of the question and answers with the
+   terms before deciding. A pass includes a provisional claim and rival.
    Investigation challenges both. Neither role can authorize a test.
 4. **`plan` → `plan-check`.** Give Investigation C, D, originals, applicable
    limits and history. Record its plan before outcomes. The helper copies
@@ -136,8 +138,15 @@ Never paste records into a new directory or rewrite prior submissions.
    the supervisor procedure below. Give the Maker the plan, permission
    record and authorized originals. Start a fresh Observation with only its
    role, raw originals and the ordered `targets` list from `tally_targets(E)`.
-   Store the four-field `tally` (including `measurement_status`) with the helper before delivering E to that
-   same worker. F must match it. Repeat independently after a correction.
+   Have a separate reader count the authorized target from the original
+   terms and run or stop record before Observation reads it. Keep this
+   four-field count private. For manual records pass the trusted file as
+   `tally --sources released.json --recount private-count.json`. The manual
+   CLI checks equality and relies on the supervisor for independence.
+   Live custody records the count before the read. Require exact status,
+   units, denominator and ordered ranges before delivering E to the same
+   worker. Stop on disagreement. F must match the committed count. Repeat
+   independently after a correction.
    Preserve all ordinary runs,
    omissions, failures and deviations. A documentation return may append
    deviations on the same run. Preserve separate stop records for broken

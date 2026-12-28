@@ -57,9 +57,11 @@ def decode(raw):
 
 class Session:
     """Private endpoint. Authority is the dedicated pipe, never a model-supplied ID."""
-    def __init__(self, image, scope, sources, form, log, deadline, compare_form=None):
+    def __init__(self, image, scope, sources, form, log, deadline, compare_form=None, *, memory_mib=2048):
+        self.memory_mib = channel.worker_memory(memory_mib)
         self.image = image
         self.compare_form = compare_form
+        self.recount = None
         self.scope = dict(scope, session=uuid4().hex, expires_ns=deadline,
                           windows={s.pointer: s.version for s in sources})
         self.gate = scope["phase"] == "gate"
@@ -73,7 +75,7 @@ class Session:
         self.worker = WORKER.read_text(encoding="utf-8")
 
     def emit(self, kind, **data):
-        channel.event(self.log, kind, session=self.scope["session"], **data)
+        return channel.event(self.log, kind, session=self.scope["session"], **data)
 
     def check(self, state):
         require(self.state == state and time.monotonic_ns() < self.scope["expires_ns"],
@@ -103,7 +105,10 @@ class Session:
         require(isinstance(packet, str), "model must return JSON text")
         decode(packet)
         self.state = "counted" if stage == "tally" else "answered"
-        self.emit("generated", stage=stage, tokens=result["tokens"], output=packet)
+        receipt = self.emit("generated", stage=stage, tokens=result["tokens"], output=packet)
+        if stage == "tally":
+            # Only after this exact answer passed the custodian's independent count.
+            self.recount = receipt
         return packet.encode()
 
     def revoke(self):
@@ -116,7 +121,8 @@ class Controller:
     """Single writer. Use a separate, trusted custodian and an append-only log."""
 
     def __init__(self, case, log, *, discovery, terms=None, reserved=None,
-                 image="inqhiori-local:qwen3", forms=None, timeout=90, link=None):
+                 image="inqhiori-local:qwen3", forms=None, timeout=90, link=None, memory_mib=2048):
+        self.memory_mib = channel.worker_memory(memory_mib)
         self.case = case
         self.history = handoff.history_for(case)
         self.discovery = tuple(discovery)
@@ -150,12 +156,13 @@ class Controller:
 
         def record(event):
             # Never deliver evidence, release E or accept a packet ahead of durable screening.
-            self.link.event(event)
+            receipt = self.link.event(event)
             log(event)
+            return receipt
 
         self.log = record
         channel.event(self.log, "configured", case=self.history["case_id"], image=self.image,
-                      tools=[TOOL], reserved=reserved, timeout=timeout, forms=self.forms)
+                      tools=[TOOL], reserved=reserved, timeout=timeout, forms=self.forms, memory_mib=self.memory_mib)
 
     def pending(self):
         require(not self.stopped, "controller stopped")
@@ -252,7 +259,7 @@ class Controller:
             form = self.forms.get("tally" if phase == "observation" else phase, {})
             session = Session(self.image, scope, sources, form, self.log,
                               time.monotonic_ns() + int(self.timeout * 1e9),
-                              self.forms.get("observation", {}))
+                              self.forms.get("observation", {}), memory_mib=self.memory_mib)
             try:
                 session.emit("granted", scope=session.scope)
                 result = channel.dispatch(self.case, None, session.views,

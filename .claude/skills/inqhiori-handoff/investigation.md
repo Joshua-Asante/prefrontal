@@ -76,8 +76,9 @@ Require the supervisor's authorization for this plan and source. For
 `WITHHOLD`, never read the reserved source. Cite a separate stop record
 and report `NOT_RUN`. Otherwise execute only the released plan within its limits. Preserve every run,
 omission, failure and deviation. Return only Packet E, `INVESTIGATION_RECORD`.
-Use `COMPLETE`, `INVALID` or `NOT_RUN`. Cite the actual stop record if no test
-ran. For a separate stop or failure log on `NOT_RUN` or `INVALID`, include
+Use `COMPLETE`, `INVALID` or `NOT_RUN`. Every `NOT_RUN` requires a separate
+stop record. Never cite a result as proof of a stop. Preserve any conflict
+for operator review. For a stop or separate failure log include
 `"stop_record_pointer":"stop.log:1-3"` and quote it in `evidence`. Its
 range must be disjoint from discovery, terms and results. Otherwise cite
 the actual record at the registered results location. Terms alone never

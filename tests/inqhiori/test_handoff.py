@@ -12,11 +12,6 @@ SCRIPT = HERE.parents[1] / ".claude/skills/inqhiori-handoff/scripts/handoff.py"
 LOG = (HERE / "batch.log").read_text(encoding="utf-8").splitlines()
 
 
-@pytest.fixture
-def runs():
-    return json.loads((HERE / "dry-run.json").read_text(encoding="utf-8"))
-
-
 def submit(case, phase, packet, *, rejected=False):
     if not rejected and phase in ("identify", "notice"):
         subprocess.run([sys.executable, str(SCRIPT), str(case), "begin"], check=True)

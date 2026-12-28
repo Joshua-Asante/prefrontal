@@ -96,6 +96,15 @@ as development evidence. A later qualification needs fresh cases.
 
 > Agreed. Implement the five corrections, preserve all four Maker–Checker boundaries, rerun the regression tests and exposed cases with the same local model, compare results, then commit and package the updated INQHIORI skill as a ZIP.
 
+## Checker evaluation repairs
+
+Joshua requested the repairs and an independent review on 2026-12-28.
+Keep supervised registration and replay consistent, require independent
+counts, record the relevant facts before decisions and score each dimension
+separately. Exposed comparisons remain development evidence.
+
+> Proceed with the fixes in your priority order, keep working on it until all 4 priorities are complete. When you are done, submit to opus 5.6 through the claude key available for review. When it is done reviewing, return it's review and your subsequent recommendations
+
 ## v8 approval
 
 On 2026-12-18 Joshua approved the v8 draft and the matching INQHIORI handoff in ChatGPT.

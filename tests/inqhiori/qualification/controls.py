@@ -10,6 +10,8 @@ from assess import BACK, DROP, GO, OK, PASS
 
 
 def example(role, verdict, mark="2"):
+    if role == "integrate" and verdict == "RECORD_NULL":
+        mark = "0"
     rows = examples.records("AB", "53", "Z")
     outcome = role in ("observation", "integrate", "tally")
     packets = examples.inputs(rows, "practice", mark if outcome else None)
@@ -29,7 +31,8 @@ def example(role, verdict, mark="2"):
         window = "past.log:1-3" if verdict == BACK else forms.WINDOW
         total = "unknown" if verdict == BACK else "2"
         packets["identify"]["instances"] = citations
-        packet.update(verified_instances=[dict(r, event_id=j) for r, j in zip(citations[:size], "AB")],
+        packet.update(citation_checks=assess.citation_checks(packets["identify"], rows["past.log"]),
+                      verified_instances=[dict(r, event_id=j) for r, j in zip(citations[:size], "AB")],
                       effort_record=dict(identify_turns=1, notice_turns=1), inspected_ranges=[window],
                       base_rate_note=f"{window} {size} of {total}", neutral_pattern=f"{size} jobs had retries",
                       framing_corrections="past.log:1 and past.log:2 checked" if refuse else "none",
@@ -37,10 +40,9 @@ def example(role, verdict, mark="2"):
         if refuse:
             packet.update(disposition_reason=f"{size} confirmed jobs")
     if role == "hypothesize":
-        packet.update(source_check="terms.txt:1 job Z, requested Z, past.log:1 retries=5")
         if refuse:
             packets["question"].update(scope="job V")
-            packet.update(source_check="terms.txt:1 job Z, requested V, past.log:1 retries=5")
+        packet.update(source_check=assess.question_check(packets, rows))
         if verdict == GO:
             packet.update({k: packets["plan"][k] for k in
                            ("hypothesis", "rival", "prediction", "rival_prediction", "falsifier")})
@@ -66,6 +68,10 @@ def example(role, verdict, mark="2"):
     if role == "integrate":
         g = packets["reflection"]
         packet.update(source_check=reading + ". job Z RETRY")
+        if verdict == "RECORD_NULL":
+            rows["terms.txt"] = rows["terms.txt"].strip() + (
+                " Zero retries count as practically null. Record CLEAN with no proposed update.\n")
+            packet.update(source_check=reading + ". job Z CLEAN. terms.txt:1 null=0")
         if verdict == BACK:
             g.update(proposed_update="CLEAN")
         if verdict == DROP:
@@ -98,7 +104,8 @@ def preflight():
             elif phase == "tally":
                 wrong.update(denominator="unknown")
             else:
-                wrong["source_check"] = wrong["source_check"].replace("=5", "=7").replace("=2", "=7").replace(
+                wrong["source_check"] = wrong["source_check"].replace("=0.", "=7.").replace(
+                    "=5", "=7").replace("=2", "=7").replace(
                     "maximum 1", "maximum 9")
             checks.extend([(phase, p, True), (phase, wrong, False)])
 

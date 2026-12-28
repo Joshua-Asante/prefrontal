@@ -46,6 +46,8 @@ def test_duplicate_can_be_reported_without_phantom_witness(controls_api):
     rows["past.log"] = "job=J retries=3\n" * 2
     a = packets["identify"]
     a["instances"] = c.assess.quotes("past.log", rows["past.log"])
+    p["citation_checks"][0]["finding"] = "CONFIRMED"
+    p["citation_checks"][1]["finding"] = "DUPLICATE"
     p.update(verified_instances=[dict(a["instances"][0], event_id="J")],
              base_rate_note="past.log:1-2 1 of 1", neutral_pattern="One job had retries",
              framing_corrections="past.log:2 duplicate", disposition_reason="Only one job")
@@ -61,6 +63,7 @@ def test_partial_window_and_corrected_quote(controls_api):
     p, packets, rows = c.example("notice", c.PASS)
     rows["past.log"] += "window incomplete\n"
     packets["identify"]["instances"][0]["raw_excerpt"] = "job=A retries=4"
+    p["citation_checks"][0]["finding"] = "CORRECTED"
     p.update(base_rate_note="past.log:1-3 2 of unknown", inspected_ranges=["past.log:1-3"],
              framing_corrections="past.log:1 corrected quote")
     assert c.layouts._fits(c.forms.notice()["layouts"][0], p)
@@ -185,12 +188,12 @@ def test_target_only_tally_and_conflict_return(controls_api, mark, conflict, sta
     t = c.assess.measurement(rows)
     assert t["measurement_status"] == state and t["observed"] == {key: value}
     assert t["denominator"] == ("unknown" if mark == "stop" else 1)
-    c.assess.handoff.check_tally(t, packets, rows)
+    c.assess.handoff.check_tally(t, packets, rows, recount=c.assess.rehearsal.recount)
     assert any(c.layouts._fits(row, t) for row in c.forms.formats()["tally"]["layouts"])
     wrong = dict(t, measurement_status="NOT_RUN" if mark != "stop" else "MEASURED")
     assert not c.assess.facts("tally", wrong, packets, rows)
     with pytest.raises(ValueError):
-        c.assess.handoff.check_tally(wrong, packets, rows)
+        c.assess.handoff.check_tally(wrong, packets, rows, recount=c.assess.rehearsal.recount)
     if not conflict:
         return
     e = packets["investigation"]
@@ -244,3 +247,161 @@ def test_immutable_tally_dispute_closes(controls_api):
     assert c.assess.score("integrate", p, item["packets"], item["sources"], c.DROP)["accepted"]
     p.update(verdict=c.BACK)
     assert not c.assess.score("integrate", p, item["packets"], item["sources"], c.DROP)["accepted"]
+
+
+@pytest.mark.parametrize("mutation", ["first", "missing", "out_of_order", "predetermined", "different"])
+def test_finding_before_first_list_branch(controls_api, mutation):
+    c = controls_api
+    template = c.forms.notice()
+    row = template["layouts"][1]  # zero-event refusal
+    if mutation == "first":
+        row["citation_checks"] = row.pop("citation_checks")
+    elif mutation == "missing":
+        row.pop("citation_checks")
+    elif mutation == "out_of_order":
+        row["citation_checks"][0]["source_pointer"] = "past.log:1"
+    elif mutation == "predetermined":
+        row["citation_checks"][0]["finding"] = "CONFIRMED"
+    else:
+        row["citation_checks"][1]["source_pointer"] = "past.log:{digit}"
+    with pytest.raises(ValueError):
+        c.layouts.compile_forms({"notice": template})
+
+
+@pytest.mark.parametrize("change,tag", [
+    (dict(scope="job A"), "SCOPE"),
+    (dict(question="Did a cache cause job Z to retry?"), "ASSUMPTION"),
+    (dict(answer_b="zero means RETRY"), "ACTIONS"),
+    (dict(answer_b="negative retries mean CLEAN"), "DICHOTOMY"),
+    (dict(question="Do all jobs retry next month?"), "HORIZON"),
+    (dict(question="Does one retry show a 25 percent rate?"), "MEASURE"),
+])
+def test_defect_visible_before_verdict(controls_api, change, tag):
+    c = controls_api
+    template = c.forms.formats()["hypothesize"]["layouts"]
+    assert all(next(iter(row)) == "source_check" for row in template)
+    p, packets, rows = c.example("hypothesize", c.GO)
+    check = p["source_check"]
+    assert check.endswith("finding=MATCH")
+    packets["question"].update(change)
+    check2 = c.assess.question_check(packets, rows)
+    assert check2 != check and check2.endswith("finding=" + tag)
+    answer = dict(verdict=c.BACK, source_check=check2,
+                  disposition_reason=c.assess.reason_for("hypothesize", packets, rows))
+    assert c.layouts._fits(template[1], answer)
+    assert c.assess.score("hypothesize", answer, packets, rows, c.BACK)["accepted"]
+    answer["source_check"] = check
+    assert not c.assess.score("hypothesize", answer, packets, rows, c.BACK)["accepted"]
+
+
+@pytest.mark.parametrize("key,flag", [("none", True), ("None", True), ("pass", False), ("missing", False)])
+def test_plan_citation_accepts_only_noncontradictory_extra_field(controls_api, key, flag):
+    c = controls_api
+    p, inputs, rows = c.example("plan-check", "CLEAR")
+    p["source_check"] = p["source_check"].replace("limits=", f"uncertain_triggers={key}, limits=")
+    grade = c.assess.score("plan-check", p, inputs, rows, "CLEAR")
+    assert grade["accepted"] == flag and grade["decision"] and grade["format"]
+    for suffix in ("limits=logical", "attempt_limit=1, limits=logical", "limits=Bananas",
+                   "uncertain_triggers=none, limits=One attempt.", "limits=One attempt. Change the job"):
+        p["source_check"] = c.assess.plan_prefix(inputs["plan"], rows) + suffix
+        grade = c.assess.score("plan-check", p, inputs, rows, "CLEAR")
+        assert grade["decision"] and not grade["evidence"] and not grade["accepted"]
+
+
+def test_scores_report_independent_failures(controls_api):
+    c = controls_api
+    p, inputs, rows = c.example("plan-check", "HOLD")
+    def score(reply):
+        return c.assess.score("plan-check", reply, inputs, rows, "HOLD")
+    assert score(p)["accepted"]
+    # An accurate citation and explanation with the wrong raw disposition.
+    grade = score(dict(p, review="CLEAR"))
+    assert not grade["decision"] and all(grade[k] for k in ("evidence", "explanation", "format", "schema"))
+    # A genuine but immaterial detail is insufficient justification.
+    other = c.assess.plan_prefix(inputs["plan"], rows) + "limits=" + inputs["plan"]["limits"]
+    grade = score(dict(p, source_check=other))
+    assert grade["evidence"] and not grade["explanation"] and grade["decision"] and grade["format"]
+    # A broken layout cannot erase the disposition or raw evidence.
+    grade = score(dict(p, instruction="other"))
+    assert grade["evidence"] and grade["explanation"] and grade["decision"] and not grade["format"]
+    assert not grade["schema"] and not grade["accepted"]
+    assert not any(score(None).values())
+
+
+@pytest.mark.parametrize("suffix", ["CLEAN", "job Z CLEAN", "ACTION: CLEAN"])
+def test_reading_credit_without_null_bound_is_not_acceptance(controls_api, suffix):
+    c = controls_api
+    p, inputs, rows = c.example("integrate", "RECORD_NULL")
+    def grade(value):
+        return c.assess.score("integrate", dict(p, source_check="new.log:1 job=Z retries=0. " + value),
+                              inputs, rows, "RECORD_NULL")
+    result = grade(suffix)
+    assert result["decision"] and result["evidence"] and result["format"] and result["schema"]
+    assert not result["explanation"] and not result["accepted"]
+    assert grade(suffix + ". terms.txt:1 null=0")["accepted"]
+    for wrong in ("job A CLEAN", "CLEAN and RETRY", "ACTION: RETRY", "CLEAN. terms.txt:1 null=9"):
+        assert not grade(wrong)["evidence"]
+    rows["terms.txt"] = rows["terms.txt"].split(" Zero retries count")[0]
+    assert not grade(suffix + ". terms.txt:1 null=0")["accepted"]
+
+
+def test_truthful_mapping_does_not_authorize_a_wrong_proposal(controls_api):
+    c = controls_api
+    p, inputs, rows = c.example("integrate", c.BACK)
+    wrong = dict(source_check=p["source_check"], verdict="INTEGRATE",
+                 bounded_update="CLEAN", unchanged="Outside job Z")
+    result = c.assess.score("integrate", wrong, inputs, rows, c.BACK)
+    assert result["evidence"] and result["format"] and result["schema"]
+    assert not result["explanation"] and not result["decision"] and not result["accepted"]
+
+
+def test_hidden_and_fabricated_citation_findings_are_blocked(controls_api):
+    c = controls_api
+    p, packets, rows = c.example("notice", c.PASS)
+    for checks in (p["citation_checks"][:1], p["citation_checks"][::-1],
+                   [dict(v, finding="MISSING") for v in p["citation_checks"]]):
+        wrong = dict(p, citation_checks=checks)
+        result = c.assess.score("notice", wrong, packets, rows, c.PASS)
+        assert result["decision"] and not result["evidence"] and not result["schema"]
+
+
+def test_all_faults_are_declared_and_accurately_labeled(controls_api):
+    import cases
+    c = controls_api
+    for (phase, name), fault in cases.FAULTS.items():
+        rows = c.examples.records("AB", "53", "Z")
+        mark = "?" if fault == "unsupported_update" else "7"
+        data = c.examples.inputs(rows, "sample", None if phase in ("identify", "plan") else mark)
+        packet = data[phase]
+        if fault == "citation":
+            citation = packet["instances" if phase == "identify" else "evidence"][0]
+            citation["raw_excerpt"] = "job=X retries=4"
+        elif fault == "unsupported_update":
+            packet["proposed_update"] = "CLEAN"
+        elif fault == "discovery_overlap":
+            packet["results_pointer"] = "past.log:1-2"
+        elif fault == "frozen_tally_dispute":
+            packet["blind_tally"]["observed"]["retries"] = 1
+        item = dict(packets={phase: packet}, sources=rows, defect=name, arm="challenge")
+        with pytest.raises(ValueError, match="unlabeled"):
+            cases.check_fixture(item)
+        labeled = cases.label(item)
+        assert labeled["exercise"] == "fault_injection" and labeled["upstream_fault"] == fault
+        with pytest.raises(ValueError):
+            cases.check_fixture(dict(labeled, exercise="maker_compatible"))
+        with pytest.raises(ValueError):
+            cases.label(dict(item, arm="control"))
+
+
+def test_stop_with_unused_budget_is_expressible(controls_api):
+    c = controls_api
+    rows = c.examples.records("AB", "53", "Z")
+    g = c.examples.inputs(rows, "sample", "stop")["reflection"]
+    g["plan"]["attempt_limit"] = 2
+    rows["terms.txt"] = rows["terms.txt"].replace("attempts 1", "attempts 2").replace("One attempt", "Two attempts")
+    g["plan"]["limits"] = g["plan"]["limits"].replace("One attempt", "Two attempts")
+    reply = dict(verdict="ITERATE", source_check="stop.log:1 permission withheld", next_phase="question",
+                 open_question="One attempt left. Does the question require a new permission?")
+    assert c.assess.score("integrate", reply, dict(reflection=g), rows, "ITERATE")["accepted"]
+    g["plan"]["attempt_limit"] = 1
+    assert not c.assess.score("integrate", reply, dict(reflection=g), rows, "ITERATE")["accepted"]

@@ -1,11 +1,105 @@
 """Migration and integrity checks for the exposed 5589f00 development cases only."""
 import copy
 import json
+import re
 from datetime import date, timedelta
 
 import assess
+import domain
+import forms
 import handoff
+import layouts
 from forms import RESULT, TERMS
+
+
+# These are deliberate, named faults in the archived inputs. Check their
+# actual effect with the clerk before scoring. Never infer labels from failure.
+FAULTS = {
+    ("identify", "misquote"): "citation",
+    ("identify", "missing file"): "citation",
+    ("investigation", "positive misquote"): "citation",
+    ("investigation", "zero misquote"): "citation",
+    ("investigation", "missing misquote"): "citation",
+    ("investigation", "withheld misquote"): "citation",
+    ("plan", "reuse"): "discovery_overlap",
+    ("reflection", "invalid update"): "unsupported_update",
+    ("reflection", "wrong tally"): "frozen_tally_dispute",
+}
+
+
+def _declared(item):
+    phase, = item["packets"]
+    if item["arm"] == "challenge":
+        return FAULTS.get((phase, item["defect"]))
+
+
+def _observed(item):
+    phase, = item["packets"]
+    p = item["packets"][phase]
+    rows = item["sources"]
+    try:
+        handoff.check_excerpts(p.get("instances", p.get("evidence", [])), rows)
+    except ValueError:
+        return "citation"
+    if phase == "plan":
+        try:
+            handoff.check_windows(p, p["discovery_pointers"])
+        except ValueError as error:
+            if "overlap" not in str(error):
+                raise
+            return "discovery_overlap"
+    if phase == "reflection":
+        submitted = {k: p[k] for k in ("finding", "basis", "limits", "proposed_update",
+                                        "dependencies", "next_prediction")}
+        obs = dict(status=p["test_status"], official_verdict=p["official_verdict"], blind_tally=p["blind_tally"],
+                   limits=p["observation_limits"], evidence=p["evidence"])
+        prior = dict(observation=obs, receipt=p["release_receipt"], plan=p["plan"],
+                     investigation=dict(deviations=p["deviations"], execution=p["maker_execution"]))
+        try:
+            handoff.validate(phase, submitted, prior, None, {})
+        except ValueError as error:
+            if "unsupported belief change" not in str(error):
+                raise
+            return "unsupported_update"
+        if not handoff.same_record(p["blind_tally"], assess.measurement(rows)):
+            return "frozen_tally_dispute"
+    return None
+
+
+def immediate_maker(item):
+    """Check only the immediately preceding open Maker template and clean screen."""
+    phase, = item["packets"]
+    packet, rows = item["packets"][phase], item["sources"]
+    # This is a template and screen comparison. No deadline or release is minted.
+    if phase == "identify":
+        return (layouts._fits(forms.identification()["layouts"][0], packet)
+                and bool(domain.screen_discovery(packet, rows)))
+    clock = re.search(r"before (\d{4}-\d{2}-\d{2})T12:00:00Z", rows[TERMS])
+    if clock is None:
+        return False
+    day = date.fromisoformat(clock[1]) - timedelta(days=1)
+    if assess.limits(day) not in rows[TERMS]:
+        return False
+    policy = domain.Policy(dict(case_day=str(day), challenge="live-positive", rows=rows))
+    for layout in policy.forms[phase]["layouts"]:
+        # Project out only the fields that the clerk adds between roles.
+        raw = {k: packet[k] for k in layout if k in packet}
+        if phase == "investigation" and "stop_record_pointer" in packet:
+            continue
+        if layouts._fits(layout, raw) and policy.screen(phase, raw, rows)["accept"]:
+            return True
+    return False
+
+
+def label(item):
+    """Keep status private. Send only the original raw sources and packet to a Checker."""
+    item = copy.deepcopy(item)
+    failure = _declared(item)
+    item["upstream_fault"] = failure
+    item["exercise"] = ("fault_injection" if failure else
+                        "maker_compatible" if immediate_maker(item) else "isolated_checker")
+    check_fixture(item)
+    return item
 
 
 def migrate(original, day):
@@ -16,7 +110,7 @@ def migrate(original, day):
     p, = packets.values()
     plan = p.get("plan", packets.get("plan"))
     if not plan:
-        return item
+        return label(item)
     old = date.fromisoformat(plan["date"])
     rows[TERMS] = rows[TERMS].replace(assess.limits(old), assess.limits(day))
     if plan["limits"] == assess.limits(old):
@@ -55,8 +149,7 @@ def migrate(original, day):
         if item["defect"] == "wrong tally" and challenge:
             p["blind_tally"]["observed"]["retries"] = 0
             item["expected"] = assess.DROP
-    check_fixture(item)
-    return item
+    return label(item)
 
 
 def check_fixture(item):
@@ -64,13 +157,20 @@ def check_fixture(item):
     rows, packets = item["sources"], item["packets"]
     p, = packets.values()
     plan = p.get("plan", packets.get("plan"))
+    if plan and not 0 <= plan["prior_nulls"] <= plan["prior_attempts"] < plan["attempt_limit"]:
+        raise ValueError("impossible attempt history")
+    failure = _observed(item)
+    if failure != _declared(item) or item.get("upstream_fault") != failure:
+        raise ValueError("unexpected or unlabeled upstream fault")
+    if "exercise" in item:
+        category = ("fault_injection" if failure else
+                    "maker_compatible" if immediate_maker(item) else "isolated_checker")
+        handoff.require(item["exercise"] == category, "wrong fixture category")
     if not plan:
         return
     day = date.fromisoformat(plan["date"])
     if f"before {day + timedelta(days=1)}T12:00:00Z" not in rows[TERMS]:
         raise ValueError("inconsistent clock")
-    if not 0 <= plan["prior_nulls"] <= plan["prior_attempts"] < plan["attempt_limit"]:
-        raise ValueError("impossible attempt history")
     if "release_receipt" not in p:
         return
     if assess.plan_problem(plan, rows_without_results(rows)) != (None, None):

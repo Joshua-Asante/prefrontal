@@ -132,7 +132,7 @@ class Link:
         case.archive = lambda key, raw: self.send("document", key=key, text=raw.decode())
 
     def event(self, event):
-        self.send("event", event=event)
+        return self.send("event", event=event)
 
     def release(self, authorization):
         return self.send("access", authorization=authorization)
@@ -142,12 +142,27 @@ def snapshot(source):
     return dict(pointer=source.pointer, version=source.version, text=source.view())
 
 
+def check_forwarded_tally(key, packet, docs):
+    """A second Investigation has its own count. Both G submissions inherit the final F."""
+    if key in ("F1.json", "F2.json"):
+        if packet.get("verdict") != "PASS_TO_REFLECTION":
+            return
+        attempt = key[1]
+    elif key in ("G1.json", "G2.json"):
+        attempt = "2" if "F2.json" in docs else "1"
+        require(docs[f"F{attempt}.json"]["verdict"] == "PASS_TO_REFLECTION", "missing passing observation")
+    else:
+        return
+    require(handoff.same_record(packet.get("blind_tally"), docs[f"tally{attempt}.json"]),
+            "count changed downstream")
+
+
 class Custodian:
     """Run on the storage side. Policy functions and originals come from the operator."""
     def __init__(self, root, *, history, deadline, approval, retention, image, forms,
                  discovery, terms=None, reserved=None, stop=None, identities,
                  screen, authorize, inspect_seal, read_once, lifecycle, replica=None,
-                 purpose=None, dispose_at=None, judge=None):
+                 purpose=None, dispose_at=None, judge=None, recount=None):
         require(math.isfinite(deadline) and deadline > time.time(), "expired authority")
         require(approval.strip() and retention.strip(), "missing approval or retention")
         self.history, self.deadline = copy.deepcopy(history), deadline
@@ -163,6 +178,7 @@ class Custodian:
                 "require distinct canonical source identities")
         self.lifecycle = lifecycle
         self.judge, self.expected = judge, None
+        self.recount, self.reference = recount, None
         self.screen, self.authorize = screen, authorize
         self.worker = None
         self.sessions = set()
@@ -212,6 +228,11 @@ class Custodian:
             phase = key.split(".")[0].rstrip("2")
             raw = self.screened.pop((phase, 2 if "2" in key else 1))
             require(all(packet[k] == v for k, v in raw.items()), "changed screened plan")
+        if key in ("tally1.json", "tally2.json"):
+            require(self.grant and self.grant["phase"] == "observation" and
+                    key == f"tally{self.grant['attempt']}.json" and
+                    handoff.same_record(packet, self.screened["tally", self.grant["attempt"]]),
+                    "changed or unapproved tally")
         if key == "authorization.json":
             plan, check = self.review_access(packet)
             disposition = packet["permission"]
@@ -222,6 +243,7 @@ class Custodian:
             self.auth = packet
         if key == "release.json":
             require(self.used and self.result and self.result["receipt"] == packet, "missing first read")
+        check_forwarded_tally(key, packet, self.docs)
         self.docs[key] = packet
 
     def originals(self, phase):
@@ -256,12 +278,41 @@ class Custodian:
         self.audit.append("assessment", session=self.grant["session"], phase=phase, **decision)
         self.expected = decision["expected"]
 
+    def prepare_count(self, bundle):
+        """Commit a source-only measurement privately, before the blind read."""
+        require(callable(self.recount) and self.reference is None and self.read is None,
+                "fresh independent recount required")
+        require(set(bundle) == {"role", "form", "tools", "preserve", "targets"}
+                and self.grant["executor"] == "model", "blind tally must precede E")
+        attempt = self.grant["attempt"]
+        e = self.docs[f"E{attempt}.json"]
+        raw = self.screened["investigation", attempt]
+        plan = self.docs["plan2.json" if "plan2.json" in self.docs else "plan.json"]
+        receipt = {**self.auth, **self.docs.get("release.json", {"first_access_at": None})}
+        require(handoff.same_record(e, dict(raw, plan=plan, release_receipt=receipt)),
+                "investigation changed after screening")
+        targets = handoff.tally_targets(e)
+        require(bundle["targets"] == targets and plan["results_pointer"] == self.manifest["reserved"][0],
+                "wrong blind targets")
+        # No Maker text, labels, predictions or prior records go to the counter.
+        records = [self.manifest["terms"]]
+        if self.auth["permission"] == "RELEASE":
+            records.append(self.result["source"])
+        if self.stop:
+            records.append(self.stop)
+        originals = {row["pointer"].split(":")[0]: row["text"] for row in records}
+        reference = self.recount(list(targets), originals.copy())
+        handoff.tally_shape(reference, {"investigation": e}, originals)
+        self.reference = copy.deepcopy(reference)
+        self.audit.append("recount", session=self.grant["session"], attempt=attempt, tally=reference)
+
     def event(self, event):
         kind = event["event"]
         if kind == "granted":
             self.check_seal()
             s = event["scope"]
-            require(self.grant is None and s["case"] == self.history["case_id"], "wrong grant")
+            require(self.grant is None and s["case"] == self.history["case_id"]
+                    and s["session"] == event["session"], "wrong grant")
             require(s["session"] not in self.sessions and s["fresh"] is True, "reused session")
             self.sessions.add(s["session"])
             sources = self.originals(s["phase"])
@@ -274,7 +325,7 @@ class Custodian:
             require(phase == event["phase"] and event["bundle"]["form"] == form,
                     "unregistered role layout")
             if phase == "observation":
-                require("packets" not in event["bundle"], "blind tally must precede E")
+                self.prepare_count(event["bundle"])
             elif phase in REVIEWS:
                 self.assess(phase, event["bundle"])
         elif kind == "tally_recorded":
@@ -282,7 +333,13 @@ class Custodian:
                     "unregistered comparison layout")
             require(self.grant["phase"] == "observation" and
                     ("tally", self.grant["attempt"]) in self.screened, "unscreened tally")
-            self.assess("observation", event["followup"])
+            attempt = self.grant["attempt"]
+            followup = event["followup"]
+            require(handoff.same_record(followup["packets"], {"investigation": self.docs[f"E{attempt}.json"]})
+                    and all(handoff.same_record(self.reference, t) for t in (
+                        self.screened["tally", attempt], self.docs[f"tally{attempt}.json"], followup["tally"])),
+                    "changed tally or E")
+            self.assess("observation", followup)
         elif kind == "launch":
             require(self.grant["session"] == event["session"] and not self.worker, "wrong launch")
             self.worker = event["worker"]
@@ -304,6 +361,13 @@ class Custodian:
             packet = json.loads(event["output"], object_pairs_hook=handoff.unique_keys)
             decision = self.screen(phase, copy.deepcopy(packet), self.read.copy())
             handoff.fields(decision, ("reason",), ("accept",))
+            if phase == "tally":
+                require(self.grant["phase"] == "observation" and self.reference is not None
+                        and (phase, self.grant["attempt"]) not in self.screened,
+                        "unregistered or repeated blind measurement")
+                if (type(event.get("tokens")) is not int or event["tokens"] <= 0
+                        or not handoff.same_record(packet, self.reference)):
+                    decision = dict(accept=False, reason="independent recount disagreement")
             if phase in REVIEWS:
                 key = "review" if phase == "plan-check" else "verdict"
                 actual = packet.get(key)
@@ -317,9 +381,11 @@ class Custodian:
             self.audit.append("screen", phase=phase, session=event["session"], **decision)
             require(decision["accept"] is True, "packet screening stopped")
             self.screened[phase, self.grant["attempt"]] = packet
+            if phase == "tally":
+                return copy.deepcopy(self.reference)
         elif kind == "revoked":
             require(self.grant["session"] == event["session"], "revocation mismatch")
-            self.grant = None
+            self.reference = self.grant = None
 
     def process(self, kind, data):
         if kind == "register":
@@ -330,7 +396,7 @@ class Custodian:
             return
         require(self.registered and "closed.txt" not in self.docs, "case unavailable")
         if kind == "event":
-            self.event(data["event"])
+            return self.event(data["event"])
         elif kind == "document":
             self.document(**data)
         elif kind == "access":
@@ -361,6 +427,8 @@ class Custodian:
             try:
                 peer = _peer(sock, expected)
                 require(callable(self.judge), "independent review provider required")
+                require(not self.manifest["reserved"] or callable(self.recount),
+                        "independent recount provider required")
                 require(isinstance(self.replica, Link) and self.replica.peer["uid"] != peer["uid"],
                         "separate archive service required")
                 self.supervisor = f"uid-{peer['uid']}-pid-{peer['pid']}"

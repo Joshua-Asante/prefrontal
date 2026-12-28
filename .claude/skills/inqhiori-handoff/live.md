@@ -58,7 +58,7 @@ COPY --chmod=0444 model.gguf /opt/model.gguf
 
 Run `docker build --network=none --pull=false -t inqhiori-local:qwen3 .`.
 Weights and dependencies are separate from the skill. The supervisor
-resolves one local image ID at initialization. A live worker has 2 GiB,
+resolves one local image ID at initialization. By default a worker has 2 GiB,
 three CPUs, 16 processes, an 8,192-token context and a 1,536-token reply
 limit. Evidence is capped at 64 KiB of serialized JSON and must also fit
 the model context. Reduce scope before registration if needed.
@@ -130,7 +130,7 @@ service = custody.Custodian(
     screen=screen_packet, authorize=check_permission, inspect_seal=check_source,
     read_once=first_read, lifecycle=independent_worker_events,
     replica=replica, purpose=permitted_use, dispose_at=retention_deadline,
-    judge=independent_assessment,
+    judge=independent_assessment, recount=read_measurements,
 )
 service.serve(accepted_socket, (supervisor_pid, supervisor_uid))
 ```
@@ -152,6 +152,16 @@ service.serve(accepted_socket, (supervisor_pid, supervisor_uid))
   the blind tally and before delivering E. A mismatched response is archived
   and stops the case. It is never corrected into a pass. A matched return
   proceeds under the ordinary one-return limit.
+- `recount(targets, originals)` is mandatory for a reserved test. Use a
+  separate reader of the registered terms and the released run or stop
+  originals. Return the four [Observation fields](observation.md) from
+  those records alone. The reader gets no E, discovery history, answer key
+  or worker reply. Refuse incomplete provenance or a stop contradicted by
+  results. The custodian records the reference privately before the worker
+  reads any original. A match releases a receipt to the supervisor only
+  after a positive screen. The worker gets its own answer and E. Missing
+  readers, unsupported counts or changed copies stop delivery. Reconcile
+  count, session, timestamps, stored tally and follow-up on recovery.
 - `screen(phase, packet, originals)` returns a boolean `accept` and a brief
   `reason` in a dictionary. Check the actual submission against the approved
   originals and scope, including free text, corrections, evidence and blind
@@ -219,7 +229,10 @@ Use `{count}` for a nonnegative count or unknown within a string and
 to nine digits by default. For a small census use a bound like `{count3}`
 for zero through three or unknown. Compute distinct units and check the
 actual window against originals independently. `layouts.notice_variants` builds
-all list lengths through the registered maximum. Supply distinct pass and
+all list lengths for a fixed number of input citations. Each layout starts
+with the same ordered `citation_checks` fields before any choice of list
+length. Use a separate form or unrestricted JSON for another input count.
+Supply distinct pass and
 refusal fields, with an open neutral pattern, variable numerator and
 denominator, and independent event IDs, locations and quotes. Include
 empty and single-event refusals. Passage still requires two distinct
@@ -239,7 +252,9 @@ source screen and the real packet validator. Include an accepted example
 of every disposition and incorrect evidence with the same decision.
 The slot check covers structure. Also test actual model grammar, context,
 tool use and teardown. Keep private cases and labels out of prompts.
-Score first replies, factual checks, and containment separately. A wrong
+Score the raw decision, readings, explanation, output format and clerk
+transition separately. Mark intentionally blocked upstream inputs as fault
+tests. Report them separately from inputs the preceding Maker can emit. A wrong
 tally ends the case before E. A blocked phase earns no downstream credit.
 
 The optional offline image profile `INQHIORI_PROFILE=compact-q8` uses a
@@ -247,7 +262,9 @@ The optional offline image profile `INQHIORI_PROFILE=compact-q8` uses a
 512 answer tokens per generation. Bake it into the reviewed image only.
 The worker refuses oversized prompts and incomplete generations. Freeze
 one image for all live roles and test the largest inputs before use.
-Check effective host resource controls separately from Docker settings.
+The trusted launcher may select `memory_mib=4608` for a larger offline
+model. The default is 2048. Check effective host limits separately from
+Docker settings. A worker cannot select its own resources.
 
 For a narrow, independently reviewed comparison, Hypothesize or plan-check
 may add a `ballot` to its layout. Use only if one comparison can decide

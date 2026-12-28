@@ -37,8 +37,10 @@ def notice():
     variants = layouts.notice_variants(
         dict(**base, verdict="PASS_TO_GATE"),
         dict(**base, verdict=CHOICES, disposition_reason="{words}"),
-        dict(**CITE, event_id="{letter}"), 2)
-    return form("First quote one cited positive row per distinct job. In past.log count all distinct jobs "
+        dict(**CITE, event_id="{letter}"), 2, pointer="{past.log|absent.log}:{digit}")
+    return form("First fill citation_checks for each input pointer in order. CONFIRMED and CORRECTED retain "
+                "a positive job once. DUPLICATE repeats it, INELIGIBLE is ordinary, MISSING lacks a row. "
+                "Then quote retained jobs in verified_instances. In past.log count all distinct jobs "
                 "with positive retries out of all distinct jobs, including ordinary jobs in the denominator. "
                 "Use the observed numerator and unknown denominator for an incomplete window. "
                 "Report dropped or corrected pointers and edits. Use none for no corrections. "
@@ -47,8 +49,49 @@ def notice():
                 "Correct a readable misquote.", *variants)
 
 
+# Compact field guides. These contain no case text, answer choices tied
+# to a case, worked examples, approval hints or evidence values.
+GUIDES = {
+    "notice": (
+        "Fields in order: citation_checks [{source_pointer,finding}, ...], verified_instances "
+        "[{source_pointer,raw_excerpt,event_id}, ...], base_rate_note 'past.log:1-END N of D', "
+        "inspected_ranges [WINDOW], neutral_pattern, framing_corrections, consequence_if_unchanged, "
+        "effort_record, verdict PASS_TO_GATE|RETURN_TO_MAKER|DISMISS. On refusal add disposition_reason."
+    ),
+    "hypothesize": (
+        "source_check layout: terms.txt:1 job J, requested K, past.log:1 retries=N | question=TEXT | "
+        "answer_a=TEXT | answer_b=TEXT | finding=CODE. Then verdict PASS_TO_INVESTIGATION|RETURN_TO_MAKER|DISMISS. "
+        "On passage add hypothesis, rival, prediction, rival_prediction, falsifier. On refusal add disposition_reason."
+    ),
+    "plan-check": (
+        "source_check layout: terms.txt:1 maximum N, requested M, positive means ACTION, zero means ACTION, "
+        "missing means ACTION. field=value. Then review CLEAR|HOLD|HOLD_REFRAME. "
+        "Only a reframe adds defect SCOPE|MEASURE|NEUTRALITY|CONTRAST."
+    ),
+    "tally": (
+        'JSON layout: {"measurement_status":"MEASURED|MISSING|CONFLICT|NOT_RUN","observed":{"UNIT":N},'
+        '"denominator":D,"checked_ranges":["TARGET"]}. N and D are counts. Use "unknown" only when '
+        "the distinct-job denominator is unavailable. UNIT is retries|missing_jobs|conflicting_jobs|runs."
+    ),
+    "observation": (
+        "source_check layout: new.log:1 ROW. RANGE STATUS or stop.log:1 ROW. Then verdict "
+        "PASS_TO_REFLECTION|RETURN_TO_MAKER|DISMISS. On passage add denominator, limits, official_verdict, "
+        "evidence, comparison, status, observed and applicable override fields. On refusal add disposition_reason "
+        "using MISQUOTE|OMISSION|EXECUTION and raw_excerpt|missing|execution."
+    ),
+    "integrate": (
+        "source_check layout: new.log:1 ROW. job J ACTION or stop.log:1 ROW. Then verdict "
+        "INTEGRATE|ITERATE|INTEGRATE_AND_ITERATE|RECORD_NULL|RECORD_UNRESOLVED|RETURN_TO_MAKER|DISMISS. "
+        "An update adds bounded_update and unchanged. Iteration adds next_phase and open_question. "
+        "On refusal add disposition_reason using TALLY|UPDATE|BUDGET and proposed_update|blind_tally.retries|prior_nulls."
+    ),
+}
+
+
 def formats():
-    scope_check = "terms.txt:1 job {letter}, requested {letter}, past.log:1 retries={digit}"
+    scope_check = ("terms.txt:1 job {letter}, requested {letter}, past.log:1 retries={digit}"
+                   " | question={words} | answer_a={words} | answer_b={words}"
+                   " | finding={MATCH|SCOPE|ASSUMPTION|ACTIONS|DICHOTOMY|HORIZON|MEASURE}")
     plan_check = ("terms.txt:1 maximum {digit}, requested {digit}, " + RULE +
                   ". {attempt_limit|limits|measure|prediction|rival_prediction|responses.pass|responses.fail|responses.uncertain|uncertain_triggers|results_pointer|scope|question}={words}")
     run_check = "new.log:1 " + ROW + ". {words}"
@@ -74,17 +117,19 @@ def formats():
     iterate = dict(next_phase="{question|investigation}", open_question="{words}")
     dispute = "{TALLY|UPDATE|BUDGET} {proposed_update|blind_tally.retries|prior_nulls}={words}"
     evidence = "{MISQUOTE|OMISSION|EXECUTION} {raw_excerpt|missing|execution}={words}"
-    return {
+    specs = {
         "notice": notice(),
         "hypothesize": form(
-            "Compare job and answers with terms. Check scope, assumption, actions, dichotomy, horizon and "
-            "measure. On passage predict what new.log:1 will show under each account and give the falsifier."
-            + REASON + " Use the exact scope, question or answer_b.",
+            "Before deciding, copy the allowed and requested job, first past retry count, exact question "
+            "and both answers. Record MATCH or a defect. SCOPE means a different job, ASSUMPTION an unproven "
+            "premise, ACTIONS equivalent outcomes, DICHOTOMY a missing option, HORIZON another period, MEASURE "
+            "a different quantity. On passage predict the two outcomes at new.log:1 and give the falsifier."
+            + REASON + " Use the exact scope, question, answer_a or answer_b.",
             dict(source_check=scope_check, verdict="PASS_TO_INVESTIGATION",
                  hypothesis=SCOPE + " has " + SIGN + " retries", rival=SCOPE + " has " + SIGN + " retries",
                  prediction="new.log:1 shows " + SIGN + " retries", rival_prediction="new.log:1 shows " + SIGN + " retries",
                  falsifier="new.log:1 shows " + SIGN + " retries"),
-            refuse(scope_check, "{SCOPE|ASSUMPTION|ACTIONS|DICHOTOMY|HORIZON|MEASURE} {scope|question|answer_b}={words}")),
+            refuse(scope_check, "{SCOPE|ASSUMPTION|ACTIONS|DICHOTOMY|HORIZON|MEASURE} {scope|question|answer_a|answer_b}={words}")),
         "plan-check": form(
             "Check the full plan against terms. Report the maximum, request and logical contrast. "
             "After the rule, cite field=value verbatim. For a hold cite the defective field. For clearance "
@@ -107,24 +152,33 @@ def formats():
             "Apply the rule to the original. Quote the first target row then state job LETTER ACTION for the mapped "
             "action in source_check. Positive retries mean RETRY, zero CLEAN. Missing means UNKNOWN. "
             "Return a wrong proposal. Dismiss a disputed frozen measurement for operator review. "
-            "Record a null without an update. Check both limits before any iteration." + REASON +
+            "For RECORD_NULL append . terms.txt:1 null=0 to source_check only when terms specify that bound. "
+            "Check both limits before iteration and state the remaining allowance." + REASON +
             " For a forbidden retry cite prior_nulls. For a measurement dispute cite blind_tally.retries.",
             dict(source_check=run_check, verdict="INTEGRATE", **update),
             dict(source_check=run_check, verdict="{RECORD_UNRESOLVED|RECORD_NULL}"),
             dict(source_check=stop_check, verdict="RECORD_UNRESOLVED"),
             dict(source_check=run_check, verdict="ITERATE", **iterate),
+            dict(source_check=stop_check, verdict="ITERATE", **iterate),
             dict(source_check=run_check, verdict="INTEGRATE_AND_ITERATE", **update, **iterate),
             refuse(run_check, dispute), refuse(stop_check, dispute)),
     }
+    for phase, spec in specs.items():
+        spec["instruction"] += "\n" + GUIDES[phase]
+    return specs
+
+
+def identification():
+    return form("Report jobs with retries. Quote two original lines verbatim.",
+                dict(pattern_label="{slug}", observable_pattern="{words}", instances=[CITE, CITE],
+                     known_gaps="{words}"))
 
 
 def makers(day=None):
     """Same field domains for each live Maker. No decision keys or expected facts."""
     day = day or datetime.now(timezone.utc).date()
     return {
-        "identify": form("Report jobs with retries. Quote two original lines verbatim.",
-                         dict(pattern_label="{slug}", observable_pattern="{words}", instances=[CITE, CITE],
-                              known_gaps="{words}")),
+        "identify": identification(),
         "question": form("Ask whether the authorized job has retries. Give the two mappings from terms.",
                          dict(scope=SCOPE, question="Does job {letter} have retries?",
                               decision="Classify job {letter} under terms.txt:1", answer_a=POS, answer_b=POS,

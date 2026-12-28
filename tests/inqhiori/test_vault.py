@@ -114,7 +114,7 @@ def test_private_assessment_is_never_substituted(linux, tmp_path, actual):
         discovery=[live.Source("o","1","raw")], terms=live.Source("rules","2","1"),
         identities={"o:1-1":"d","rules:1-1":"t"},screen=lambda *_:dict(accept=True,reason="checked"),
         inspect_seal=None,read_once=None,lifecycle=None,authorize=None,judge=judge)
-    c.event(dict(event="granted",scope=dict(phase="plan-check",attempt=1,session="s",fresh=True,
+    c.event(dict(event="granted",session="s",scope=dict(phase="plan-check",attempt=1,session="s",fresh=True,
         case="x",executor="model",windows={"o:1-1":"1","rules:1-1":"2"})))
     bundle=dict(form={},packets=dict(plan=dict(attempt_limit=2)))
     c.event(dict(event="dispatch",phase="plan-check",bundle=bundle))

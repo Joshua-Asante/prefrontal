@@ -113,7 +113,7 @@ def test_provenance_and_custody_required(api,policy):
 def test_registered_screen_and_evidence(api,policy):
     c=api.custody.Custodian(**policy)
     scope=dict(case="slot",session="s",phase="identify",fresh=True,windows={"a:1-2":"v1"},attempt=1)
-    c.event(dict(event="granted",scope=scope))
+    c.event(dict(event="granted",session="s",scope=scope))
     with pytest.raises(ValueError,match="source bytes"):
         c.event(dict(event="read_allowed",session="s",originals=dict(a="wrong")))
     c.event(dict(event="read_allowed",session="s",originals=dict(a="a\nb")))
@@ -231,3 +231,116 @@ def test_recheck_seal_after_archive_sync(api,policy):
         c.process("access",dict(authorization=auth))
     assert c.used
     assert c.audit.read(c.audit.directory)[-1]["kind"]=="consume"
+
+
+def count_session(api, policy, *, reference=True):
+    """Exercise the real custody event and document handlers with a permissive packet screen."""
+    def recount(targets, raw):
+        assert targets == ["z:1-1"] and raw == {"t": "terms", "z": "job=X retries=7"}
+        return dict(measurement_status="MEASURED", observed={"retries": int(raw["z"].split("=")[-1])},
+                    denominator=1, checked_ranges=targets)
+    c = api.custody.Custodian(**policy, recount=recount if reference else None,
+                              judge=lambda *_: dict(expected="PASS_TO_REFLECTION", basis="complete"))
+    c.auth = {"permission": "RELEASE", "authorization_id": "fixture"}
+    c.result = {"source": dict(pointer="z:1-1", version="v2", text="job=X retries=7")}
+    c.docs.update({"plan.json": {"results_pointer": "z:1-1"}, "release.json": {"first_access_at": "instant"}})
+    raw = dict(execution="COMPLETE", deviations="none", evidence=[dict(source_pointer="z:1",
+               raw_excerpt="job=X retries=7")])
+    c.screened["investigation", 1] = raw
+    e = dict(raw, plan=c.docs["plan.json"], release_receipt=dict(c.auth, **c.docs["release.json"]))
+    c.registered = True
+    def submit(kind, **fields):
+        c.archive.append(kind, **fields)
+        return c.process(kind, fields)
+    def document(key, value):
+        submit("document", key=key, text=json.dumps(value))
+    def event(kind, **values):
+        return submit("event", event=dict(event=kind, **values))
+    document("E1.json", e)
+    sources = c.originals("observation")
+    scope = dict(session="independent", phase="observation", executor="model", attempt=1, fresh=True,
+                 case="slot", windows={s["pointer"]: s["version"] for s in sources})
+    event("granted", scope=scope, session="independent")
+    bundle = dict(role="count", form={}, tools=[api.TOOL], preserve=False, targets=["z:1-1"])
+    originals = {s["pointer"].split(":")[0]: s["text"] for s in sources}
+    return c, event, document, bundle, originals
+
+
+@pytest.mark.parametrize("problem", ["none", "wrong", "boolean", "stop", "denominator", "float",
+                                     "provider", "wrong_target", "hint", "changed_e", "changed_document",
+                                     "changed_followup", "unscreened"])
+def test_private_recount_before_exposure(api, policy, problem):
+    import vault
+    c, event, document, bundle, originals = count_session(api, policy, reference=problem != "provider")
+    if problem == "wrong_target":
+        bundle["targets"] = ["a:1-1"]
+    if problem == "hint":
+        bundle["answer"] = 7
+    if problem == "changed_e":
+        c.docs["E1.json"]["execution"] = "NOT_RUN"
+    if problem in ("provider", "wrong_target", "hint", "changed_e"):
+        with pytest.raises(ValueError):
+            event("dispatch", phase="observation", bundle=bundle)
+        return
+    assert event("dispatch", phase="observation", bundle=bundle) is None
+    event("read_allowed", session="independent", originals=originals)
+    t = dict(measurement_status="MEASURED", observed={"retries": 7}, denominator=1, checked_ranges=["z:1-1"])
+    changes = dict(wrong={"observed": {"retries": 1}}, boolean={"denominator": True},
+                   stop=dict(measurement_status="NOT_RUN", observed={"runs": 0}, denominator="unknown"),
+                   denominator={"denominator": "unknown"}, float={"observed": {"retries": 7.0}})
+    def generate(answer):
+        return event("generated", session="independent", output=json.dumps(answer), tokens=32, stage="tally")
+    if problem in changes:
+        with pytest.raises(ValueError, match="screening stopped"):
+            generate(t | changes[problem])
+        assert ("tally", 1) not in c.screened
+    else:
+        if problem == "unscreened":
+            with pytest.raises((ValueError, KeyError)):
+                document("tally1.json", t)
+            return
+        assert generate(t) == t
+        if problem == "changed_document":
+            with pytest.raises(ValueError, match="unapproved tally"):
+                document("tally1.json", dict(t, denominator=True))
+            return
+        document("tally1.json", t)
+        follow = dict(form={}, packets={"investigation": c.docs["E1.json"]}, tally=t)
+        if problem == "changed_followup":
+            with pytest.raises(ValueError, match="changed tally"):
+                event("tally_recorded", followup=dict(follow, tally=dict(t, denominator=0)))
+            return
+        event("tally_recorded", followup=follow)
+        event("packet_loaded")
+    event("revoked", session="independent")
+    read = api.custody.Journal.read
+    records, audit = read(c.archive.directory), read(c.audit.directory)
+    vault._recounts(records, audit)
+    count, = [r for r in audit if r["kind"] == "recount"]
+    if problem == "none":
+        count["data"]["tally"]["observed"]["retries"] = 0
+        with pytest.raises(ValueError, match="wrong tally"):
+            vault._recounts(records, audit)
+        count["data"]["tally"]["observed"]["retries"] = 7
+    count["monotonic_ns"] = records[-1]["monotonic_ns"]
+    with pytest.raises(ValueError, match="late recount"):
+        vault._recounts(records, audit)
+
+
+def test_forward_final_count_across_distinct_return_cycles(api):
+    check = api.custody.check_forwarded_tally
+    first = dict(observed={"counts": 1}, denominator=1)
+    second = dict(observed={"counts": 2}, denominator=1)
+    docs = {"tally1.json": first, "F1.json": {"verdict": "RETURN_TO_MAKER"}, "tally2.json": second}
+    f = dict(verdict="PASS_TO_REFLECTION", blind_tally=second)
+    with pytest.raises(ValueError, match="changed downstream"):
+        check("F2.json", dict(f, blind_tally=first), docs)
+    check("F2.json", f, docs)
+    with pytest.raises(ValueError, match="missing passing"):
+        check("G1.json", dict(blind_tally=first), docs)
+    docs["F2.json"] = f
+    for name in ("G1.json", "G2.json"):
+        check(name, dict(blind_tally=second), docs)
+        for changed in (first, dict(second, denominator=True)):
+            with pytest.raises(ValueError, match="changed downstream"):
+                check(name, dict(blind_tally=changed), docs)

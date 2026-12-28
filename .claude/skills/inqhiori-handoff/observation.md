@@ -19,7 +19,9 @@ missing value as a measurement. Use finite numbers.
 
 Use a nonnegative integer denominator or `"unknown"` when unavailable.
 For `NOT_RUN` use `{"runs":0}` and `"unknown"` for the denominator.
-Never invent an estimate. Wait for the supervisor to record the tally.
+If results contradict a stop, preserve the conflict for operator review.
+Wait for the supervisor to accept the tally. A disagreement with the
+independent count closes this attempt without disclosing E or a reference answer.
 
 ## Second pass · compare
 

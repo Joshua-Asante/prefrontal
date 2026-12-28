@@ -70,8 +70,20 @@ def _notice_layouts(rows):
     # particular witness, a fixed denominator or a two-event pattern.
     import custody
 
+    from handoff import FINDINGS_BY_CITATION
     sizes = {v: set() for v in custody.REVIEWS["notice"]}
+    prefix = None
     for row in rows:
+        checks = row.get("citation_checks")
+        require(list(row)[0] == "citation_checks" and isinstance(checks, list) and len(checks) >= 2,
+                "record a finding per input before selecting the list length")
+        for item in checks:
+            fields(item, ("source_pointer", "finding"))
+            require("{" in item["source_pointer"] and set(item["finding"].strip("{}").split("|"))
+                    == set(FINDINGS_BY_CITATION), "allow all citation findings")
+        current = compile_value(checks)
+        require(prefix is None or current == prefix, "use the same findings before every Notice branch")
+        prefix = current
         require("verified_instances" in row and list(row).index("verified_instances") < list(row).index("verdict"),
                 "record Notice evidence before the verdict")
         confirmed = row.get("verified_instances")
@@ -90,6 +102,8 @@ def _notice_layouts(rows):
                 require("{words}" in row.get("disposition_reason", ""), "allow an evidence gap")
             sizes[v].add(len(confirmed))
     require(sizes["PASS_TO_GATE"], "no passing evidence layout")
+    require(max(sizes["PASS_TO_GATE"]) == len(rows[0]["citation_checks"]),
+            "cover every cited input in the longest confirmation list")
     for v in ("RETURN_TO_MAKER", "DISMISS"):
         require({0, 1} <= sizes[v], "support zero and one confirmed event on refusal")
         require(sizes[v] == set(range(max(sizes["PASS_TO_GATE"]) + 1)),
@@ -123,10 +137,14 @@ def _decision_prefixes(phase, rows):
             require(options & refusals and options - refusals, "each source needs refusal and advancement")
 
 
-def notice_variants(pass_fields, refusal_fields, witness, maximum):
+def notice_variants(pass_fields, refusal_fields, witness, maximum, *, pointer=None):
     """For small windows, enumerate *lengths* only. Never enumerate reply content."""
     require(type(maximum) is int and 2 <= maximum <= 12, "use unformatted JSON for larger windows")
-    return [dict(verified_instances=[copy.deepcopy(witness) for _ in range(size)], **fields)
+    from handoff import FINDINGS_BY_CITATION
+    check = dict(source_pointer=pointer or witness["source_pointer"],
+                 finding="{" + "|".join(FINDINGS_BY_CITATION) + "}")
+    return [dict(citation_checks=[check.copy() for _ in range(maximum)],
+                 verified_instances=[copy.deepcopy(witness) for _ in range(size)], **fields)
             for fields, minimum in ((pass_fields, 2), (refusal_fields, 0))
             for size in range(minimum, maximum + 1)]
 

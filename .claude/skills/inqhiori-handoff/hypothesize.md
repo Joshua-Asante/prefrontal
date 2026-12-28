@@ -17,12 +17,16 @@ an exact-count substitute for a rate. Check symmetry and ordinary variation.
 A pass sends a proposal to Investigation.
 It establishes no finding and authorizes no run.
 
-Return only Packet D, `HYPOTHESIZE_VERDICT`. On a pass use
+Record `source_check` before deciding. Compare the authorized scope with
+the requested scope. Check the exact question, both answers, time horizon
+and measure. Record the specific defect and offending field or state that
+they match the terms. Report observations only. Keep private deliberation
+out of the packet. Return only Packet D, `HYPOTHESIZE_VERDICT`. On a pass use
 
 ```json
 {
+  "source_check": "Locations, requested and permitted scope, question, answers and finding",
   "verdict": "PASS_TO_INVESTIGATION",
-  "source_check": "Exact locations read and what they establish or limit",
   "hypothesis": "One scoped, falsifiable sentence",
   "rival": "Strongest credible competing account",
   "prediction": "Observable result under the claim",

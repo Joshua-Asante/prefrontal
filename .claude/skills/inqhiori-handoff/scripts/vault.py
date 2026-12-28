@@ -9,8 +9,8 @@ import os
 import re
 import time
 
-from custody import Journal, Link, REVIEWS, _peer, _receive, _send, _sync, reconcile
-from handoff import require, scope
+from custody import Journal, Link, REVIEWS, _peer, _receive, _send, _sync, check_forwarded_tally, reconcile
+from handoff import require, scope, same_record as _same, tally_shape
 
 
 def _private(root):
@@ -66,10 +66,6 @@ def _register(root, policy):
         return directory, claims / ("source-" + reserved) if reserved else None
     finally:
         os.close(fd)
-
-
-def _same(a, b):
-    return json.dumps(a, sort_keys=True, allow_nan=False) == json.dumps(b, sort_keys=True, allow_nan=False)
 
 
 def _check_decision(policy, docs, decision, supervisor):
@@ -222,7 +218,80 @@ class Archive:
             self.approver.close()
 
 
+def _recounts(records, audit):
+    """Reconcile private measurements, actual blind answers and E release in one session."""
+    indexed = {}
+    for row in audit:
+        kind, data = row["kind"], row["data"]
+        if kind == "recount" or (kind == "screen" and data["phase"] == "tally"):
+            key = kind, data["session"]
+            require(key not in indexed, "duplicate count or screen")
+            indexed[key] = row
+    sid = None
+    docs = {}
+    for row in records:
+        data = row["data"]
+        if row["kind"] == "document":
+            if data["key"] in ("E1.json", "E2.json", "tally1.json", "tally2.json",
+                               "F1.json", "F2.json", "G1.json", "G2.json"):
+                require(data["key"] not in docs, "duplicate count document")
+                packet = json.loads(data["text"])
+                check_forwarded_tally(data["key"], packet, docs)
+                docs[data["key"]] = packet
+                if data["key"].startswith("tally"):
+                    require(sid is not None and state == "screened" and data["key"] == f"tally{attempt}.json"
+                            and row["monotonic_ns"] > checked and _same(docs[data["key"]], reference),
+                            "unapproved count document")
+                    state = "stored"
+            continue
+        if row["kind"] != "event":
+            continue
+        event = data["event"]
+        kind = event["event"]
+        if kind == "granted" and event["scope"]["phase"] == "observation":
+            require(sid is None and event["scope"]["executor"] == "model", "missing fresh Observation")
+            sid, attempt, state = event["session"], event["scope"]["attempt"], "granted"
+        elif kind == "generated" and event["stage"] == "tally":
+            require(sid is not None and sid == event["session"] and state == "read" and
+                    type(event["tokens"]) is int and event["tokens"] > 0, "missing blind read")
+            screen = indexed.pop(("screen", sid))
+            checked = screen["monotonic_ns"]
+            require(row["monotonic_ns"] < checked, "early tally screen")
+            state = "screened" if screen["data"]["accept"] is True else "denied"
+            if state == "screened":
+                require(_same(json.loads(event["output"]), reference), "wrong tally accepted")
+        elif kind == "tally_recorded":
+            require(sid is not None and state == "stored" and _same(event["followup"]["tally"], reference)
+                    and _same(event["followup"]["packets"], {"investigation": e}), "changed count or E")
+            state = "released"
+        elif kind == "packet_loaded":
+            require(sid is not None and state == "released", "E delivered before blind count")
+            state = "loaded"
+        elif sid is not None:
+            if kind == "dispatch":
+                require(state == "granted" and "packets" not in event["bundle"], "unexpected E")
+                e = docs[f"E{attempt}.json"]
+                pre = indexed.pop(("recount", sid))
+                before, reference = pre["monotonic_ns"], pre["data"]["tally"]
+                require(before > row["monotonic_ns"] and pre["data"]["attempt"] == attempt
+                        and event["bundle"]["targets"] == reference["checked_ranges"], "wrong recount")
+                state = "prepared"
+            elif kind == "read_allowed":
+                require(state == "prepared" and sid == event["session"] and before < row["monotonic_ns"],
+                        "late recount")
+                tally_shape(reference, {"investigation": e}, event["originals"])
+                state = "read"
+            elif kind == "generated":
+                require(state == "loaded" and sid == event["session"], "comparison before E")
+                state = "compared"
+            elif kind == "revoked":
+                require(event["session"] == sid, "wrong count session")
+                sid = None
+    require(not indexed and sid is None, "unmatched recount")
+
+
 def _reviews(records, audit):
+    _recounts(records, audit)
     # Only the pre-committed, private reference is compared with the raw
     # model output. A second return may be capped later by the clerk.
     indexed = {}

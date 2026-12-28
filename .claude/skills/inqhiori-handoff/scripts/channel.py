@@ -97,8 +97,8 @@ class Entry:
 
 
 def event(log, kind, **values):
-    log(dict(event=kind, utc=datetime.now(timezone.utc).isoformat(),
-             monotonic_ns=time.monotonic_ns(), **values))
+    return log(dict(event=kind, utc=datetime.now(timezone.utc).isoformat(),
+                    monotonic_ns=time.monotonic_ns(), **values))
 
 
 def docker(*args, seconds=20):
@@ -150,11 +150,17 @@ def exchange(proc, request, deadline):
                         return bytes(response)
 
 
+def worker_memory(mib):
+    """The launcher selects one bounded profile before dispatch."""
+    handoff.require(type(mib) is int and mib in (2048, 4608), "unapproved worker memory limit")
+    return mib
+
+
 def isolated(program, bundle, log, on_start, on_tally, on_reply, *, timeout=60, live=None):
     """No shell, forwarded credentials, bind mounts, network or shared IPC."""
     uid = 10000 + uuid4().int % 50000
     name = "inq-" + uuid4().hex
-    memory, cpus = (2048, 3) if live else (128, 1)
+    memory, cpus = (worker_memory(getattr(live, "memory_mib", 2048)), 3) if live else (128, 1)
     options = ["--name", name, "--pull=never", "--network=none", "--read-only",
                "--user", f"{uid}:{uid}", "--cap-drop=ALL", "--security-opt=no-new-privileges",
                "--pids-limit=16", f"--memory={memory}m", f"--cpus={cpus}", "--ipc=private",
@@ -167,7 +173,8 @@ def isolated(program, bundle, log, on_start, on_tally, on_reply, *, timeout=60, 
     proc = None
     if live:
         event(log, "launch", worker=name, session=live.scope["session"])
-    container = docker("create", *options, image, "-I", "-B", "-u", "-c", code)
+    create_timeout = {"seconds": 90} if memory == 4608 else {}
+    container = docker("create", *options, image, "-I", "-B", "-u", "-c", code, **create_timeout)
     handoff.require(re.fullmatch("[0-9a-f]{64}", container), "invalid container id")
     try:
         policy = inspect_worker(container, uid, memory, cpus)
@@ -216,7 +223,7 @@ def isolated(program, bundle, log, on_start, on_tally, on_reply, *, timeout=60, 
     return on_reply(raw, end)
 
 
-def dispatch(case, programs, originals, grants, log, *, timeout=60, _live=None):
+def dispatch(case, programs, originals, grants, log, *, timeout=60, _live=None, recount=None):
     """The coordinator owns all inputs. No role chooses a phase, source or executable."""
     history = handoff.history_for(case)
     phase, _, attempt, accepted = handoff.next_step(case, history)
@@ -261,7 +268,8 @@ def dispatch(case, programs, originals, grants, log, *, timeout=60, _live=None):
             handoff.record(case, "begin", None)
 
     def commit_tally(raw):
-        tally = handoff.record(case, "tally", raw, sources=originals)
+        reference = _live.recount if _live else recount
+        tally = handoff.record(case, "tally", raw, sources=originals, recount=reference)
         followup = {"tally": json.loads(tally), "packets": packets}
         if _live:
             followup["form"] = _live.compare_form

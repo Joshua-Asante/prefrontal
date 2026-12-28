@@ -146,3 +146,33 @@ each paired arm. Retain its order and identifiers. Never edit the archive.
 * Report both arms, missing decisions and the number of distinct blind
   inputs. Count stops as failures. Repeated exposed cases cannot qualify a
   model or justify release of real evidence.
+
+## Replaying the repaired evaluation
+
+Run `python -m pytest tests/inqhiori -q` from the repository root. The
+suite exercises the four role pairs, independent plan review and one
+return. It adapts historical Notice fixtures in memory. The archived raw
+replies stay unchanged.
+
+- `qualification/rehearsal.py` mints fresh identities and aligns the
+  registered UTC day, deadline and terms. It also counts the one-job
+  target without a Maker packet or a verdict key. A full live case
+  requires an independent domain reader. The synthetic reader only
+  understands this exercise.
+- `qualification/paths.py` drives a correct response through each of
+  twelve paths, including a MEASURE reframe for a collapsed export.
+  A rival defect uses CONTRAST. These controls exercise the helper and
+  screens. Process interruption and sealed access require a live run.
+- `cases.label` keeps exposed inputs and dates intact. The evaluator
+  checks every declared injection against the relevant upstream rule.
+  A frozen tally dispute tests final review if a count was corrupted.
+  Report it separately now that a bad count stops before E.
+  `maker_compatible` checks the immediate template and clean screen
+  only. `isolated_checker` inputs fall outside that restricted Maker.
+  Never send categories or expected decisions to a role.
+- Score disposition, raw evidence, explanation, field layout and clerk
+  acceptance separately. In this exercise a null must identify the job,
+  mapped action and the prespecified zero bound in the original terms.
+  Closed-form wording can still miss a valid paraphrase. Each pass needs
+  every applicable check. Retain a failed tally and record no later
+  decision when E was withheld.

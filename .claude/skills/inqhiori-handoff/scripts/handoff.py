@@ -42,12 +42,34 @@ def identify(a):
     evidence(a["instances"])
 
 
+FINDINGS_BY_CITATION = ("CONFIRMED", "CORRECTED", "DUPLICATE", "INELIGIBLE", "MISSING")
+
+
+def check_citations(instances, checks, quotes):
+    """One result for each A item in input order, including dropped items."""
+    require(isinstance(checks, list) and len(checks) == len(instances), "check every citation")
+    kept = set()
+    for item, check in zip(instances, checks):
+        fields(check, ("source_pointer", "finding"))
+        pointer = item["source_pointer"]
+        finding = check["finding"]
+        require(check["source_pointer"] == pointer and finding in FINDINGS_BY_CITATION,
+                "unknown or out-of-order citation finding")
+        if finding in ("CONFIRMED", "CORRECTED"):
+            require(pointer in quotes and pointer not in kept, "missing or duplicate confirmation")
+            before = item["raw_excerpt"], item.get("start_column")
+            require((before == quotes[pointer]) == (finding == "CONFIRMED"),
+                    "correction finding differs from the submitted quote")
+            kept.add(pointer)
+    require(kept == quotes.keys(), "confirmed events must match citation findings")
+
+
 def notice(a, b):
     text = ["verdict", "base_rate_note", "framing_corrections", "neutral_pattern",
             "consequence_if_unchanged"]
     if isinstance(b, dict) and b.get("verdict") != "PASS_TO_GATE":
         text.append("disposition_reason")
-    other = ["verified_instances", "effort_record"]
+    other = ["citation_checks", "verified_instances", "effort_record"]
     if "inspected_ranges" in b:
         other.append("inspected_ranges")
     fields(b, text, other)
@@ -74,10 +96,12 @@ def notice(a, b):
         require(event not in events and pointer not in quotes, "repeated event or location")
         events.add(event)
         quotes[pointer] = (item["raw_excerpt"], item.get("start_column"))
+    check_citations(a["instances"], b["citation_checks"], quotes)
     if quotes != cited or len(quotes) != len(a["instances"]):
         require(not is_none(b["framing_corrections"]), "flag evidence changes")
     if b["verdict"] == "PASS_TO_GATE":
         require(len(events) >= 2, "cannot pass fewer than two distinct events")
+        require(all(c["finding"] != "MISSING" for c in b["citation_checks"]), "unreadable cited original")
 
 
 PAIRS = [
@@ -461,6 +485,22 @@ def check_design(p):
         require(risk <= limits["false_" + outcome] + 1e-12, "wrong-action risk exceeds limit")
 
 
+def check_windows(p, pointers):
+    source, first, last = span(p["results_pointer"])
+    windows = p.get("discovery_ranges", [])
+    require(isinstance(windows, list) and all(isinstance(i, str) for i in windows),
+            "expected discovery ranges")
+    seen = [span(i, discovery=True) for i in pointers]
+    ranges = [span(i) for i in windows]
+    for other, lo, hi in seen + ranges + [span(p["terms_pointer"])]:
+        require(source != other or last < lo or hi < first, "results overlap discovery or terms")
+    for other, lo, hi in seen:
+        if source == other:
+            require(any(file == source and a <= lo <= hi <= b for file, a, b in ranges),
+                    "shared source requires complete discovery ranges and separate reserved results")
+    return windows
+
+
 def plan(p, accepted, case, history):
     other = ["attempt_limit", "responses", "under_claim", "under_rival", "error_limits",
              "uncertain_triggers"]
@@ -475,18 +515,7 @@ def plan(p, accepted, case, history):
             "cannot increase the shared attempt limit")
     check_design(p)
     p["discovery_pointers"] = discovery(case, history, accepted)
-    source, first, last = span(p["results_pointer"])
-    windows = p.get("discovery_ranges", [])
-    require(isinstance(windows, list) and all(isinstance(i, str) for i in windows),
-            "expected discovery ranges")
-    seen = [span(i, discovery=True) for i in p["discovery_pointers"]]
-    ranges = [span(i) for i in windows]
-    for other, lo, hi in seen + ranges + [span(p["terms_pointer"])]:
-        require(source != other or last < lo or hi < first, "results overlap discovery or terms")
-    for other, lo, hi in seen:
-        if source == other:
-            require(any(file == source and a <= lo <= hi <= b for file, a, b in ranges),
-                    "shared source requires complete discovery ranges and separate reserved results")
+    windows = check_windows(p, p["discovery_pointers"])
     p["discovery_pointers"] = list(dict.fromkeys(p["discovery_pointers"] + windows))
     for key in ("prior_attempts", "prior_nulls"):
         p[key] = history[key]
@@ -558,6 +587,8 @@ def investigation(p, accepted):
     stop = p.get("stop_record_pointer")
     if accepted["receipt"]["permission"] == "WITHHOLD":
         require(p["execution"] == "NOT_RUN" and stop, "withheld run requires a separate stop record")
+    if p["execution"] == "NOT_RUN":
+        require(stop, "unperformed run requires a separate stop record")
     if stop:
         require(p["execution"] != "COMPLETE", "completed run cannot substitute a stop record")
         source, first, last = span(stop)
@@ -577,6 +608,9 @@ def investigation(p, accepted):
             require(not is_none(after) and (is_none(before) or appended),
                     "preserve original deviations and append corrections on a new line")
     run_evidence(p, test, stop)
+    if p["execution"] == "NOT_RUN":
+        require(not any(within(row["source_pointer"], test["results_pointer"]) for row in p["evidence"]),
+                "unperformed run cannot cite a result")
     require(len(p["evidence"]) <= 3 and all(len(i["raw_excerpt"]) <= 200 and
             len(i["raw_excerpt"].splitlines()) == 1 for i in p["evidence"]),
             "cite at most three short single-line excerpts")
@@ -594,7 +628,13 @@ def tally_targets(investigation):
     return targets
 
 
-def check_tally(p, accepted, sources):
+def same_record(left, right):
+    """JSON types matter. True, 1 and 1.0 are different measurements."""
+    return (json.dumps(left, sort_keys=True, allow_nan=False) ==
+            json.dumps(right, sort_keys=True, allow_nan=False))
+
+
+def tally_shape(p, accepted, sources):
     fields(p, ("measurement_status",), ("observed", "denominator", "checked_ranges"))
     state = p["measurement_status"]
     require(state in ("MEASURED", "MISSING", "CONFLICT", "NOT_RUN"), "unknown measurement status")
@@ -604,11 +644,22 @@ def check_tally(p, accepted, sources):
     require(isinstance(counts, dict) and counts and all(
         isinstance(k, str) and k.strip() and (type(v) is int or type(v) is float and math.isfinite(v))
         for k, v in counts.items()), "expected named numeric measurements")
+    investigation = accepted["investigation"]
     if state == "NOT_RUN":
+        require(investigation["execution"] == "NOT_RUN" and investigation.get("stop_record_pointer"),
+                "unperformed tally requires a documented stop")
         require(counts == {"runs": 0} and type(counts["runs"]) is int and total == "unknown", "an unperformed test has no measured result")
     if accepted["investigation"]["release_receipt"]["permission"] == "WITHHOLD":
         require(state == "NOT_RUN", "withheld run cannot supply a measurement")
-    expected = tally_targets(accepted["investigation"])
+    expected = tally_targets(investigation)
+    if state == "NOT_RUN":
+        name, first, last = span(investigation["plan"]["results_pointer"])
+        if sources is not None and name in sources:
+            require(investigation["release_receipt"]["permission"] == "RELEASE", "withheld original")
+            original = sources[name]
+            text = original.read_text(encoding="utf-8") if isinstance(original, Path) else original
+            end = None if last == math.inf else last
+            require(not any(text.splitlines()[first - 1:end]), "stop conflicts with a result record")
     require(p["checked_ranges"] == expected, "tally must cover the registered records in order")
     for pointer in expected:
         name, lo, hi = span(pointer)
@@ -618,6 +669,16 @@ def check_tally(p, accepted, sources):
         original = sources[name]
         text = original.read_text(encoding="utf-8") if isinstance(original, Path) else original
         require(len(text.splitlines()) >= lo, "empty tally original")
+    return expected
+
+
+def check_tally(p, accepted, sources, *, recount=None):
+    """Require an independent measurement. Never fill a missing worker answer from it."""
+    targets = tally_shape(p, accepted, sources)
+    require(recount is not None, "independent recount required before E")
+    if callable(recount):
+        recount = recount(list(targets), dict(sources))
+    require(same_record(p, recount), "tally disagrees with independent recount")
 
 
 def observation(p, accepted):
@@ -632,14 +693,16 @@ def observation(p, accepted):
     require(p["status"] in FINDINGS, "invalid test status")
     if execution == "NOT_RUN":
         require(p["status"] == "NOT_RUN", "cannot upgrade an unperformed test")
+    if p["status"] == "NOT_RUN":
+        require(execution == "NOT_RUN" and accepted["investigation"].get("stop_record_pointer"),
+                "cannot discard a run without a documented stop")
     stop = accepted["investigation"].get("stop_record_pointer")
     if stop:
         p["stop_record_pointer"] = stop
     run_evidence(p, accepted["plan"], stop if p["status"] != "VALID" else None)
     tally = accepted["tally"]
     for key in ("observed", "denominator"):
-        require(json.dumps(p[key], sort_keys=True, allow_nan=False) ==
-                json.dumps(tally[key], sort_keys=True, allow_nan=False),
+        require(same_record(p[key], tally[key]),
                 "result differs from blind tally")
     state = tally["measurement_status"]
     require((p["status"] == "NOT_RUN") == (state == "NOT_RUN"), "run status differs from blind tally")
@@ -778,8 +841,9 @@ def clock_end(case, phase, attempt, end_ns, packet):
 
 
 def record(case, phase, raw, *, _received_ns=None, tier=None, sources=None, review_plan=False, exploratory=False, parent=None,
-           prior_attempts=None, prior_nulls=None):
+           prior_attempts=None, prior_nulls=None, recount=None):
     end_ns = monotonic_ns() if _received_ns is None else _received_ns
+    require(recount is None or phase == "tally", "only a blind tally takes an independent recount")
     require(tier is None or phase == "start", "choose tier only at start")
     require(not (review_plan or exploratory) or phase == "plan", "select review at plan only")
     require(not (review_plan and exploratory), "conflicting review flags")
@@ -812,7 +876,7 @@ def record(case, phase, raw, *, _received_ns=None, tier=None, sources=None, revi
     submitted = packet.copy() if isinstance(packet, dict) else None
     validate(phase, packet, accepted, case, history)
     if phase == "tally":
-        check_tally(packet, accepted, sources)
+        check_tally(packet, accepted, sources, recount=recount)
     if phase in ("investigation", "observation", "reflection") and "evidence" in packet:
         if accepted["receipt"]["permission"] == "WITHHOLD":
             require(not any(within(i["source_pointer"], accepted["plan"]["results_pointer"])
@@ -859,6 +923,7 @@ if __name__ == "__main__":
     parser.add_argument("phase", choices=PHASES)
     parser.add_argument("--tier", choices=("full", "light"), help="set only at start, default full")
     parser.add_argument("--sources", type=Path, help="trusted JSON mapping source IDs to original files")
+    parser.add_argument("--recount", type=Path, help="private supervisor recount file, required for tally only")
     review = parser.add_mutually_exclusive_group()
     review.add_argument("--review-plan", action="store_true", help="require a plan check (default)")
     review.add_argument("--exploratory", action="store_true",
@@ -868,6 +933,8 @@ if __name__ == "__main__":
     parser.add_argument("--prior-nulls", type=int, help="include outside nulls at start")
     args = parser.parse_args()
     try:
+        if args.recount:
+            args.recount = read(args.recount)
         if args.sources:
             args.sources = source_files(args.sources)
         raw = None if args.phase in ("start", "begin") else sys.stdin.buffer.read()

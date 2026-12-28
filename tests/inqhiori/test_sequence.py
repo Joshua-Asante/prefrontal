@@ -20,8 +20,8 @@ RETURN = {"verdict": "RETURN_TO_MAKER", "source_check": "batch.log:3",
 
 
 @pytest.fixture
-def inputs():
-    first = json.loads((HERE / "dry-run.json").read_text(encoding="utf-8"))["clean"]
+def inputs(runs):
+    first = runs["clean"]
     # Extend historical packets in memory only. Preserve original replies on disk.
     data = first | json.loads((HERE / "census.json").read_text(encoding="utf-8"))
     data["notice"]["inspected_ranges"] = ["batch.log:1-11"]
@@ -31,6 +31,28 @@ def inputs():
     data["gate"].pop("identify_notice_seconds")
     data["observation"].update(observed={"timeouts": 1}, denominator=8)
     return data
+
+
+def stop_fixture(inputs):
+    rows = (HERE / "stop.log").read_text().splitlines()
+    evidence = [dict(source_pointer=f"stop.log:{i}", raw_excerpt=rows[i-1]) for i in (2, 1, 3)]
+    inputs["investigation"].update(execution="NOT_RUN", stop_record_pointer="stop.log:1-3", evidence=evidence)
+    inputs["observation"].update(evidence=evidence[:1], source_check="stop.log:2", limits="Not run",
+                                 comparison="No measurement")
+
+
+def count_batch(targets, sources):
+    """Independent fixture reader. Exclude the audit copy by requiring a status."""
+    name = targets[0].split(":")[0]
+    rows = sources[name].read_text().splitlines()
+    if name in ("stop.log", "failure.log"):
+        assert "results=not-created" in rows[1] or "reason=missing-submission" in rows[1]
+        state = "NOT_RUN" if "results=not-created" in rows[1] else "MISSING"
+        return dict(measurement_status=state, observed={"runs": 0}, denominator="unknown", checked_ranges=targets)
+    results = {row.split()[0]: row.split()[1] for row in rows if " status=" in row}
+    assert rows[-1] == "batch=18 closed" and len(results) == 8
+    return dict(measurement_status="MEASURED", observed={"timeouts": list(results.values()).count("status=timeout")},
+                denominator=len(results), checked_ranges=targets)
 
 
 def send(case, phase, packet, review=False, *, seconds=None):
@@ -66,11 +88,14 @@ def send(case, phase, packet, review=False, *, seconds=None):
             tally = dict(measurement_status="NOT_RUN" if unperformed else "MISSING" if stop else "MEASURED",
                          observed={"runs": 0} if stop or unperformed else {"timeouts": 1},
                          denominator="unknown" if stop or unperformed else 8, checked_ranges=targets)
-            record(case, "tally", json.dumps(tally), sources=sources)
+            if unperformed:  # This fixture's stop records that no results file was created.
+                sources.pop(original["plan"]["results_pointer"].split(":")[0], None)
+            record(case, "tally", json.dumps(tally), sources=sources, recount=count_batch)
     if phase in ("identify", "notice", "gate"):
         with patch.dict(record.__globals__, monotonic_ns=lambda: 1_000_000 + round(duration * 1e9)):
             return json.loads(record(case, phase, json.dumps(packet), sources=sources))
-    return json.loads(record(case, phase, json.dumps(packet), review_plan=review, sources=sources))
+    return json.loads(record(case, phase, json.dumps(packet), review_plan=review, sources=sources,
+                             recount=count_batch if phase == "tally" else None))
 
 
 def permit(case, data):
@@ -194,12 +219,15 @@ def test_documentation_cannot_replace_run_or_upgrade_without_proof(tmp_path, inp
     e = inputs["investigation"]
     with pytest.raises(ValueError, match="unexpected"):
         send(tmp_path, "investigation", dict(e, plan=dict(plan, decision_rule="new")))
+    completed = e.copy()
+    if status == "NOT_RUN":
+        stop_fixture(inputs)
     send(tmp_path, "investigation", dict(e, execution=status))
     send(tmp_path, "observation", RETURN)
     with pytest.raises(ValueError, match="expected investigation"):
         send(tmp_path, "plan", inputs["plan"])
     with pytest.raises(ValueError, match="original execution"):
-        send(tmp_path, "investigation", e)
+        send(tmp_path, "investigation", completed)
     send(tmp_path, "investigation", dict(e, execution=status, evidence=e["evidence"][:2]))
     with pytest.raises(ValueError, match="cannot upgrade|unexpected"):
         send(tmp_path, "observation", inputs["observation"])
@@ -314,6 +342,8 @@ def test_evidence_disjoint_including_uncited_context_and_returns(tmp_path, input
     other = dict(a["instances"][0], source_pointer="other.log:3")
     send(tmp_path, "identify", dict(a, instances=a["instances"] + [other]))
     send(tmp_path, "notice", dict(inputs["notice"], verdict="RETURN_TO_MAKER",
+                                 citation_checks=inputs["notice"]["citation_checks"] +
+                                 [dict(source_pointer="other.log:3", finding="DUPLICATE")],
                                  disposition_reason="Check pointer.", framing_corrections="Dropped other."))
     inputs["question"]["evidence"] = inputs["question"]["evidence"][:2]
     until(tmp_path, inputs, "plan")
@@ -511,6 +541,8 @@ def test_caveats_and_no_unproposed_update(tmp_path, inputs):
 @pytest.mark.parametrize("status", ["INVALID", "NOT_RUN"])
 def test_unsupported_official_ruling_survives(tmp_path, inputs, status):
     ruling = "PASS (issued earlier)"
+    if status == "NOT_RUN":
+        stop_fixture(inputs)
     inputs["investigation"]["execution"] = status
     inputs["observation"].update(status=status, official_verdict=ruling)
     if status == "NOT_RUN":
@@ -848,11 +880,14 @@ def test_exact_excerpts_required_at_each_step(tmp_path, inputs, phase):
         before = packet[key][-1]
         if phase == "notice":
             packet["framing_corrections"] = "Edited."
+            packet["citation_checks"][-1]["finding"] = "CORRECTED"
         for quote in (before["raw_excerpt"][:-1], "made up"):
             packet[key][-1] = dict(before, raw_excerpt=quote)
             with pytest.raises(ValueError, match="differs"):
                 send(tmp_path, phase, packet)
         packet[key][-1] = before
+        if phase == "notice":
+            packet["citation_checks"][-1]["finding"] = "CONFIRMED"
     send(tmp_path, phase, packet)
 
 
@@ -869,10 +904,9 @@ def test_reject_full_log_or_long_excerpts(tmp_path, inputs):
     assert send(tmp_path, "investigation", e)["evidence"] == e["evidence"]
 
 
-def test_light_is_terminal_and_preserves_one_return(tmp_path, inputs):
+def test_light_is_terminal_and_preserves_one_return(tmp_path, inputs, runs):
     case = tmp_path / "light"
     record(case, "start", None, tier="light")
-    runs = json.loads((HERE / "dry-run.json").read_text())
     for phase in ("identify", "notice"):
         record(case, phase, json.dumps(runs["fluke"][phase]), sources={"batch.log": HERE / "batch.log"})
     for phase in ("identify", "notice"):
@@ -928,10 +962,9 @@ def test_long_record_and_exact_column(tmp_path, inputs):
     assert cite(example)["evidence"] == [example]
 
 
-def test_no_manual_times_or_restarts_and_accumulate_returns(tmp_path, inputs):
+def test_no_manual_times_or_restarts_and_accumulate_returns(tmp_path, inputs, runs):
     with pytest.raises(ValueError, match="supervisor clock"):
         record(tmp_path, "identify", json.dumps(inputs["identify"]), sources={"batch.log": HERE / "batch.log"})
-    runs = json.loads((HERE / "dry-run.json").read_text())
     for pair in (runs["fluke"], inputs):
         for step in ("identify", "notice"):
             send(tmp_path, step, pair[step], seconds=1)
@@ -956,3 +989,33 @@ def test_reframe_delivers_only_neutral_constraint(tmp_path, inputs):
     assert "rate" in hint and "PRIVATE" not in hint
     c = send(child, "question", inputs["question"])
     assert "constraint" not in c and "PRIVATE" not in json.dumps(c)
+
+
+def test_no_unconfirmed_count_or_false_stop_after_release(tmp_path, inputs):
+    until(tmp_path, inputs, "investigation")
+    with pytest.raises(ValueError, match="separate stop"):
+        send(tmp_path, "investigation", dict(inputs["investigation"], execution="NOT_RUN"))
+    completed = inputs["investigation"]["evidence"][0]
+    stop_fixture(inputs)
+    e = inputs["investigation"]
+    with pytest.raises(ValueError, match="cannot cite a result"):
+        send(tmp_path, "investigation", dict(e, evidence=[e["evidence"][0], completed]))
+    send(tmp_path, "investigation", e)
+    t = dict(measurement_status="NOT_RUN", observed={"runs": 0}, denominator="unknown",
+             checked_ranges=["stop.log:1-3"])
+    with pytest.raises(ValueError, match="conflicts with a result"):
+        send(tmp_path, "tally", t)
+    with pytest.raises(ValueError, match="independent recount required"):
+        record(tmp_path, "tally", json.dumps(t), sources={"stop.log": HERE / "stop.log"})
+    assert not (tmp_path / "tally1.json").exists()
+
+
+def test_correct_shape_wrong_number_fails_before_e_delivery(tmp_path, inputs):
+    until(tmp_path, inputs, "observation")
+    t = dict(measurement_status="MEASURED", observed={"timeouts": 1}, denominator=8,
+             checked_ranges=["batch18.log:1-11"])
+    for bad in (dict(t, observed={"timeouts": 0}), dict(t, observed={"timeouts": 1.0}),
+                dict(t, denominator="unknown"), dict(t, denominator=0), dict(t, measurement_status="MISSING")):
+        with pytest.raises(ValueError, match="independent recount"):
+            send(tmp_path, "tally", bad)
+    assert not (tmp_path / "tally1.json").exists()
