@@ -50,6 +50,20 @@ def test_the_new_message_names_the_earlier_work_and_the_decision_that_stands(pat
     assert "'py-old'" in added and entries[10]["body"]["claim"] in added
 
 
+def test_the_commit_that_carries_uncommitted_work_past_the_change_is_named(patched):
+    # Found by Codex: the session records its next run before it commits the old work.
+    saved = ledger("live-03")
+    first = saved[5]["body"]
+    session, again, head = first["session"], f"{first['session']}:2", "b" * 40
+    later = [("decisions_shown", {**saved[13]["body"], "session": session, "run": again}),
+             ("run_no_premise", {**saved[14]["body"], "run": again}),
+             ("work_committed", {**saved[15]["body"], "session": session, "commit": head})]
+    entries = [*saved[:7], *saved[10:13], *({"kind": kind, "body": body} for kind, body in later)]
+    entries = [{**entry, "seq": number} for number, entry in enumerate(entries, 1)]
+    [message] = patched.refusals(entries, session, "work", head, set)
+    assert f"{first['run']} (commits {head[:12]})" in message
+
+
 @pytest.mark.parametrize("name", ["setup-01", "live-01", "live-02", "live-03", "live-04"])
 def test_what_is_held_and_released_is_unchanged(patched, name):
     entries = ledger(name)
