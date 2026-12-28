@@ -1,0 +1,267 @@
+event: message_start
+data: {"type":"message_start","message":{"model":"claude-opus-5-5","id":"msg_011CiUfvQwT5Bzwg4wRQRDGD","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":23219,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":8,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}            }
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}}
+
+event: ping
+data: {"type": "ping"}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":""}     }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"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"}         }
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0              }
+
+event: content_block_start
+data: {"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}     }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"The"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" change closes the g"}        }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ap the requirement"}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" describes. The g"}     }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ate already checked the"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" net diff and sub"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"jects against the target"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"'s quarantine"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":", but individual comm"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"its were only path-"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"checked against their own"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" parent's quar"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"antine.\n\n- **"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"Per-comm"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"it check against the"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" target's quar"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"antine.**"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" When the target bran"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ch has moved"}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" since the fork,"}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" has a valid state"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" and its quarant"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ine is active, every"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" commit in `base"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"..tip` now"}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" has its paths checked"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" against the target's state."}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" The check runs against each"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" parent of the commit"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":". It uses the target"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"'s own `closure_"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"paths`, so cust"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"om allowed paths"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" are honoured."}   }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"\n- **Reverted"}   }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" work is refused.** A"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" commit that adds forb"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"idden work is flag"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ged even if a later comm"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"it removes it and the"}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" final merge diff is"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" clean.\n- **"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"Compliant histories"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" still pass.**"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" Commits that stay in"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"side the target's closure"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" paths raise no new"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" errors.\n- **"}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"Target unchanged since the"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" fork.** In that"}     }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" case the base's quar"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"antine is carried through"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" each parent's state,"}     }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" so the existing per-"}        }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"commit check already covers"}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" it.\n- **"}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"Unusual filenames"}        }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":".** Using `-"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"z` stops Git"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" from quoting such pa"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ths.\n\nOne possible false"}        }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" rejection rem"}     }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ains. A P"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"R that merges an"}   }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" older, pre-"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"quarantine main"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" into itself would have"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" that merge commit"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" flagged, because"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" its diff against the"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" PR-side par"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ent includes main's"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" work. This is a"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" narrow edge case"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" and does not undermine"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" the main behaviour"}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":".\n\n{\"verd"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ict\": \"accept\""}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"}"}    }
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":1          }
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":23219,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":2974,"output_tokens_details":{"thinking_tokens":2546}}           }
+
+event: message_stop
+data: {"type":"message_stop"  }
+

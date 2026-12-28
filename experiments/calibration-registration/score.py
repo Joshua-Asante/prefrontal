@@ -123,8 +123,20 @@ def parse_forecast_text(text: str) -> dict:
 
 
 def parse_review_text(text: str) -> dict:
-    """The control's verdict, ``{"verdict": "accept"}`` or ``{"verdict": "reject"}``."""
-    value = _strict_object(text)
+    """The control's verdict, ``{"verdict": "accept"}`` or ``{"verdict": "reject"}``.
+
+    The verdict object is the whole answer or, after explanatory text, its whole last line
+    (REGISTRATION.md, "Amendment 1"). Text that itself holds a ``"verdict"`` key leaves two
+    candidate verdicts, so it is unparseable. Forecasts have no such allowance.
+    """
+    text = text.strip()
+    try:
+        value = _strict_object(text)
+    except Unparseable:
+        explanation, newline, last_line = text.rpartition("\n")
+        if not newline or '"verdict"' in explanation:
+            raise
+        value = _strict_object(last_line)
     if (set(value) != REVIEW_KEYS or not isinstance(value["verdict"], str)
             or value["verdict"] not in VERDICTS):
         raise Unparseable(f'expected exactly {{"verdict": "accept" | "reject"}}, got {value!r}')
