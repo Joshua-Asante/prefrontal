@@ -595,13 +595,19 @@ def tally_targets(investigation):
 
 
 def check_tally(p, accepted, sources):
-    fields(p, (), ("observed", "denominator", "checked_ranges"))
+    fields(p, ("measurement_status",), ("observed", "denominator", "checked_ranges"))
+    state = p["measurement_status"]
+    require(state in ("MEASURED", "MISSING", "CONFLICT", "NOT_RUN"), "unknown measurement status")
     counts, total = p["observed"], p["denominator"]
     require(total == "unknown" or type(total) is int and total >= 0,
             "expected a nonnegative denominator or unknown")
     require(isinstance(counts, dict) and counts and all(
         isinstance(k, str) and k.strip() and (type(v) is int or type(v) is float and math.isfinite(v))
         for k, v in counts.items()), "expected named numeric measurements")
+    if state == "NOT_RUN":
+        require(counts == {"runs": 0} and type(counts["runs"]) is int and total == "unknown", "an unperformed test has no measured result")
+    if accepted["investigation"]["release_receipt"]["permission"] == "WITHHOLD":
+        require(state == "NOT_RUN", "withheld run cannot supply a measurement")
     expected = tally_targets(accepted["investigation"])
     require(p["checked_ranges"] == expected, "tally must cover the registered records in order")
     for pointer in expected:
@@ -635,6 +641,14 @@ def observation(p, accepted):
         require(json.dumps(p[key], sort_keys=True, allow_nan=False) ==
                 json.dumps(tally[key], sort_keys=True, allow_nan=False),
                 "result differs from blind tally")
+    state = tally["measurement_status"]
+    require((p["status"] == "NOT_RUN") == (state == "NOT_RUN"), "run status differs from blind tally")
+    if state in ("MISSING", "CONFLICT"):
+        require(p["status"] == "INVALID", "incomplete blind tally cannot support a valid test")
+    if state == "CONFLICT":
+        rows = [span(item["source_pointer"]) for item in p["evidence"]
+                if within(item["source_pointer"], accepted["plan"]["results_pointer"])]
+        require(len({lo for _, lo, hi in rows if lo == hi}) >= 2, "cite both conflicting records")
     if p["status"] == "VALID":
         require(type(p["denominator"]) is int and p["denominator"] > 0,
                 "valid result requires a measured denominator")

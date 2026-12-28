@@ -89,6 +89,13 @@ still fails qualification. Real records remain closed.
 
 > Agreed. Fix the evaluation format, preserve all four Maker–Checker boundaries, rerun regression tests and qualify a stronger offline Checker on 30 blind pairs and 12 supervised synthetic cases, then commit and package INQHIORI as a ZIP.
 
+## Exposed Checker comparison
+
+Joshua requested the following on 2026-12-28. Report the paired results
+as development evidence. A later qualification needs fresh cases.
+
+> Agreed. Implement the five corrections, preserve all four Maker–Checker boundaries, rerun the regression tests and exposed cases with the same local model, compare results, then commit and package the updated INQHIORI skill as a ZIP.
+
 ## v8 approval
 
 On 2026-12-18 Joshua approved the v8 draft and the matching INQHIORI handoff in ChatGPT.

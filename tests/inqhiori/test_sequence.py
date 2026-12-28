@@ -62,8 +62,10 @@ def send(case, phase, packet, review=False, *, seconds=None):
             original = json.loads(e.read_text())
             targets = record.__globals__["tally_targets"](original)
             stop = "stop_record_pointer" in original
-            tally = dict(observed={"runs": 0} if stop else {"timeouts": 1},
-                         denominator="unknown" if stop else 8, checked_ranges=targets)
+            unperformed = original["execution"] == "NOT_RUN"
+            tally = dict(measurement_status="NOT_RUN" if unperformed else "MISSING" if stop else "MEASURED",
+                         observed={"runs": 0} if stop or unperformed else {"timeouts": 1},
+                         denominator="unknown" if stop or unperformed else 8, checked_ranges=targets)
             record(case, "tally", json.dumps(tally), sources=sources)
     if phase in ("identify", "notice", "gate"):
         with patch.dict(record.__globals__, monotonic_ns=lambda: 1_000_000 + round(duration * 1e9)):
@@ -201,6 +203,8 @@ def test_documentation_cannot_replace_run_or_upgrade_without_proof(tmp_path, inp
     send(tmp_path, "investigation", dict(e, execution=status, evidence=e["evidence"][:2]))
     with pytest.raises(ValueError, match="cannot upgrade|unexpected"):
         send(tmp_path, "observation", inputs["observation"])
+    if status == "NOT_RUN":
+        inputs["observation"].update(observed={"runs": 0}, denominator="unknown")
     send(tmp_path, "observation", dict(inputs["observation"], status=status))
     with pytest.raises(ValueError, match="incompatible"):
         send(tmp_path, "reflection", inputs["reflection"])
@@ -509,6 +513,8 @@ def test_unsupported_official_ruling_survives(tmp_path, inputs, status):
     ruling = "PASS (issued earlier)"
     inputs["investigation"]["execution"] = status
     inputs["observation"].update(status=status, official_verdict=ruling)
+    if status == "NOT_RUN":
+        inputs["observation"].update(observed={"runs": 0}, denominator="unknown")
     inputs["reflection"].update(finding=status, proposed_update="none")
     until(tmp_path, inputs, "observation")
     if status == "NOT_RUN":
@@ -830,7 +836,7 @@ def test_exact_excerpts_required_at_each_step(tmp_path, inputs, phase):
     until(tmp_path, inputs, phase)
     packet = inputs[phase]
     if phase == "observation":
-        send(tmp_path, "tally", {"observed": {"timeouts": 1}, "denominator": 8,
+        send(tmp_path, "tally", {"measurement_status": "MEASURED", "observed": {"timeouts": 1}, "denominator": 8,
                                  "checked_ranges": [inputs["plan"]["results_pointer"]]})
     with pytest.raises(ValueError, match="outside granted originals"):
         record(tmp_path, phase, json.dumps(packet))
@@ -885,7 +891,7 @@ def test_blind_tally_before_f_and_consistency_through_g(tmp_path, inputs):
     f = inputs["observation"]
     with pytest.raises(ValueError, match="expected tally"):
         record(tmp_path, "observation", json.dumps(f))
-    t = dict(observed={"timeouts": 1}, denominator=8, checked_ranges=["batch18.log:1-11"])
+    t = dict(measurement_status="MEASURED", observed={"timeouts": 1}, denominator=8, checked_ranges=["batch18.log:1-11"])
     for bad in ({"ok": True}, dict(t, observed={}), dict(t, denominator=True),
                 dict(t, observed={"timeouts": True}), dict(t, checked_ranges=["batch18.log:3"]),
                 dict(t, observed={"timeouts": float("inf")}), dict(t, denominator=-1)):

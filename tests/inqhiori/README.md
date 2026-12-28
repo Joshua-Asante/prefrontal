@@ -124,3 +124,25 @@ cleanup and ordering. The transport unit tests simulate Docker metadata.
 Linux subprocess tests exercise actual anonymous streams. The separate
 prospective exercise runs the real container launcher with a custodian,
 system clocks and a protected dispatch archive.
+
+## Exposed comparison
+
+The controller keeps every role separate. The files in `qualification/`
+belong to the synthetic supervisor. Never expose answer keys, original
+scores, the other arm or the scorer to a role. Use `cases.migrate(item, day)`
+with the archived 5589f00 registration and a single UTC case day to rebuild
+each paired arm. Retain its order and identifiers. Never edit the archive.
+
+* Test the Integrate layout in isolation on the historical inputs and key.
+  Compare verdicts separately from the revised full exercise.
+* Use `controls.preflight()` and the real grammar before inference. Reject
+  divergent decision prefixes. Check every count, status and citation
+  against sources. Score the exact factual clause separately from the
+  disposition. This narrow language can reject valid paraphrases.
+* A method that rounds away the signal requires HOLD. A bad question or
+  rival needs HOLD_REFRAME. Missing conflict documentation merits one
+  return. A disputed frozen tally closes for operator review. The third
+  null has one attempt left under the independent attempt cap.
+* Report both arms, missing decisions and the number of distinct blind
+  inputs. Count stops as failures. Repeated exposed cases cannot qualify a
+  model or justify release of real evidence.

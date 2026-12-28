@@ -31,6 +31,9 @@ def test_layouts_require_measured_choices(api):
     with pytest.raises(ValueError, match="own measurements"):
         compile_forms(spec)
     layout["source_check"] = "file:1 count={digit}"
+    with pytest.raises(ValueError, match="before the decision"):
+        compile_forms(spec)
+    layout["verdict"] = layout.pop("verdict")
     assert "[0-9]" in compile_forms(spec)["integrate"]["grammar"]
     with pytest.raises(ValueError, match="measurement"):
         compile_forms(dict(tally=dict(instruction="read", layouts=[dict(observed=dict(count=2))])))

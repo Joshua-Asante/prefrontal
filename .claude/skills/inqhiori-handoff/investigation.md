@@ -81,7 +81,8 @@ ran. For a separate stop or failure log on `NOT_RUN` or `INVALID`, include
 `"stop_record_pointer":"stop.log:1-3"` and quote it in `evidence`. Its
 range must be disjoint from discovery, terms and results. Otherwise cite
 the actual record at the registered results location. Terms alone never
-suffice. Use **one to three** decisive single-line excerpts (at most 200 characters
+suffice. For conflicting observations of the same unit cite both rows.
+Use **one to three** decisive single-line excerpts (at most 200 characters
 each). Quote the whole line when it fits. For a longer record add
 `start_column` at the one-based Unicode character position and quote an
 exact contiguous slice. Keep values intact. Omit ellipses. Keep the full log at the registered pointer. Never paste the log

@@ -27,7 +27,7 @@ or perform Gate operations.
    repairable evidence gap, or `DISMISS` if unsupported with no useful return.
    The coordinator enforces the single return limit. Do not contact Gate.
 
-Output only one `NOTICE_VERDICT` JSON object. Use one entry per confirmed
+Record the evidence before deciding. Output only one `NOTICE_VERDICT` JSON object. Use one entry per confirmed
 event, an empty list if none. Use a stable event ID from the source or a
 short description that identifies it. Case and surrounding spaces cannot
 distinguish events. Include more context if two real IDs differ only in case. Count one role turn per submission
@@ -36,7 +36,6 @@ Omit `disposition_reason` only on a pass.
 
 ```json
 {
-  "verdict": "RETURN_TO_MAKER",
   "verified_instances": [
     {"event_id": "event identifier", "source_pointer": "file:line", "raw_excerpt": "verbatim evidence"}
   ],
@@ -46,6 +45,7 @@ Omit `disposition_reason` only on a pass.
   "neutral_pattern": "What the records show, even if only once.",
   "consequence_if_unchanged": "Observable impact of recurrence.",
   "effort_record": {"identify_turns": 1, "notice_turns": 1},
+  "verdict": "RETURN_TO_MAKER",
   "disposition_reason": "Specific evidence gap or grounds for dismissal."
 }
 ```

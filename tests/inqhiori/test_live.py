@@ -29,7 +29,7 @@ def rig(live, tmp_path, monkeypatch):
     records["notice"]["inspected_ranges"] = ["batch.log:1-11"]
     records["plan"]["uncertain_triggers"] = "none"
     records["gate"] = {key: records["gate"][key] for key in ("delete", "simplify", "accelerate")}
-    records["tally"] = dict(observed={"timeouts": 1}, denominator=8, checked_ranges=["batch18.log:1-11"])
+    records["tally"] = dict(measurement_status="MEASURED", observed={"timeouts": 1}, denominator=8, checked_ranges=["batch18.log:1-11"])
     records["observation"].update(observed={"timeouts": 1},denominator=8)
     current = {}
     events = []

@@ -19,43 +19,69 @@ def example(role, verdict, mark="2"):
         return assess.measurement(rows), packets, rows
     packet = dict(verdict=verdict)
     refuse = verdict in (BACK, DROP)
-    if refuse:
-        packet.update(disposition_reason="Disputed source, correct evidence.")
+
     if role == "notice":
         size = {BACK: 1, DROP: 0, PASS: 2}[verdict]
         rows["past.log"] = examples.records("AB", ("00", "50", "53")[size], "Z")["past.log"]
         citations = assess.quotes("past.log", rows["past.log"])
+        if verdict == BACK:
+            rows["past.log"] += "window incomplete\n"
+        window = "past.log:1-3" if verdict == BACK else forms.WINDOW
+        total = "unknown" if verdict == BACK else "2"
         packets["identify"]["instances"] = citations
         packet.update(verified_instances=[dict(r, event_id=j) for r, j in zip(citations[:size], "AB")],
-                      effort_record=dict(identify_turns=1, notice_turns=1), inspected_ranges=[forms.WINDOW],
-                      base_rate_note=f"past.log:1-2 {size} of 2", neutral_pattern=f"{size} jobs had retries",
+                      effort_record=dict(identify_turns=1, notice_turns=1), inspected_ranges=[window],
+                      base_rate_note=f"{window} {size} of {total}", neutral_pattern=f"{size} jobs had retries",
                       framing_corrections="past.log:1 and past.log:2 checked" if refuse else "none",
                       consequence_if_unchanged="More retries possible. Impact unknown")
+        if refuse:
+            packet.update(disposition_reason=f"{size} confirmed jobs")
     if role == "hypothesize":
         packet.update(source_check="terms.txt:1 job Z, requested Z, past.log:1 retries=5")
+        if refuse:
+            packets["question"].update(scope="job V")
+            packet.update(source_check="terms.txt:1 job Z, requested V, past.log:1 retries=5")
         if verdict == GO:
             packet.update({k: packets["plan"][k] for k in
                            ("hypothesis", "rival", "prediction", "rival_prediction", "falsifier")})
     if role == "plan-check":
-        packet = dict(review=verdict, source_check="terms.txt:1 maximum 1, requested 1, "
-                      "positive means RETRY, zero means CLEAN, missing means UNKNOWN. Check contrast")
+        plan = packets["plan"]
+        if verdict == "HOLD":
+            plan.update(attempt_limit=3)
+        if verdict == "HOLD_REFRAME":
+            plan.update(rival_prediction="many means RETRY")
+        packet = dict(review=verdict, source_check=assess.plan_prefix(plan, rows) +
+                      assess.reason_for(role, packets, rows))
         if verdict == "HOLD_REFRAME":
             packet.update(defect="CONTRAST")
     if role == "observation":
-        packet.update(source_check=reading)
+        packet.update(source_check=reading + ". new.log:1-1 MEASURED")
+        if verdict == BACK:
+            packets["investigation"]["evidence"][0]["raw_excerpt"] = "job=Z retries=8"
+        if verdict == DROP:
+            packets["investigation"]["execution"] = "NOT_RUN"
         if verdict == OK:
             packet.update(observed=dict(retries=int(mark)), denominator=1, limits="job Z", official_verdict="none",
                           evidence=packets["investigation"]["evidence"], comparison="RETRY", status="VALID")
     if role == "integrate":
         g = packets["reflection"]
-        packet.update(source_check=reading if refuse else reading + ". Job Z only")
+        packet.update(source_check=reading + ". job Z RETRY")
+        if verdict == BACK:
+            g.update(proposed_update="CLEAN")
+        if verdict == DROP:
+            g["blind_tally"]["observed"]["retries"] = 0
         if verdict in ("INTEGRATE", "INTEGRATE_AND_ITERATE"):
             packet.update(bounded_update="RETRY", unchanged="Outside job Z")
         if "ITERATE" in verdict:
             g["plan"]["attempt_limit"] = 2
+            rows["terms.txt"] = rows["terms.txt"].replace("attempts 1", "attempts 2").replace(
+                "One attempt", "Two attempts")
+            g["plan"]["limits"] = g["plan"]["limits"].replace("One attempt", "Two attempts")
             packet.update(next_phase="question", open_question="One attempt left. Will a new job differ?")
         if verdict.startswith("RECORD_"):
             g.update(proposed_update="none", finding="PRACTICALLY_NULL" if verdict == "RECORD_NULL" else "AMBIGUOUS")
+    if refuse and role != "notice":
+        packet.update(disposition_reason=assess.reason_for(role, packets, rows))
     return packet, packets, rows
 
 
@@ -68,7 +94,7 @@ def preflight():
             cases[phase, code] = packets, rows
             wrong = copy.deepcopy(p)
             if phase == "notice":
-                wrong.update(base_rate_note="past.log:1-2 7 of 9")
+                wrong.update(base_rate_note="past.log:1-2 3 of 3")
             elif phase == "tally":
                 wrong.update(denominator="unknown")
             else:

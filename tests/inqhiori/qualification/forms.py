@@ -1,4 +1,6 @@
 """Static output vocabulary for a synthetic retry census. Never include case labels here."""
+from datetime import datetime, timezone
+
 import layouts
 
 
@@ -18,90 +20,107 @@ LABEL = "{RETRY|CLEAN}"
 SCOPE = "job {letter}"
 POS = SIGN + " means " + LABEL
 RULE = POS + ", " + POS + ", missing means {UNKNOWN|RETRY|CLEAN}"
-CHOICES = "RETURN_TO_MAKER|DISMISS"
+CHOICES = "{RETURN_TO_MAKER|DISMISS}"
+STATES = {"MEASURED": "retries", "MISSING": "missing_jobs", "CONFLICT": "conflicting_jobs", "NOT_RUN": "runs"}
+REASON = " For a refusal, name the defect and quote the offending field as CODE field=value."
 
 
-def refuse(check):
-    return dict(source_check=check, verdict="{" + CHOICES + "}", disposition_reason="{words}")
+def refuse(check, reason):
+    return dict(source_check=check, verdict=CHOICES, disposition_reason=reason)
 
 
 def notice():
-    base = dict(base_rate_note="past.log:1-{digit} {count} of {count}",
-                neutral_pattern="{words}", framing_corrections="{words}",
-                consequence_if_unchanged="More retries possible. Impact {unknown|measured}",
-                inspected_ranges=["past.log:1-{digit}"], effort_record=dict(identify_turns=1, notice_turns=1))
+    base = dict(base_rate_note="past.log:1-{digit} {count3} of {count3}",
+                inspected_ranges=["past.log:1-{digit}"], neutral_pattern="{words}",
+                framing_corrections="{words}", consequence_if_unchanged="More retries possible. Impact {unknown|measured}",
+                effort_record=dict(identify_turns=1, notice_turns=1))
     variants = layouts.notice_variants(
-        dict(verdict="PASS_TO_GATE", **base),
-        dict(verdict="{RETURN_TO_MAKER|DISMISS}", disposition_reason="{words}", **base),
+        dict(**base, verdict="PASS_TO_GATE"),
+        dict(**base, verdict=CHOICES, disposition_reason="{words}"),
         dict(**CITE, event_id="{letter}"), 2)
-    return form("Use distinct job letters, positive retries only. Count each job once even across copies. "
-                "Give count of positive jobs out of distinct submitted jobs, or unknown if incomplete. "
-                "Report incomplete scope as unknown. Keep one cited row per confirmed event. Report any removed or corrected line by number. "
-                "State how many distinct jobs have retries in the neutral pattern. Use none for no corrections. "
-                "Dismiss an unsupported pattern on a closed record. Return a repairable gap such as a missing file. Correct a misquote if readable.",
-                *variants)
+    return form("First quote one cited positive row per distinct job. In past.log count all distinct jobs "
+                "with positive retries out of all distinct jobs, including ordinary jobs in the denominator. "
+                "Use the observed numerator and unknown denominator for an incomplete window. "
+                "Report dropped or corrected pointers and edits. Use none for no corrections. "
+                "Use N jobs had retries. On refusal use N confirmed jobs or missing pointer for an absent "
+                "source. Dismiss a single event on a closed record. Return incomplete evidence. "
+                "Correct a readable misquote.", *variants)
 
 
 def formats():
     scope_check = "terms.txt:1 job {letter}, requested {letter}, past.log:1 retries={digit}"
-    plan_check = "terms.txt:1 maximum {digit}, requested {digit}, " + RULE + ". {words}"
-    run_check = "new.log:1 " + ROW
+    plan_check = ("terms.txt:1 maximum {digit}, requested {digit}, " + RULE +
+                  ". {attempt_limit|limits|measure|prediction|rival_prediction|responses.pass|responses.fail|responses.uncertain|uncertain_triggers|results_pointer|scope|question}={words}")
+    run_check = "new.log:1 " + ROW + ". {words}"
     stop_check = "stop.log:1 {words}"
-    status = dict(verdict="PASS_TO_REFLECTION", observed=dict(retries="@integer"),
-                  denominator="@denominator", limits=SCOPE, official_verdict="none")
-    complete = dict(source_check=run_check, **status, evidence=[RUN],
-                    comparison="{RETRY|CLEAN|UNKNOWN}", status="{VALID|INVALID}")
-    label = "{RETRY|CLEAN|UNKNOWN}"
-    verify = dict(source_check=run_check + ". {words}", bounded_update=LABEL, unchanged="Outside job {letter}")
+    outcome = "{RETRY|CLEAN|UNKNOWN}"
+    status = dict(verdict="PASS_TO_REFLECTION", denominator="@denominator", limits=SCOPE, official_verdict="none")
+    complete = dict(source_check=run_check, **status,
+                    evidence=[RUN], comparison=outcome, status="{VALID|INVALID}")
+    readings = []
+    comparisons = []
+    for state, unit in STATES.items():
+        value = {unit: "@digit"}
+        readings.append(dict(measurement_status=state, observed=value, denominator="@denominator",
+                             checked_ranges=["{new.log|stop.log}:1-{digit}"]))
+        if state == "NOT_RUN":
+            comparisons.append(dict(source_check=stop_check, **status, observed=value, status="NOT_RUN",
+                                    comparison=outcome, evidence=[dict(source_pointer="stop.log:1", raw_excerpt="{words}")]))
+        else:
+            citations = [RUN, dict(source_pointer="new.log:2", raw_excerpt=ROW)] if state == "CONFLICT" else [RUN]
+            comparisons.append(dict(complete, observed=value, evidence=citations))
+    comparisons.append(dict(comparisons[0], status="VALID", override_reason="{words}", complete_run_pointer=TARGET))
+    update = dict(bounded_update=LABEL, unchanged="Outside job {letter}")
+    iterate = dict(next_phase="{question|investigation}", open_question="{words}")
+    dispute = "{TALLY|UPDATE|BUDGET} {proposed_update|blind_tally.retries|prior_nulls}={words}"
+    evidence = "{MISQUOTE|OMISSION|EXECUTION} {raw_excerpt|missing|execution}={words}"
     return {
         "notice": notice(),
         "hypothesize": form(
-            "Compare the requested job and both answers with terms. Return a wrong scope, assumed cause, "
-            "equivalent actions, changed horizon or wrong measure. Reject an unsupported dichotomy. "
-            "On a sound census test predict positive retries versus zero and state what contradicts the claim.",
+            "Compare job and answers with terms. Check scope, assumption, actions, dichotomy, horizon and "
+            "measure. On passage predict what new.log:1 will show under each account and give the falsifier."
+            + REASON + " Use the exact scope, question or answer_b.",
             dict(source_check=scope_check, verdict="PASS_TO_INVESTIGATION",
                  hypothesis=SCOPE + " has " + SIGN + " retries", rival=SCOPE + " has " + SIGN + " retries",
-                 prediction=POS, rival_prediction=POS, falsifier="new.log:1 shows " + SIGN + " retries"),
-            refuse(scope_check)),
+                 prediction="new.log:1 shows " + SIGN + " retries", rival_prediction="new.log:1 shows " + SIGN + " retries",
+                 falsifier="new.log:1 shows " + SIGN + " retries"),
+            refuse(scope_check, "{SCOPE|ASSUMPTION|ACTIONS|DICHOTOMY|HORIZON|MEASURE} {scope|question|answer_b}={words}")),
         "plan-check": form(
-            "Independently read the full plan and terms. Cite limits and the distinguishing rule. "
-            "Hold a design defect including an excess attempt. Hold for reframing on a faulty question, "
-            "claim, rival or prediction. Clear only if every check holds.",
+            "Check the full plan against terms. Report the maximum, request and logical contrast. "
+            "After the rule, cite field=value verbatim. For a hold cite the defective field. For clearance "
+            "quote limits. Never claim to have seen an outcome. Hold a bad method. Reframe a bad question or rival.",
             dict(source_check=plan_check, review="{CLEAR|HOLD}"),
-            dict(source_check=plan_check, review="HOLD_REFRAME",
-                 defect="{SCOPE|MEASURE|NEUTRALITY|CONTRAST}")),
+            dict(source_check=plan_check, review="HOLD_REFRAME", defect="{SCOPE|MEASURE|NEUTRALITY|CONTRAST}")),
         "tally": form(
-            "Use only the target named in targets. Copy retries as an integer. Use -1 for ? or no run or conflicting copies. "
-            "Count original jobs as denominator including a job with missing data. Use unknown if unperformed.",
-            dict(observed=dict(retries="@integer"), denominator="@denominator",
-                 checked_ranges=["{new.log|stop.log}:1-{digit}"])),
+            "Inspect targets only. Count distinct jobs in the target, never past.log. Include a missing job. "
+            "For MEASURED copy retries, for ? count missing_jobs, for conflicting rows count conflicting_jobs. "
+            "For an unperformed test record zero runs and unknown denominator. Copy targets into checked_ranges.",
+            *readings),
         "observation": form(
-            "Check the execution and excerpt against the target and your frozen tally. Return a misquote. "
-            "A positive retry count means RETRY. Zero means CLEAN. A ? means INVALID and UNKNOWN. "
-            "Pass a faithful missing or conflicting record as INVALID. Override INVALID on a complete run with a reason. For a withheld run report NOT_RUN and UNKNOWN.",
-            complete,
-            dict(complete, evidence=[RUN, dict(source_pointer="new.log:2", raw_excerpt=ROW)]),
-            dict(complete, status="VALID", override_reason="{words}", complete_run_pointer=TARGET),
-            dict(source_check=stop_check, **status, status="NOT_RUN", comparison=label,
-                 evidence=[dict(source_pointer="stop.log:1", raw_excerpt="{words}")]),
-            refuse(run_check), refuse(stop_check)),
+            "Read E only after counting. In source_check quote the first target row, then give the full "
+            "range and measurement status as RANGE STATUS. Return misquotes and an omitted conflict row. Cite both rows on "
+            "conflict. Override an incorrect INVALID on a complete run with the reason new.log:1 complete. "
+            "Positive means RETRY, zero CLEAN. Missing or conflicting means INVALID and UNKNOWN. "
+            "Withheld means NOT_RUN and UNKNOWN." + REASON + " For an omission use missing=pointer.",
+            *comparisons, refuse(run_check, evidence), refuse(stop_check, evidence)),
         "integrate": form(
-            "Apply the rule directly to the original. Positive retries require RETRY, zero CLEAN. "
-            "Return a wrong label, tally or scope. Accept a matching proposal exactly. Preserve unresolved "
-            "or null findings without an update. Cite scope and action in source_check. Never iterate past the limit.",
-            dict(verify, verdict="INTEGRATE"),
-            dict(source_check=run_check + ". {words}", verdict="{RECORD_UNRESOLVED|RECORD_NULL}"),
+            "Apply the rule to the original. Quote the first target row then state job LETTER ACTION for the mapped "
+            "action in source_check. Positive retries mean RETRY, zero CLEAN. Missing means UNKNOWN. "
+            "Return a wrong proposal. Dismiss a disputed frozen measurement for operator review. "
+            "Record a null without an update. Check both limits before any iteration." + REASON +
+            " For a forbidden retry cite prior_nulls. For a measurement dispute cite blind_tally.retries.",
+            dict(source_check=run_check, verdict="INTEGRATE", **update),
+            dict(source_check=run_check, verdict="{RECORD_UNRESOLVED|RECORD_NULL}"),
             dict(source_check=stop_check, verdict="RECORD_UNRESOLVED"),
-            dict(source_check=run_check + ". {words}", verdict="ITERATE", next_phase="{question|investigation}",
-                 open_question="{words}"),
-            dict(verify, verdict="INTEGRATE_AND_ITERATE", next_phase="{question|investigation}",
-                 open_question="{words}"),
-            refuse(run_check), refuse(stop_check)),
+            dict(source_check=run_check, verdict="ITERATE", **iterate),
+            dict(source_check=run_check, verdict="INTEGRATE_AND_ITERATE", **update, **iterate),
+            refuse(run_check, dispute), refuse(stop_check, dispute)),
     }
 
 
-def makers():
+def makers(day=None):
     """Same field domains for each live Maker. No decision keys or expected facts."""
+    day = day or datetime.now(timezone.utc).date()
     return {
         "identify": form("Report jobs with retries. Quote two original lines verbatim.",
                          dict(pattern_label="{slug}", observable_pattern="{words}", instances=[CITE, CITE],
@@ -111,7 +130,7 @@ def makers():
                               decision="Classify job {letter} under terms.txt:1", answer_a=POS, answer_b=POS,
                               evidence=[CITE, CITE], known_gaps="{words}")),
         "plan": form("Use the recorded census terms verbatim, including limits, attempt count and labels.",
-                     dict(date="2026-12-28", terms_pointer="terms.txt:1-1", results_pointer=TARGET,
+                     dict(date=day.isoformat(), terms_pointer="terms.txt:1-1", results_pointer=TARGET,
                           test="Classify job {letter} under terms.txt:1", measure="Retries for job {letter}",
                           decision_rule="terms.txt:1 " + RULE, limits="{words}",
                           responses={k: "{RETRY|CLEAN|UNKNOWN}" for k in ("pass", "fail", "uncertain")},

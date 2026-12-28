@@ -4,16 +4,21 @@
 
 Use only this role, the raw originals, and `targets`, the supervisor's ordered
 list of registered run or stop locations. Inspect each full target and terms.
-Count distinct units, omissions, failures, exclusions and copies. Submit
-only a `tally` with three fields. Choose meaningful measurement names.
-Use finite numbers, an integer denominator, and copy the exact targets.
+Count distinct units in the targets only. Exclude discovery records and
+duplicate copies. Count a listed unit once even if its value is absent or
+disputed. Copy targets in order. Submit only a four-field `tally`.
+Use `MEASURED` for readable values including zero, `MISSING` for absent
+values and `CONFLICT` for incompatible records of one unit. Conflicts
+take precedence over missing values. Count affected units separately.
+Use `NOT_RUN` only for a documented stop with no run. Never encode a
+missing value as a measurement. Use finite numbers.
 
 ```json
-{"observed":{"events":2,"copies":1},"denominator":8,"checked_ranges":["run.log:1-11"]}
+{"measurement_status":"MEASURED","observed":{"events":2,"copies":1},"denominator":8,"checked_ranges":["run.log:1-11"]}
 ```
 
-Use `"unknown"` for an unavailable denominator on a broken or absent
-test and record only measurable facts, such as `{"runs":0}` for no run.
+Use a nonnegative integer denominator or `"unknown"` when unavailable.
+For `NOT_RUN` use `{"runs":0}` and `"unknown"` for the denominator.
 Never invent an estimate. Wait for the supervisor to record the tally.
 
 ## Second pass · compare
@@ -53,6 +58,9 @@ return or dismiss the record with specific locations.
    names one. Otherwise quote the actual run or failure at the registered
    location. For `VALID`, cite the registered run and omit stop-log excerpts.
    Reconcile conflicting records in `override_reason` when applicable.
+   A conflict requires exact citations of both incompatible rows in E
+   and F. Return an omitted citation for documentation once. Missing
+   values or unresolved conflicts require `INVALID` on passage.
    Terms may supplement the evidence. The helper carries the stop pointer
    into F. Avoid copying whole logs.
 

@@ -136,7 +136,7 @@ Never paste records into a new directory or rewrite prior submissions.
    the supervisor procedure below. Give the Maker the plan, permission
    record and authorized originals. Start a fresh Observation with only its
    role, raw originals and the ordered `targets` list from `tally_targets(E)`.
-   Store the three-field `tally` with the helper before delivering E to that
+   Store the four-field `tally` (including `measurement_status`) with the helper before delivering E to that
    same worker. F must match it. Repeat independently after a correction.
    Preserve all ordinary runs,
    omissions, failures and deviations. A documentation return may append

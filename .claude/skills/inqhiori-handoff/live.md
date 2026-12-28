@@ -216,12 +216,22 @@ assess framing or the quality of a model's reasoning.
 
 Use `{count}` for a nonnegative count or unknown within a string and
 `@denominator` for an integer or the JSON string "unknown". Counts have up
-to nine digits. For a small Notice window, `layouts.notice_variants` builds
+to nine digits by default. For a small census use a bound like `{count3}`
+for zero through three or unknown. Compute distinct units and check the
+actual window against originals independently. `layouts.notice_variants` builds
 all list lengths through the registered maximum. Supply distinct pass and
 refusal fields, with an open neutral pattern, variable numerator and
 denominator, and independent event IDs, locations and quotes. Include
 empty and single-event refusals. Passage still requires two distinct
 events. Use unrestricted JSON for windows beyond the layout's capacity.
+
+Place the same evidence fields in the same order with identical slots
+before every applicable decision for a source. The compiler compares the
+ordered grammar for each source or Notice evidence length. Put conditional
+fields after the decision. Include a separate reason grounded in an actual
+field or quote. A keyword in shared text earns no credit. Include
+`measurement_status` in every blind tally and check it against the targets
+before E. Older three-field tallies must stay in their historical archives.
 
 Run `layouts.preflight(forms, examples, accepts)` outside role containers.
 Supply open (phase, packet, expected acceptance) triples, an independent

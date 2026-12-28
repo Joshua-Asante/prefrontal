@@ -27,7 +27,10 @@ Read the originals. Independently check the following before any release.
 Return only one JSON object. Use `{"review":"CLEAR","source_check":"…"}`
 only if all checks hold. Cite locations, the independent contrast and both
 risks or logical implications. Use `HOLD` for a plan defect such as missing
-maps, unjustified tolerances, unresolved overlap or excessive error. Use
+maps, unjustified tolerances, unresolved overlap or excessive error.
+Rounding that erases a difference in an otherwise valid question is a
+method defect. Cite the specific field and its value. Keep predicted
+observations conditional. Never report a sealed outcome as observed. Use
 `HOLD_REFRAME` when fixing the question, answers, claim, rival or predictions
 is necessary. Identify the defect in `source_check`. Keep outcomes sealed on
 either hold. No verdict authorizes action.

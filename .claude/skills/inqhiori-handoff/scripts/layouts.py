@@ -72,12 +72,14 @@ def _notice_layouts(rows):
 
     sizes = {v: set() for v in custody.REVIEWS["notice"]}
     for row in rows:
+        require("verified_instances" in row and list(row).index("verified_instances") < list(row).index("verdict"),
+                "record Notice evidence before the verdict")
         confirmed = row.get("verified_instances")
         require(isinstance(confirmed, list), "provide Notice evidence layouts")
         require(all(isinstance(x, dict) and all("{" in x.get(k, "") for k in
                     ("event_id", "source_pointer", "raw_excerpt")) for x in confirmed),
                 "allow independent witnesses, locations and quotes")
-        require(row["base_rate_note"] == "{words}" or row["base_rate_note"].count("{count}") >= 2,
+        require(row["base_rate_note"] == "{words}" or len(re.findall(r"\{count[1-9]?\}", row["base_rate_note"])) >= 2,
                 "allow variable counts and an unknown denominator")
         require(row["neutral_pattern"] == "{words}", "allow a neutral pattern for any event count")
         for v in row["verdict"].strip("{}").split("|"):
@@ -90,12 +92,41 @@ def _notice_layouts(rows):
     require(sizes["PASS_TO_GATE"], "no passing evidence layout")
     for v in ("RETURN_TO_MAKER", "DISMISS"):
         require({0, 1} <= sizes[v], "support zero and one confirmed event on refusal")
+        require(sizes[v] == set(range(max(sizes["PASS_TO_GATE"]) + 1)),
+                "support refusal at every evidence length")
+    require(sizes["PASS_TO_GATE"] == set(range(2, max(sizes["PASS_TO_GATE"]) + 1)),
+            "support passage at every eligible evidence length")
+
+
+def _decision_prefixes(phase, rows):
+    """Generation is ordered. Comparing unordered JSON keys misses early branch choices."""
+    key, _ = REVIEW[phase]
+    groups = {}
+    for row in rows:
+        keys = list(row)
+        before = {k: row[k] for k in keys[:keys.index(key)]}
+        # A witnessed count below two necessarily excludes passage. A stop file
+        # and a results file can also have different applicable dispositions.
+        if phase == "notice":
+            group = len(row["verified_instances"])
+        else:
+            require("source_check" in before, "record source evidence before the decision")
+            locator = re.match(r"([A-Za-z0-9_.-]+):[0-9]", row["source_check"])
+            group = locator[1] if locator else None
+        sequence = compile_value(before)
+        prefix, options = groups.setdefault(group, (sequence, set()))
+        require(prefix == sequence, "use a common ordered prefix before the decision")
+        options.update(row[key].strip("{}").split("|"))
+    if phase != "notice":
+        refusals = {"RETURN_TO_MAKER", "DISMISS", "HOLD", "HOLD_REFRAME"}
+        for _, options in groups.values():
+            require(options & refusals and options - refusals, "each source needs refusal and advancement")
 
 
 def notice_variants(pass_fields, refusal_fields, witness, maximum):
     """For small windows, enumerate *lengths* only. Never enumerate reply content."""
     require(type(maximum) is int and 2 <= maximum <= 12, "use unformatted JSON for larger windows")
-    return [dict(fields, verified_instances=[copy.deepcopy(witness) for _ in range(size)])
+    return [dict(verified_instances=[copy.deepcopy(witness) for _ in range(size)], **fields)
             for fields, minimum in ((pass_fields, 2), (refusal_fields, 0))
             for size in range(minimum, maximum + 1)]
 
@@ -176,9 +207,13 @@ def compile_forms(forms):
                             "checker must supply its own measurements or findings")
         if phase == "notice":
             _notice_layouts(layouts)
+        if phase in REVIEW and "ballot" not in spec:
+            _decision_prefixes(phase, layouts)
         if phase == 'tally':
             require(all(any(v in NUMBERS for v in row['observed'].values()) for row in layouts),
                     "blind measurement must be generated")
+            require(all(set(row) == {"measurement_status", "observed", "denominator", "checked_ranges"}
+                        for row in layouts), "include all four blind tally fields")
         grammar = 'root ::= ' + ' | '.join(map(compile_value, layouts))
         result[phase] = dict(instruction=spec["instruction"], grammar=grammar)
         if "ballot" in spec:
