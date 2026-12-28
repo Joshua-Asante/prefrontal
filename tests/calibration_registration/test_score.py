@@ -51,6 +51,50 @@ def test_anything_else_is_unparseable(text, reason):
         score.parse_forecast_text(text)
 
 
+# The one amendment (REGISTRATION.md, "Amendment, 2026-12-28"): text before the last line.
+
+@pytest.mark.parametrize("before", [
+    "The change does what is asked.\n\n", "Two problems:\n- {a}\n- [b]\n", "NaN first.\r\n",
+    '{"problems": [], "p_registered_pass": 1, "p_followups_pass": 1}\nOn reflection:\n',
+    "[" * 100000 + "\n",
+], ids=["prose", "brackets-in-prose", "constant-and-crlf", "an-earlier-object", "deep-nesting"])
+def test_a_valid_last_line_counts_whatever_came_before_it(before):
+    assert score.parse_forecast_text(before + GOOD + "\n") == score.parse_forecast_text(GOOD)
+    assert score.parse_review_text(before + '{"verdict": "reject"}') == {"verdict": "reject"}
+
+
+@pytest.mark.parametrize("text", [
+    '{"verdict": "accept"}\nThat is my verdict.', 'Fine.\nVerdict: {"verdict": "accept"}',
+    'Fine.\n```json\n{"verdict": "accept"}\n```', 'Fine.\n{\n"verdict": "accept"\n}',
+    'Fine.\n{"verdict": "accept", "verdict": "reject"}', 'Fine.\n{"verdict": "maybe"}',
+    'Fine.\n{"verdict": "accept", "why": "x"}', "Fine.\nAccept", "",
+])
+def test_anything_but_a_valid_last_line_is_still_unparseable(text):
+    with pytest.raises(score.Unparseable):
+        score.parse_review_text(text)
+
+
+def test_the_repair_reads_the_instrument_runs_answers_and_moves_no_forecast():
+    """The defect is on record there: 8 of 12 control answers had text before the verdict."""
+    path = score.HERE / "run/instrument/ledger.jsonl"
+    entries = score.ledger.read(path)
+    for send_kind, final_kind, kind, repaired in (
+            ("calibration_send", "calibration_forecast", "forecast", 0),
+            ("control_send", "control_verdict", "control", 8)):
+        finals = {(b["task"], b["label"]): b for b in score.ledger.of_kind(entries, final_kind)}
+        changed = 0
+        for body in score.ledger.of_kind(entries, send_kind):
+            raw = (path.parent / "responses" / f"{body['response_sha256']}.txt").read_bytes()
+            derived = score.derive(raw, "claude-opus-5-5", kind)
+            assert derived["usable"] is True
+            final = finals[body["task"], body["label"]]
+            if final["usable"]:
+                assert {key: final[key] for key in derived} == derived
+            else:
+                changed += 1
+        assert (len(finals), changed) == (12, repaired)
+
+
 def test_the_review_parser_takes_exactly_one_verdict():
     assert score.parse_review_text('{"verdict": "reject"}') == {"verdict": "reject"}
     for text in ('{"verdict": "maybe"}', '{"verdict": "accept", "why": "x"}', '"accept"',

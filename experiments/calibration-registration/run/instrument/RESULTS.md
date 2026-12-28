@@ -34,7 +34,9 @@ plausible-wrong and reject-all candidate: it separated all four pairs. This read
 result of the registered procedure.
 
 `REGISTRATION.md`, "Freezing", item 7, allows one amendment to repair such a fault, with
-Joshua's approval, before any counted bundle is exposed. None is made here.
+Joshua's approval, before any counted bundle is exposed. He approved it on 2026-12-28 ("Approve
+the repair"): see "Amendment, 2026-12-28" there. The results here keep the scoring of the first
+version; rerun the scorer from commit `6353e1b50ae9ad107d3842fc64d6ddbe02b9b607`.
 
 ## The record
 

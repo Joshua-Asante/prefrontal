@@ -76,7 +76,11 @@ class Unparseable(ValueError):
 # --------------------------------------------------------------------------- the one parser
 
 def _strict_object(text: str) -> dict:
-    """One JSON object: no duplicate keys, no NaN or Infinity, nothing before or after it."""
+    """One JSON object: no duplicate keys, no NaN or Infinity, nothing after it.
+
+    The object is the whole answer, or, if that does not load, its last line
+    (REGISTRATION.md, "Amendment, 2026-12-28"). Text before that line is ignored.
+    """
     def no_duplicates(pairs):
         keys = [key for key, _ in pairs]
         if len(keys) != len(set(keys)):
@@ -86,9 +90,16 @@ def _strict_object(text: str) -> dict:
     def no_constants(name):
         raise Unparseable(f"{name} is not allowed")
 
+    def load(candidate):
+        return json.loads(candidate, object_pairs_hook=no_duplicates,
+                          parse_constant=no_constants)
+
+    answer = text.strip()
     try:
-        value = json.loads(text.strip(), object_pairs_hook=no_duplicates,
-                           parse_constant=no_constants)
+        try:
+            value = load(answer)
+        except (json.JSONDecodeError, Unparseable, RecursionError):
+            value = load(answer.rsplit("\n", 1)[-1])
     except json.JSONDecodeError as exc:
         raise Unparseable(f"not one JSON object: {exc.msg}") from exc
     except RecursionError as exc:
@@ -107,9 +118,9 @@ def _percent(value, name: str) -> float:
 def parse_forecast_text(text: str) -> dict:
     """The forecast in the model's answer, or ``Unparseable``.
 
-    The whole answer, trimmed, must be one JSON object with exactly ``problems`` (a list of
-    strings) and two whole percentages. JSON inside a code fence, or with text around it, is
-    unparseable. The two numbers are returned divided by 100.
+    The answer, trimmed, or its last line must be one JSON object with exactly ``problems`` (a
+    list of strings) and two whole percentages. JSON inside a code fence, or with text after it
+    or on its own line, is unparseable. The two numbers are returned divided by 100.
     """
     value = _strict_object(text)
     if set(value) != FORECAST_KEYS:

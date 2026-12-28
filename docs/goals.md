@@ -259,6 +259,9 @@ fails. The action is fixed before the result is in.
   ordered 4 of 4 pairs right. The review-only control was unavailable on 3 of 4 pairs, because
   the model often writes text before its JSON verdict and the frozen parser refuses that
   ([results](../experiments/calibration-registration/run/instrument/RESULTS.md)).
+- **Amendment, 2026-12-28:** the one repair the registration allows. An answer whose last line is a
+  valid result now counts even with text before it, for forecasts and the control alike. The
+  counted run's ledger holds the new registration and nothing else.
 - **Still open:** the counted run. No counted request is sent until Joshua gives his separate
   go-ahead.
 - **Ruling (2026-12-13), Calibration and First Passage:** Calibration is "a cross-cutting,
@@ -296,6 +299,9 @@ fails. The action is fixed before the result is in.
 - **Ruling (2026-12-28), the instrument run:** asked "Start the practice run on the four old tasks
   (T1 to T4)?", he answered "Start practice run". This starts the instrument run only; the counted
   run still needs its own go-ahead.
+- **Ruling (2026-12-28), the parser repair:** asked "Approve the one-time repair to how answers are
+  read, for both reviews and forecasts?", he answered "Approve the repair". It uses up the one
+  amendment of decision 9 and starts no run.
 
 ## 3. Record: put the design, the goals and the rulings in the repository
 

@@ -1,9 +1,9 @@
 # Goal 2 calibration test: registration
 
 **Status: frozen 2026-12-28.** `REGISTRATION.sha256` holds the hash of every frozen file, and the
-instrument run's ledger names the freeze commit. After this only the one amendment "Freezing" allows
-can change a frozen file. No request is sent until Joshua gives his separate go-ahead. No seeded
-forecast has been made, requested or recorded. When this was drafted, the run ledger on `main` at
+instrument run's ledger names the freeze commit. **Amended once, 2026-12-28**, after the instrument
+run (see "Amendment, 2026-12-28"); "Freezing" allows no second amendment. No counted request is sent
+until Joshua gives his separate go-ahead. When this was drafted, the run ledger on `main` at
 `557b77b` held 68 entries and none of kind `seeded_forecast` or `seeded_key`.
 
 **Written by:** Claude (cloud session 3 of 5), 2026-11-21, on a brief from the coordinator
@@ -552,8 +552,9 @@ security-review rule B8 and needs Codex's security review.
    (`score.replay_stream`): the stream must end with `message_stop` and no `error` event, its
    reported model must be the frozen one and its stop reason `end_turn`; then the model's answer (its text blocks), after
    stripping leading and trailing whitespace, must be one JSON object that matches the schema,
-   with no duplicate key and no NaN. Anything else, including JSON inside a code fence or with text around
-   it, is `unusable`. The scorer re-hashes every raw response against its `calibration_send`
+   with no duplicate key and no NaN, or must end with a line that is one (amended 2026-12-28).
+   Anything else, including JSON inside a code fence or with text after it or on its own line,
+   is `unusable`. The scorer re-hashes every raw response against its `calibration_send`
    entry, re-parses it, and scores the re-parsed values. If a `calibration_forecast` entry's
    stored values differ from the re-parse, the scorer stops with an error. The key holder's
    check before the reveal does the same hash check.
@@ -803,6 +804,41 @@ plausible-wrong one for the same task.
    counted bundle is exposed. Changing the prompt's wording or framing because it improved the
    four public rankings is not a repair and is not allowed. If a defect and a tuning change
    cannot be told apart in the record, there is no amendment.
+
+## Amendment, 2026-12-28
+
+This is the one amendment that "Freezing", item 7, allows. It repairs a parser fault found on T1
+to T4, before any counted task is admitted or any counted bundle is exposed.
+
+**Ruling, 2026-12-28.** Asked "Approve the one-time repair to how answers are read, for both
+reviews and forecasts?", Joshua answered, in his words: "Approve the repair".
+
+- **The defect.** In 8 of the instrument run's 12 control answers the model wrote an explanation
+  before its verdict. The parser took only an answer that was one JSON object, so those verdicts
+  were `unusable` and the control was unavailable on 3 of 4 pairs
+  (`run/instrument/RESULTS.md`). None of the 12 forecasts had the fault. They are covered too
+  because both answers go through the same function, and there is no second amendment.
+- **The change.** If the whole trimmed answer is not one valid JSON object, its last line is read
+  by the same rules. Text before that line is ignored, including any earlier JSON. A code fence,
+  text after the object, text on the object's own line, and an object spread over several lines
+  after other text all stay `unusable`. So do the stream, model and stop-reason checks.
+- **What does not change.** The prompts, the pass mark, the catch rule, the tasks, the forecaster
+  and every number a forecast gives. All 12 instrument forecasts read the same before and after.
+- **Files changed,** with their new SHA-256; this file's own is in `REGISTRATION.sha256`:
+
+  | File | SHA-256 |
+  |---|---|
+  | `score.py` (`_strict_object`) | `b1428e8ad36eced118dc5a79a3062e80703b528d82f773cf1dd5fb5c4c484a05` |
+  | `schema/forecast-v1.json` (description only) | `d47f5508f6417af57e9b6f493f930c62c9fad87da8dfe32363b9a880025c1d52` |
+  | `schema/review-v1.json` (description only) | `75edd27d1dce8192c7e020c162859258b0ff6e3eb69e9425acaf89deccf4b0ea` |
+
+- **The new registration entry** is the first entry of the counted run's ledger,
+  `run/counted/ledger.jsonl`, because `register` refuses a ledger that already holds sends. The
+  drafting session wrote it and nothing else there: it names no task and exposes no bundle. Every
+  later entry is the counted run's coordinator's.
+- **The instrument run stands as scored.** Its ledger is registered to the first version of these
+  files, so `score.py` scores it only from a checkout of commit
+  `6353e1b50ae9ad107d3842fc64d6ddbe02b9b607`. No instrument verdict is re-scored.
 
 ## Pre-freeze changes (F13)
 
