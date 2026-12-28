@@ -165,6 +165,8 @@ def isolated(program, bundle, log, on_start, on_tally, on_reply, *, timeout=60, 
     image = live.image if live else docker("image", "inspect", "-f", "{{.Id}}", IMAGE)
     code = program if live else BOOT + "\n" + program + "\n_worker_main()\n"
     proc = None
+    if live:
+        event(log, "launch", worker=name, session=live.scope["session"])
     container = docker("create", *options, image, "-I", "-B", "-u", "-c", code)
     handoff.require(re.fullmatch("[0-9a-f]{64}", container), "invalid container id")
     try:
@@ -246,6 +248,10 @@ def dispatch(case, programs, originals, grants, log, *, timeout=60, _live=None):
     if phase == "gate":
         bundle["allowance_seconds"] = handoff.gate_budget(case) / 1e10
     if _live:
+        # With a structural grammar, omit example replies that small models copy.
+        # All role instructions and the actual text dispatched stay in the log.
+        if _live.instructions["form"]:
+            bundle["role"] = re.sub(r"```json.*?```", "", text, flags=re.S)
         del bundle["originals"]
         bundle.update(_live.instructions)
     event(log, "dispatch", case=history["case_id"], phase=phase, attempt=attempt, bundle=bundle)

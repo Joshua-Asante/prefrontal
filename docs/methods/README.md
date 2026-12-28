@@ -64,6 +64,15 @@ synthetic rehearsal grants no authority to run a real-data pilot.
 
 > Agreed. Implement the minimal live controller with one read-only evidence tool, preserve all four Maker–Checker boundaries, run the regression tests and live synthetic rehearsal, then commit and package the updated INQHIORI skill as a ZIP.
 
+## Supervised custody
+
+On 2026-12-28 Joshua requested authenticated custody, durable audit and
+independent checking on unfamiliar synthetic records. The
+[live protocol](../../.claude/skills/inqhiori-handoff/live.md) retains
+all four boundaries. No permission to release real records follows.
+
+> Agreed. Fix the three remaining weaknesses, preserve all four Maker–Checker boundaries, rerun the regression tests and expanded live synthetic rehearsal, then commit and package the updated INQHIORI skill as a ZIP.
+
 ## v8 approval
 
 On 2026-12-18 Joshua approved the v8 draft and the matching INQHIORI handoff in ChatGPT.

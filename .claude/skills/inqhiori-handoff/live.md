@@ -63,45 +63,123 @@ three CPUs, 16 processes, an 8,192-token context and a 1,536-token reply
 limit. Evidence is capped at 64 KiB of serialized JSON and must also fit
 the model context. Reduce scope before registration if needed.
 
-## Supervisor example
+## Before opening a case
 
-From the scripts directory, with a private archive and event sink that
-persist each record once, use the following setup.
+Use Python 3.11+ on Linux. The supervisor and custodian are separate services.
+Run each under a dedicated account. Keep the custodian off the model host's
+Docker socket. A trusted launcher supplies a connected local Unix stream,
+the approved peer PID and UID at each end, and timeouts. Pin both peers using
+kernel credentials. Use a private service directory with restricted socket
+access. Only synthetic exercises may set `rehearsal=True` on both ends to
+share a UID. Distinct processes are always required. The host kernel,
+administrator, launcher and service implementations remain trusted.
+Peer identity alone conveys no release authority.
+
+1. Register the operator's scope, deadline, retention policy and source
+   inventory with the custodian. Register the precise case history, image ID,
+   reviewed forms and full permitted views of discovery and terms. Map every
+   window, including the reserved and any stop window, to a distinct canonical
+   source identity. Check versions, aliases, provenance and previously seen
+   events at ingestion. Keep the outcome and its read service off the supervisor.
+2. Use a fresh `channel.PrivateCase`, call `handoff.record(case, "start",
+   None, tier="full")` and provide the resulting history to the launcher.
+   Keep a private copy of initial case metadata. All later case entries
+   are synchronously archived by the link. Keep one connection for this case.
+3. Start [custody.py](scripts/custody.py) in the independently administered
+   service. Its parent storage directory must be private, durable and support
+   exclusive creation and directory sync. Refuse a second use of the same
+   case, registration or reserved outcome at the source. Preserve the case
+   directory if a run stops. Use the same approved windows at both ends.
 
 ```python
-import channel, handoff, live
+# Storage service. These values and callbacks come from the approved deployment.
+service = custody.Custodian(
+    private_root, history=approved_history, deadline=expiry_unix_seconds,
+    approval=operator_record_id, retention=retention_policy, image=approved_image_id,
+    forms=layouts.compile_forms(reviewed_forms), discovery=approved_discovery,
+    terms=approved_terms, reserved=approved_reservation, identities=canonical_ids,
+    screen=screen_packet, authorize=check_permission, inspect_seal=check_source,
+    read_once=first_read, lifecycle=independent_worker_events,
+)
+service.serve(accepted_socket, (supervisor_pid, supervisor_uid))
+```
 
-case = channel.PrivateCase("exercise", archive)
-handoff.record(case, "start", None, tier="full")
+- `screen(phase, packet, originals)` returns a boolean `accept` and a brief
+  `reason` in a dictionary. Check the actual submission against the approved
+  originals and scope, including free text, corrections, evidence and blind
+  measurements. Reject instructions, reasoning traces and unsupported claims.
+  Require an independent recount before accepting a measurement. Never
+  rewrite the reply. A rejection closes the case. The role's own return
+  disposition still permits the ordinary single correction.
+- `authorize(authorization, plan, review)` checks independent operator
+  authority, exact current documents, limits, source version and term validity.
+  Only literal True permits RELEASE. WITHHOLD remains terminal for access.
+  `inspect_seal()` reports `intact` and prior `reads` from independent service
+  records. Retain the complete monitoring interval and any exceptions.
+- `read_once(authorization)` enforces single use and the deadline at the
+  source. Check identity, version and ranges there before reading. Return the
+  factual release receipt, a `live.Source` and the actual access evidence
+  with `prior_reads` and `reads`. A durable consume record precedes the call.
+  Even an indeterminate first read exhausts the permission.
+- `lifecycle(worker)` obtains actual create, start, die and destroy records
+  from the independent runtime monitor. Each entry contains `worker`,
+  `action` and integer `time_ns`. A worker never started may only have create
+  and destroy records. Preserve the original runtime logs for reconciliation.
+
+## Supervisor
+
+```python
+link = custody.Link(connected_socket, (custodian_pid, custodian_uid))
 controller = live.Controller(
-    case, log,
-    discovery=[live.Source("prior.txt", "prior-v1", discovery_text)],
-    terms=live.Source("rules.txt", "rules-v1", terms_text),
-    reserved=("signal.txt:1-1", "lot-v1"),
+    case, private_event_sink, link=link, discovery=approved_discovery,
+    terms=approved_terms, reserved=approved_reservation, forms=reviewed_forms,
 )
 packet = controller.dispatch()  # Identify
 ```
 
-A light case omits terms and reservation. A Source may specify inclusive
-`first` and `last` lines. Earlier lines become empty placeholders so
-citations retain their coordinates. Notice lists all supplied windows in
-grant order, including one-line windows as `name:n-n`. Use the exact
-reserved range in the plan. Optional `forms` map phase names to static
-`instruction` and llama.cpp `grammar` strings. Review them independently
-before dispatch, including the separate `tally` and `observation` forms.
-Never derive a form from a live result or use it to require approval.
+Check `controller.pending()[0]` after each step. At `authorize` use
+`controller.authorize("RELEASE")` or `controller.authorize("WITHHOLD")` only
+on explicit authority. At `release` use `controller.release()`. A worker
+cannot supply a release callback. Dispatch other pending roles using
+`controller.dispatch()`. The tally dispatch includes both Observation stages.
+For a stopped run register the separate stop source with the service and
+supply `dispatch(stop=source)` for each later role. A light case omits
+terms and reservation. Use `controller.stop()` to close an open inquiry.
+Use `controller.finish()` after closure. On lost state, close the channel,
+quarantine the case and retain the journals.
 
-Check `controller.pending()[0]` after each step. Dispatch only pending roles
-and `tally` (which handles both Observation stages). At `authorize` the
-supervisor uses the [authorization procedure](SKILL.md#supervisor-procedure).
-At `release` use `controller.release(custodian)`. That callback receives the
-current authorization. The custodian must independently check authority,
-case, plan, clearance, deadline and prior access before reading. It returns
-the first-access receipt and a matching `Source`. A withheld case never calls
-that service. Supply the approved stop record with `dispatch(stop=source)`
-on applicable later steps. A terminal case admits no further dispatch.
+A Source may specify inclusive `first` and `last` lines. Earlier lines
+become empty placeholders. Notice lists supplied windows in grant order,
+including one-line windows as `name:n-n`. Register the exact outcome range.
 
-Keep the exact inputs, versions, runtime policy, generated replies, clock
-events, actual service access and revocation records in a protected archive.
-A successful tool call or a well-formed reply cannot establish understanding.
-Recount the originals separately. Integration remains a recommendation.
+## Optional field layouts
+
+Use unconstrained JSON by default. A role can have an `instruction` and a
+list of `layouts` defining the packet fields. Supply identifiers, input
+locations and vocabulary before registration. Use `{words}` for short
+free text, `{digit}` or `{letter}` within a string, `{x|y}` for field
+choices, and `@integer` or `@digit` for generated numbers. The compiler
+requires independent fields and a refusal option on formatted reviews.
+It omits example JSON blocks from those prompts. Keep all permitted
+dispositions relevant to the scope. Never supply complete replies or
+instructions that prescribe a verdict. Independently review instructions,
+templates and the available choices. Compile-time checks alone cannot
+assess framing or the quality of a model's reasoning.
+
+## Stop and recovery
+
+The custodian persists sequenced records in `records/` and independent
+decisions, monitoring and screening in `custody/`. Each write is exclusive
+and synced before acknowledgement. Treat both directories as raw evidence.
+Restrict readers, apply the approved retention schedule, and keep an
+independently managed copy. Local files alone provide no protection against
+the host administrator. Do not retain secrets or reasoning traces.
+
+From a fresh process call `custody.reconcile(private_root)`. Reconcile
+case, granted windows, actual records, worker termination, decision and
+source access with the original service journals. A missing record, service
+loss, unconfirmed teardown or incomplete read requires quarantine and
+operator reconciliation. Stop outstanding workers through the runtime
+administrator. Never reissue the grant or resume an interrupted tally.
+A STOPPED report records a stop. RECONCILED describes record consistency
+only. Neither authorizes pilot use, execution or promotion.

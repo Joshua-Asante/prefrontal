@@ -9,6 +9,8 @@ from pathlib import Path
 from uuid import uuid4
 
 import channel
+import custody
+import layouts
 import handoff
 from handoff import require
 
@@ -114,14 +116,14 @@ class Controller:
     """Single writer. Use a separate, trusted custodian and an append-only log."""
 
     def __init__(self, case, log, *, discovery, terms=None, reserved=None,
-                 image="inqhiori-local:qwen3", forms=None, timeout=90):
-        self.case, self.log = case, log
+                 image="inqhiori-local:qwen3", forms=None, timeout=90, link=None):
+        self.case = case
         self.history = handoff.history_for(case)
         self.discovery = tuple(discovery)
         self.terms, self.reserved = terms, reserved
         self.result = None
         self.stopped = False
-        self.forms = json.loads(json.dumps(forms or {}))
+        self.forms = layouts.compile_forms(forms or {})
         require(math.isfinite(timeout) and timeout > 0, "deadline required")
         self.timeout = timeout
         names = [s.name.casefold() for s in self.discovery]
@@ -140,7 +142,19 @@ class Controller:
             require(terms is None and reserved is None, "light work gets discovery only")
         self.image = channel.docker("image", "inspect", "-f", "{{.Id}}", image)
         require(re.fullmatch(r"sha256:[0-9a-f]{64}", self.image), "missing local runtime")
-        channel.event(log, "configured", case=self.history["case_id"], image=self.image,
+        require(isinstance(link, custody.Link), "authenticated custody link required")
+        self.link = link
+        self.link.bind(case, image=self.image, forms=self.forms, reserved=reserved,
+                       discovery=[custody.snapshot(s) for s in self.discovery],
+                       terms=custody.snapshot(terms) if terms else None)
+
+        def record(event):
+            # Never deliver evidence, release E or accept a packet ahead of durable screening.
+            self.link.event(event)
+            log(event)
+
+        self.log = record
+        channel.event(self.log, "configured", case=self.history["case_id"], image=self.image,
                       tools=[TOOL], reserved=reserved, timeout=timeout, forms=self.forms)
 
     def pending(self):
@@ -157,14 +171,39 @@ class Controller:
             if not (self.case / "closed.txt").exists():
                 require(handoff.next_step(self.case, self.history)[0] is None, "case still open")
 
-    def release(self, custodian):
+    def authorize(self, permission):
+        """Only the authenticated supervisor requests a decision for the active plan."""
+        try:
+            phase, _, _, accepted = self.pending()
+            require(phase == "authorize", "authorization unavailable")
+            request = dict(supervisor=self.link.name, permission=permission,
+                           results_pointer=self.reserved[0],
+                           plan_recorded_at=accepted["plan"]["recorded_at"])
+            return json.loads(handoff.record(self.case, "authorize", json.dumps(request)))
+        except Exception:
+            self.stop()
+            raise
+
+    def finish(self):
+        """Close the private channel. Never resume an interrupted dispatch."""
+        try:
+            require(self.stopped or self.pending()[0] is None, "case still open")
+            self.link.send("finish")
+        finally:
+            self.stopped = True
+            self.link.close()
+
+    def release(self):
         """Invoke the trusted source service only after current clearance and RELEASE."""
         try:
             phase, _, _, accepted = self.pending()
             require(phase == "release" and self.result is None, "release unavailable")
             auth = accepted["authorization"]
             require(auth["results_pointer"] == self.reserved[0], "unregistered release")
-            access, source = custodian(dict(auth))
+            result = self.link.release(auth)
+            access, view = result["receipt"], result["source"]
+            name, first, last = handoff.span(view["pointer"])
+            source = Source(name, view["version"], view["text"], first, last)
             require((source.pointer, source.version) == self.reserved, "wrong outcome snapshot")
             handoff.record(self.case, "release", json.dumps(access))
             self.result = source

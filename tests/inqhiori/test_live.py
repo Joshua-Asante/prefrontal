@@ -86,26 +86,27 @@ def rig(live, tmp_path, monkeypatch):
     monkeypatch.setattr(channel, "exchange", exchange)
     monkeypatch.setattr(channel.subprocess, "Popen", lambda *args, **kwargs: proc)
     live.handoff.record(tmp_path, "start", None)
-    runner = live.Controller(tmp_path, log, discovery=[original("batch.log")], terms=original("census.txt"),
+    link = MagicMock(spec=live.custody.Link)
+    link.name = "fixture"
+    runner = live.Controller(tmp_path, log, link=link, discovery=[original("batch.log")], terms=original("census.txt"),
                              reserved=("batch18.log:1-11", "fixed"))
     def grant(permission="RELEASE"):
         for k in list(channel.INPUTS)[:7]:
             assert runner.pending()[0]==k
             runner.dispatch()
-        plan = json.loads((tmp_path / "plan.json").read_text())
-        live.handoff.record(tmp_path,"authorize",encoded(dict(permission=permission,supervisor="fixture",
-                results_pointer=plan["results_pointer"],plan_recorded_at=plan["recorded_at"])))
+        runner.authorize(permission)
     def custody(auth):
         access = dict(authorization_id=auth["authorization_id"],results_pointer=auth["results_pointer"],
                       first_access_at=datetime.now(timezone.utc).isoformat())
-        return access, original("batch18.log")
-    return runner, events, records, current, grant, custody
+        return dict(receipt=access, source=live.custody.snapshot(original("batch18.log")))
+    link.release.side_effect = custody
+    return runner, events, records, current, grant, link
 
 
 def test_full_live_boundary_and_blind_order(rig):
     c, events, _, state, grant, custody = rig
     grant()
-    c.release(custody)
+    c.release()
     for _ in range(4):
         packet = c.dispatch()
     assert packet["recommendation_only"] and state["loaded"]
@@ -154,31 +155,36 @@ def test_withholding_does_not_call_source(rig):
     c, _, _, _, grant, _ = rig
     grant("WITHHOLD")
     with pytest.raises(ValueError, match="release unavailable"):
-        c.release(lambda _: pytest.fail("withheld read"))
+        c.release()
+    c.link.release.assert_not_called()
     assert not (c.case / "release.json").exists()
 
 
 def test_no_release_before_clearance(rig):
     c, *_=rig
     with pytest.raises(ValueError, match="release unavailable"):
-        c.release(lambda _: pytest.fail("premature read"))
+        c.release()
+    c.link.release.assert_not_called()
 
 
 def test_wrong_version_stops(rig,live):
     c, _, _, _, grant, custody = rig
     grant()
+    read = custody.release.side_effect
     def changed(auth):
-        receipt, source=custody(auth)
-        return receipt,live.Source(source.name,"other",source.text)
+        result = read(auth)
+        result["source"]["version"] = "other"
+        return result
+    custody.release.side_effect = changed
     with pytest.raises(ValueError,match="wrong outcome"):
-        c.release(changed)
+        c.release()
     assert c.result is None and not (c.case/"release.json").exists()
 
 
 def test_bad_blind_count_withholds_e(rig):
     c, _, records, state, grant, custody = rig
     grant()
-    c.release(custody)
+    c.release()
     c.dispatch()
     records["tally"]={"ok":True}
     with pytest.raises(ValueError):

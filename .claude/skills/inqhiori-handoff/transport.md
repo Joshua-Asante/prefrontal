@@ -24,7 +24,10 @@ carry JSON. An individual reply is limited to 64 KiB. There are no persistent
 named pipes. Code and its children run in the same container.
 
 The kernel, Docker service, supervisor, reviewed programs and source selection
-remain trusted. For local models, [the live controller](live.md) uses this launcher with a dedicated inference image. It cannot
+remain trusted. For local models, [the live controller](live.md) uses this launcher with a dedicated inference image.
+The live path requires a separate authenticated custody service. It archives
+the dispatch, screens each response and reconciles independent runtime
+events. Keep the worker, supervisory and storage permissions separate. It cannot
 isolate an external chat or a remote tool. Never attach a general-purpose
 agent with host access to this channel. For other model roles, a separate controller
 must enforce the same per-dispatch input and tool restrictions outside the

@@ -22,6 +22,7 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| Extend live custody, durable audit and individual checking. Rehearsal remains synthetic. | "Agreed. Fix the three remaining weaknesses, preserve all four Maker–Checker boundaries, rerun the regression tests and expanded live synthetic rehearsal, then commit and package the updated INQHIORI skill as a ZIP." | `docs/methods/README.md` (supervised custody) | — |
 | Add a local live controller with one read-only evidence operation. This authorizes a synthetic rehearsal only. | "Agreed. Implement the minimal live controller with one read-only evidence tool, preserve all four Maker–Checker boundaries, run the regression tests and live synthetic rehearsal, then commit and package the updated INQHIORI skill as a ZIP." | `docs/methods/README.md` (Live controller) | — |
 | Use two INQHIORI tiers while preserving all four independent handoffs. Light inquiries end at Notice. Full inquiries require plan review, isolated execution, a recorded blind tally and measured Gate timing. | "Agreed. Implement the five changes, preserve all four Maker–Checker boundaries, rerun the regression tests and supervised prospective audit, then commit the changes and package the updated INQHIORI skill as a ZIP." | `docs/methods/README.md` (Inquiry tiers) | — |
 
