@@ -63,7 +63,8 @@ def compile_forms(forms):
     result = {}
     for phase, spec in forms.items():
         require(phase in (set(channel.INPUTS) | {"tally"}) - {"gate"}, "unknown role")
-        fields(spec, ("instruction",), ("layouts",))
+        other = ("layouts", "ballot") if "ballot" in spec else ("layouts",)
+        fields(spec, ("instruction",), other)
         layouts = spec["layouts"]
         require(isinstance(layouts, list) and layouts and all(isinstance(v, dict) for v in layouts),
                 "expected field layouts")
@@ -81,4 +82,30 @@ def compile_forms(forms):
                     "blind measurement must be generated")
         grammar = 'root ::= ' + ' | '.join(map(compile_value, layouts))
         result[phase] = dict(instruction=spec["instruction"], grammar=grammar)
+        if "ballot" in spec:
+            require(phase in ("plan-check", "hypothesize"), "unsupported ballot")
+            result[phase]["ballot"] = compile_ballot(phase, layouts, spec["ballot"])
     return result
+
+
+def compile_ballot(phase, layouts, ballot):
+    """One bounded comparison. Extract both facts, vote, then fill the matching fields."""
+    import custody
+
+    fields(ballot, ("measure", "instruction", "rule"), ("field",) if "field" in ballot else ())
+    if "field" in ballot:
+        require(ballot["field"] in (("scope", "question") if phase == "hypothesize"
+                                    else ("limits", "attempt_limit")), "unsupported comparison field")
+    parts = ballot["measure"].split(" | ")
+    require(len(parts) == 2 and all(len(re.findall(r'\{(digit|mark|letter)\}', part)) == 1
+                                    for part in parts), "measure both sides of the comparison")
+    key = REVIEW[phase][0]
+    rows = {}
+    for layout in layouts:
+        for choice in layout[key].strip("{}").split("|"):
+            remaining = {k: v for k, v in layout.items() if k != key}
+            rows.setdefault(choice, []).append(compile_value(remaining))
+    require(rows.keys() == custody.REVIEWS[phase], "provide every disposition")
+    return dict(key=key, instruction=ballot["instruction"], rule=ballot["rule"], field=ballot.get("field"),
+                measure=["root ::= " + compile_value(p) for p in parts],
+                choices={k: "root ::= " + " | ".join(v) for k, v in rows.items()})

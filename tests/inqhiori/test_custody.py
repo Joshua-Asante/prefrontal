@@ -48,7 +48,13 @@ s.bind("audit.sock")
 s.listen()
 print('ready', flush=True)
 with s.accept()[0] as c:
-    peer=custody._peer(c,(os.getppid(),os.getuid()),True)
+    try:
+        custody._peer(c,(os.getppid(),os.getuid()))
+    except ValueError as e:
+        assert "independent service account" in str(e)
+    else:
+        raise AssertionError("same account")
+    peer={"pid":os.getppid(),"uid":os.getuid()}
     with c.makefile('rb') as f:
         req=custody._receive(f)
         custody._send(c,dict(n=req['n'],result=peer))
@@ -58,12 +64,14 @@ with s.accept()[0] as c:
         with socket.socket(socket.AF_UNIX) as s:
             s.connect(str(tmp_path / "audit.sock"))
             with pytest.raises(ValueError,match="unexpected"):
-                api.custody._peer(s,(proc.pid+1,os.getuid()),True)
+                api.custody._peer(s,(proc.pid+1,os.getuid()))
             with pytest.raises(ValueError,match="independent service"):
-                api.custody._peer(s,(proc.pid,os.getuid()),False)
-            link=api.custody.Link(s,(proc.pid,os.getuid()),rehearsal=True)
-            assert link.send("ping")==dict(pid=os.getpid(),uid=os.getuid())
-            link.close()
+                api.custody._peer(s,(proc.pid,os.getuid()))
+            with pytest.raises(ValueError,match="independent service"):
+                api.custody.Link(s,(proc.pid,os.getuid()))
+            api.custody._send(s,dict(n=1))
+            with s.makefile("rb") as stream:
+                assert api.custody._receive(stream)==dict(n=1,result=dict(pid=os.getpid(),uid=os.getuid()))
         assert proc.wait(timeout=5)==0
     finally:
         if proc.poll() is None:
@@ -91,10 +99,10 @@ def test_provenance_and_custody_required(api,policy):
         api.custody.Custodian(**(policy|dict(identities=policy["identities"]|{"z:1-1":"FIRST"})))
     c=api.custody.Custodian(**policy)
     with pytest.raises(ValueError,match="unapproved deployment"):
-        c.process("register",dict(c.manifest,history=c.history,rehearsal=True,image="other"),True)
-    c.process("register",dict(c.manifest,history=c.history,rehearsal=True),True)
+        c.process("register",dict(c.manifest,history=c.history,image="other"))
+    c.process("register",dict(c.manifest,history=c.history))
     with pytest.raises(ValueError,match="withheld"):
-        c.process("access",dict(authorization=dict(permission="RELEASE")),True)
+        c.process("access",dict(authorization=dict(permission="RELEASE")))
     with pytest.raises(FileExistsError):
         api.custody.Custodian(**policy)
 
@@ -153,7 +161,7 @@ def test_hold_and_withholding(api,policy):
     auth["permission"]="WITHHOLD"
     c.document("authorization.json",json.dumps(auth))
     with pytest.raises(ValueError,match="withheld"):
-        c.process("access",dict(authorization=auth),True)
+        c.process("access",dict(authorization=auth))
     assert not c.used
 
 
@@ -166,7 +174,7 @@ def test_custodian_read_once(api,policy,issue):
     if issue=="expired":
         c.deadline=0
     def access():
-        return c.process("access",dict(authorization=auth),True)
+        return c.process("access",dict(authorization=auth))
     if issue in ("earlier","expired"):
         with pytest.raises(ValueError,match="prior access|expired"):
             access()
@@ -209,3 +217,14 @@ def test_docker_witness_required(api):
     api.custody.check_lifecycle("role",log)
     with pytest.raises(ValueError,match="incomplete"):
         api.custody.check_lifecycle("role",log[:-1])
+
+
+def test_recheck_seal_after_archive_sync(api,policy):
+    c,auth=cleared(api,policy)
+    c.document("authorization.json",json.dumps(auth))
+    checks=iter([dict(intact=True,reads=0),dict(intact=False,reads=1)])
+    c.inspect_seal=lambda:next(checks)
+    with pytest.raises(ValueError,match="prior access"):
+        c.process("access",dict(authorization=auth))
+    assert c.used
+    assert c.audit.read(c.audit.directory)[-1]["kind"]=="consume"

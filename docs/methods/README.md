@@ -73,6 +73,14 @@ all four boundaries. No permission to release real records follows.
 
 > Agreed. Fix the three remaining weaknesses, preserve all four Maker–Checker boundaries, rerun the regression tests and expanded live synthetic rehearsal, then commit and package the updated INQHIORI skill as a ZIP.
 
+## Blind Checker rehearsal
+
+Joshua requested separate service identities, independent retention and a
+blind rehearsal on 2026-12-28. The previous demonstration used one account
+and programmed refusals. Preserve all four handoffs and keep real data closed.
+
+> Agreed. Fix the three remaining weaknesses, preserve all four Maker–Checker boundaries, rerun the regression tests and a blind synthetic rehearsal with live Checkers handling holds and returns, then commit and package INQHIORI as a ZIP.
+
 ## v8 approval
 
 On 2026-12-18 Joshua approved the v8 draft and the matching INQHIORI handoff in ChatGPT.

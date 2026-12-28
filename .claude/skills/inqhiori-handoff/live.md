@@ -65,15 +65,26 @@ the model context. Reduce scope before registration if needed.
 
 ## Before opening a case
 
-Use Python 3.11+ on Linux. The supervisor and custodian are separate services.
-Run each under a dedicated account. Keep the custodian off the model host's
-Docker socket. A trusted launcher supplies a connected local Unix stream,
-the approved peer PID and UID at each end, and timeouts. Pin both peers using
-kernel credentials. Use a private service directory with restricted socket
-access. Only synthetic exercises may set `rehearsal=True` on both ends to
-share a UID. Distinct processes are always required. The host kernel,
-administrator, launcher and service implementations remain trusted.
-Peer identity alone conveys no release authority.
+Use Python 3.11+ on Linux. Joshua requested stronger isolation after
+the 81879b5 rehearsal used a shared account. Live work now requires four
+distinct non-root Linux accounts, including in synthetic exercises. No
+same-account rehearsal switch remains. These are service permissions. The four Maker–Checker pairs stay intact.
+
+| Account | Access |
+| --- | --- |
+| Supervisor | Controller, approved inputs and isolated worker broker |
+| Custodian | Sealed original, private journal, independent reference and screening |
+| Archive | Exclusive replica, durable claim registry and oversight records |
+| Approval | Independent operator decisions and their private records |
+
+The trusted launcher pins the PID and UID at both ends of each private
+Unix stream and sets timeouts. Use authenticated connections created after
+assuming each service identity. Separate private storage, restrict socket
+directories, clear supplementary groups and withhold the Docker socket
+from storage and approval services. Keep all workers outside these services.
+Only the trusted runtime observer should supply worker events. The launcher,
+administrator, kernel, source provider and decision providers remain trusted.
+Separate UIDs alone cannot establish independent administration.
 
 1. Register the operator's scope, deadline, retention policy and source
    inventory with the custodian. Register the precise case history, image ID,
@@ -85,14 +96,32 @@ Peer identity alone conveys no release authority.
    None, tier="full")` and provide the resulting history to the launcher.
    Keep a private copy of initial case metadata. All later case entries
    are synchronously archived by the link. Keep one connection for this case.
-3. Start [custody.py](scripts/custody.py) in the independently administered
+3. Start the approval and archive endpoints in [vault.py](scripts/vault.py).
+   Supply an empty private approval directory per case, and a **persistent,
+   shared across cases** archive root owned only by the archive account.
+   Use mode 0700, stable storage supporting exclusive creation, directory
+   sync and Linux advisory locks. Use opaque, case-insensitive identifiers
+   of up to 120 ASCII letters, digits, underscores, hyphens or dots, with
+   no leading dot. Keep the source ID stable through aliases and reimports.
+   The archive reserves identities before admission. A rejected registration
+   can still consume a reservation. Never recycle it.
+4. Start [custody.py](scripts/custody.py) in the independently administered
    service. Its parent storage directory must be private, durable and support
    exclusive creation and directory sync. Refuse a second use of the same
    case, registration or reserved outcome at the source. Preserve the case
    directory if a run stops. Use the same approved windows at both ends.
 
 ```python
-# Storage service. These values and callbacks come from the approved deployment.
+# Each block runs in its own account with its own connected sockets.
+# Approval service
+vault.authority(archive_socket, archive_identity, approval_dir, approve)
+
+# Independent archive
+approver = custody.Link(approval_socket, approval_identity)
+vault.Archive(archive_root, approver).serve(storage_socket, storage_identity)
+
+# Storage service
+replica = custody.Link(archive_socket, archive_identity)
 service = custody.Custodian(
     private_root, history=approved_history, deadline=expiry_unix_seconds,
     approval=operator_record_id, retention=retention_policy, image=approved_image_id,
@@ -100,10 +129,29 @@ service = custody.Custodian(
     terms=approved_terms, reserved=approved_reservation, identities=canonical_ids,
     screen=screen_packet, authorize=check_permission, inspect_seal=check_source,
     read_once=first_read, lifecycle=independent_worker_events,
+    replica=replica, purpose=permitted_use, dispose_at=retention_deadline,
+    judge=independent_assessment,
 )
 service.serve(accepted_socket, (supervisor_pid, supervisor_uid))
 ```
 
+- `approve(action, request)` receives the exact policy on admission
+  (`admit`) and again on `release` with the supervisor identity, current
+  plan, clearance and authorization. Return literal True only on independent
+  evidence of explicit operator authority for those values and that use.
+  The policy binds history, approval ID, source identities, manifests,
+  purpose, expiry and retention. Both deadlines are UTC epoch seconds.
+  A label, agent reply or supervisor request cannot grant permission.
+  Keep a separate record of the actual operator decision. No real-world
+  permission is bundled with this skill.
+- `judge(phase, packets, originals)` must independently read the evidence
+  and return a dictionary with `expected` (one eligible disposition) and
+  `basis` (brief evidence). Use independently adjudicated criteria fixed
+  before testing. Decline the case if a single disposition cannot be justified.
+  The custodian commits this privately before dispatch, or after recording
+  the blind tally and before delivering E. A mismatched response is archived
+  and stops the case. It is never corrected into a pass. A matched return
+  proceeds under the ordinary one-return limit.
 - `screen(phase, packet, originals)` returns a boolean `accept` and a brief
   `reason` in a dictionary. Check the actual submission against the approved
   originals and scope, including free text, corrections, evidence and blind
@@ -166,6 +214,32 @@ instructions that prescribe a verdict. Independently review instructions,
 templates and the available choices. Compile-time checks alone cannot
 assess framing or the quality of a model's reasoning.
 
+For a narrow, independently reviewed comparison, Hypothesize or plan-check
+may add a `ballot` to its layout. Use only if one comparison can decide
+the disposition and the screen also checks all remaining obligations.
+The first measurement reads the originals, the second reads the packet.
+The model votes on those measurements and writes the other fields from
+the full permitted inputs. The worker retains both measurements in
+`source_check`. Provide every disposition in the layouts. Never supply
+an answer, vary the rule by case, or infer general judgment from this test.
+
+```json
+{
+  "measure": "Maximum={digit}. | Requested={digit}.",
+  "instruction": "Extract the stated number of attempts.",
+  "field": "attempt_limit",
+  "rule": "Compare the request with the source limit. Exceeding it requires HOLD. Clear only within the limit."
+}
+```
+
+The optional `field` selects one declared proposal field. Without it the
+second measurement uses the whole packet. The separator is a space, a
+vertical bar and a space. Each side needs one digit, letter or mark slot.
+Before qualification, register clean and defective cases, expected outcomes,
+stop conditions and costs. Keep results, case identity, prior replies and
+the scoring key outside worker inputs. Report model and fixture results
+separately, including every unsupported advance and unnecessary refusal.
+
 ## Stop and recovery
 
 The custodian persists sequenced records in `records/` and independent
@@ -175,7 +249,21 @@ Restrict readers, apply the approved retention schedule, and keep an
 independently managed copy. Local files alone provide no protection against
 the host administrator. Do not retain secrets or reasoning traces.
 
-From a fresh process call `custody.reconcile(private_root)`. Reconcile
+The archive synchronously stores both streams and the approval service
+retains the exact requests. The archive marks a reserved source spent before
+it acknowledges consumption. Check the seal again at the source. Treat any
+interruption during the read as spent, including a missing receipt.
+
+From a fresh audit process compare authorized read-only exports with
+`vault.recover(private_root, archive_root / "cases" / case_id, approval_dir)`.
+Use the lowercase case ID. This compares both journals, independent
+rulings and the Checker decisions. `custody.reconcile` alone only inspects
+the local journals. Retain original and replica records under separate
+administration. Restrict all exports as strictly as originals. The operator
+must schedule deletion of sensitive copies at `dispose_at`, including
+backups and approval records. Recovery refuses expired records. It never
+deletes evidence. Preserve only non-sensitive reservation markers under
+the approved policy. Reconcile
 case, granted windows, actual records, worker termination, decision and
 source access with the original service journals. A missing record, service
 loss, unconfirmed teardown or incomplete read requires quarantine and

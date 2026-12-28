@@ -1,8 +1,8 @@
 # Supervised role workers
 
-The trusted supervisor owns the case, authorization, original source grants,
-program selection and audit archive. A separate custodian controls first
-access. For automated roles, use the Linux launcher in
+The trusted supervisor owns the case and role dispatch. A separate custodian
+controls first access. Live work also requires a separate approval service
+and an independent copy of the audit records. For automated roles, use the Linux launcher in
 [`scripts/channel.py`](scripts/channel.py) or a comparably isolated runner.
 Stop if independent isolation or read access to originals is unavailable.
 
@@ -11,7 +11,7 @@ Stop if independent isolation or read access to originals is unavailable.
 Use Linux with Python 3.11+, a trusted local Docker service at
 `/var/run/docker.sock` and a preinstalled, operator-approved
 `python:3.12-slim` runtime. Install the skill and reviewed role programs
-read-only. The supervisor has Docker access. Never give a role that
+read-only. The supervisor or a trusted worker broker manages Docker. Never give a role that
 access. The launcher resolves the installed runtime without pulling it,
 checks the created container configuration before sending data and removes
 the container after completion, failure or timeout.

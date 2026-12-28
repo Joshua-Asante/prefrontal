@@ -56,7 +56,10 @@ Keep reserved outcomes sealed through plan review and until release is allowed.
 For live local inference use the [one-tool controller](live.md). It creates
 a fresh offline model worker for each Maker and Checker and grants one
 read of the approved original records. Its separate Gate preserves all data.
-Use the authenticated custodian and durable journals in the live guide.
+Use the [four service accounts](live.md#before-opening-a-case) even for a
+synthetic live rehearsal. The supervisor, custodian, archive and approval
+service have distinct Linux identities. Keep the independent assessment
+private. Disagreement stops the case without replacing the Checker’s reply.
 Require a recorded independent screen before routing each packet or
 unlocking E. The custodian checks the exact plan and real release authority.
 Stop on missing source, screening or teardown evidence. Reconcile the journals

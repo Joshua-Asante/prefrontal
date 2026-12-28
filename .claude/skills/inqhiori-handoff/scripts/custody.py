@@ -16,6 +16,14 @@ import handoff
 from handoff import require
 
 LIMIT = 2 ** 20
+REVIEWS = {
+    "notice": {"PASS_TO_GATE", "RETURN_TO_MAKER", "DISMISS"},
+    "hypothesize": {"PASS_TO_INVESTIGATION", "RETURN_TO_MAKER", "DISMISS"},
+    "plan-check": {"CLEAR", "HOLD", "HOLD_REFRAME"},
+    "observation": {"PASS_TO_REFLECTION", "RETURN_TO_MAKER", "DISMISS"},
+    "integrate": {"INTEGRATE", "ITERATE", "INTEGRATE_AND_ITERATE", "RECORD_NULL",
+                  "RECORD_UNRESOLVED", "RETURN_TO_MAKER", "DISMISS"},
+}
 
 
 def now():
@@ -32,7 +40,8 @@ def _sync(directory):
 
 class Journal:
     """Exclusive, sequenced, crash-visible records. Never resume or overwrite."""
-    def __init__(self, directory):
+    def __init__(self, directory, replica=None):
+        self.replica = replica
         self.directory = directory
         directory.mkdir(mode=0o700)
         _sync(directory.parent)
@@ -42,6 +51,13 @@ class Journal:
         self.n += 1
         entry = dict(n=self.n, utc=now(), monotonic_ns=time.monotonic_ns(),
                      kind=kind, data=fields)
+        self.persist(entry)
+        if self.replica is not None:
+            ack = self.replica.send("append", stream=self.directory.name, row=entry)
+            require(ack == [self.directory.name, self.n], "missing archive acknowledgement")
+        return entry
+
+    def persist(self, entry):
         raw = json.dumps(entry, allow_nan=False).encode() + b"\n"
         path = self.directory / f"{self.n:06}.json"
         with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as f:
@@ -49,7 +65,6 @@ class Journal:
             f.flush()
             os.fsync(f.fileno())
         _sync(self.directory)
-        return entry
 
     @staticmethod
     def read(directory):
@@ -64,11 +79,11 @@ class Journal:
         return rows
 
 
-def _peer(sock, expected, rehearsal):
+def _peer(sock, expected):
     require(sock.family == socket.AF_UNIX, "local custody socket required")
     pid, uid, _ = struct.unpack("3i", sock.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
     require(pid > 0 and pid != os.getpid() and (pid, uid) == expected, "unexpected custody peer")
-    require(uid != os.getuid() or rehearsal is True, "independent service account required")
+    require(uid > 0 and os.getuid() > 0 and uid != os.getuid(), "independent service account required")
     return dict(pid=pid, uid=uid)
 
 
@@ -86,12 +101,11 @@ def _receive(stream):
 
 class Link:
     """Connected supervisor side. The launcher supplies both expected identities."""
-    def __init__(self, sock, expected, *, rehearsal=False):
-        self.peer = _peer(sock, expected, rehearsal)
+    def __init__(self, sock, expected):
+        self.peer = _peer(sock, expected)
         self.name = f"uid-{os.getuid()}-pid-{os.getpid()}"
         self.sock = sock
         self.stream = sock.makefile("rb")
-        self.rehearsal = rehearsal
         self.n = 0
 
     def send(self, kind, **payload):
@@ -114,8 +128,7 @@ class Link:
 
     def bind(self, case, **configuration):
         require(set(case.entries) == {"case.json"}, "start a fresh supervised case")
-        self.send("register", history=handoff.history_for(case), rehearsal=self.rehearsal,
-                  **configuration)
+        self.send("register", history=handoff.history_for(case), **configuration)
         case.archive = lambda key, raw: self.send("document", key=key, text=raw.decode())
 
     def event(self, event):
@@ -133,7 +146,8 @@ class Custodian:
     """Run on the storage side. Policy functions and originals come from the operator."""
     def __init__(self, root, *, history, deadline, approval, retention, image, forms,
                  discovery, terms=None, reserved=None, stop=None, identities,
-                 screen, authorize, inspect_seal, read_once, lifecycle):
+                 screen, authorize, inspect_seal, read_once, lifecycle, replica=None,
+                 purpose=None, dispose_at=None, judge=None):
         require(math.isfinite(deadline) and deadline > time.time(), "expired authority")
         require(approval.strip() and retention.strip(), "missing approval or retention")
         self.history, self.deadline = copy.deepcopy(history), deadline
@@ -148,6 +162,7 @@ class Custodian:
         require(len(ids) == len(set(ids)) == len(locations) and all(ids) and set(locations) == identities.keys(),
                 "require distinct canonical source identities")
         self.lifecycle = lifecycle
+        self.judge, self.expected = judge, None
         self.screen, self.authorize = screen, authorize
         self.worker = None
         self.sessions = set()
@@ -157,9 +172,11 @@ class Custodian:
         self.used = self.registered = self.failed = False
         root.mkdir(mode=0o700)
         _sync(root.parent)
-        self.audit = Journal(root / "custody")
-        self.archive = Journal(root / "records")
-        self.audit.append("policy", case=history["case_id"], deadline=deadline, approval=approval,
+        self.replica = replica
+        self.audit = Journal(root / "custody", replica)
+        self.archive = Journal(root / "records", replica)
+        self.audit.append("policy", case=history["case_id"], history=self.history,
+                          purpose=purpose, dispose_at=dispose_at, deadline=deadline, approval=approval,
                           retention=retention, identities=identities, manifest=self.manifest, stop=self.stop)
 
     def check_seal(self):
@@ -226,6 +243,19 @@ class Custodian:
                                             version=self.auth["authorization_id"], text=text))
         return sources
 
+    def assess(self, phase, bundle):
+        # The reference is committed privately before a Checker sees its packet.
+        # Never send it to either worker or use it as a replacement verdict.
+        require(self.expected is None and self.grant["executor"] == "model",
+                "fresh live checker required")
+        originals = {x["pointer"].split(":")[0]:x["text"] for x in self.originals(phase)}
+        packet = copy.deepcopy(bundle["packets"])
+        decision = self.judge(phase, packet, originals)
+        handoff.fields(decision, ("expected", "basis"))
+        require(decision["expected"] in REVIEWS[phase], "missing independent disposition")
+        self.audit.append("assessment", session=self.grant["session"], phase=phase, **decision)
+        self.expected = decision["expected"]
+
     def event(self, event):
         kind = event["event"]
         if kind == "granted":
@@ -236,15 +266,23 @@ class Custodian:
             self.sessions.add(s["session"])
             sources = self.originals(s["phase"])
             require(s["windows"] == {v["pointer"]:v["version"] for v in sources}, "unapproved grant")
+            require(self.expected is None, "prior assessment unfinished")
             self.grant, self.read = s, None
         elif kind == "dispatch":
             phase = self.grant["phase"]
             form = self.manifest["forms"].get("tally" if phase == "observation" else phase, {})
             require(phase == event["phase"] and event["bundle"]["form"] == form,
                     "unregistered role layout")
+            if phase == "observation":
+                require("packets" not in event["bundle"], "blind tally must precede E")
+            elif phase in REVIEWS:
+                self.assess(phase, event["bundle"])
         elif kind == "tally_recorded":
             require(event["followup"]["form"] == self.manifest["forms"].get("observation", {}),
                     "unregistered comparison layout")
+            require(self.grant["phase"] == "observation" and
+                    ("tally", self.grant["attempt"]) in self.screened, "unscreened tally")
+            self.assess("observation", event["followup"])
         elif kind == "launch":
             require(self.grant["session"] == event["session"] and not self.worker, "wrong launch")
             self.worker = event["worker"]
@@ -266,6 +304,16 @@ class Custodian:
             packet = json.loads(event["output"], object_pairs_hook=handoff.unique_keys)
             decision = self.screen(phase, copy.deepcopy(packet), self.read.copy())
             handoff.fields(decision, ("reason",), ("accept",))
+            if phase in REVIEWS:
+                key = "review" if phase == "plan-check" else "verdict"
+                actual = packet.get(key)
+                matches = (self.expected is not None and self.expected == actual and
+                           type(event.get("tokens")) is int and event["tokens"] > 0)
+                self.audit.append("comparison", phase=phase, session=event["session"],
+                                  actual=actual, matches=matches)
+                self.expected = None
+                if not matches:
+                    decision = dict(accept=False, reason="independent review disagreement")
             self.audit.append("screen", phase=phase, session=event["session"], **decision)
             require(decision["accept"] is True, "packet screening stopped")
             self.screened[phase, self.grant["attempt"]] = packet
@@ -273,10 +321,10 @@ class Custodian:
             require(self.grant["session"] == event["session"], "revocation mismatch")
             self.grant = None
 
-    def process(self, kind, data, rehearsal):
+    def process(self, kind, data):
         if kind == "register":
-            require(not self.registered and data == dict(self.manifest, history=self.history,
-                    rehearsal=rehearsal), "unapproved deployment, case or sources")
+            require(not self.registered and data == dict(self.manifest, history=self.history),
+                    "unapproved deployment, case or sources")
             self.check_seal()
             self.registered = True
             return
@@ -292,6 +340,10 @@ class Custodian:
             self.check_seal()
             self.used = True
             self.audit.append("consume", authorization_id=auth["authorization_id"])
+            # Approval and remote sync can take time. Recheck immediately before reading.
+            final = self.inspect_seal()
+            require(final["intact"] is True and final["reads"] == 0, "prior access")
+            self.audit.append("pre_read", receipt=final)
             require(time.time() < self.deadline, "expired release")
             receipt, source, evidence = self.read_once(auth.copy())
             handoff.check_access(receipt, auth)
@@ -303,14 +355,17 @@ class Custodian:
         else:
             raise ValueError("unknown custody operation")
 
-    def serve(self, sock, expected, *, rehearsal=False):
+    def serve(self, sock, expected):
         """One connection. Any loss of continuity is terminal, including process loss."""
         with sock, sock.makefile("rb") as stream:
             try:
-                peer = _peer(sock, expected, rehearsal)
+                peer = _peer(sock, expected)
+                require(callable(self.judge), "independent review provider required")
+                require(isinstance(self.replica, Link) and self.replica.peer["uid"] != peer["uid"],
+                        "separate archive service required")
                 self.supervisor = f"uid-{peer['uid']}-pid-{peer['pid']}"
                 self.audit.append("connected", supervisor=peer, pid=os.getpid(), uid=os.getuid(),
-                                  rehearsal=rehearsal)
+                                  archive=self.replica.peer)
                 n = 0
                 while True:
                     req = _receive(stream)
@@ -322,6 +377,7 @@ class Custodian:
                         require(self.registered and self.grant is None and self.worker is None, "unfinished grant")
                         self.check_seal()
                         self.audit.append("finished", records=n, failed=self.failed)
+                        self.replica.send("finish")
                         _send(sock, dict(n=n, result=None))
                         return
                     cleanup = (kind == "document" and data.get("key") == "closed.txt" or
@@ -329,7 +385,7 @@ class Custodian:
                     try:
                         require(cleanup or (not self.failed and time.time() < self.deadline),
                                 "case expired or stopped")
-                        result = self.process(kind, data, rehearsal)
+                        result = self.process(kind, data)
                     except (ValueError, KeyError, TypeError) as error:
                         self.failed = True
                         self.audit.append("denied", operation=kind, record=n, reason=type(error).__name__)
