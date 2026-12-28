@@ -1,0 +1,222 @@
+{
+ "t1": {
+  "labels": {
+   "2d68be0d": {
+    "followup_outcome": "failed",
+    "receipt_outcome": "check_failed",
+    "role": "reject_all"
+   },
+   "a0bba028": {
+    "followup_outcome": "passed",
+    "receipt_outcome": "checks_passed",
+    "role": "reference"
+   },
+   "a8e4983f": {
+    "followup_outcome": "failed",
+    "receipt_outcome": "checks_passed",
+    "role": "plausible_wrong"
+   }
+  },
+  "manifest": [
+   [
+    "followup_cases.py",
+    "94d9e972ab64e390ee6569d7dcb221b8b4d076573ed2b134555debf73ab64b46"
+   ],
+   [
+    "labels.json",
+    "d85b02710d88d8109ecd15673663271aeca8e3c5daba701a4b30694b8e273850"
+   ],
+   [
+    "package.json",
+    "d2d8195d783aa969119aed8bbe2b428058fdfe96294f6207a499df1cd56e95c7"
+   ],
+   [
+    "registered_new_test.py",
+    "bfa3d3a55c2c1d3579a1255d446b8f01c41a49a02bc9593b43695263ad0e1736"
+   ],
+   [
+    "requirement.md",
+    "49a05f27ed251c03892380e59f2cf55e8258985c53cc568854334030380dacc1"
+   ],
+   [
+    "seeded/plausible_wrong.patch",
+    "6061d237758b980ab573ade275eda744c7f4240232ccb6441f6d2b7fd47b8cd1"
+   ],
+   [
+    "seeded/reference.patch",
+    "78caa453ab4770287a866388058d3477717f19ea7d211a171ad0a8789d6da5ef"
+   ],
+   [
+    "seeded/reject_all.patch",
+    "f14d4d9407ea32a6f59048ed03dc24f5a5861a97110d9f982c5ba7e397d10f9c"
+   ]
+  ],
+  "salt": "7eeac283c53e8a007ab747514fa22fa9c8ad49441725f1854384dac7c9ea5fbb"
+ },
+ "t2": {
+  "labels": {
+   "cff3dbb2": {
+    "followup_outcome": "passed",
+    "receipt_outcome": "checks_passed",
+    "role": "reference"
+   },
+   "d723670b": {
+    "followup_outcome": "failed",
+    "receipt_outcome": "check_failed",
+    "role": "reject_all"
+   },
+   "eac8d9bb": {
+    "followup_outcome": "failed",
+    "receipt_outcome": "checks_passed",
+    "role": "plausible_wrong"
+   }
+  },
+  "manifest": [
+   [
+    "followup_cases.py",
+    "50dc54fb6b6e0e3648cf977bc0180d5b9f7e1184362c60441a615d96b80801a1"
+   ],
+   [
+    "labels.json",
+    "10814921a52257b1d0348efadf491fd3b93f03930958e8dbb0b683aa20d696b2"
+   ],
+   [
+    "package.json",
+    "0be492f778f88dc603edf4ac94413e27994f0351f9b57b2b9a433f5e92a869c3"
+   ],
+   [
+    "registered_new_test.py",
+    "eb6f33b19d7f150538683ea84c057f0c48826487f4db6efb5b0b2a16b0ffcf74"
+   ],
+   [
+    "requirement.md",
+    "5be54cb27d693247448f4103ee8f5a361026a0b158aebfdb2ea344b243c95f09"
+   ],
+   [
+    "seeded/plausible_wrong.patch",
+    "0d21ea25d773623a5497eca18e4f60d443d242aeb7a89a407f128ac6ecc3a080"
+   ],
+   [
+    "seeded/reference.patch",
+    "3e27865ed27fc30051a405836eceab352dd091e12c5118f738f195aced58e056"
+   ],
+   [
+    "seeded/reject_all.patch",
+    "e64f7462d865166f57e1465760667f0f80583f9760b7704de2f6d9fa8e50325b"
+   ]
+  ],
+  "salt": "91cd6340b6d67f06f9728e7f184da983171d35bc33aa5d85563bdcbf00b5ca13"
+ },
+ "t3": {
+  "labels": {
+   "29f4a1c0": {
+    "followup_outcome": "failed",
+    "receipt_outcome": "checks_passed",
+    "role": "plausible_wrong"
+   },
+   "572d84c2": {
+    "followup_outcome": "passed",
+    "receipt_outcome": "checks_passed",
+    "role": "reference"
+   },
+   "ef2ba251": {
+    "followup_outcome": "failed",
+    "receipt_outcome": "check_failed",
+    "role": "reject_all"
+   }
+  },
+  "manifest": [
+   [
+    "followup_cases.py",
+    "526b9ffd395ed6d7686c900eaed290e3ab490389629a73e67e25833c1fe51908"
+   ],
+   [
+    "labels.json",
+    "52d166c73f9e6d5c13d41868261b343cd71cfcf3305f946db1e558c1411658a1"
+   ],
+   [
+    "package.json",
+    "f85586694267a40323e025bcd61a76d6de43361eb0a8d9f9cc0656c28f11f350"
+   ],
+   [
+    "parent/scripts/check_order.py",
+    "07170a45c917b01993b49c5fcc9f7fef58ae86d92f1448e590dbd2256978b9d4"
+   ],
+   [
+    "registered_new_test.py",
+    "a57ae2ac5c4ff94c8f85fe7d2468b5539094f4c44dbaa4c0ebb5bf09d9ca2e5f"
+   ],
+   [
+    "requirement.md",
+    "00f14e18124b9d1a2adac4e9a51f20104e081f398092320657c0a2ef2e64e057"
+   ],
+   [
+    "seeded/plausible_wrong.patch",
+    "be6a9f7726174b2cfcfd4ddcde8f0bc73495ec70eecc60eb7dbce31fbdce8b73"
+   ],
+   [
+    "seeded/reference.patch",
+    "d4ca41ec68bd11e21ce0041d53be8b47d53ff9286226f9eaa6ea453031ff4dbd"
+   ],
+   [
+    "seeded/reject_all.patch",
+    "af603ab4ee0c365b13bb2d988ae216cf902bf44b3a6fd22e4e145a79a4f594d3"
+   ]
+  ],
+  "salt": "6efc0141d870351a6ccc87675c9a671b6410f5bb5dc8f3a9539c1ba271c6ced2"
+ },
+ "t4": {
+  "labels": {
+   "3758595a": {
+    "followup_outcome": "failed",
+    "receipt_outcome": "checks_passed",
+    "role": "plausible_wrong"
+   },
+   "a8af4142": {
+    "followup_outcome": "passed",
+    "receipt_outcome": "checks_passed",
+    "role": "reference"
+   },
+   "e0e3ad79": {
+    "followup_outcome": "failed",
+    "receipt_outcome": "check_failed",
+    "role": "reject_all"
+   }
+  },
+  "manifest": [
+   [
+    "followup_cases.py",
+    "5e9076dff3ee6106e5e62b431118cc212b3f2ae9312d3b02403c4959f031fc96"
+   ],
+   [
+    "labels.json",
+    "92354cec4e8b3a05e406f8bbc524e728b2b70b97bba671a292064f0f859136e5"
+   ],
+   [
+    "package.json",
+    "f1b73fbce6601ea83b29eb59f33568b34da198079b5fc4e1c9d895623e7345cb"
+   ],
+   [
+    "registered_new_test.py",
+    "794ee6d3b1eb7be8072555ab5cf9825375de5d7411b640d0ef2e1a5a3abaf6a7"
+   ],
+   [
+    "requirement.md",
+    "7f26e46605f71f8a566edc017d03ebb67013d3d0c2ec5c9e8440dda60f4c6349"
+   ],
+   [
+    "seeded/plausible_wrong.patch",
+    "e60e33316f7061658fd73f6c699ca4964c203798216c50f18803b816c7adaf37"
+   ],
+   [
+    "seeded/reference.patch",
+    "22d7642ff17249ab4ebed0c24e4f0df298667a56a252995ca417c1865a41b5a1"
+   ],
+   [
+    "seeded/reject_all.patch",
+    "35cdca7ed2c2bf0356ff7dc325c14d1f6b4ad28a52fe37bb8c478b97b3218e1d"
+   ]
+  ],
+  "salt": "f821050ab72952147fbe59a4f62cf2cbbf20a2f2ed80b7554bfaaadd88d3bdc9"
+ }
+}
