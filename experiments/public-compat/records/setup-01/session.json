@@ -1,0 +1,24 @@
+{
+ "session": "setup-01",
+ "check": "setup",
+ "exit": 0,
+ "cost": 0.117,
+ "seconds": 27,
+ "environment": "40451f02a0407f16a3377606d00c990f6f94d38bebcaabf0b040bcf14d77b1e6",
+ "start": "0555f5c9dbc3552a08331b47ce8a53984737c184",
+ "end": "f8cf98ee41328aa2a31679048d20e4d5d17830b1",
+ "remote": "f8cf98ee41328aa2a31679048d20e4d5d17830b1",
+ "recorded": [
+  "decisions_shown",
+  "work_committed",
+  "run_no_premise",
+  "run_dispatched",
+  "push_checked"
+ ],
+ "premises": [],
+ "holds": [],
+ "hook_faults": [],
+ "uncommitted": [
+  "?? .prefrontal/"
+ ]
+}
