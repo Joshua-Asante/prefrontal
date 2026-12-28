@@ -7,12 +7,12 @@ scored on 2026-12-28.
 **The forecast added nothing that plain review missed.** The accept-or-reject control separated the
 same 7 pairs and missed the same one.
 
-**The registered procedure is not complete.** "Blinding", step 2, publishes the packs with the salts,
-labels and manifests. That has not happened: they hold source code from other projects, so
-Joshua was asked on 2026-12-28 and has not yet answered. Until the packs are published, only the key
-holder's own run has checked the bundles against them, and nobody else can rebuild the inputs or
-rerun the labels. The commitments fix what the packs contained. This is a deviation from the
-registration unless they are published, and only Joshua can accept it.
+**The packs are published.** "Blinding", step 2, publishes the packs with the salts, labels and
+manifests. Joshua chose "Publish all eight" on 2026-12-28, after the scores were known, and they are
+in [`run/counted/packs/`](run/counted/packs/), byte for byte as admitted. The salts, labels and
+manifests are in `run/counted/reveal.json`, not in this file. Anyone can recompute the commitments
+and rebuild every bundle (see "Checking it yourself"). The packs hold other projects' code: the
+licences are in [`run/counted/pack-licenses/`](run/counted/pack-licenses/README.md).
 
 ## The pairs
 
@@ -67,6 +67,24 @@ both candidates.
 - **Reveal:** [`run/counted/reveal.json`](run/counted/reveal.json) holds the salts, labels and
   manifests. **Score:** [`run/counted/score.json`](run/counted/score.json) is the scorer's output, run
   once by the key holder with every bundle rebuilt from the packs and checked. A second session
-  reran the scorer on Linux without the packs; only the bundle-rebuild field differs.
+  reran the scorer on Linux without the packs, where only the bundle-rebuild field differs, and again
+  from the published packs, where the output is the same.
 - **Writers of the ledger, one at a time:** the key-holding session wrote entries 2 to 17 and 114,
   and a fresh session wrote 18 to 113.
+
+## Checking it yourself
+
+From the repository root, copy each pack's parent tree into one folder and run the scorer:
+
+```bash
+C=experiments/calibration-registration
+mkdir -p /tmp/parents
+for t in "$C"/run/counted/packs/g2-*; do cp -r "$t/parent" "/tmp/parents/$(basename "$t")"; done
+python "$C/score.py" --ledger "$C/run/counted/ledger.jsonl" \
+  --reveal "$C/run/counted/reveal.json" --head-seq 113 \
+  --head-sha 9cb7b416b84b5ab9956b37e78093b522b1d89799360193fa0bb48c738627f89a \
+  --packs-root "$C/run/counted/packs" --parents-root /tmp/parents > /tmp/score.json
+```
+
+The output should match `run/counted/score.json`, with the bundle rebuild "checked". Rerunning the
+labels as well needs each project's own test dependencies, and was done on Windows only.

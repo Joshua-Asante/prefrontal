@@ -1,0 +1,63 @@
+diff --git a/scripts/merge_train.py b/scripts/merge_train.py
+--- a/scripts/merge_train.py
++++ b/scripts/merge_train.py
+@@ -217,58 +217,7 @@ def decide(g: PrGate) -> PrGate:
+     if g.state != "OPEN":
+         g.verdict, g.reasons, g.merge_command = g.state, [], ""
+         return g
+-    hold, wait = [], []
+-    if g.draft:
+-        hold.append("draft")
+-    if g.base != "main":
+-        hold.append(f"base is {g.base}, not main: retarget it first")
+-    if g.failing_checks:
+-        hold.append("failing: " + ", ".join(g.failing_checks))
+-    if g.history_problems:
+-        hold.append("Codex review history incomplete (" + "; ".join(g.history_problems)
+-                    + "): count the reviews by hand and ask Joshua")
+-    n = len(g.reviews)
+-    dirty = sum(1 for r in g.reviews if r.findings)
+-    at_head = [(i, r.findings) for i, r in enumerate(g.reviews, 1) if _same_commit(r.sha, g.head)]
+-    g.findings_at_head = any(f for _, f in at_head)
+-    g.clean_at_head = bool(at_head) and not g.findings_at_head
+-    # Clean within three Codex reviews; amended 2026-10-25: a clean fourth counts;
+-    # beyond the fourth is not ruled on. A later review does not undo a clean fourth.
+-    if g.clean_at_head:
+-        pos = at_head[0][0]
+-        if pos > 4:
+-            hold.append(f"first clean review at head is review {pos}; beyond the fourth is "
+-                        "not ruled on: ask Joshua")
+-    elif n >= 4:
+-        early = next((i for i, r in enumerate(g.reviews[:4], 1) if not r.findings), None)
+-        if early:
+-            hold.append(f"review {early} was clean at an older head; a fresh review would be "
+-                        f"review {n + 1}, beyond the fourth: ask Joshua")
+-        else:
+-            hold.append(f"{n} Codex reviews without a clean one at head: return to the original owner")
+-    elif g.findings_at_head:
+-        hold.append("Codex findings at head: back to the owner")
+-    else:
+-        running = g.codex.status == "running" and _same_commit(g.codex.sha, g.head)
+-        note = " (only a clean fourth can clear it)" if dirty == 3 else ""
+-        wait.append(("Codex review running" if running else "no Codex review at head") + note)
+-    if g.pending_checks:
+-        wait.append(f"{len(g.pending_checks)} check(s) running")
+-    if g.unresolved_threads:
+-        wait.append(f"{g.unresolved_threads} unresolved thread(s)")
+-    if g.merge_state == "BEHIND":
+-        nxt = f"; it would be review {n + 1}: ask Joshua first" if n >= 4 else ""
+-        wait.append(f"mergeStateStatus=BEHIND (gh pr update-branch; then a fresh review{nxt})")
+-    elif g.merge_state == "DIRTY":
+-        wait.append("mergeStateStatus=DIRTY (conflict: route to the owner)")
+-    elif g.merge_state != "CLEAN":
+-        wait.append(f"mergeStateStatus={g.merge_state or '?'}")
+-    g.reasons = hold + wait
+-    g.verdict = "HOLD" if hold else ("WAIT" if wait else "READY")
+-    g.merge_command = (
+-        f"gh pr merge {g.number} --repo {g.repo} --merge --match-head-commit {g.head}"
+-        if g.verdict == "READY" else ""
+-    )
++    g.verdict, g.reasons, g.merge_command = "HOLD", ["manual review required"], ""
+     return g
+ 
+ 

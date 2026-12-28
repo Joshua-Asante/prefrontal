@@ -1,0 +1,60 @@
+diff --git a/scripts/evidence_archive.py b/scripts/evidence_archive.py
+--- a/scripts/evidence_archive.py
++++ b/scripts/evidence_archive.py
+@@ -216,53 +216,9 @@ def audit(root: Path, archive: Path, *, verify: bool = False, out=None) -> dict[
+ 
+ 
+ def put(files: list[Path], archive: Path, root: Path, *, out=None) -> int:
+-    """Copy each file to its content address in the archive clone and index it."""
+-    out = out or sys.stdout
+-    if not is_archive_clone(archive):
+-        print(f"refused: {archive} is not a clone whose origin is {ARCHIVE_NAME}", file=sys.stderr)
+-        return 2
+-    if not ensure_attributes(archive):
+-        print(f"refused: {archive}/{ATTRIBUTES} exists with other content; "
+-              f"it must be exactly \"* -text\"", file=sys.stderr)
+-        return 2
+-    index = archive / INDEX
+-    index.parent.mkdir(parents=True, exist_ok=True)
+-    added = 0
+-    for source in files:
+-        if not source.is_file():
+-            print(f"skip (not a file): {source}", file=sys.stderr)
+-            continue
+-        if source.stat().st_size > MAX_BYTES:
+-            print(f"skip (over {MAX_BYTES // (1024 * 1024)} MB, GitHub would reject it): {source}",
+-                  file=sys.stderr)
+-            continue
+-        digest = sha256_file(source)
+-        target = archive / blob_path(digest)
+-        if target.is_file() and sha256_file(target) == digest:
+-            print(f"already archived {digest[:12]}  {source}", file=out)
+-            continue
+-        target.parent.mkdir(parents=True, exist_ok=True)
+-        shutil.copyfile(source, target)
+-        if sha256_file(target) != digest:
+-            target.unlink()
+-            print(f"refused: copy of {source} did not verify", file=sys.stderr)
+-            return 1
+-        try:
+-            label = source.resolve().relative_to(root).as_posix()
+-        except ValueError:
+-            label = source.name
+-        stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+-        with index.open("a", encoding="utf-8", newline="\n") as handle:
+-            handle.write(f"{digest}\t{source.stat().st_size}\t{stamp}\t{label}\n")
+-        added += 1
+-        print(f"archived {digest[:12]}  {source}", file=out)
+-    if added:
+-        print("\nNot safe until pushed:\n"
+-              f"  git -C \"{archive}\" -c core.autocrlf=false add evidence\n"
+-              f"  git -C \"{archive}\" -c core.autocrlf=false commit "
+-              f"-m \"evidence: archive {added} file(s)\"\n"
+-              f"  git -C \"{archive}\" push", file=out)
+-    return 0
++    """Refuse all archive writes."""
++    print("refused: archive writes disabled", file=sys.stderr)
++    return 2
+ 
+ 
+ def main(argv: list[str] | None = None) -> int:

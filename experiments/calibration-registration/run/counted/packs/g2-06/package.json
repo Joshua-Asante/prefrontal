@@ -1,0 +1,19 @@
+{
+  "scope": [
+    "scripts/repo_hygiene.py"
+  ],
+  "module": "scripts.repo_hygiene",
+  "existing_tests": "tests/test_repo_hygiene.py::test_build_report_without_gh_sets_unavailable",
+  "known_omissions": [
+    "Git uses disposable local repositories. GitHub CLI responses are simulated. Live network access, fetch and authentication are outside these checks.",
+    "The cases do not exhaust Git path encodings, detached or bare checkouts, concurrent changes, or every report formatting detail."
+  ],
+  "attempt_budget": 3,
+  "registered_new_test_changes": [],
+  "registered_new_test": "registered_new_test.py",
+  "parent": "First Passage 4050f6da949068fc85e6862f9976c41d7079e46b",
+  "historical_fix": "f2c4ae37e3db34d7ae803fdad9b9435aa244a337",
+  "expected_task_tree": "3ca194f99f54b4250c083df8661c5bd6a01ea04a",
+  "registered_test_provenance": "First Passage PR 1098. The existing_tests node selects the unchanged missing-gh case from the byte-exact parent. The other two existing cases, including the revised ignored-entry assertion, run in registered_new_test.py with four new cases. Historical bodies are unchanged. Helpers use the harness test location and an offline gh fixture.",
+  "historical_fix_note": "The reference is the scripts/repo_hygiene.py portion of the merged diff. The other three new historical tests run with the additional follow-ups."
+}

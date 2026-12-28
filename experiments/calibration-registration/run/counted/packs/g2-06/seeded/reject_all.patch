@@ -1,0 +1,68 @@
+diff --git a/scripts/repo_hygiene.py b/scripts/repo_hygiene.py
+--- a/scripts/repo_hygiene.py
++++ b/scripts/repo_hygiene.py
+@@ -232,63 +232,7 @@ def _merged_via_gh() -> tuple[list[BranchRow], list[str]]:
+ 
+ 
+ def build_report() -> HygieneReport:
+-    report = HygieneReport()
+-    report.primary_branch = _git("rev-parse", "--abbrev-ref", "HEAD") or "(unknown)"
+-    report.primary_head = (_git("rev-parse", "--short", "HEAD") or "")[:12]
+-    report.origin_main_head = (_git("rev-parse", "--short", "origin/main") or "")[:12]
+-
+-    behind_ahead = _git("rev-list", "--left-right", "--count", "HEAD...origin/main")
+-    if behind_ahead:
+-        parts = behind_ahead.split()
+-        if len(parts) == 2:
+-            # left-right: ahead behind when args are HEAD...origin/main
+-            report.main_ahead = int(parts[0])
+-            report.main_behind = int(parts[1])
+-
+-    report.worktrees = _parse_worktrees()
+-    for wt in report.worktrees:
+-        if wt.is_primary and report.main_behind > 0 and wt.branch not in ("main", "master"):
+-            wt.notes = (
+-                f"primary not on main; HEAD behind origin/main by "
+-                f"{report.main_behind} (check if topic already merged)"
+-            )
+-
+-    report.warnings.extend(_private_warnings(report.worktrees))
+-    report.orphan_worktree_dirs = _orphan_dirs(report.worktrees)
+-
+-    try:
+-        gh_probe = _run(["gh", "--version"])
+-        report.gh_available = gh_probe.returncode == 0
+-    except FileNotFoundError:
+-        report.gh_available = False
+-
+-    by_name: dict[str, BranchRow] = {}
+-    for row in _merged_via_git():
+-        by_name[row.name] = row
+-    if report.gh_available:
+-        gh_rows, warns = _merged_via_gh()
+-        report.warnings.extend(warns)
+-        for row in gh_rows:
+-            by_name[row.name] = row  # gh reason wins (squash-aware)
+-    else:
+-        report.warnings.append(
+-            "gh not on PATH — squash-merged branches may be invisible to "
+-            "`git branch --merged`. Install GitHub CLI for full coverage."
+-        )
+-
+-    # Exclude branches currently checked out in any worktree.
+-    checked_out = {wt.branch for wt in report.worktrees if wt.branch}
+-    report.merged_local_branches = sorted(
+-        (r for n, r in by_name.items() if n not in checked_out),
+-        key=lambda r: r.name,
+-    )
+-
+-    for orphan in report.orphan_worktree_dirs:
+-        report.warnings.append(
+-            f"Orphan worktree dir (not in `git worktree list`): {orphan} "
+-            "— close any editor/agent handles, then remove manually / robocopy empty-dir trick on Windows."
+-        )
+-    return report
++    return HygieneReport(warnings=["Repository inspection disabled."])
+ 
+ 
+ def _print_human(report: HygieneReport) -> None:
