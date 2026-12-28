@@ -24,9 +24,9 @@ carry JSON. An individual reply is limited to 64 KiB. There are no persistent
 named pipes. Code and its children run in the same container.
 
 The kernel, Docker service, supervisor, reviewed programs and source selection
-remain trusted. This launcher supports standalone automated roles. It cannot
+remain trusted. For local models, [the live controller](live.md) uses this launcher with a dedicated inference image. It cannot
 isolate an external chat or a remote tool. Never attach a general-purpose
-agent with host access to this channel. For model roles, a separate controller
+agent with host access to this channel. For other model roles, a separate controller
 must enforce the same per-dispatch input and tool restrictions outside the
 model, including disabling unassigned connectors, shell, memory and delegation.
 Use a separate VM if the host kernel is outside the trust boundary.

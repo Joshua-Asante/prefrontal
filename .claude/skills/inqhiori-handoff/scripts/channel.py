@@ -106,7 +106,7 @@ def docker(*args, seconds=20):
                           check=True, timeout=seconds, text=True).stdout.strip()
 
 
-def inspect_worker(container, uid):
+def inspect_worker(container, uid, memory=128, cpus=1):
     # Ask only for the assigned isolation properties. Keep the environment private.
     template = ("{{.Id}} {{.HostConfig.NetworkMode}} {{.HostConfig.ReadonlyRootfs}} "
                 "{{.Config.User}} {{.HostConfig.Memory}} {{.HostConfig.NanoCpus}} "
@@ -114,7 +114,7 @@ def inspect_worker(container, uid):
                 "{{.HostConfig.LogConfig.Type}} {{len .Mounts}} {{.HostConfig.Privileged}} "
                 "{{.HostConfig.IpcMode}} {{if .HostConfig.PidMode}}shared{{else}}private{{end}}")
     policy = docker("inspect", "-f", template, container)
-    expected = (f"{container} none true {uid}:{uid} 134217728 1000000000 16 [ALL] "
+    expected = (f"{container} none true {uid}:{uid} {memory * 2**20} {cpus * 10**9} 16 [ALL] "
                 "[no-new-privileges] none 0 false private private")
     handoff.require(policy == expected, "worker isolation policy unavailable")
     return policy
@@ -150,26 +150,29 @@ def exchange(proc, request, deadline):
                         return bytes(response)
 
 
-def isolated(program, bundle, log, on_start, on_tally, on_reply, *, timeout=60):
+def isolated(program, bundle, log, on_start, on_tally, on_reply, *, timeout=60, live=None):
     """No shell, forwarded credentials, bind mounts, network or shared IPC."""
     uid = 10000 + uuid4().int % 50000
     name = "inq-" + uuid4().hex
+    memory, cpus = (2048, 3) if live else (128, 1)
     options = ["--name", name, "--pull=never", "--network=none", "--read-only",
                "--user", f"{uid}:{uid}", "--cap-drop=ALL", "--security-opt=no-new-privileges",
-               "--pids-limit=16", "--memory=128m", "--cpus=1", "--ipc=private",
+               "--pids-limit=16", f"--memory={memory}m", f"--cpus={cpus}", "--ipc=private",
                "--log-driver=none", "--interactive", "--entrypoint", "python3"]
     for key in ("HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY"):
         options.extend(["--env", key + "=", "--env", key.lower() + "="])
     # Resolve the preinstalled runtime once per dispatch. Refuse automatic pulls.
-    image = docker("image", "inspect", "-f", "{{.Id}}", IMAGE)
-    code = BOOT + "\n" + program + "\n_worker_main()\n"
+    image = live.image if live else docker("image", "inspect", "-f", "{{.Id}}", IMAGE)
+    code = program if live else BOOT + "\n" + program + "\n_worker_main()\n"
     proc = None
     container = docker("create", *options, image, "-I", "-B", "-u", "-c", code)
     handoff.require(re.fullmatch("[0-9a-f]{64}", container), "invalid container id")
     try:
-        policy = inspect_worker(container, uid)
+        policy = inspect_worker(container, uid, memory, cpus)
         event(log, "created", worker=name, uid=uid, policy=policy)
         deadline = time.monotonic() + timeout
+        if live:
+            deadline = min(deadline, live.scope["expires_ns"] / 1e9)
         proc = subprocess.Popen([*DOCKER, "start", "--attach", "--interactive", container],
                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                 stderr=subprocess.DEVNULL, bufsize=0)
@@ -178,13 +181,20 @@ def isolated(program, bundle, log, on_start, on_tally, on_reply, *, timeout=60):
         event(log, "ready", worker=name)
         on_start()
         raw = exchange(proc, "go", deadline)
+        if live:
+            raw = exchange(proc, live.read(raw), deadline)
+            raw = live.answer(raw, "tally" if "targets" in bundle else "packet")
         if "targets" in bundle:
             followup = on_tally(raw)
             event(log, "tally_accepted", worker=name)
+            if live:
+                live.check("counted")
             handoff.require(json.loads(exchange(proc, followup, deadline)) == {"loaded": True},
                             "E delivery failed")
             event(log, "packet_loaded", worker=name)
             raw = exchange(proc, "compare", deadline)
+            if live:
+                raw = live.answer(raw, "packet")
         end = handoff.monotonic_ns()
         event(log, "received", worker=name, size=len(raw))
         proc.stdin.close()
@@ -204,7 +214,7 @@ def isolated(program, bundle, log, on_start, on_tally, on_reply, *, timeout=60):
     return on_reply(raw, end)
 
 
-def dispatch(case, programs, originals, grants, log, *, timeout=60):
+def dispatch(case, programs, originals, grants, log, *, timeout=60, _live=None):
     """The coordinator owns all inputs. No role chooses a phase, source or executable."""
     history = handoff.history_for(case)
     phase, _, attempt, accepted = handoff.next_step(case, history)
@@ -235,6 +245,9 @@ def dispatch(case, programs, originals, grants, log, *, timeout=60):
         bundle["correction"] = handoff.read(case / "plan-check.json")["source_check"]
     if phase == "gate":
         bundle["allowance_seconds"] = handoff.gate_budget(case) / 1e10
+    if _live:
+        del bundle["originals"]
+        bundle.update(_live.instructions)
     event(log, "dispatch", case=history["case_id"], phase=phase, attempt=attempt, bundle=bundle)
 
     def begin():
@@ -244,6 +257,8 @@ def dispatch(case, programs, originals, grants, log, *, timeout=60):
     def commit_tally(raw):
         tally = handoff.record(case, "tally", raw, sources=originals)
         followup = {"tally": json.loads(tally), "packets": packets}
+        if _live:
+            followup["form"] = _live.compare_form
         event(log, "tally_recorded", followup=followup)
         return followup
 
@@ -251,4 +266,6 @@ def dispatch(case, programs, originals, grants, log, *, timeout=60):
         event(log, "submission", phase=phase, raw=raw.decode())
         return json.loads(handoff.record(case, phase, raw, sources=originals, _received_ns=end))
 
+    if _live:
+        return isolated(_live.worker, bundle, log, begin, commit_tally, finish, timeout=timeout, live=_live)
     return isolated(programs[phase], bundle, log, begin, commit_tally, finish, timeout=timeout)

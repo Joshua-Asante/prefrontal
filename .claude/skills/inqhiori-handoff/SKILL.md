@@ -53,7 +53,10 @@ Keep reserved outcomes sealed through plan review and until release is allowed.
   return becomes `DISMISS`. No fresh case to shop for a verdict. A correction
   grants no new trial. Anyone may stop an open case with a reason.
 
-For automated work use [disposable workers](transport.md). Keep the live
+For live local inference use the [one-tool controller](live.md). It creates
+a fresh offline model worker for each Maker and Checker and grants one
+read of the approved original records. Its separate Gate preserves all data.
+For fixed programs use [disposable workers](transport.md). Keep the live
 case, originals, archive and unrelated files outside the role filesystem.
 Use automatic packet transfer. Record Observation's independent tally before
 giving it E. A fresh conversation alone cannot enforce file permissions.

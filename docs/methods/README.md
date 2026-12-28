@@ -55,6 +55,15 @@ four handoffs and independent plan review before a test. The earlier
 exploratory waiver is retired for new cases. Existing contracts and
 pinned editions stand. The synthetic audit grants no pilot or merge authority.
 
+## Live controller
+
+Joshua requested the [local model controller](../../.claude/skills/inqhiori-handoff/live.md)
+on 2026-12-28. A fresh chat alone cannot restrict its tools. The supervisor
+grants each isolated role one read of approved primary evidence. The
+synthetic rehearsal grants no authority to run a real-data pilot.
+
+> Agreed. Implement the minimal live controller with one read-only evidence tool, preserve all four Maker–Checker boundaries, run the regression tests and live synthetic rehearsal, then commit and package the updated INQHIORI skill as a ZIP.
+
 ## v8 approval
 
 On 2026-12-18 Joshua approved the v8 draft and the matching INQHIORI handoff in ChatGPT.

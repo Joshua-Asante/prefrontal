@@ -1,0 +1,234 @@
+"""One local model session per role. The supervisor owns every source and state transition."""
+
+import json
+import math
+import re
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from uuid import uuid4
+
+import channel
+import handoff
+from handoff import require
+
+TOOL = {"tool": "read_original", "arguments": {}}
+AFTER = {"investigation", "observation", "reflection", "integrate"}
+WORKER = Path(__file__).with_name("model_worker.py")
+CUSTODY = ("custody.authorization", "custody.release")
+MAX_BYTES = 64 * 1024
+
+
+@dataclass(frozen=True)
+class Source:
+    """Approved immutable snapshot. Coordinates refer to the full original."""
+    name: str
+    version: str
+    text: str
+    first: int = 1
+    last: int | None = None
+
+    def __post_init__(self):
+        require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", self.name)
+                and self.version.strip() and isinstance(self.text, str), "invalid snapshot")
+        size = len(self.text.splitlines())
+        if self.last is None:
+            object.__setattr__(self, "last", size)
+        require(type(self.first) is type(self.last) is int and 1 <= self.first <= self.last <= size,
+                "invalid evidence window")
+
+    @property
+    def pointer(self):
+        return f"{self.name}:{self.first}-{self.last}"
+
+    def view(self):
+        # Preserve one-based positions. No data before or after the grant.
+        lines = self.text.splitlines(keepends=True)
+        return "\n" * (self.first - 1) + "".join(lines[self.first - 1:self.last])
+
+
+def decode(raw):
+    value = json.loads(raw, object_pairs_hook=handoff.unique_keys)
+    require(type(value) is dict, "expected a single object")
+    return value
+
+
+class Session:
+    """Private endpoint. Authority is the dedicated pipe, never a model-supplied ID."""
+    def __init__(self, image, scope, sources, form, log, deadline, compare_form=None):
+        self.image = image
+        self.compare_form = compare_form
+        self.scope = dict(scope, session=uuid4().hex, expires_ns=deadline,
+                          windows={s.pointer: s.version for s in sources})
+        self.gate = scope["phase"] == "gate"
+        self.scope["executor"] = "preserve" if self.gate else "model"
+        self.instructions = {"tools": [TOOL], "form": form, "preserve": self.gate}
+        self.views = {s.name: s.view() for s in sources}
+        require(len(self.views) == len(sources) > 0, "duplicate or empty source set")
+        require(len(json.dumps(self.views).encode()) <= MAX_BYTES, "evidence exceeds delivery limit")
+        self.log = log
+        self.state = "open"
+        self.worker = WORKER.read_text(encoding="utf-8")
+
+    def emit(self, kind, **data):
+        channel.event(self.log, kind, session=self.scope["session"], **data)
+
+    def check(self, state):
+        require(self.state == state and time.monotonic_ns() < self.scope["expires_ns"],
+                "closed, expired or out-of-order session")
+
+    def read(self, raw):
+        try:
+            self.check("open")
+            self.state = "consumed"
+            require(decode(raw) == TOOL, "only read_original() is allowed")
+            self.emit("read_allowed", call=TOOL, windows=self.scope["windows"], originals=self.views)
+            return {"originals": self.views}
+        except Exception:
+            self.state = "revoked"
+            self.emit("read_denied")
+            raise
+
+    def answer(self, raw, stage):
+        blind = self.scope["phase"] == "observation"
+        expected = "tally" if blind and self.state == "consumed" else "packet"
+        require(stage == expected, "out-of-order model output")
+        self.check("counted" if blind and stage == "packet" else "consumed")
+        result = decode(raw)
+        require(set(result) == {"output", "tokens"} and type(result["tokens"]) is int
+                and (result["tokens"] == 0 if self.gate else result["tokens"] > 0), "missing model output")
+        packet = result["output"]
+        require(isinstance(packet, str), "model must return JSON text")
+        decode(packet)
+        self.state = "counted" if stage == "tally" else "answered"
+        self.emit("generated", stage=stage, tokens=result["tokens"], output=packet)
+        return packet.encode()
+
+    def revoke(self):
+        self.state = "revoked"
+        self.views = {}
+        self.emit("revoked")
+
+
+class Controller:
+    """Single writer. Use a separate, trusted custodian and an append-only log."""
+
+    def __init__(self, case, log, *, discovery, terms=None, reserved=None,
+                 image="inqhiori-local:qwen3", forms=None, timeout=90):
+        self.case, self.log = case, log
+        self.history = handoff.history_for(case)
+        self.discovery = tuple(discovery)
+        self.terms, self.reserved = terms, reserved
+        self.result = None
+        self.stopped = False
+        self.forms = json.loads(json.dumps(forms or {}))
+        require(math.isfinite(timeout) and timeout > 0, "deadline required")
+        self.timeout = timeout
+        names = [s.name.casefold() for s in self.discovery]
+        require(names and set(names).isdisjoint(CUSTODY) and len(set(names)) == len(names), "need distinct discovery originals")
+        if self.history["tier"] == "full":
+            # The minimal controller only supports disjoint files with fixed line windows.
+            require(isinstance(terms, Source) and isinstance(reserved, tuple) and len(reserved) == 2,
+                    "full work requires terms and a reservation")
+            name, lo, hi = handoff.span(reserved[0])
+            require(terms.name.casefold() not in (*names, *CUSTODY)
+                    and name.casefold() not in (*names, terms.name.casefold(), *CUSTODY)
+                    and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name)
+                    and math.isfinite(hi) and reserved == (f"{name}:{lo}-{hi}", reserved[1])
+                    and reserved[1].strip(), "reserve a separate, versioned outcome window")
+        else:
+            require(terms is None and reserved is None, "light work gets discovery only")
+        self.image = channel.docker("image", "inspect", "-f", "{{.Id}}", image)
+        require(re.fullmatch(r"sha256:[0-9a-f]{64}", self.image), "missing local runtime")
+        channel.event(log, "configured", case=self.history["case_id"], image=self.image,
+                      tools=[TOOL], reserved=reserved, timeout=timeout, forms=self.forms)
+
+    def pending(self):
+        require(not self.stopped, "controller stopped")
+        require(handoff.history_for(self.case) == self.history, "case identity changed")
+        return handoff.next_step(self.case, self.history)
+
+    def stop(self):
+        self.stopped = True
+        try:
+            handoff.record(self.case, "close", '{"reason":"Live dispatch or custody failure"}')
+        except ValueError:
+            # A terminal verdict already closed the case.
+            if not (self.case / "closed.txt").exists():
+                require(handoff.next_step(self.case, self.history)[0] is None, "case still open")
+
+    def release(self, custodian):
+        """Invoke the trusted source service only after current clearance and RELEASE."""
+        try:
+            phase, _, _, accepted = self.pending()
+            require(phase == "release" and self.result is None, "release unavailable")
+            auth = accepted["authorization"]
+            require(auth["results_pointer"] == self.reserved[0], "unregistered release")
+            access, source = custodian(dict(auth))
+            require((source.pointer, source.version) == self.reserved, "wrong outcome snapshot")
+            handoff.record(self.case, "release", json.dumps(access))
+            self.result = source
+        except Exception:
+            self.stop()
+            raise
+
+    def sources(self, phase, accepted, stop):
+        sources = list(self.discovery)
+        if phase not in ("identify", "notice", "gate"):
+            sources.append(self.terms)
+        if phase in AFTER:
+            receipt = accepted["receipt"]
+            if receipt["permission"] == "RELEASE":
+                require(self.result and (self.result.pointer, self.result.version) == self.reserved,
+                        "released original unavailable")
+                sources.append(self.result)
+            if stop is not None:
+                names = {s.name.casefold() for s in sources}
+                names.update((*CUSTODY, handoff.span(self.reserved[0])[0].casefold()))
+                require(stop.name.casefold() not in names, "stop requires separate original")
+                sources.append(stop)
+            if phase in ("observation", "integrate"):
+                # Pass factual receipts only, never clearance prose or E before tally.
+                for key in ("authorization", "release"):
+                    path = self.case / f"{key}.json"
+                    if path.exists():
+                        sources.append(Source(f"custody.{key}", receipt["authorization_id"],
+                                              path.read_text(encoding="utf-8")))
+        else:
+            require(stop is None, "premature stop record")
+        return tuple(sources)
+
+    def dispatch(self, *, stop=None):
+        """Advance one pending role. The caller cannot select its identity or packet."""
+        try:
+            phase, _, attempt, accepted = self.pending()
+            require(phase != "observation", "interrupted blind review requires closure")
+            if phase == "tally":
+                phase = "observation"
+            require(phase in channel.INPUTS, "no fresh role pending")
+            sources = self.sources(phase, accepted, stop)
+            scope = dict(case=self.history["case_id"], phase=phase, attempt=attempt,
+                         revision=accepted.get("scope", {}).get("revision"),
+                         fresh=True, tools=[TOOL])
+            form = self.forms.get("tally" if phase == "observation" else phase, {})
+            session = Session(self.image, scope, sources, form, self.log,
+                              time.monotonic_ns() + int(self.timeout * 1e9),
+                              self.forms.get("observation", {}))
+            try:
+                session.emit("granted", scope=session.scope)
+                result = channel.dispatch(self.case, None, session.views,
+                                          {phase: [s.name for s in sources]}, self.log,
+                                          timeout=self.timeout, _live=session)
+                if phase == "plan":
+                    require(result["results_pointer"] == self.reserved[0]
+                            and handoff.within(result["terms_pointer"], self.terms.pointer),
+                            "plan outside approved windows")
+                if phase == "notice":
+                    require(result.get("inspected_ranges") == [s.pointer for s in sources],
+                            "report all discovery windows")
+                return result
+            finally:
+                session.revoke()
+        except Exception:
+            self.stop()
+            raise
