@@ -355,9 +355,11 @@ def test_an_installed_copy_of_the_project_is_refused_unrecorded(tmp_path, capsys
     refused(repo, commit, "module toy was imported from an installed copy")
 
 
-def test_a_dependency_the_commit_only_vendors_is_not_refused(tmp_path, capsys, monkeypatch):
+@pytest.mark.parametrize("vendored", ["app/toy", "app/_vendor/toy"])
+def test_a_dependency_the_commit_only_vendors_is_not_refused(
+        tmp_path, capsys, monkeypatch, vendored):
     repo, commit = one_example(
-        tmp_path, capsys, {"app/__init__.py": "", "app/toy/__init__.py": "RULE = 'old'\n",
+        tmp_path, capsys, {"app/__init__.py": "", f"{vendored}/__init__.py": "RULE = 'old'\n",
                            "scripts/__main__.py": ""},
         SRC_TEST)
     copy = tmp_path / "copy"

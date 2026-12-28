@@ -198,8 +198,11 @@ def _copied_from(name: str, origin: Path, files: set[str],
         if file == wanted:
             return file
         if file.endswith("/" + wanted):
-            parent = PurePosixPath(file[:-len(wanted)])
-            if str(parent / "__init__.py") not in files:
+            # Every enclosing folder, since a namespace folder between has no __init__.py. The
+            # repository's own top folder is not a package that tests import from.
+            folder = PurePosixPath(file[:-len(wanted)])
+            if not any(str(above / "__init__.py") in files
+                       for above in (folder, *folder.parents) if above.name):
                 return file
     return None
 
