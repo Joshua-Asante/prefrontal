@@ -18,6 +18,12 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-12-29
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Goal 4: a run recorded as relying on no decision can be corrected to name the ones it relies on, so its work is followed when they change. Given in answer to "Do you want me to fix the gap the test showed next?" | "Yes, fix the gap, and get codex to review the fix" | `docs/goals.md` (goal 4, fourth ruling on structlog, 2026-12-29) | — |
+
 ## 2026-12-28
 
 | Ruling | His words | Recorded in | Superseded by |

@@ -585,3 +585,16 @@ def test_the_check_does_no_more_replays_or_git_calls_as_history_grows(project, m
             assert project.held("last") is None
         seen.append(dict(counts))
     assert seen[0] == seen[1]
+
+
+def test_a_run_that_said_none_apply_is_followed_once_it_corrects_that(project):
+    project.start("s")
+    project.ok("no-premise", "s:1", "--reason", "docs", "--by", "claude")
+    project.commit("s")
+    project.push("s")
+    project.rely("s:1", "d1")  # after the push: the correction covers the work already made
+    assert project.held("s") is None
+    project.decide("d2", old="d1")
+    project.start("t")
+    project.rely("t:1", "d2")
+    assert "holds work by s:1 that relied on 'd1'" in project.held("t")
