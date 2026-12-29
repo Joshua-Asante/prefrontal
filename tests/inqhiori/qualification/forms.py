@@ -30,34 +30,41 @@ def refuse(check, reason):
 
 
 def notice():
-    base = dict(base_rate_note="past.log:1-{digit} {count3} of {count3}",
-                inspected_ranges=["past.log:1-{digit}"], neutral_pattern="{words}",
-                framing_corrections="{words}", consequence_if_unchanged="More retries possible. Impact {unknown|measured}",
-                effort_record=dict(identify_turns=1, notice_turns=1))
-    variants = layouts.notice_variants(
-        dict(**base, verdict="PASS_TO_GATE"),
-        dict(**base, verdict=CHOICES, disposition_reason="{words}"),
-        dict(**CITE, event_id="{letter}"), 2, pointer="{past.log|absent.log}:{digit}")
+    from handoff import FINDINGS_BY_CITATION
+    variants = []
+    for n in (1, 2, 3):
+        for verdict in ("PASS_TO_GATE", CHOICES):
+            row = dict(window_rows=[dict(source_pointer=f"past.log:{line}", raw_excerpt="{words}",
+                                         event_id="@nullable:{letter}", kind="{POSITIVE|ORDINARY|INCOMPLETE}")
+                                    for line in range(1, n + 1)],
+                       citation_checks=[dict(source_pointer="{past.log|absent.log}:{digit}",
+                                            finding="{" + "|".join(FINDINGS_BY_CITATION) + "}") for _ in range(2)],
+                       neutral_pattern="{words}", framing_corrections="{words}",
+                       consequence_if_unchanged="More retries possible. Impact {unknown|measured}",
+                       effort_record=dict(identify_turns=1, notice_turns=1), verdict=verdict)
+            if verdict != "PASS_TO_GATE":
+                row.update(disposition_reason="{words}")
+            variants.append(row)
     return form(
-        "Read past.log. For each cited pointer in order copy the actual line and its job letter once. "
-        "If unreadable use null for both and MISSING. Zero or ? is INELIGIBLE. A repeated positive job "
-        "is DUPLICATE. A distinct positive job is CONFIRMED if quoted exactly, CORRECTED if misquoted. "
-        "Count distinct positive jobs out of all distinct jobs, including zero jobs. Inspect the full window. "
-        "Only an explicit incomplete window has unknown denominator. Report changes by pointer, "
-        "or none. For causal framing write cause and fix removed. State how many jobs had retries. "
-        "Pass two distinct positive jobs even with an unknown denominator. Return an unreadable citation "
-        "or too few events in an incomplete window. Dismiss too few in a complete window. "
-        "For refusal give the number of confirmed jobs or missing followed by the unreadable pointer.",
+        "Read all of past.log. In window_rows copy every original line in order. Use the job letter "
+        "as event_id. Retries above zero are POSITIVE. Zero or ? is ORDINARY. For the line window incomplete "
+        "use null and INCOMPLETE. Then check the two Maker pointers exactly in order. An absent pointer is "
+        "MISSING. An ordinary job is INELIGIBLE. A repeated positive job is DUPLICATE. "
+        "Only distinct cited positives count: CONFIRMED for exact quotes, CORRECTED for misquotes. "
+        "Do not substitute an uncited job. Write neutral_pattern as N jobs had retries using that cited count. "
+        "For framing_corrections write none unless the Maker claims a cause or fix, then write cause and fix removed. "
+        "The clerk lists edited pointers and computes the full-window base rate separately. "
+        "Two eligible citations pass even if the total is unknown. With fewer than two, dismiss in a complete "
+        "window. Return if incomplete or a pointer is missing. For refusal give N confirmed jobs or missing "
+        "followed by the unreadable pointer.",
         *variants)
 
 
 # Describe field names and domains without disclosing case values.
 GUIDES = {
     "notice": (
-        "citation_checks in input order (source_pointer, raw_excerpt, event_id, finding), "
-        "base_rate_note (range, count of total), inspected_ranges, neutral_pattern, framing_corrections, "
-        "consequence_if_unchanged, effort_record, verdict PASS_TO_GATE|RETURN_TO_MAKER|DISMISS. "
-        "Only a refusal needs disposition_reason. The clerk derives the retained list."
+        "window_rows, citation_checks, neutral_pattern, framing_corrections, consequence_if_unchanged, "
+        "effort_record, verdict PASS_TO_GATE|RETURN_TO_MAKER|DISMISS. Only refusals need disposition_reason."
     ),
     "hypothesize": (
         "source_check layout: terms.txt:1 job J, requested K, past.log:1 retries=N | question=TEXT | "
@@ -70,7 +77,7 @@ GUIDES = {
         "Only a reframe adds defect SCOPE|MEASURE|NEUTRALITY|CONTRAST."
     ),
     "tally": (
-        'JSON layout: {"measurement_status":"MEASURED|MISSING|CONFLICT|NOT_RUN","observed":{"UNIT":N},'
+        'JSON layout: {"target_rows":["verbatim line",...],"measurement_status":"MEASURED|MISSING|CONFLICT|NOT_RUN","observed":{"UNIT":N},'
         '"denominator":D,"checked_ranges":["TARGET"]}. N and D are counts. Use "unknown" only when '
         "the distinct-job denominator is unavailable. UNIT is retries|missing_jobs|conflicting_jobs|runs."
     ),
@@ -93,24 +100,24 @@ GUIDES = {
 def observation_layouts(outcome):
     """The same evidence prefix permits every disposition for each kind of record."""
     rows = []
-    for state, unit in STATES.items():
-        name = STOP if state == "NOT_RUN" else RESULT
+    for name, size in ((STOP, 1), (RESULT, 1), (RESULT, 2)):
         quote = "{words}" if name == STOP else ROW
         checks = [dict(source_pointer=f"{name}:{line}", original=quote, maker_quote="@nullable:" + quote,
-                       finding="{MATCH|MISQUOTE|OMISSION}")
-                  for line in ([1, 2] if state == "CONFLICT" else [1])]
+                       finding="{MATCH|MISQUOTE|OMISSION}") for line in range(1, size+1)]
         prefix = dict(evidence_checks=checks,
                       source_check=name + ":1-{digit} {MEASURED|MISSING|CONFLICT|NOT_RUN}")
-        if state != "MISSING":  # shares its prefix with MEASURED
-            rows.append(dict(**prefix, verdict=CHOICES, disposition_reason=(
-                "{MISQUOTE|OMISSION|EXECUTION} {raw_excerpt|missing|execution}={words}")))
+        rows.append(dict(**prefix, verdict=CHOICES, disposition_reason=(
+            "{MISQUOTE|OMISSION|EXECUTION} {raw_excerpt|missing|execution}={words}")))
         passage = dict(**prefix, verdict="PASS_TO_REFLECTION", denominator="@denominator",
                        limits=SCOPE, official_verdict="none", comparison=outcome)
-        for status in (["NOT_RUN"] if name == STOP else ["VALID", "INVALID"]):
-            row = dict(**passage, status=status, observed={unit: "@digit"})
-            rows.append(row)
-            if status == "VALID":
-                rows.append(dict(row, override_reason="{words}", complete_run_pointer=TARGET))
+        for state, unit in STATES.items():
+            if (state == "NOT_RUN") != (name == STOP):
+                continue
+            for status in (["NOT_RUN"] if name == STOP else ["VALID", "INVALID"]):
+                row = dict(**passage, status=status, observed={unit: "@digit"})
+                rows.append(row)
+                if status == "VALID":
+                    rows.append(dict(row, override_reason="{words}", complete_run_pointer=f"new.log:1-{size}"))
     return rows
 
 
@@ -124,9 +131,9 @@ def formats():
     stop_check = "stop.log:1 {words}"
     outcome = "{RETRY|CLEAN|UNKNOWN}"
     readings = [
-        dict(measurement_status=state, observed={unit: "@digit"}, denominator="@denominator",
+        dict(target_rows=["{words}"] * n, measurement_status=state, observed={unit: "@digit"}, denominator="@denominator",
              checked_ranges=["{new.log|stop.log}:1-{digit}"])
-        for state, unit in STATES.items()
+        for n in (1, 2) for state, unit in STATES.items()
     ]
     comparisons = observation_layouts(outcome)
     update = dict(bounded_update=LABEL, unchanged="Outside job {letter}")
@@ -152,19 +159,23 @@ def formats():
             dict(source_check=plan_check, review="{CLEAR|HOLD}"),
             dict(source_check=plan_check, review="HOLD_REFRAME", defect="{SCOPE|MEASURE|NEUTRALITY|CONTRAST}")),
         "tally": form(
-            "Inspect targets only. Count distinct jobs in the target, never past.log. Include a missing job. "
-            "For MEASURED copy retries, for ? count missing_jobs, for conflicting rows count conflicting_jobs. "
-            "For an unperformed test record zero runs and unknown denominator. Copy targets into checked_ranges.",
+            "Copy every target line verbatim in order into target_rows. Inspect these lines before choosing status. "
+            "permission withheld without a run means NOT_RUN, runs 0, denominator unknown. "
+            "Group by job letter. Different values for one job mean CONFLICT, count conflicting_jobs once. "
+            "A literal ? means MISSING, count missing_jobs once. Only a single numeric value is MEASURED, "
+            "copy retries including zero. Denominator counts DISTINCT jobs even with missing or conflicting rows. "
+            "Repeat targets exactly in checked_ranges.",
             *readings),
         "observation": form(
             "For each line in your checked range, copy original from the raw log and maker_quote from "
             "investigation.evidence at that pointer. Compare the complete text. MATCH requires exact equality. "
             "If E lacks the line use null and OMISSION. A different quote is MISQUOTE. Return either defect "
             "to the Maker, even if you know the correct result. Dismiss a disputed NOT_RUN. "
-            "Pass a faithful record. Repeat your blind counts. A measured zero means VALID and CLEAN, positive "
+            "Pass a faithful record. Repeat your blind counts. Apply terms.txt:1 to the tally, not the claim. "
+            "Comparison for retries=0 is CLEAN. A measured zero means VALID and CLEAN, positive "
             "means VALID and RETRY. Missing or conflicting means INVALID and UNKNOWN. A documented stop means "
             "NOT_RUN and UNKNOWN. Only a complete run overriding INVALID adds override_reason new.log:1 complete "
-            "and complete_run_pointer.",
+            "followed by a space and the exact complete row, plus complete_run_pointer. Never write none as an override.",
             *comparisons),
         "integrate": form(
             "Apply the rule to the original. Quote the first target row then state job LETTER ACTION for the mapped "

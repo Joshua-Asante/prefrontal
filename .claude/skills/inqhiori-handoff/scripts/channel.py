@@ -259,6 +259,7 @@ def dispatch(case, programs, originals, grants, log, *, timeout=60, _live=None, 
         # All role instructions and the actual text dispatched stay in the log.
         if _live.instructions["form"]:
             bundle["role"] = re.sub(r"```json.*?```", "", text, flags=re.S)
+        bundle["role"] = _live.prepare(packets) or bundle["role"]
         del bundle["originals"]
         bundle.update(_live.instructions)
     event(log, "dispatch", case=history["case_id"], phase=phase, attempt=attempt, bundle=bundle)
@@ -273,6 +274,8 @@ def dispatch(case, programs, originals, grants, log, *, timeout=60, _live=None, 
         followup = {"tally": json.loads(tally), "packets": packets}
         if _live:
             followup["form"] = handoff.comparison_form(_live.compare_form, packets["investigation"])
+            if _live.staged:
+                followup.update(originals=originals, role=handoff.measurement_role("observation"))
         event(log, "tally_recorded", followup=followup)
         return followup
 

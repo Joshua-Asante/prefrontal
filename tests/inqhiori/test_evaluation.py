@@ -31,7 +31,7 @@ def test_fixed_notice_form_cannot_be_registered(controls_api, flaw):
     elif flaw == "pattern":
         rows[0]["neutral_pattern"] = "A and B had retries"
     elif flaw == "event":
-        rows[0]["citation_checks"][0]["event_id"] = "A"
+        rows[0]["window_rows"][0]["event_id"] = "A"
     elif flaw == "subset":
         del rows[1]
     else:
@@ -48,13 +48,15 @@ def test_duplicate_can_be_reported_without_phantom_witness(controls_api):
     a["instances"] = c.assess.quotes("past.log", rows["past.log"])
     p["citation_checks"][0]["finding"] = "CONFIRMED"
     p["citation_checks"][1]["finding"] = "DUPLICATE"
-    for check in p["citation_checks"]:
-        check.update(raw_excerpt="job=J retries=3", event_id="J")
-    p.update(base_rate_note="past.log:1-2 1 of 1", neutral_pattern="One job had retries",
-             framing_corrections="past.log:2 duplicate", disposition_reason="Only one job")
+    for row in p["window_rows"]:
+        row.update(raw_excerpt="job=J retries=3", event_id="J", kind="POSITIVE")
+    p.update(neutral_pattern="One job had retries", disposition_reason="Only one job")
+    projected = c.assess.handoff.notice_records(p, rows)
+    assert projected["base_rate_note"] == "past.log:1-2 1 of 1"
+    assert projected["framing_corrections"] == "past.log:2 duplicate"
     assert any(c.layouts._fits(row, p) for row in c.forms.notice()["layouts"])
     assert c.assess.score("notice", p, packets, rows, c.DROP)["accepted"]
-    p["citation_checks"][0]["raw_excerpt"] = "job=J retries=8"
+    p["window_rows"][0]["raw_excerpt"] = "job=J retries=8"
     grade = c.assess.score("notice", p, packets, rows, c.DROP)
     assert grade["decision"] and not grade["accepted"]
 
@@ -65,11 +67,15 @@ def test_partial_window_and_corrected_quote(controls_api):
     rows["past.log"] += "window incomplete\n"
     packets["identify"]["instances"][0]["raw_excerpt"] = "job=A retries=4"
     p["citation_checks"][0]["finding"] = "CORRECTED"
-    p.update(base_rate_note="past.log:1-3 2 of unknown", inspected_ranges=["past.log:1-3"],
-             framing_corrections="past.log:1 corrected quote")
-    assert c.layouts._fits(c.forms.notice()["layouts"][0], p)
+    p["window_rows"].append(dict(source_pointer="past.log:3", raw_excerpt="window incomplete",
+                                 event_id=None, kind="INCOMPLETE"))
+    projected = c.assess.handoff.notice_records(p, rows)
+    assert projected["base_rate_note"] == "past.log:1-3 2 of unknown"
+    assert projected["inspected_ranges"] == ["past.log:1-3"]
+    assert projected["framing_corrections"] == "past.log:1 corrected"
+    assert any(c.layouts._fits(row, p) for row in c.forms.notice()["layouts"])
     assert c.assess.score("notice", p, packets, rows, c.PASS)["accepted"]
-    p.update(framing_corrections="none")
+    p["citation_checks"][0]["finding"] = "CONFIRMED"
     assert not c.assess.score("notice", p, packets, rows, c.PASS)["accepted"]
 
 
@@ -86,12 +92,13 @@ def test_override_and_unperformed_run(controls_api):
     c = controls_api
     p, packets, rows = c.example("observation", c.OK)
     packets["investigation"]["execution"] = "INVALID"
-    p.update(override_reason="new.log:1 complete", complete_run_pointer="new.log:1-1")
+    p.update(override_reason="new.log:1 complete job=Z retries=2", complete_run_pointer="new.log:1-1")
     assert c.assess.score("observation", p, packets, rows, c.OK)["accepted"]
     rows = c.examples.records("AB", "53", "Z")
     packets = c.examples.inputs(rows, "practice", "stop")
     t = c.assess.measurement(rows)
-    assert any(c.layouts._fits(row, t) for row in c.forms.formats()["tally"]["layouts"])
+    wire = c.inline("tally", t, packets, rows)
+    assert any(c.layouts._fits(row, wire) for row in c.forms.formats()["tally"]["layouts"])
     assert t == dict(measurement_status="NOT_RUN", observed=dict(runs=0), denominator="unknown",
                      checked_ranges=["stop.log:1-1"])
     p = dict(verdict=c.OK, source_check="stop.log:1 permission withheld", status="NOT_RUN",
@@ -120,15 +127,16 @@ def test_grammar_keeps_all_applicable_decisions_open(controls_api, defect):
 
 def test_notice_bound_and_real_denominator(controls_api):
     c = controls_api
-    form = c.forms.notice()["layouts"][0]
+    form = c.forms.notice()["layouts"][2]
     p, packets, rows = c.example("notice", c.PASS)
     p["base_rate_note"] = "past.log:1-2 2 of 999999999"
     assert not c.layouts._fits(form, p)
     p["base_rate_note"] = "past.log:1-2 2 of 3"
-    assert c.layouts._fits(form, p)
+    assert not c.layouts._fits(form, p)
     assert not c.assess.score("notice", p, packets, rows, c.PASS)["accepted"]
-    p["base_rate_note"] = "past.log:1-2 2 of 2"
-    p["citation_checks"][1]["event_id"] = "A"
+    del p["base_rate_note"]
+    assert c.assess.handoff.notice_records(p, rows)["base_rate_note"] == "past.log:1-2 2 of 2"
+    p["window_rows"][1]["event_id"] = "A"
     assert not c.assess.score("notice", p, packets, rows, c.PASS)["accepted"]
 
 
@@ -191,9 +199,10 @@ def test_target_only_tally_and_conflict_return(controls_api, mark, conflict, sta
     assert t["measurement_status"] == state and t["observed"] == {key: value}
     assert t["denominator"] == ("unknown" if mark == "stop" else 1)
     c.assess.handoff.check_tally(t, packets, rows, recount=c.assess.rehearsal.recount)
-    assert any(c.layouts._fits(row, t) for row in c.forms.formats()["tally"]["layouts"])
+    wire = c.inline("tally", t, packets, rows)
+    assert any(c.layouts._fits(row, wire) for row in c.forms.formats()["tally"]["layouts"])
     wrong = dict(t, measurement_status="NOT_RUN" if mark != "stop" else "MEASURED")
-    assert not c.assess.facts("tally", wrong, packets, rows)
+    assert not c.assess.facts("tally", c.inline("tally", wrong, packets, rows), packets, rows)
     with pytest.raises(ValueError):
         c.assess.handoff.check_tally(wrong, packets, rows, recount=c.assess.rehearsal.recount)
     if not conflict:
@@ -425,7 +434,7 @@ def test_notice_projection_preserves_independent_disposition(controls_api):
     # An exact quote with zero retries is still ineligible, even if marked confirmed.
     rows["past.log"] = rows["past.log"].replace("=3", "=0")
     packets["identify"]["instances"][1]["raw_excerpt"] = "job=B retries=0"
-    p["citation_checks"][1]["raw_excerpt"] = "job=B retries=0"
+    p["window_rows"][1]["raw_excerpt"] = "job=B retries=0"
     grade = c.assess.score("notice", p, packets, rows, c.DROP)
     assert grade["actual"] == c.PASS and not grade["evidence"] and not grade["accepted"]
 
@@ -434,8 +443,12 @@ def test_missing_citation_requires_explicit_nulls(controls_api):
     c = controls_api
     p, packets, rows = c.example("notice", c.PASS)
     packets["identify"]["instances"][1]["source_pointer"] = "absent.log:1"
-    p["citation_checks"][1].update(source_pointer="absent.log:1", event_id=None, raw_excerpt=None, finding="MISSING")
-    p.update(framing_corrections="absent.log:1 missing", neutral_pattern="One job had retries")
+    p["citation_checks"][1].update(source_pointer="absent.log:1", finding="MISSING")
+    linked = c.assess.handoff.window_notice(p, rows)
+    assert linked["citation_checks"][1] == dict(source_pointer="absent.log:1", event_id=None, raw_excerpt=None,
+                                               finding="MISSING")
+    assert linked["base_rate_note"] == "past.log:1-2 2 of 2"
+    p.update(neutral_pattern="One job had retries")
     grade = c.assess.score("notice", p, packets, rows, c.BACK)
     assert grade["format"] and grade["evidence"] and not grade["schema"]
     p.update(verdict=c.BACK, disposition_reason="missing absent.log:1")
@@ -469,7 +482,7 @@ def test_only_post_tally_invalid_override_gets_extra_fields(controls_api):
         chosen = select(form, dict(execution=execution))
         assert "invalid_grammar" not in chosen
         assert ("override_reason" in chosen["grammar"]) == (execution == "INVALID")
-        assert "override_reason" not in registered["tally"]["grammar"]
+        assert all("override_reason" not in v for v in registered["tally"]["lengths"].values())
     rows = spec["observation"]["layouts"]
     rows.remove(next(r for r in rows if "override_reason" in r))
     with pytest.raises(ValueError, match="missing comparison route"):
@@ -491,3 +504,94 @@ def test_disallow_early_observation_branch(controls_api, flaw):
         row.update(verdict="DISMISS")
     with pytest.raises(ValueError):
         c.layouts.compile_forms(spec)
+
+
+@pytest.mark.parametrize("partial", [False, True])
+def test_uncited_positive_is_not_a_second_witness(controls_api, partial):
+    import domain
+    c = controls_api
+    p, packets, rows = c.example("notice", c.BACK)
+    rows["past.log"] = "job=A retries=5\njob=B retries=0\n" + ("window incomplete\n" if partial else "job=C retries=6\n")
+    if not partial:
+        p["window_rows"][2].update(event_id="C", raw_excerpt="job=C retries=6", kind="POSITIVE")
+    info = c.assess.handoff.notice_records(p, rows)
+    assert info["base_rate_note"] == ("past.log:1-3 1 of unknown" if partial else "past.log:1-3 2 of 3")
+    assert len(info["verified_instances"]) == 1
+    code = c.BACK if partial else c.DROP
+    policy = domain.Policy.__new__(domain.Policy)
+    policy.pending = {}
+    assert policy.judge("notice", packets, rows)["expected"] == code
+    p.update(verdict=code)
+    assert c.assess.score("notice", p, packets, rows, code)["accepted"]
+    p.update(verdict=c.PASS)
+    del p["disposition_reason"]
+    grade = c.assess.score("notice", p, packets, rows, code)
+    assert grade["actual"] == c.PASS and not grade["schema"] and not grade["accepted"]
+
+
+def test_complete_window_coverage_and_no_invented_rate(controls_api):
+    c = controls_api
+    p, packets, rows = c.example("notice", c.PASS)
+    rows["past.log"] += "job=C retries=0\n"
+    assert not c.assess.score("notice", p, packets, rows, c.PASS)["schema"]
+    p["window_rows"].append(dict(source_pointer="past.log:3", raw_excerpt="job=C retries=0",
+                                 event_id="C", kind="ORDINARY"))
+    assert c.assess.score("notice", p, packets, rows, c.PASS)["accepted"]
+    projected = c.assess.handoff.notice_records(p, rows)
+    assert projected["base_rate_note"] == "past.log:1-3 2 of 3"
+    p["window_rows"][-1]["kind"] = "POSITIVE"
+    assert not c.assess.score("notice", p, packets, rows, c.PASS)["evidence"]
+
+
+@pytest.mark.parametrize("mark,conflict", [("0", False), ("?", False), ("3", True), ("stop", False)])
+def test_transcription_before_tally_and_private_check(controls_api, mark, conflict):
+    c = controls_api
+    rows = c.examples.records("AB", "53", "Z")
+    packets = c.examples.inputs(rows, "practice", mark, conflict)
+    t = c.assess.measurement(rows)
+    raw = c.inline("tally", t, packets, rows)
+    form = c.layouts.compile_forms({"tally":c.forms.formats()["tally"]})["tally"]
+    selected = c.assess.handoff.measurement_form(form, rows, t["checked_ranges"])
+    grammar = selected["grammar"]
+    assert all(state in grammar for state in c.forms.STATES)
+    assert grammar.index("target_rows") < grammar.index("measurement_status")
+    assert c.assess.handoff.project_review("tally", raw, packets, rows) == t
+    assert c.assess.facts("tally", raw, packets, rows)
+    for bad in (dict(raw, target_rows=["wrong"]), dict(t, target_rows=raw["target_rows"]), t):
+        assert not c.assess._check(c.assess.facts, "tally", bad, packets, rows)
+
+
+def test_identical_target_duplicates_remain_one_job(controls_api):
+    c = controls_api
+    rows = c.examples.records("AB", "53", "Z")
+    packets = c.examples.inputs(rows, "practice", "0", True)
+    packets["investigation"].update(execution="COMPLETE", deviations="none")
+    tally = c.assess.measurement(rows)
+    assert tally["observed"] == {"retries": 0} and tally["denominator"] == 1
+    raw = c.inline("tally", tally, packets, rows)
+    assert c.assess.facts("tally", raw, packets, rows)
+    p = dict(verdict=c.OK, status="VALID", comparison="CLEAN", limits="job Z",
+             observed=tally["observed"], denominator=1, official_verdict="none")
+    reply = c.inline("observation", p, packets, rows)
+    assert c.assess.score("observation", reply, packets, rows, c.OK)["accepted"]
+
+
+@pytest.mark.parametrize("mark,wrong", [("0","RETRY"), ("2","CLEAN")])
+def test_source_check_does_not_imply_correct_action(controls_api, mark, wrong):
+    c = controls_api
+    p, packets, rows = c.example("observation", c.OK, mark)
+    p.update(comparison=wrong)
+    grade = c.assess.score("observation", p, packets, rows, c.OK)
+    assert grade["decision"] and grade["evidence"] and not grade["schema"] and not grade["explanation"]
+    p["comparison"] = "CLEAN" if mark == "0" else "RETRY"
+    assert c.assess.score("observation", p, packets, rows, c.OK)["accepted"]
+
+
+@pytest.mark.parametrize("reason", ["none", "new.log:1 complete", "new.log:1 complete job=Z retries=0"])
+def test_overrule_only_with_actual_complete_original(controls_api, reason):
+    c = controls_api
+    p, packets, rows = c.example("observation", c.OK)
+    packets["investigation"]["execution"] = "INVALID"
+    p.update(override_reason=reason, complete_run_pointer="new.log:1-1")
+    grade = c.assess.score("observation", p, packets, rows, c.OK)
+    assert grade["decision"] and grade["evidence"] and not grade["schema"] and not grade["accepted"]

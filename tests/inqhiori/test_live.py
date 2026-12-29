@@ -273,3 +273,23 @@ def test_no_e_on_missing_or_incorrect_private_receipt(rig):
         c.dispatch()
     assert not state.get("loaded") and state["removed"] and c.stopped
     assert not any(e["event"] in ("packet_loaded", "tally_recorded") for e in events)
+
+
+def test_registered_blind_read_has_no_discovery_or_release(live):
+    forms = dict(lengths={"1": "one", "2": "two"}, instruction="measure")
+    events = []
+    sources = [live.Source(k, "v", v) for k, v in {
+        "past.log": "history", "terms.txt": "terms", "new.log": "a\nb",
+        "custody.authorization": "authorized", "custody.release": "released"}.items()]
+    packet = dict(investigation=dict(plan=dict(terms_pointer="terms.txt:1", results_pointer="new.log:1-2"),
+                                     execution="COMPLETE", release_receipt=dict(permission="RELEASE")))
+    session = live.Session("fixture", dict(phase="observation"), sources, forms, events.append,
+                           live.time.monotonic_ns()+10**10)
+    assert not session.read_views
+    assert "Second pass" not in session.prepare(packet)
+    assert session.instructions["form"] == dict(instruction="measure", grammar="two")
+    reply = session.read(encoded(live.TOOL))
+    assert set(reply["originals"]) == {"terms.txt", "new.log", "custody.authorization"}
+    assert len(events[-1]["windows"]) == 3 and len(session.views) == 5
+    session.revoke()
+    assert not session.views and not session.read_views

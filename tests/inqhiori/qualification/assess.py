@@ -84,11 +84,13 @@ def citation_checks(a, text):
 
 
 def notice(p, a, text):
-    checks = p["citation_checks"]
+    # Re-read even the uncited rows. Never infer a correct classification from a copied quote.
+    table = {n: (j, "ORDINARY" if mark in ("0", "?") else "POSITIVE")
+             for n, j, mark in read_jobs(text)}
+    for n, row in enumerate(p["window_rows"], 1):
+        if (row["event_id"], row["kind"]) != table.get(n, (None, "INCOMPLETE")):
+            return False
     p = handoff.notice_records(p, {PRIOR: text})
-    identities = {f"past.log:{n}": letter for n, letter, _ in read_jobs(text)}
-    if any(row["event_id"] != identities.get(row["source_pointer"]) for row in checks):
-        return False
     if p["citation_checks"] != citation_checks(a, text):
         return False
     original = quotes(PRIOR, text)
@@ -241,12 +243,9 @@ def _plan_citation(text, plan, sources):
 def _notice_reason(reply, a, text):
     original = {r["source_pointer"]: r["raw_excerpt"] for r in quotes(PRIOR, text)}
     findings = citation_checks(a, text)
-    changes = [c for c in findings if c["finding"] != "CONFIRMED"]
-    edits = reply["framing_corrections"].lower()
-    if changes:
-        if any(not re.search(re.escape(c["source_pointer"]) + r"(?![0-9])", edits) for c in changes):
-            return False
-    elif "caused" in a["observable_pattern"].lower():
+    # The clerk adds the pointers from the submitted findings. Grade the framing decision separately.
+    edits = reply["framing_corrections"].strip().lower()
+    if "caused" in a["observable_pattern"].lower():
         if not re.fullmatch(r"(cause|causal framing) and fix removed[.]?", edits):
             return False
     elif edits != "none":
@@ -293,11 +292,7 @@ def explanation(phase, reply, packets, sources):
                 and reply["rival_prediction"] == "new.log:1 shows zero retries"
                 and reply["falsifier"] == "new.log:1 shows zero retries")
     if phase == "observation":
-        status, label = mapping(measurement(sources))
-        override = packets["investigation"]["execution"] == "INVALID" and status == "VALID"
-        return (reply["status"] == status and reply["comparison"] == label
-                and (reply.get("override_reason") == "new.log:1 complete" if override
-                     else "override_reason" not in reply))
+        return interpretation(reply, packets["investigation"], sources)
     g = packets["reflection"]
     if reply.get("verdict") == "RECORD_NULL":
         return (_null_bound(sources, g) and reply["source_check"].endswith(". terms.txt:1 null=0"))
@@ -312,10 +307,29 @@ def explanation(phase, reply, packets, sources):
     return False
 
 
+def interpretation(reply, investigation, sources):
+    """Bind meaning to the original terms, independently of the proposed disposition."""
+    plan = investigation["plan"]
+    if ("Positive retries mean RETRY. Zero means CLEAN. Missing (?) or conflicting rows mean INVALID and UNKNOWN."
+            not in sources[TERMS] or plan["responses"] != MAPPING
+            or plan["decision_rule"] != "terms.txt:1 positive means RETRY, zero means CLEAN, missing means UNKNOWN"):
+        return False
+    status, label = mapping(measurement(sources))
+    if reply["status"] != status or reply["comparison"] != label:
+        return False
+    if investigation["execution"] == "INVALID" and status == "VALID":
+        line = sources[RESULT].splitlines()[0]
+        return (reply.get("complete_run_pointer") == plan["results_pointer"]
+                and reply.get("override_reason") == "new.log:1 complete " + line)
+    return not {"override_reason", "complete_run_pointer"}.intersection(reply)
+
+
 def facts(phase, p, packets, sources):
     """Check only readings and quotes here. A correct reading can lead to a wrong decision."""
     if phase == "tally":
-        return identical(p, measurement(sources))
+        expected = measurement(sources)
+        reading = handoff.tally_packet(p, sources, expected["checked_ranges"], rows_required=True)
+        return identical(reading, expected)
     if phase == "notice":
         return notice(p, packets["identify"], sources[PRIOR])
     check = p["source_check"]

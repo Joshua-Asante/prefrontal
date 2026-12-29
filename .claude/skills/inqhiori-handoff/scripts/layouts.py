@@ -75,6 +75,26 @@ def _notice_layouts(rows):
     choices = set()
     for row in rows:
         checks = row.get("citation_checks")
+        if "window_rows" in row:
+            require(list(row)[:2] == ["window_rows", "citation_checks"] and
+                    isinstance(checks, list) and len(checks) >= 2 and
+                    not {"verified_instances", "base_rate_note", "inspected_ranges"}.intersection(row),
+                    "record the full window before cited findings, without repeating counts")
+            for item in row["window_rows"]:
+                fields(item, ("source_pointer", "raw_excerpt", "event_id", "kind"))
+                require("{" in item["raw_excerpt"] and item["event_id"].startswith("@nullable:{")
+                        and set(item["kind"].strip("{}").split("|")) == {"POSITIVE", "ORDINARY", "INCOMPLETE"},
+                        "keep each window classification and identity open")
+            for item in checks:
+                fields(item, ("source_pointer", "finding"))
+                require("{" in item["source_pointer"] and
+                        set(item["finding"].strip("{}").split("|")) == set(FINDINGS_BY_CITATION),
+                        "allow all citation findings")
+            require(row["neutral_pattern"] == "{words}", "allow any reported count")
+            choices.update(row["verdict"].strip("{}").split("|"))
+            if row["verdict"] != "PASS_TO_GATE":
+                require("{words}" in row.get("disposition_reason", ""), "allow an evidence gap")
+            continue
         require(list(row)[0] == "citation_checks" and isinstance(checks, list) and len(checks) >= 2,
                 "record a finding per input before the verdict")
         require("verified_instances" not in row, "derive the confirmed list from the readings")
@@ -102,7 +122,7 @@ def _decision_prefixes(phase, rows):
         keys = list(row)
         before = {k: row[k] for k in keys[:keys.index(key)]}
         if phase == "notice":
-            group = None
+            group = len(row.get("window_rows", []))
         else:
             require("source_check" in before, "record source evidence before the decision")
             locator = re.match(r"([A-Za-z0-9_.-]+):[0-9]", row["source_check"])
@@ -121,11 +141,11 @@ def _decision_prefixes(phase, rows):
         prefix, options = groups.setdefault(group, (sequence, set()))
         require(prefix == sequence, "use a common ordered prefix before the decision")
         options.update(row[key].strip("{}").split("|"))
-    if phase == "observation":
+    if phase in ("observation", "notice"):
         import custody
         for _, options in groups.values():
             require(options == custody.REVIEWS[phase], "keep every comparison decision open")
-    elif phase != "notice":
+    else:
         refusals = {"RETURN_TO_MAKER", "DISMISS", "HOLD", "HOLD_REFRAME"}
         for _, options in groups.values():
             require(options & refusals and options - refusals, "each source needs refusal and advancement")
@@ -232,7 +252,10 @@ def compile_forms(forms):
             require(advance in choices and choices.intersection({"HOLD", "RETURN_TO_MAKER", "DISMISS"}),
                     "review must allow refusal and advancement")
             for row in layouts:
-                for name in (("base_rate_note", "neutral_pattern") if phase == "notice" else ("source_check",)):
+                names = ("source_check",)
+                if phase == "notice":
+                    names = ("neutral_pattern",) if "window_rows" in row else ("base_rate_note", "neutral_pattern")
+                for name in names:
                     require(re.search(r'\{(words|digit|mark|letter|count[1-9]?)\}', row[name]),
                             "checker must supply its own measurements or findings")
         if phase == "notice":
@@ -242,10 +265,27 @@ def compile_forms(forms):
         if phase == 'tally':
             require(all(any(v in NUMBERS for v in row['observed'].values()) for row in layouts),
                     "blind measurement must be generated")
-            require(all(set(row) == {"measurement_status", "observed", "denominator", "checked_ranges"}
-                        for row in layouts), "include all four blind tally fields")
+            require(all(set(row) - {"target_rows"} == {"measurement_status", "observed", "denominator",
+                                                        "checked_ranges"} for row in layouts),
+                    "include all four blind tally fields")
         grammar = 'root ::= ' + ' | '.join(map(compile_value, layouts))
         result[phase] = dict(instruction=spec["instruction"], grammar=grammar)
+        key = {"tally": "target_rows", "notice": "window_rows"}.get(phase)
+        if key and any(key in row for row in layouts):
+            variants = {}
+            for row in layouts:
+                require(next(iter(row)) == key and isinstance(row[key], list) and 1 <= len(row[key]) <= 12,
+                        "read a bounded window before classification")
+                variants.setdefault(str(len(row[key])), []).append(row)
+            if phase == "tally":
+                for group in variants.values():
+                    require({r["measurement_status"] for r in group} == {"MEASURED", "MISSING", "CONFLICT", "NOT_RUN"}
+                            and all(r[key] == group[0][key] for r in group)
+                            and all(isinstance(v, str) and "{" in v for v in group[0][key]),
+                            "all statuses require a common raw reading")
+            result[phase] = dict(instruction=spec["instruction"], lengths={
+                length: "root ::= " + " | ".join(map(compile_value, rows))
+                for length, rows in variants.items()})
         if phase == "observation":
             # Select only after delivery of E. The execution label comes from E,
             # never from a reference measurement, a grade or a predicted verdict.

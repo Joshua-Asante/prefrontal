@@ -22,6 +22,7 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| Apply the measurement corrections following the independent review. | "proceed with these recommended fixes" | `docs/methods/README.md` (measurement corrections) | — |
 | Revise the two evidence forms and repeat the exposed 4B comparison. | "Agreed. Fix the Notice and Observation forms, preserve all four Maker–Checker boundaries, rerun regression tests and the 24 exposed cases on the same 4B model, compare results, then commit and package INQHIORI as a ZIP." | `docs/methods/README.md` (Notice and Observation forms) | — |
 
 ## 2026-12-28

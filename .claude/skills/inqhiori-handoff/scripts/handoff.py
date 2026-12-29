@@ -64,8 +64,124 @@ def check_citations(instances, checks, quotes):
     require(kept == quotes.keys(), "confirmed events must match citation findings")
 
 
+def window_notice(p, sources):
+    """Join ordered citation labels to a single bounded census. Never infer a disposition."""
+    require("base_rate_note" not in p and "inspected_ranges" not in p, "duplicate window summary")
+    rows = p["window_rows"]
+    require(isinstance(rows, list) and rows and sources and len(sources) == 1, "one discovery window required")
+    name, = sources
+    lines = source_lines(sources[name])
+    require(len(rows) == len(lines), "read the full discovery window")
+    units, positives, records = set(), set(), {}
+    incomplete = False
+    for i, row in enumerate(rows, 1):
+        fields(row, ("source_pointer", "raw_excerpt", "kind"), ("event_id",))
+        pointer, kind, identity = row["source_pointer"], row["kind"], row["event_id"]
+        require(pointer == f"{name}:{i}" and row["raw_excerpt"] == lines[i-1], "wrong discovery line")
+        if kind == "INCOMPLETE":
+            require(identity is None and i == len(lines), "only the final marker has no unit")
+            incomplete = True
+            continue
+        require(kind in ("POSITIVE", "ORDINARY") and isinstance(identity, str) and identity.strip(),
+                "invalid census unit")
+        unit = identity.strip().casefold()
+        units.add(unit)
+        if kind == "POSITIVE":
+            positives.add(unit)
+        records[pointer] = row
+
+    checks = p["citation_checks"]
+    require(isinstance(checks, list) and checks, "missing ordered checks")
+    linked, edits, retained = [], [], set()
+    for check in checks:
+        fields(check, ("source_pointer", "finding"))
+        ptr, label = check["source_pointer"], check["finding"]
+        row = records.get(ptr)
+        if row is None:
+            require(label == "MISSING", "unavailable cited original")
+            linked.append(dict(check, event_id=None, raw_excerpt=None))
+        else:
+            unit = row["event_id"].strip().casefold()
+            if row["kind"] == "ORDINARY":
+                require(label == "INELIGIBLE", "ordinary citation")
+            elif unit in retained:
+                require(label == "DUPLICATE", "repeated positive event")
+            else:
+                require(label in ("CONFIRMED", "CORRECTED"), "unaccounted positive citation")
+                retained.add(unit)
+            linked.append(dict(check, event_id=row["event_id"], raw_excerpt=row["raw_excerpt"]))
+        if label != "CONFIRMED":
+            edits.append(f"{ptr} {label.lower()}")
+    if not is_none(p["framing_corrections"]):
+        edits.append(p["framing_corrections"])
+    interval = f"{name}:1-{len(rows)}"
+    total = "unknown" if incomplete else len(units)
+    out = dict(p, citation_checks=linked, framing_corrections=", ".join(edits) or "none",
+               inspected_ranges=[interval], base_rate_note=f"{interval} {len(positives)} of {total}")
+    del out["window_rows"]
+    return out
+
+
+def source_lines(value):
+    if isinstance(value, Path):
+        value = value.read_text(encoding="utf-8")
+    return value.splitlines()
+
+
+def tally_packet(answer, sources, targets, *, rows_required=False):
+    """Check the raw reading first. Commit only the Checker's four unmodified tally fields."""
+    require(isinstance(answer, dict), "missing tally")
+    if not rows_required and "target_rows" not in answer:
+        return answer
+    fields(answer, ("measurement_status",), ("target_rows", "checked_ranges", "observed", "denominator"))
+    rows = answer["target_rows"]
+    require(len(targets) == 1 and list(answer)[0] == "target_rows" and answer["checked_ranges"] == targets,
+            "read the registered target before classification")
+    name, first, last = span(targets[0])
+    require(sources and name in sources and last != math.inf, "need a bounded original")
+    originals = source_lines(sources[name])[first-1:last]
+    require(len(originals) == last-first+1 and rows == originals, "target transcription differs")
+    return {k: v for k, v in answer.items() if k != "target_rows"}
+
+
+def measurement_form(form, originals, targets=None):
+    """Only the granted extent selects a length. All readings and decisions remain open."""
+    if "lengths" not in form:
+        return form
+    if targets is None:
+        require(len(originals) == 1, "one bounded discovery source")
+        size = len(source_lines(next(iter(originals.values()))))
+    else:
+        require(len(targets) == 1, "one bounded tally target")
+        _, lo, hi = span(targets[0])
+        size = hi - lo + 1
+    require(str(size) in form["lengths"], "measurement outside the registered form")
+    return dict(instruction=form["instruction"], grammar=form["lengths"][str(size)])
+
+
+def measurement_role(phase):
+    """Only the current stage's instructions. Keep later comparison criteria out of the tally."""
+    name = "notice" if phase == "notice" else "observation"
+    text = (Path(__file__).resolve().parents[1] / (name + ".md")).read_text(encoding="utf-8")
+    text = re.sub(r"`{3}json.*?`{3}", "", text, flags=re.S)
+    if name == "notice":
+        return text.split("## Unrestricted packet")[0]
+    first, second = text.split("## Second pass · compare")
+    return first if phase == "tally" else "# Observation · compare after the blind count\n" + second
+
+
+def blind_sources(originals, investigation):
+    """Before E, withhold discovery context and unrelated custody records."""
+    names = {span(ptr)[0] for ptr in tally_targets(investigation)}
+    names.add(span(investigation["plan"]["terms_pointer"])[0])
+    require(names <= originals.keys(), "missing blind inputs")
+    return {k: v for k, v in originals.items() if k in names or k == "custody.authorization"}
+
+
 def notice_records(p, sources):
     """Project inline readings once. Never infer a finding, identity or verdict."""
+    if "window_rows" in p:
+        p = window_notice(p, sources)
     checks = p.get("citation_checks")
     require(isinstance(checks, list) and checks and "verified_instances" not in p,
             "expected one inline list of citation findings")
@@ -135,9 +251,30 @@ def compare_records(p, investigation, tally, sources):
     return result
 
 
+def check_comparison(p, investigation, tally):
+    """For registered single-count rules, bind the action to the count and any override to its evidence."""
+    plan = investigation["plan"]
+    rule = re.fullmatch(r"\S+:\d+ positive means (\w+), zero means (\w+), missing means (\w+)",
+                        plan["decision_rule"])
+    if rule:
+        expected = rule[3]
+        if tally["measurement_status"] == "MEASURED":
+            values = list(tally["observed"].values())
+            require(len(values) == 1 and values[0] >= 0, "need one nonnegative count")
+            expected = rule[1] if values[0] > 0 else rule[2]
+        require(p["comparison"] == expected, "comparison differs from the recorded rule")
+    if investigation["execution"] == "INVALID" and p["status"] == "VALID":
+        reason = p.get("override_reason", "")
+        require(isinstance(reason, str) and any(item["source_pointer"] in reason and
+                item["raw_excerpt"] in reason for item in p["evidence"]),
+                "cite a complete original row in the override explanation")
+
+
 def project_review(phase, p, accepted, sources):
     """Keep the original downstream packet contract and the submitted choice."""
     require(isinstance(p, dict), "expected a packet")
+    if phase == "tally" and "target_rows" in p:
+        return tally_packet(p, sources, tally_targets(accepted["investigation"]))
     if phase == "notice" and "verified_instances" not in p:
         return notice_records(p, sources)
     if phase == "observation" and "evidence_checks" in p:
@@ -145,6 +282,7 @@ def project_review(phase, p, accepted, sources):
         if p.get("verdict") == "PASS_TO_REFLECTION":
             require(all(row["finding"] == "MATCH" for row in p["evidence_checks"]),
                     "cannot pass a disputed quote")
+            check_comparison(result, accepted["investigation"], accepted["tally"])
         return result
     return p
 

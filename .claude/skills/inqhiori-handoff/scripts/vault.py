@@ -10,7 +10,7 @@ import re
 import time
 
 from custody import Journal, Link, REVIEWS, _peer, _receive, _send, _sync, check_forwarded_tally, reconcile
-from handoff import require, scope, same_record as _same, tally_shape
+from handoff import require, scope, same_record as _same, tally_shape, tally_packet
 
 
 def _private(root):
@@ -259,7 +259,8 @@ def _recounts(records, audit):
             require(row["monotonic_ns"] < checked, "early tally screen")
             state = "screened" if screen["data"]["accept"] is True else "denied"
             if state == "screened":
-                require(_same(json.loads(event["output"]), reference), "wrong tally accepted")
+                actual = tally_packet(json.loads(event["output"]), originals, reference["checked_ranges"])
+                require(_same(actual, reference), "wrong tally accepted")
         elif kind == "tally_recorded":
             require(sid is not None and state == "stored" and _same(event["followup"]["tally"], reference)
                     and _same(event["followup"]["packets"], {"investigation": e}), "changed count or E")
@@ -279,7 +280,8 @@ def _recounts(records, audit):
             elif kind == "read_allowed":
                 require(state == "prepared" and sid == event["session"] and before < row["monotonic_ns"],
                         "late recount")
-                tally_shape(reference, {"investigation": e}, event["originals"])
+                originals = event["originals"]
+                tally_shape(reference, {"investigation": e}, originals)
                 state = "read"
             elif kind == "generated":
                 require(state == "loaded" and sid == event["session"], "comparison before E")

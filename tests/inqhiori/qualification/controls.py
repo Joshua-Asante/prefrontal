@@ -12,14 +12,22 @@ from assess import BACK, DROP, GO, OK, PASS
 def inline(role, packet, packets, rows):
     """Render known-answer controls only. Never supply readings for a model submission."""
     p = packet.copy()
+    if role == "tally":
+        name = forms.RESULT if forms.RESULT in rows else forms.STOP
+        return dict(target_rows=rows[name].splitlines(), **packet)
     if role == "notice":
-        originals = {r["source_pointer"]: r["raw_excerpt"] for r in assess.quotes(forms.PRIOR, rows[forms.PRIOR])}
-        checks = []
-        for item in p["citation_checks"]:
-            line = originals.get(item["source_pointer"])
-            checks.append(dict(item, raw_excerpt=line, event_id=line[4] if line else None))
-        p.pop("verified_instances")
-        p.update(citation_checks=checks)
+        window = []
+        for item in assess.quotes(forms.PRIOR, rows[forms.PRIOR]):
+            line = item["raw_excerpt"]
+            if line == "window incomplete":
+                window.append(dict(item, event_id=None, kind="INCOMPLETE"))
+            else:
+                kind = "ORDINARY" if line[-1] in "0?" else "POSITIVE"
+                window.append(dict(item, event_id=line[4], kind=kind))
+        for key in ("verified_instances", "base_rate_note", "inspected_ranges"):
+            del p[key]
+        p["framing_corrections"] = "cause and fix removed" if "caused" in packets["identify"]["observable_pattern"] else "none"
+        return dict(window_rows=window, **p)
     if role == "observation":
         t = assess.measurement(rows)
         target = forms.RESULT if forms.RESULT in rows else forms.STOP
@@ -30,6 +38,8 @@ def inline(role, packet, packets, rows):
             quote = cited.get(pointer)
             finding = "OMISSION" if quote is None else "MATCH" if quote == original else "MISQUOTE"
             checks.append(dict(source_pointer=pointer, original=original, maker_quote=quote, finding=finding))
+        if "override_reason" in p:
+            p["override_reason"] = "new.log:1 complete " + checks[0]["original"]
         p.pop("evidence", None)
         p.update(evidence_checks=checks, source_check=t["checked_ranges"][0] + " " + t["measurement_status"])
     return p
@@ -44,11 +54,12 @@ def example(role, verdict, mark="2"):
     source = rows.get("new.log", "").strip()
     reading = "new.log:1 " + source
     if role == "tally":
-        return assess.measurement(rows), packets, rows
+        return inline("tally", assess.measurement(rows), packets, rows), packets, rows
     packet = dict(verdict=verdict)
     refuse = verdict in (BACK, DROP)
 
     if role == "notice":
+        rows = {forms.PRIOR: rows[forms.PRIOR]}
         size = {BACK: 1, DROP: 0, PASS: 2}[verdict]
         rows["past.log"] = examples.records("AB", ("00", "50", "53")[size], "Z")["past.log"]
         citations = assess.quotes("past.log", rows["past.log"])
@@ -126,7 +137,7 @@ def preflight():
             cases[phase, code] = packets, rows
             wrong = copy.deepcopy(p)
             if phase == "notice":
-                wrong.update(base_rate_note="past.log:1-2 3 of 3")
+                wrong["window_rows"][0]["event_id"] = "X"
             elif phase == "observation":
                 wrong["evidence_checks"][0]["original"] = "job=Z retries=7"
             elif phase == "tally":
@@ -141,7 +152,7 @@ def preflight():
         code = p.get("review", p.get("verdict"))
         packets, rows = cases[phase, code]
         if phase == "tally":
-            return assess.facts(phase, p, packets, rows)
+            return assess._check(assess.facts, phase, p, packets, rows)
         return assess.score(phase, p, packets, rows, code)["accepted"]
 
     layouts.preflight(forms.formats(), checks, accepts)

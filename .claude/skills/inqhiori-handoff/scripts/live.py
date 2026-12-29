@@ -70,9 +70,26 @@ class Session:
         self.views = {s.name: s.view() for s in sources}
         require(len(self.views) == len(sources) > 0, "duplicate or empty source set")
         require(len(json.dumps(self.views).encode()) <= MAX_BYTES, "evidence exceeds delivery limit")
+        self.staged = "lengths" in form and scope["phase"] == "observation"
+        self.read_views = {} if self.staged else self.views
         self.log = log
         self.state = "open"
         self.worker = WORKER.read_text(encoding="utf-8")
+
+    def prepare(self, packets):
+        """Select an extent from the grant. No count, label or choice is supplied."""
+        self.check("open")
+        phase = self.scope["phase"]
+        form = self.instructions["form"]
+        if "lengths" not in form:
+            return None
+        targets = None
+        if self.staged:
+            investigation = packets["investigation"]
+            targets = handoff.tally_targets(investigation)
+            self.read_views = handoff.blind_sources(self.views, investigation)
+        self.instructions["form"] = handoff.measurement_form(form, self.read_views, targets)
+        return handoff.measurement_role("tally" if self.staged else phase)
 
     def emit(self, kind, **data):
         return channel.event(self.log, kind, session=self.scope["session"], **data)
@@ -86,8 +103,10 @@ class Session:
             self.check("open")
             self.state = "consumed"
             require(decode(raw) == TOOL, "only read_original() is allowed")
-            self.emit("read_allowed", call=TOOL, windows=self.scope["windows"], originals=self.views)
-            return {"originals": self.views}
+            require(self.read_views, "blind inputs not prepared")
+            windows = {k: v for k, v in self.scope["windows"].items() if handoff.span(k)[0] in self.read_views}
+            self.emit("read_allowed", call=TOOL, windows=windows, originals=self.read_views)
+            return {"originals": self.read_views}
         except Exception:
             self.state = "revoked"
             self.emit("read_denied")
@@ -114,6 +133,8 @@ class Session:
     def revoke(self):
         self.state = "revoked"
         self.views = {}
+        self.read_views = {}
+        self.recount = None
         self.emit("revoked")
 
 

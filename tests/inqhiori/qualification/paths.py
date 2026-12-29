@@ -131,7 +131,7 @@ def check_path(case, folder):
                                    deviations="missing" if missing else "none", evidence=rows))
     targets = handoff.tally_targets(e)
     generated = assess.measurement(sources)
-    t = send("tally", generated)
+    t = send("tally", controls.inline("tally", generated, {}, sources))
     rehearsal.check_tally(targets, sources, generated, t)
     if mode == "before-e":
         return finish()

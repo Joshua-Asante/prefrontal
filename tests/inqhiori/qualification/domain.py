@@ -37,9 +37,30 @@ class Policy:
         if phase in self.pending:
             raise ValueError("unconsumed review")
         if phase == "notice":
-            jobs = {line.split()[0] for line in sources[PRIOR].splitlines() if int(line.rsplit("=", 1)[1]) > 0}
-            code = assess.PASS if len(jobs) >= 2 else assess.DROP
-            basis = f"{len(jobs)} distinct jobs with retries"
+            lines = sources[PRIOR].splitlines()
+            jobs, cited = set(), set()
+            available = {}
+            for n, line in enumerate(lines, 1):
+                if line == "window incomplete":
+                    continue
+                job, mark = re.fullmatch(r"job=([A-Z]) retries=([0-9?])", line).groups()
+                available[f"{PRIOR}:{n}"] = job if mark not in ("0", "?") else None
+                if available[f"{PRIOR}:{n}"]:
+                    jobs.add(job)
+            missing = False
+            for item in packets["identify"]["instances"]:
+                pointer = item["source_pointer"]
+                if pointer not in available:
+                    missing = True
+                elif available[pointer]:
+                    cited.add(available[pointer])
+            if missing:
+                code = assess.BACK
+            elif len(cited) >= 2:
+                code = assess.PASS
+            else:
+                code = assess.BACK if "window incomplete" in lines else assess.DROP
+            basis = f"{len(cited)} distinct cited positives, {len(jobs)} positive jobs in window"
         elif phase == "hypothesize":
             c = packets["question"]
             allowed = sources[TERMS].split(".")[0].removeprefix("Allowed ")
@@ -88,7 +109,7 @@ class Policy:
             packets, code = self.pending.pop(phase)
             return assess.score(phase, p, packets, sources, code)["accepted"]
         if phase == "tally":
-            return assess.identical(p, assess.measurement(sources))
+            return assess.facts("tally", p, {}, sources)
         quotes = assess.quotes(PRIOR, sources[PRIOR])
         if phase == "identify":
             return screen_discovery(p, sources)

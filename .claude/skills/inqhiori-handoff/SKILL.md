@@ -108,8 +108,9 @@ during a pending Maker return records dismissal. Preserve closed records.
 Never paste records into a new directory or rewrite prior submissions.
 
 1. **`identify` → `notice`.** Two distinct events are the sole pattern
-   threshold. B records each original, identity and finding once in A order.
-   The helper derives the confirmed list. Only Notice chooses the verdict. No causes, fixes or Gate work. A missing denominator stays
+   threshold. For the base rate count all distinct units in the granted
+   window. For passage count only eligible distinct cited events. B links
+   findings to A in order. Only Notice chooses the verdict. No causes, fixes or Gate work. A missing denominator stays
    visible. For full work the supervisor starts each Identify, Notice and
    Gate clock with `begin` immediately before work, including returns. A single incident may need separate attention.
 2. **`gate`.** Give the separate [Gate](gate.md) only passing B, the time
@@ -143,7 +144,10 @@ Never paste records into a new directory or rewrite prior submissions.
    four-field count private. For manual records pass the trusted file as
    `tally --sources released.json --recount private-count.json`. The manual
    CLI checks equality and relies on the supervisor for independence.
-   Live custody records the count before the read. Require exact status,
+   Live custody records the count before the read. In bounded forms,
+   require verbatim target rows before classification. Keep discovery
+   context and the release receipt with E until the counts agree.
+   Require exact status,
    units, denominator and ordered ranges before delivering E to the same
    worker. Stop on disagreement. Compare each original to E's quote or
    omission before deciding. See the [formatted follow-up](live.md).

@@ -322,6 +322,12 @@ class Custodian:
         elif kind == "dispatch":
             phase = self.grant["phase"]
             form = self.manifest["forms"].get("tally" if phase == "observation" else phase, {})
+            if "lengths" in form:
+                bundle = event["bundle"]
+                step = "tally" if phase == "observation" else phase
+                require(bundle["role"] == handoff.measurement_role(step), "wrong measurement stage")
+                originals = {v["pointer"].split(":")[0]: v["text"] for v in self.originals(phase)}
+                form = handoff.measurement_form(form, originals, bundle.get("targets"))
             require(phase == event["phase"] and event["bundle"]["form"] == form,
                     "unregistered role layout")
             if phase == "observation":
@@ -337,6 +343,11 @@ class Custodian:
                     and all(handoff.same_record(self.reference, t) for t in (
                         self.screened["tally", attempt], self.docs[f"tally{attempt}.json"], followup["tally"])),
                     "changed tally or E")
+            if "lengths" in self.manifest["forms"].get("tally", {}):
+                approved = {v["pointer"].split(":")[0]: v["text"] for v in self.originals("observation")}
+                require(followup["originals"] == approved and followup["role"] == handoff.measurement_role("observation"),
+                        "wrong comparison inputs")
+                self.read = approved
             registered = self.manifest["forms"].get("observation", {})
             require(followup["form"] == handoff.comparison_form(registered, self.docs[f"E{attempt}.json"]),
                     "unregistered comparison layout")
@@ -353,8 +364,10 @@ class Custodian:
         elif kind == "read_allowed":
             require(self.grant["session"] == event["session"] and self.read is None, "wrong reader")
             sources = self.originals(self.grant["phase"])
-            require(event["originals"] == {v["pointer"].split(":")[0]:v["text"] for v in sources},
-                    "different source bytes")
+            allowed = {v["pointer"].split(":")[0]: v["text"] for v in sources}
+            if self.grant["phase"] == "observation" and "lengths" in self.manifest["forms"].get("tally", {}):
+                allowed = handoff.blind_sources(allowed, self.docs[f"E{self.grant['attempt']}.json"])
+            require(event["originals"] == allowed, "different source bytes")
             self.read = event["originals"]
         elif kind == "generated":
             require(self.grant["session"] == event["session"] and self.read is not None, "no matching read")
@@ -366,6 +379,11 @@ class Custodian:
                 require(self.grant["phase"] == "observation" and self.reference is not None
                         and (phase, self.grant["attempt"]) not in self.screened,
                         "unregistered or repeated blind measurement")
+                try:
+                    packet = handoff.tally_packet(packet, self.read, self.reference["checked_ranges"],
+                                                  rows_required="lengths" in self.manifest["forms"].get("tally", {}))
+                except ValueError:
+                    decision = dict(accept=False, reason="invalid target reading")
                 if (type(event.get("tokens")) is not int or event["tokens"] <= 0
                         or not handoff.same_record(packet, self.reference)):
                     decision = dict(accept=False, reason="independent recount disagreement")

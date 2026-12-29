@@ -180,9 +180,11 @@ replies stay unchanged.
 ### Notice and Observation comparison
 
 Use the 12 exposed inputs per role, preserving original indices, packets,
-sources and expected decisions. Do not change the tally form or the
-Observation role text. Check the blind dispatch against the archived
-dispatch before comparing post-tally answers. A failed count still
+sources and expected decisions. The 773d834 comparison held the
+Observation tally form and role constant. For the new measurement
+experiment, record the revised blind dispatch separately. Before E
+give only the terms, authorized target and permission. Check the
+target transcription and the four tally fields before comparison. A failed count still
 occupies one of the twelve slots. Report contrasting pairs separately
 from pairs whose correct decision is unchanged.
 
@@ -192,3 +194,13 @@ and identity once. A wrong assertion of eligibility still fails the
 source check even when the quote is accurate. Observation must transcribe
 each original and the corresponding Maker quote or absence before
 deciding. Report wrong proposed advances even if a screen rejects them.
+
+In the bounded census form, the Checker transcribes every discovery row
+and classifies its unit, then submits a finding for each Maker citation.
+Report exact row and finding agreement separately from the clerk-rendered
+frequency. Do not give the model credit for calculating rendered counts.
+Use the ordered target rows only to check the blind read. The committed
+tally still contains exactly the four fields the Checker supplied.
+Retain failed transcriptions, the independent count, the generated
+tally and any refusal. Group identical initial prompts and grants when
+reporting blind results. Keep the raw answer even on a blocked proposal.

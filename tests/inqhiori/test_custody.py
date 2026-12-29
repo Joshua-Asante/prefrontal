@@ -242,8 +242,9 @@ def count_session(api, policy, *, reference=True):
     c = api.custody.Custodian(**policy, recount=recount if reference else None,
                               judge=lambda *_: dict(expected="PASS_TO_REFLECTION", basis="complete"))
     c.auth = {"permission": "RELEASE", "authorization_id": "fixture"}
+    c.docs["authorization.json"] = c.auth
     c.result = {"source": dict(pointer="z:1-1", version="v2", text="job=X retries=7")}
-    c.docs.update({"plan.json": {"results_pointer": "z:1-1"}, "release.json": {"first_access_at": "instant"}})
+    c.docs.update({"plan.json": {"results_pointer": "z:1-1", "terms_pointer": "t:1-1"}, "release.json": {"first_access_at": "instant"}})
     raw = dict(execution="COMPLETE", deviations="none", evidence=[dict(source_pointer="z:1",
                raw_excerpt="job=X retries=7")])
     c.screened["investigation", 1] = raw
@@ -344,3 +345,40 @@ def test_forward_final_count_across_distinct_return_cycles(api):
         for changed in (first, dict(second, denominator=True)):
             with pytest.raises(ValueError, match="changed downstream"):
                 check(name, dict(blind_tally=changed), docs)
+
+
+@pytest.mark.parametrize("issue", ["none", "early_context", "mistranscribed", "no_reading", "wrong_context"])
+def test_staged_measurement_and_replay(api, policy, issue):
+    import vault
+    policy["forms"]["tally"] = dict(instruction="read", lengths={"1": "grammar"})
+    c, event, document, bundle, full = count_session(api, policy)
+    e = c.docs["E1.json"]
+    bundle.update(role=api.handoff.measurement_role("tally"), form=dict(instruction="read", grammar="grammar"))
+    event("dispatch", phase="observation", bundle=bundle)
+    blind = api.handoff.blind_sources(full, e)
+    assert set(blind) == {"z", "t", "custody.authorization"} and {"a", "custody.release"} <= full.keys()
+    if issue == "early_context":
+        with pytest.raises(ValueError, match="source bytes"):
+            event("read_allowed", session="independent", originals=full)
+        return
+    event("read_allowed", session="independent", originals=blind)
+    t = dict(measurement_status="MEASURED", observed={"retries": 7}, denominator=1, checked_ranges=["z:1-1"])
+    answer = dict(target_rows=[blind["z"]], **t)
+    if issue in ("mistranscribed", "no_reading"):
+        answer = t if issue == "no_reading" else dict(answer, target_rows=["job=X retries=0"])
+        with pytest.raises(ValueError, match="screening stopped"):
+            event("generated", session="independent", output=json.dumps(answer), tokens=32, stage="tally")
+        return
+    assert event("generated", session="independent", output=json.dumps(answer), tokens=32, stage="tally") == t
+    document("tally1.json", t)
+    follow = dict(form={}, packets={"investigation": e}, tally=t, originals=full,
+                  role=api.handoff.measurement_role("observation"))
+    if issue == "wrong_context":
+        with pytest.raises(ValueError, match="comparison inputs"):
+            event("tally_recorded", followup=dict(follow, originals=blind))
+        return
+    event("tally_recorded", followup=follow)
+    event("packet_loaded")
+    event("revoked", session="independent")
+    read = api.custody.Journal.read
+    vault._recounts(read(c.archive.directory), read(c.audit.directory))

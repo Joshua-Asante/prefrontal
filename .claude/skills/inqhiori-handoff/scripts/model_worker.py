@@ -108,6 +108,7 @@ def main():
     answer()
     if "targets" in data:
         data.update(json.loads(input()))
+        role = data.pop("role", role)
         send({"loaded": True})
         if input() != "compare":
             raise ValueError("missing comparison signal")

@@ -31,9 +31,11 @@ The worker then returns JSON. The supervisor alone owns state transitions.
   result. Supply a separate stop original for a withheld or unperformed
   run. Observation and Integrate can read the original authorization and
   release receipts under `custody.authorization` and `custody.release`
-  when present. Observation receives its targets first. Only after a
-  recorded tally does the same session get E and its own tally, with no
-  second grant. A return gets a fresh worker.
+  when present. In a bounded tally session the single tool returns only
+  the target, terms and permission. After exact agreement with the private
+  count the same session gets E, the committed tally, approved discovery
+  context and receipts together. The custodian checks the two deliveries
+  against the grant. A return gets a fresh worker.
 - Check each accepted packet for instructions, reasoning leaks and
   unsupported facts before continuing. Never edit a rejected reply into a
   pass. A failed dispatch closes the inquiry. On lost state, interrupted
@@ -228,14 +230,32 @@ Use `{count}` for a nonnegative count or unknown within a string and
 `@denominator` for an integer or the JSON string "unknown". Counts have up
 to nine digits by default. For a small census use a bound like `{count3}`
 for zero through three or unknown. Compute distinct units and check the
-actual window against originals independently. `layouts.notice_variants`
-uses one entry per A citation with its pointer, quote, event ID and finding.
-Use `@nullable:` before a string layout when JSON null is also possible.
-The clerk checks quotes, derives the retained list only from CONFIRMED
-and CORRECTED entries and preserves the submitted verdict. The source
-screen must also check actual eligibility and identity, even on dropped
-items. Two separate events are still required. Use a separate form or
-unrestricted JSON for another citation count.
+actual window against originals independently. Use `@nullable:` before
+a string layout that permits JSON null.
+
+For small single-source censuses starting at line one, register layouts
+by the number of granted lines. The first field is `window_rows` for Notice
+or `target_rows` for the blind tally. Use a common prefix for all decisions
+or measurement states of a given length. Only the extent may select a
+layout. Never use a private answer to choose the grammar. Use unrestricted
+JSON for other grants or domains that cannot be represented exactly.
+
+In Notice, each window row carries source_pointer, raw_excerpt, event_id
+and kind. Count distinct POSITIVE IDs over all distinct POSITIVE and
+ORDINARY IDs. A final INCOMPLETE marker carries a null ID and makes the
+denominator unknown. Only cited, distinct positive events count toward
+passage. The clerk checks the lines and links the ordered findings by
+pointer. It renders the base rate and changed pointers. The domain
+screen independently checks identities, meaning, coverage and neutral
+wording. Preserve and grade the raw choice even when inconsistent.
+For unrestricted citations, `layouts.notice_variants` retains inline
+evidence on each check.
+
+In Observation, `target_rows` contains each exact target line in order.
+Keep this transcription in the generated event. Check it against the
+approved original and store only the four submitted tally fields. The
+custodian and archive reconcile this projection with the independent
+count. Disagreement ends the attempt with E withheld.
 
 For a short single target with one full line per record, the formatted
 Observation follow-up uses `evidence_checks`. In target order give each
@@ -248,8 +268,11 @@ for audit. For longer runs or multiple targets use the unrestricted F
 in [Observation](observation.md) with the same independent comparison.
 Only after the blind count agrees do the controller and custodian select
 the registered comparison form using E's execution label. Include both
-override fields only for a VALID passage over INVALID. No reference answer
-selects a form.
+override fields only for a VALID passage over INVALID. The reason must
+cite the decisive pointer and line. The domain screen checks its substance.
+For a single nonnegative count with a registered positive, zero and
+missing rule the clerk also checks the action against the tally.
+The source screen must independently check that rule against the terms.
 
 Place the same evidence fields in the same order with identical slots
 before every applicable decision for a source. The compiler compares the

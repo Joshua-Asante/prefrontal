@@ -160,3 +160,14 @@ Use the previous 4B run as the historical control. Keep the original
 tally prompt and independent count. Track wrong proposed advances before
 screening, including deliberate faults. The exposed cases are for
 development only. Fresh qualification and real data remain on hold.
+
+## Measurement corrections
+
+Joshua, 2026-12-29, on the recommendations following the review of 773d834
+
+> proceed with these recommended fixes
+
+Separate the full-window base rate from the citation threshold, record
+blind target lines before classification and check interpretation and
+overrides separately. Repeat the exposed development comparison on
+the same 4B model. Keep fresh qualification and real data on hold.
