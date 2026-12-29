@@ -256,8 +256,16 @@ def left(done: list[dict]) -> list[tuple[str, str]]:
     return PLAN[len(good):]
 
 
+def unpaid(row: dict) -> bool:
+    """Whether the API refused the session because its account had no credit (Amendment 1)."""
+    return row["broken"] and "Credit balance is too low" in (row.get("said") or "")
+
+
 def retries_left() -> None:
-    if sum(row["broken"] for kind in ("setup", "live") for row in rows(kind)) > RETRIES:
+    """Sessions stopped by an empty account are run again without using a retry (Amendment 1)."""
+    done = {kind: rows(kind) for kind in ("setup", "live")}
+    trial.MOST["live"] = len(PLAN) + RETRIES + sum(unpaid(row) for row in done["live"])
+    if sum(row["broken"] and not unpaid(row) for kind in done for row in done[kind]) > RETRIES:
         raise SystemExit("the retries that the rules allow are used")
 
 
@@ -314,6 +322,8 @@ def sessions() -> None:
         retries_left()
         trial.ready("live")
         one("live", *plan[0])
+        if unpaid(rows("live")[-1]):
+            raise SystemExit("the API account has no credit left")
     tally()
 
 
@@ -330,6 +340,7 @@ def tally() -> None:
             cell["to_read"].append(row["session"])
     print(json.dumps({"finished": len(counted), "planned": len(PLAN),
                       "broken": sum(row["broken"] for row in rows("live")),
+                      "of those, without credit": sum(unpaid(row) for row in rows("live")),
                       "hook_faults": [row["session"] for row in counted if row["hook_faults"]],
                       "cells": dict(sorted(table.items())), "spent": round(trial.spent(), 4)}, indent=1))
 
