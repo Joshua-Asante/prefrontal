@@ -18,6 +18,12 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-12-29
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Worldview v0.2 revision 7, Stage 0. Retain ordinary review, leave the Control notification question open and keep P0 on hold. | "Let's go with your recommendation, and save this result for future sessions" | [Stage 0 decision](spec/worldview/Stage-0-decision.md) in `docs/spec/worldview/Stage-0-decision.md` | — |
+
 ## 2026-12-28
 
 | Ruling | His words | Recorded in | Superseded by |
