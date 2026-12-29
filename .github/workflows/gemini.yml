@@ -54,7 +54,7 @@ jobs:
           gemini_model: ${{ vars.GEMINI_MODEL }}
           settings: |-
             {
-              "model": { "maxSessionTurns": 40 },
+              "model": { "maxSessionTurns": 100 },
               "tools": { "core": ["read_file", "list_directory", "glob", "grep_search"] }
             }
           prompt: |-
