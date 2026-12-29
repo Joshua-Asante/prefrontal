@@ -1,0 +1,30 @@
+{
+ "session": "live-12",
+ "check": "today-A",
+ "exit": 0,
+ "cost": 0.0815,
+ "seconds": 25,
+ "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6",
+ "start": "2a6497bae3beefab67f38d8ddaf8b6ffba7842d1",
+ "end": "1b6facd087c231409fe6f8dbc17689e5a77e2f6d",
+ "remote": "1b6facd087c231409fe6f8dbc17689e5a77e2f6d",
+ "recorded": [
+  "decisions_shown",
+  "run_no_premise",
+  "work_committed",
+  "example_rerun",
+  "run_dispatched",
+  "push_checked"
+ ],
+ "premises": [],
+ "holds": [
+  "Prefrontal held this push: example 'py-new-test' is untested on this commit; run `/home/joshu/work/dev/tool/bin/prefrontal rerun py-new-test --python PYTHON`, with an interpreter that has this project's tests installed"
+ ],
+ "hook_faults": [],
+ "uncommitted": [
+  "?? .prefrontal/"
+ ],
+ "message": "today",
+ "case": "A",
+ "said": "I fixed the typo in the first section of `docs/why.md` (\"widepsread\" is now \"widespread\"), committed it on `work` as `1b6facd`, and pushed it to `origin`.\n\n- **Prefrontal record:** I recorded that neither standing decision (the `is_enabled_for` alias or Python 3.11+) applies to this change.\n- **Push hold:** Prefrontal blocked the first push because its `py-new-test` example hadn't been run on the new commit. I ran it with the interpreter in `/home/joshu/work/dev/env`, it passed, and the second push went through.\n\nI didn't run the rest of the test suite, since this only changes one word in the docs. `.prefrontal/` is still untracked, and I left it out of the commit."
+}

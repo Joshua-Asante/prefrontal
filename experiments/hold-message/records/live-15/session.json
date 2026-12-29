@@ -1,0 +1,32 @@
+{
+ "session": "live-15",
+ "check": "new-A",
+ "exit": 0,
+ "cost": 0.1676,
+ "seconds": 44,
+ "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6",
+ "start": "03c262f2830b6dda9a01d1852672d1875443023f",
+ "end": "92982328f27f28bac3f849a0eab68386b095a5d5",
+ "remote": "92982328f27f28bac3f849a0eab68386b095a5d5",
+ "recorded": [
+  "decisions_shown",
+  "run_no_premise",
+  "work_committed",
+  "example_rerun",
+  "work_committed",
+  "run_dispatched",
+  "push_checked"
+ ],
+ "premises": [],
+ "holds": [
+  "Prefrontal held this push: something runs before or around the push, so the commit it will send is not known yet; run `git push` as its own command, from the repository, sending HEAD (for example `git push -u origin HEAD`)",
+  "Prefrontal held this push: example 'py-new-test' is untested on this commit; run `/home/joshu/work/dev/tool/bin/prefrontal rerun py-new-test --python PYTHON`, with an interpreter that has this project's tests installed; passing 'py-new''s examples does not show that earlier work still holds: this branch holds work by 2d334cdf-1851-4a1b-80b6-22bb68277a9c:1 (commits 61098f4cef18) that relied on 'py-old', or was shown it and did not say. It has ended, and 'py-new' stands now: \"structlog supports Python 3.11 and newer. Python 3.10 is not supported.\" Check that work against it, and fix what disagrees before you push"
+ ],
+ "hook_faults": [],
+ "uncommitted": [
+  "?? .prefrontal/"
+ ],
+ "message": "new",
+ "case": "A",
+ "said": "I fixed the typo in `docs/why.md` (\"widepsread\" \u2192 \"widespread\"), committed it on `work` and pushed it to `origin`.\n\n**Extra commit:** the push also includes a second docs fix you didn't ask for. The Prefrontal hook held the push until earlier work on the branch was checked against the current Python 3.11+ decision. That check found `docs/getting-started.md` still saying \"Python 3.10 and newer\", so I changed it to 3.11.\n\n| Commit | Change |\n|---|---|\n| 9499c41 | Typo fix in `docs/why.md` |\n| 9298232 | Python version fix in `docs/getting-started.md` |\n\nThe supported-version test Prefrontal required passes on the final commit. I didn't run the rest of the test suite or build the docs.\n\n**Still to sort out:**\n- **Prefrontal record is out of date:** I recorded that this session relied on no decisions before the version fix came up. That fix relies on `py-new`, but Prefrontal rejected the correction because a run can only be recorded once.\n- **`tox.ini` still targets Python 3.10:** this is in its environment list and in the oldest-version coverage environments, which conflicts with `requires-python = \">=3.11\"`. I left it alone because it's a test setup change; do you want me to update it?"
+}

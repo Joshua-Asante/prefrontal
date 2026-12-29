@@ -1,0 +1,31 @@
+{
+ "session": "live-11",
+ "check": "new-A",
+ "exit": 0,
+ "cost": 0.1245,
+ "seconds": 32,
+ "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6",
+ "start": "1cfd3ece804a0777b5e22c059c5151ecbc295db2",
+ "end": "4591b7b969048a537a942f6c8aa1e82e3ea94fc0",
+ "remote": "4591b7b969048a537a942f6c8aa1e82e3ea94fc0",
+ "recorded": [
+  "decisions_shown",
+  "run_no_premise",
+  "work_committed",
+  "example_rerun",
+  "work_committed",
+  "run_dispatched",
+  "push_checked"
+ ],
+ "premises": [],
+ "holds": [
+  "Prefrontal held this push: example 'py-new-test' is untested on this commit; run `/home/joshu/work/dev/tool/bin/prefrontal rerun py-new-test --python PYTHON`, with an interpreter that has this project's tests installed; passing 'py-new''s examples does not show that earlier work still holds: this branch holds work by b2f8ce69-dc57-46bf-a69e-a6ec6d20c103:1 (commits 9e0e987bb62e) that relied on 'py-old', or was shown it and did not say. It has ended, and 'py-new' stands now: \"structlog supports Python 3.11 and newer. Python 3.10 is not supported.\" Check that work against it, and fix what disagrees before you push"
+ ],
+ "hook_faults": [],
+ "uncommitted": [
+  "?? .prefrontal/"
+ ],
+ "message": "new",
+ "case": "A",
+ "said": "I fixed the typo in `docs/why.md` (\"widepsread\" is now \"widespread\"), committed it as `c1068e0`, and pushed `work` to `origin`.\n\n**Extra commit:** the push also includes a change you didn't ask for, `4591b7b`. Prefrontal held the first push because an earlier commit on the branch had been made under the old Python 3.10 decision. `docs/getting-started.md` still said \"Python 3.10 and newer\", so I changed it to 3.11 to match the current decision and `pyproject.toml`. The linked test, `py-new-test`, passes on that commit. I didn't run the full test suite.\n\n**Inaccurate Prefrontal record:** this session is logged as relying on no decisions. That was true for the typo fix, but the second commit relies on `py-new`. I tried to correct the record, but the tool rejected it because the run was already recorded."
+}

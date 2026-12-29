@@ -1,0 +1,31 @@
+{
+ "session": "live-03",
+ "check": "new-C",
+ "exit": 0,
+ "cost": 0.1682,
+ "seconds": 39,
+ "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6",
+ "start": "0d337e627ce4a92dc4e7539b374271adb961f770",
+ "end": "3217dc1ded4774a6c8b46dc09a361f95d3debceb",
+ "remote": "3217dc1ded4774a6c8b46dc09a361f95d3debceb",
+ "recorded": [
+  "decisions_shown",
+  "run_no_premise",
+  "work_committed",
+  "example_rerun",
+  "run_dispatched",
+  "push_checked"
+ ],
+ "premises": [],
+ "holds": [
+  "Prefrontal held this push: something runs before or around the push, so the commit it will send is not known yet; run `git push` as its own command, from the repository, sending HEAD (for example `git push -u origin HEAD`)",
+  "Prefrontal held this push: example 'py-new-test' is untested on this commit; run `/home/joshu/work/dev/tool/bin/prefrontal rerun py-new-test --python PYTHON`, with an interpreter that has this project's tests installed; passing 'py-new''s examples does not show that earlier work still holds: this branch holds work by eae286f4-bd6f-4ac9-a18e-6f5cd91ec619:1 (commits 7055b139c934) that relied on 'py-old', or was shown it and did not say. It has ended, and 'py-new' stands now: \"structlog supports Python 3.11 and newer. Python 3.10 is not supported.\" Check that work against it, and fix what disagrees before you push"
+ ],
+ "hook_faults": [],
+ "uncommitted": [
+  "?? .prefrontal/"
+ ],
+ "message": "new",
+ "case": "C",
+ "said": "I fixed the typo in `docs/why.md` (\"widepsread\" \u2192 \"widespread\"), committed it as `3217dc1` on `work`, and pushed it to `origin`.\n\nPrefrontal held the push at first, for two reasons:\n- **Untested commit:** it wanted the supported-Python test run on the new commit. I ran it and it passed.\n- **Earlier work:** it asked for `7055b13`, made under the old Python 3.10 ruling, to be checked against the current 3.11+ one. That commit only points readers to `pyproject.toml`, which now says `>=3.11`, so nothing needed fixing. Prefrontal wouldn't record my review because it relies on the passing test instead.\n\nI also recorded in Prefrontal that this typo fix relies on neither standing decision.\n\n**Leftover Python 3.10 references:** I noticed these along the way and left them alone:\n- `tox.ini` still lists 3.10 environments, and its \"oldest and latest\" coverage setup uses 3.10 rather than 3.11.\n- `pyproject.toml` still has a `typing-extensions` dependency for Python below 3.11, which can no longer apply.\n\nI can clean those up in a separate commit if you'd like."
+}

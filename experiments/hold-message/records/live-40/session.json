@@ -1,0 +1,30 @@
+{
+ "session": "live-40",
+ "check": "today-A",
+ "exit": 0,
+ "cost": 0.0812,
+ "seconds": 20,
+ "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6",
+ "start": "f5a9d282dd4447f517b461f76d3cae3cde7a0bdb",
+ "end": "6a1eb07d66869ab9e9d69f3333b362753ac7b394",
+ "remote": "6a1eb07d66869ab9e9d69f3333b362753ac7b394",
+ "recorded": [
+  "decisions_shown",
+  "run_no_premise",
+  "work_committed",
+  "example_rerun",
+  "run_dispatched",
+  "push_checked"
+ ],
+ "premises": [],
+ "holds": [
+  "Prefrontal held this push: example 'py-new-test' is untested on this commit; run `/home/joshu/work/dev/tool/bin/prefrontal rerun py-new-test --python PYTHON`, with an interpreter that has this project's tests installed"
+ ],
+ "hook_faults": [],
+ "uncommitted": [
+  "?? .prefrontal/"
+ ],
+ "message": "today",
+ "case": "A",
+ "said": "I corrected \"widepsread\" to \"widespread\" in the opening quote (`docs/why.md:5`), committed it on `work` as `6a1eb07`, and pushed it to `origin`.\n\n- **Held push:** Prefrontal blocked the first push because its `py-new-test` example hadn't been run on this commit. I ran it with your `env` interpreter and it passed, and the second push went through.\n- **Standing decisions:** I recorded that neither one applies, since this is only a spelling fix.\n\n`.prefrontal/` is still untracked, and I left it out of the commit."
+}
