@@ -2,7 +2,7 @@
 
 **Status: approved by Joshua on 2026-12-28.** Asked "Approve the hold message test with its $12 limit?", he
 chose "Approve as drafted" ([goals.md](../../docs/goals.md), goal 4). Registered by the merge of the pull
-request that adds this file. Sections 2 to 5 do not change after that.
+request that adds this file. Sections 2 to 5 do not change after that, except as Amendment 1, at the end, says.
 **Method:** [The Order v8](../../docs/methods/the-order-v8-2026-12-18.md).
 
 ## 1. What it decides
@@ -75,3 +75,22 @@ If both messages worked equally well one time in four, 12 or more of 16 would co
 - One library, one model, one unrelated task, and changes that we planted. Case A is the one that gave us the idea.
 - Not whether Prefrontal beats having no Prefrontal. Both groups get a hold.
 - Not whether agents notice outdated work that was never recorded as relying on the decision.
+
+## Amendment 1 (2026-12-29, after 25 counted sessions)
+
+**Mid-test, without the scores.** Asked "Finish the last 13 sessions by amending the retry rule?", Joshua
+chose "Amend and finish (add credit)", the recommended option. Nobody had read the scores or transcripts of the finished counted sessions.
+Everything not named here stands.
+
+**What happened.** The API account behind the test's key ran out of credit during `live-26`. The runner tried
+the same place in the plan again four times, and the API refused each one within about a second. That made five
+broken sessions, one more than section 5 allows, so the runner stopped.
+
+**What changes, for section 5's retry limit only:**
+
+- A session that the API stops with "Credit balance is too low" is run again in its place and uses no retry. The five
+  so far are `live-26` to `live-30`. Any other broken session still uses one of the four.
+- The runner now stops at the first such session, instead of trying again.
+- The remaining 13 sessions run in the order already fixed, under the same $12 limit and deadline.
+
+**How it is reported.** All five are listed with the result. `live-26` had begun work before it was stopped, and is not scored.

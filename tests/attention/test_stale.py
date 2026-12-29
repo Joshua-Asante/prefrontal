@@ -219,7 +219,7 @@ def test_a_malformed_setup_is_refused(body, message):
         stale.check_next(entries, stale.RUN_SETUP, body)
 
 
-def test_a_run_is_set_up_once():
+def test_a_setup_that_adds_nothing_is_refused():
     entries: list[dict] = []
     premise(entries, "p", "claim")
     setup(entries, "run", ["p"])

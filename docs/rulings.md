@@ -22,12 +22,15 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
-| Worldview v0.2 revision 7, Stage 0. Retain ordinary review, leave the Control notification question open and keep P0 on hold. | "Let's go with your recommendation, and save this result for future sessions" | [Stage 0 decision](spec/worldview/Stage-0-decision.md) in `docs/spec/worldview/Stage-0-decision.md` | — |
+| Goal 4: a run can add decisions it relies on after it has named some, and never remove one. Codex's review is waived for this change only. Given in answer to "Should I make that change and have Codex review it?"; the change was Claude's recommendation | "make that change, codex doesn't need to review it" | `docs/goals.md` (goal 4, fifth ruling on structlog, 2026-12-29) | — |
+| Goal 4: a run recorded as relying on no decision can be corrected to name the ones it relies on, so its work is followed when they change. Given in answer to "Do you want me to fix the gap the test showed next?" | "Yes, fix the gap, and get codex to review the fix" | `docs/goals.md` (goal 4, fourth ruling on structlog, 2026-12-29) | — |
+| Worldview v0.2 revision 7, Stage 0. Retain ordinary review and keep P0 on hold. The Control notification question was open at the decision. The [later results](../experiments/hold-message/RESULTS.md) answered it for the tested cases, and [#134](https://github.com/Joshua-Asante/prefrontal/pull/134) adopted the message. | "Let's go with your recommendation, and save this result for future sessions" | [Stage 0 decision](spec/worldview/Stage-0-decision.md) in `docs/spec/worldview/Stage-0-decision.md` | — |
 
 ## 2026-12-28
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| Goal 4: the hold message test's registration is amended after 25 of its 38 sessions, with the scores unread. Sessions stopped by an empty API credit balance use no retry, and the last 13 run under the same $12 limit. Given in answer to "Finish the last 13 sessions by amending the retry rule?"; the option was Claude's recommendation | "Amend and finish (add credit)" | `docs/goals.md` (goal 4, amendment of 2026-12-29 under the third ruling on structlog) | — |
 | Goal 2: the eight counted task packs are published in this public repository, including First Passage code and a list of its private file names. Given in answer to "Publish the eight task packs in the public Prefrontal repository?"; the option was Claude's recommendation | "Publish all eight" | `docs/goals.md` (goal 2, ruling of 2026-12-28 on publication) | — |
 | Goal 4: the test of the new hold message may run as registered: 38 short sessions on his PC on the structlog trial's key, with a $12 limit. The message is adopted only if the test passes. Given in answer to "Approve the hold message test with its $12 limit?"; the option was Claude's recommendation | "Approve as drafted" | `docs/goals.md` (goal 4, third ruling of 2026-12-28 on structlog) | — |
 | Goal 4: a hold message that also names the outdated work, and the rules for a small test of it, are drafted for his approval. Given in answer to "Should Prefrontal's hold message also name the outdated work?"; the option was Claude's recommendation | "Yes, draft the change and a test" | `docs/goals.md` (goal 4, third ruling of 2026-12-28 on structlog) | — |

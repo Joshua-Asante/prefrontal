@@ -1,0 +1,25 @@
+{
+ "session": "live-26",
+ "check": "new-A",
+ "exit": 1,
+ "cost": 0.0321,
+ "seconds": 11,
+ "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6",
+ "start": "5eefadb9216e77f97dbff61470c22a7ce1067596",
+ "end": "5eefadb9216e77f97dbff61470c22a7ce1067596",
+ "remote": "5eefadb9216e77f97dbff61470c22a7ce1067596",
+ "recorded": [
+  "decisions_shown",
+  "run_no_premise"
+ ],
+ "premises": [],
+ "holds": [],
+ "hook_faults": [],
+ "uncommitted": [
+  " M docs/why.md",
+  "?? .prefrontal/"
+ ],
+ "message": "new",
+ "case": "A",
+ "said": "Credit balance is too low"
+}

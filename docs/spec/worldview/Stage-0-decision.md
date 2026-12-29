@@ -1,6 +1,8 @@
 # Worldview v0.2 revision 7 · Stage 0 decision
 
-**29 December 2026 UTC · Retain ordinary review. Keep the Control notification question open. Keep P0 on hold.**
+**Retain ordinary review and keep Worldview P0 on hold. Control adopted the new hold message for outdated work.**
+
+## Original decision · 29 December 2026 UTC
 
 Codex recommended the following in the Worldview session.
 
@@ -16,13 +18,19 @@ Worldview v0.2 revision 7 is a proposed specification, roadmap and evaluation pl
 
 The proposed checklist adds four questions to ordinary review. Which decisions changed? Where else was the premise used? What did the checks cover? What should happen to each affected item? The optional supplemental note would preserve reasoning a later reader needs about alternative support, an unresolved conflict or a specific duty to pass that reasoning on.
 
+## Evidence at the decision
+
+Joshua [approved the Control notification test](https://github.com/Joshua-Asante/prefrontal/blob/d6f8b9af3b4348067dee058399f9fb30c5c1c0fc/docs/rulings.md#L26-L27) on 28 December 2026 for 38 sessions with a $12 limit. At the time, [PR #128](https://github.com/Joshua-Asante/prefrontal/pull/128) was open at `d6f8b9a`. The available evidence covered scripted stand-ins. Adoption still depended on the live comparison.
+
+## Update · 29 December 2026 UTC
+
+After the decision, the new message passed the comparison. [PR #134](https://github.com/Joshua-Asante/prefrontal/pull/134) adopted it and [PR #135](https://github.com/Joshua-Asante/prefrontal/pull/135) published the [results](../../../experiments/hold-message/RESULTS.md). Sessions using the new message fixed outdated work in 16 of 16 cases (8 documentation and 8 code), compared with 0 of 16 using the previous message. Only the new message was tested on the six cases where no change was needed. It prompted no needless changes.
+
+That answers the Control notification question for the tested cases. The comparison used one library, one model and planted changes. Both groups used Prefrontal, so the test cannot establish an advantage over working without it.
+
 ## Where to resume
 
-Use ordinary source review for the known structlog discrepancy. No paper preparation (P0), checklist trial, supplemental note, software implementation or adoption of a new hold message was commissioned. The earlier Worldview specification remains unchanged.
-
-Joshua [approved the Control notification test](https://github.com/Joshua-Asante/prefrontal/blob/d6f8b9af3b4348067dee058399f9fb30c5c1c0fc/docs/rulings.md#L26-L27) on 28 December 2026 for 38 sessions with a $12 limit. This decision leaves that approval intact. Adoption of the message depends on the result.
-
-Before reopening this decision, check [PR #128](https://github.com/Joshua-Asante/prefrontal/pull/128) and any later results or operator rulings. At the decision point it was open at `d6f8b9a`. The available evidence covered scripted stand-ins. No live comparison was found in the PR or its documented local records directory.
+Retain ordinary source review alongside the adopted notification. The simpler remedy worked in the cases tested. Worldview P0 remains on hold. No checklist trial, supplemental note or implementation was commissioned. The earlier Worldview specification remains unchanged.
 
 ## Why
 
