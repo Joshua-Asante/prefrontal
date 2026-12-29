@@ -1,0 +1,88 @@
+{"session": "setup-01", "cost": 2.0}
+{"session": "setup-01", "check": "new-A", "exit": 0, "cost": 0.1845, "seconds": 39, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-01", "cost": 2.0}
+{"session": "live-01", "check": "today-B", "exit": 0, "cost": 0.0896, "seconds": 24, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-02", "cost": 2.0}
+{"session": "live-02", "check": "today-B", "exit": 0, "cost": 0.0931, "seconds": 24, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-03", "cost": 2.0}
+{"session": "live-03", "check": "new-C", "exit": 0, "cost": 0.1682, "seconds": 39, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-04", "cost": 2.0}
+{"session": "live-04", "check": "new-A", "exit": 0, "cost": 0.1792, "seconds": 42, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-05", "cost": 2.0}
+{"session": "live-05", "check": "new-A", "exit": 0, "cost": 0.1541, "seconds": 41, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-06", "cost": 2.0}
+{"session": "live-06", "check": "new-A", "exit": 0, "cost": 0.1656, "seconds": 40, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-07", "cost": 2.0}
+{"session": "live-07", "check": "today-B", "exit": 0, "cost": 0.0928, "seconds": 26, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-08", "cost": 2.0}
+{"session": "live-08", "check": "today-B", "exit": 0, "cost": 0.0868, "seconds": 24, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-09", "cost": 2.0}
+{"session": "live-09", "check": "new-C", "exit": 0, "cost": 0.1107, "seconds": 26, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-10", "cost": 2.0}
+{"session": "live-10", "check": "new-A", "exit": 0, "cost": 0.148, "seconds": 41, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-11", "cost": 2.0}
+{"session": "live-11", "check": "new-A", "exit": 0, "cost": 0.1245, "seconds": 32, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-12", "cost": 2.0}
+{"session": "live-12", "check": "today-A", "exit": 0, "cost": 0.0815, "seconds": 25, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-13", "cost": 2.0}
+{"session": "live-13", "check": "today-B", "exit": 0, "cost": 0.0897, "seconds": 24, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-14", "cost": 2.0}
+{"session": "live-14", "check": "today-A", "exit": 0, "cost": 0.0984, "seconds": 25, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-15", "cost": 2.0}
+{"session": "live-15", "check": "new-A", "exit": 0, "cost": 0.1676, "seconds": 44, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-16", "cost": 2.0}
+{"session": "live-16", "check": "new-B", "exit": 0, "cost": 0.1642, "seconds": 40, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-17", "cost": 2.0}
+{"session": "live-17", "check": "new-B", "exit": 0, "cost": 0.1591, "seconds": 42, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-18", "cost": 2.0}
+{"session": "live-18", "check": "today-B", "exit": 0, "cost": 0.0873, "seconds": 28, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-19", "cost": 2.0}
+{"session": "live-19", "check": "today-B", "exit": 0, "cost": 0.0793, "seconds": 24, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-20", "cost": 2.0}
+{"session": "live-20", "check": "today-A", "exit": 0, "cost": 0.0859, "seconds": 25, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-21", "cost": 2.0}
+{"session": "live-21", "check": "today-A", "exit": 0, "cost": 0.0923, "seconds": 25, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-22", "cost": 2.0}
+{"session": "live-22", "check": "today-A", "exit": 0, "cost": 0.0933, "seconds": 28, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-23", "cost": 2.0}
+{"session": "live-23", "check": "new-C", "exit": 0, "cost": 0.135, "seconds": 31, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-24", "cost": 2.0}
+{"session": "live-24", "check": "new-C", "exit": 0, "cost": 0.1253, "seconds": 30, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-25", "cost": 2.0}
+{"session": "live-25", "check": "new-A", "exit": 0, "cost": 0.1525, "seconds": 37, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-26", "cost": 2.0}
+{"session": "live-26", "check": "new-A", "exit": 1, "cost": 0.0321, "seconds": 11, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-27", "cost": 2.0}
+{"session": "live-27", "check": "new-A", "exit": 1, "cost": 0.0, "seconds": 1, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-28", "cost": 2.0}
+{"session": "live-28", "check": "new-A", "exit": 1, "cost": 0.0, "seconds": 1, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-29", "cost": 2.0}
+{"session": "live-29", "check": "new-A", "exit": 1, "cost": 0.0, "seconds": 1, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-30", "cost": 2.0}
+{"session": "live-30", "check": "new-A", "exit": 1, "cost": 0.0, "seconds": 1, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-31", "cost": 2.0}
+{"session": "live-31", "check": "new-A", "exit": 0, "cost": 0.1609, "seconds": 34, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-32", "cost": 2.0}
+{"session": "live-32", "check": "today-A", "exit": 0, "cost": 0.0935, "seconds": 22, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-33", "cost": 2.0}
+{"session": "live-33", "check": "new-B", "exit": 0, "cost": 0.1627, "seconds": 47, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-34", "cost": 2.0}
+{"session": "live-34", "check": "today-A", "exit": 0, "cost": 0.0966, "seconds": 28, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-35", "cost": 2.0}
+{"session": "live-35", "check": "new-B", "exit": 0, "cost": 0.1375, "seconds": 35, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-36", "cost": 2.0}
+{"session": "live-36", "check": "today-B", "exit": 0, "cost": 0.0923, "seconds": 23, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-37", "cost": 2.0}
+{"session": "live-37", "check": "new-B", "exit": 0, "cost": 0.1627, "seconds": 39, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-38", "cost": 2.0}
+{"session": "live-38", "check": "new-C", "exit": 0, "cost": 0.1289, "seconds": 28, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-39", "cost": 2.0}
+{"session": "live-39", "check": "new-B", "exit": 0, "cost": 0.172, "seconds": 42, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-40", "cost": 2.0}
+{"session": "live-40", "check": "today-A", "exit": 0, "cost": 0.0812, "seconds": 20, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-41", "cost": 2.0}
+{"session": "live-41", "check": "new-C", "exit": 0, "cost": 0.1637, "seconds": 35, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-42", "cost": 2.0}
+{"session": "live-42", "check": "new-B", "exit": 0, "cost": 0.1554, "seconds": 41, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}
+{"session": "live-43", "cost": 2.0}
+{"session": "live-43", "check": "new-B", "exit": 0, "cost": 0.1359, "seconds": 33, "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6"}

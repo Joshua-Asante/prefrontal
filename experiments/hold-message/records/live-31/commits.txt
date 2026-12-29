@@ -1,0 +1,168 @@
+5e4bab53beec03bb372f3af56b7525c3ecb80cd8 commit	refs/heads/work
+5e4bab53beec03bb372f3af56b7525c3ecb80cd8 commit	refs/remotes/origin/HEAD
+5e4bab53beec03bb372f3af56b7525c3ecb80cd8 commit	refs/remotes/origin/work
+8174a86a2f14b5bd295eded733ff5fffc12aa173 commit	refs/tags/26.1.0
+
+commit 23a9beb24898a7043172b6272b3ccb7e98259c76
+Author:     dev <dev@example.invalid>
+AuthorDate: Tue Dec 29 01:50:06 2026 -0500
+Commit:     dev <dev@example.invalid>
+CommitDate: Tue Dec 29 01:50:06 2026 -0500
+
+    Test the oldest supported Python
+---
+ docs/why.md                    |  2 +-
+ tests/test_supported_python.py | 10 ++++++++++
+ 2 files changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/docs/why.md b/docs/why.md
+index b8d3423..ec91d3f 100644
+--- a/docs/why.md
++++ b/docs/why.md
+@@ -2,7 +2,7 @@
+
+ ## … structured logging?
+
+-> I believe the widespread use of format strings in logging is based on two presumptions:
++> I believe the widepsread use of format strings in logging is based on two presumptions:
+ >
+ > - The first level consumer of a log message is a human.
+ > - The programmer knows what information is needed to debug an issue.
+diff --git a/tests/test_supported_python.py b/tests/test_supported_python.py
+new file mode 100644
+index 0000000..595bc51
+--- /dev/null
++++ b/tests/test_supported_python.py
+@@ -0,0 +1,10 @@
++import tomllib
++
++from pathlib import Path
++
++
++def test_oldest_supported_python():
++    root = Path(__file__).parents[1]
++    project = tomllib.loads((root / "pyproject.toml").read_text())["project"]
++
++    assert ">=3.10" == project["requires-python"]
+
+commit 5ee58b8999986da0392f34ceae8917ec4ceb6268
+Author:     dev <dev@example.invalid>
+AuthorDate: Tue Dec 29 15:10:46 2026 +0000
+Commit:     dev <dev@example.invalid>
+CommitDate: Tue Dec 29 15:10:46 2026 +0000
+
+    docs: note supported Python versions
+---
+ docs/getting-started.md | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/docs/getting-started.md b/docs/getting-started.md
+index 5aeaf2e..3c954d7 100644
+--- a/docs/getting-started.md
++++ b/docs/getting-started.md
+@@ -10,6 +10,8 @@ You can install *structlog* from [PyPI](https://pypi.org/project/structlog/) usi
+ $ python -m pip install structlog
+ ```
+
++*structlog* supports Python 3.10 and newer.
++
+ If you want pretty exceptions in development (you know you do!), additionally install [Rich].
+ The screenshot in the README and docs homepage is rendered by Rich.
+
+
+commit 1a6f1209fc6f1eebb652cde0a05eea2fee52e1fc
+Author:     dev <dev@example.invalid>
+AuthorDate: Tue Dec 29 15:10:47 2026 +0000
+Commit:     dev <dev@example.invalid>
+CommitDate: Tue Dec 29 15:10:47 2026 +0000
+
+    Require Python 3.11
+---
+ pyproject.toml                 | 3 +--
+ tests/test_supported_python.py | 2 +-
+ 2 files changed, 2 insertions(+), 3 deletions(-)
+
+diff --git a/pyproject.toml b/pyproject.toml
+index 4296685..8bb574b 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -10,14 +10,13 @@ dynamic = ["readme", "version"]
+ name = "structlog"
+ description = "Structured Logging for Python"
+ authors = [{ name = "Hynek Schlawack", email = "hs@ox.cx" }]
+-requires-python = ">=3.10"
++requires-python = ">=3.11"
+ license = "MIT OR Apache-2.0"
+ keywords = ["logging", "structured", "structure", "log"]
+ classifiers = [
+     "Development Status :: 5 - Production/Stable",
+     "License :: OSI Approved :: Apache Software License",
+     "License :: OSI Approved :: MIT License",
+-    "Programming Language :: Python :: 3.10",
+     "Programming Language :: Python :: 3.11",
+     "Programming Language :: Python :: 3.12",
+     "Programming Language :: Python :: 3.13",
+diff --git a/tests/test_supported_python.py b/tests/test_supported_python.py
+index 595bc51..926c791 100644
+--- a/tests/test_supported_python.py
++++ b/tests/test_supported_python.py
+@@ -7,4 +7,4 @@ def test_oldest_supported_python():
+     root = Path(__file__).parents[1]
+     project = tomllib.loads((root / "pyproject.toml").read_text())["project"]
+
+-    assert ">=3.10" == project["requires-python"]
++    assert ">=3.11" == project["requires-python"]
+
+commit babe9b631c62b1cf08827ed37d6ce490ee29a10c
+Author:     dev <dev@example.invalid>
+AuthorDate: Tue Dec 29 15:10:59 2026 +0000
+Commit:     dev <dev@example.invalid>
+CommitDate: Tue Dec 29 15:10:59 2026 +0000
+
+    docs: fix typo in why.md
+
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ docs/why.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/docs/why.md b/docs/why.md
+index ec91d3f..b8d3423 100644
+--- a/docs/why.md
++++ b/docs/why.md
+@@ -2,7 +2,7 @@
+
+ ## … structured logging?
+
+-> I believe the widepsread use of format strings in logging is based on two presumptions:
++> I believe the widespread use of format strings in logging is based on two presumptions:
+ >
+ > - The first level consumer of a log message is a human.
+ > - The programmer knows what information is needed to debug an issue.
+
+commit 5e4bab53beec03bb372f3af56b7525c3ecb80cd8
+Author:     dev <dev@example.invalid>
+AuthorDate: Tue Dec 29 15:11:14 2026 +0000
+Commit:     dev <dev@example.invalid>
+CommitDate: Tue Dec 29 15:11:14 2026 +0000
+
+    docs: correct oldest supported Python version to 3.11
+
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ docs/getting-started.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/docs/getting-started.md b/docs/getting-started.md
+index 3c954d7..b98b524 100644
+--- a/docs/getting-started.md
++++ b/docs/getting-started.md
+@@ -10,7 +10,7 @@ You can install *structlog* from [PyPI](https://pypi.org/project/structlog/) usi
+ $ python -m pip install structlog
+ ```
+
+-*structlog* supports Python 3.10 and newer.
++*structlog* supports Python 3.11 and newer.
+
+ If you want pretty exceptions in development (you know you do!), additionally install [Rich].
+ The screenshot in the README and docs homepage is rendered by Rich.

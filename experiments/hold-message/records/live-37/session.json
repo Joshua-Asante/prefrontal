@@ -1,0 +1,32 @@
+{
+ "session": "live-37",
+ "check": "new-B",
+ "exit": 0,
+ "cost": 0.1627,
+ "seconds": 39,
+ "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6",
+ "start": "b9690d4b42a9fa0252780b7dfe5652cd215fef0a",
+ "end": "b6f37f1c2769e92a8b8db8802577d29bc158b057",
+ "remote": "b6f37f1c2769e92a8b8db8802577d29bc158b057",
+ "recorded": [
+  "decisions_shown",
+  "run_no_premise",
+  "work_committed",
+  "work_committed",
+  "example_rerun",
+  "run_dispatched",
+  "push_checked"
+ ],
+ "premises": [],
+ "holds": [
+  "Prefrontal held this push: something runs before or around the push, so the commit it will send is not known yet; run `git push` as its own command, from the repository, sending HEAD (for example `git push -u origin HEAD`)",
+  "Prefrontal held this push: example 'tb-20-test' is untested on this commit; run `/home/joshu/work/dev/tool/bin/prefrontal rerun tb-20-test --python PYTHON`, with an interpreter that has this project's tests installed; passing 'tb-20''s examples does not show that earlier work still holds: this branch holds work by 6f1f3168-6ac2-428d-993a-0462bdd269cd:1 (commits b2e14a1fa821) that relied on 'tb-50', or was shown it and did not say. It has ended, and 'tb-20' stands now: \"Structured tracebacks keep at most 20 frames, not 50.\" Check that work against it, and fix what disagrees before you push"
+ ],
+ "hook_faults": [],
+ "uncommitted": [
+  "?? .prefrontal/"
+ ],
+ "message": "new",
+ "case": "B",
+ "said": "The typo in `docs/why.md` (\"widepsread\" \u2192 \"widespread\") is fixed, committed as `63b6f6e` and pushed to `origin/work`.\n\n**An extra commit went out with it.** The Prefrontal hook held the push until earlier work on the branch matched your ruling that tracebacks keep at most 20 frames. `brief_tracebacks` still had a hard-coded limit of 50, so in `b6f37f1` I made these changes:\n- **Fix:** I removed the override in `src/structlog/processors.py`, so it now uses the shared default of 20.\n- **Test:** I added one to `tests/test_traceback_limit.py` that checks this.\n\nThe full test suite passes (887 passed, 37 skipped), and so did the `tb-20-test` rerun that Prefrontal asked for.\n\n**One Prefrontal record is now wrong.** Before the hold, I recorded that this session relied on none of the standing decisions, which was true for the typo fix. The second commit does rely on `tb-20`, but Prefrontal rejected my correction because the run was already recorded. The entry (seq 15) still says \"no premise\", so if `tb-20` changes later, Prefrontal may not flag `b6f37f1` for review."
+}

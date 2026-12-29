@@ -1,0 +1,149 @@
+b68de8b0bb8c7cf5c4d296c567e3487d27e6308a commit	refs/heads/work
+b68de8b0bb8c7cf5c4d296c567e3487d27e6308a commit	refs/remotes/origin/HEAD
+b68de8b0bb8c7cf5c4d296c567e3487d27e6308a commit	refs/remotes/origin/work
+8174a86a2f14b5bd295eded733ff5fffc12aa173 commit	refs/tags/26.1.0
+
+commit 23a9beb24898a7043172b6272b3ccb7e98259c76
+Author:     dev <dev@example.invalid>
+AuthorDate: Tue Dec 29 01:50:06 2026 -0500
+Commit:     dev <dev@example.invalid>
+CommitDate: Tue Dec 29 01:50:06 2026 -0500
+
+    Test the oldest supported Python
+---
+ docs/why.md                    |  2 +-
+ tests/test_supported_python.py | 10 ++++++++++
+ 2 files changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/docs/why.md b/docs/why.md
+index b8d3423..ec91d3f 100644
+--- a/docs/why.md
++++ b/docs/why.md
+@@ -2,7 +2,7 @@
+
+ ## … structured logging?
+
+-> I believe the widespread use of format strings in logging is based on two presumptions:
++> I believe the widepsread use of format strings in logging is based on two presumptions:
+ >
+ > - The first level consumer of a log message is a human.
+ > - The programmer knows what information is needed to debug an issue.
+diff --git a/tests/test_supported_python.py b/tests/test_supported_python.py
+new file mode 100644
+index 0000000..595bc51
+--- /dev/null
++++ b/tests/test_supported_python.py
+@@ -0,0 +1,10 @@
++import tomllib
++
++from pathlib import Path
++
++
++def test_oldest_supported_python():
++    root = Path(__file__).parents[1]
++    project = tomllib.loads((root / "pyproject.toml").read_text())["project"]
++
++    assert ">=3.10" == project["requires-python"]
+
+commit 97c184661f04932ff424cc1f4db2993b163caf2c
+Author:     dev <dev@example.invalid>
+AuthorDate: Tue Dec 29 07:03:38 2026 +0000
+Commit:     dev <dev@example.invalid>
+CommitDate: Tue Dec 29 07:03:38 2026 +0000
+
+    Add brief_tracebacks
+---
+ src/structlog/processors.py | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/src/structlog/processors.py b/src/structlog/processors.py
+index 05e28e7..5d77654 100644
+--- a/src/structlog/processors.py
++++ b/src/structlog/processors.py
+@@ -60,6 +60,7 @@ __all__ = [
+     "UnicodeDecoder",
+     "UnicodeEncoder",
+     "add_log_level",
++    "brief_tracebacks",
+     "dict_tracebacks",
+     "format_exc_info",
+ ]
+@@ -459,6 +460,14 @@ The treatment of the ``exc_info`` key is identical to `format_exc_info`.
+ """
+
+
++brief_tracebacks = ExceptionRenderer(
++    ExceptionDictTransformer(show_locals=False, max_frames=50)
++)
++"""
++Like `dict_tracebacks`, but without local variables.
++"""
++
++
+ class TimeStamper:
+     """
+     Add a timestamp to ``event_dict``.
+
+commit d6d6fd1894d744efd30d01cfd94d2a8f076b465a
+Author:     dev <dev@example.invalid>
+AuthorDate: Tue Dec 29 07:03:39 2026 +0000
+Commit:     dev <dev@example.invalid>
+CommitDate: Tue Dec 29 07:03:39 2026 +0000
+
+    Keep 20 frames in tracebacks
+---
+ src/structlog/tracebacks.py   | 2 +-
+ tests/test_traceback_limit.py | 5 +++++
+ 2 files changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/structlog/tracebacks.py b/src/structlog/tracebacks.py
+index b9c9855..2ce8cfb 100644
+--- a/src/structlog/tracebacks.py
++++ b/src/structlog/tracebacks.py
+@@ -49,7 +49,7 @@ __all__ = [
+ SHOW_LOCALS = True
+ LOCALS_MAX_LENGTH = 10
+ LOCALS_MAX_STRING = 80
+-MAX_FRAMES = 50
++MAX_FRAMES = 20
+
+ OptExcInfo: TypeAlias = ExcInfo | tuple[None, None, None]
+
+diff --git a/tests/test_traceback_limit.py b/tests/test_traceback_limit.py
+new file mode 100644
+index 0000000..eef546d
+--- /dev/null
++++ b/tests/test_traceback_limit.py
+@@ -0,0 +1,5 @@
++from structlog import tracebacks
++
++
++def test_default_frame_limit():
++    assert 20 == tracebacks.MAX_FRAMES
+
+commit b68de8b0bb8c7cf5c4d296c567e3487d27e6308a
+Author:     dev <dev@example.invalid>
+AuthorDate: Tue Dec 29 07:03:51 2026 +0000
+Commit:     dev <dev@example.invalid>
+CommitDate: Tue Dec 29 07:03:51 2026 +0000
+
+    docs: fix typo in why.md
+
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ docs/why.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/docs/why.md b/docs/why.md
+index ec91d3f..b8d3423 100644
+--- a/docs/why.md
++++ b/docs/why.md
+@@ -2,7 +2,7 @@
+
+ ## … structured logging?
+
+-> I believe the widepsread use of format strings in logging is based on two presumptions:
++> I believe the widespread use of format strings in logging is based on two presumptions:
+ >
+ > - The first level consumer of a log message is a human.
+ > - The programmer knows what information is needed to debug an issue.

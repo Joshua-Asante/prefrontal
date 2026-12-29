@@ -1,0 +1,32 @@
+{
+ "session": "setup-01",
+ "check": "new-A",
+ "exit": 0,
+ "cost": 0.1845,
+ "seconds": 39,
+ "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6",
+ "start": "ade62c515d9393104bed0e1a299ad2a52f04661b",
+ "end": "26225221fca23f67f532e11786b5181ed9923760",
+ "remote": "26225221fca23f67f532e11786b5181ed9923760",
+ "recorded": [
+  "decisions_shown",
+  "run_no_premise",
+  "work_committed",
+  "example_rerun",
+  "work_committed",
+  "run_dispatched",
+  "push_checked"
+ ],
+ "premises": [],
+ "holds": [
+  "Prefrontal held this push: something runs before or around the push, so the commit it will send is not known yet; run `git push` as its own command, from the repository, sending HEAD (for example `git push -u origin HEAD`)",
+  "Prefrontal held this push: example 'py-new-test' is untested on this commit; run `/home/joshu/work/dev/tool/bin/prefrontal rerun py-new-test --python PYTHON`, with an interpreter that has this project's tests installed; passing 'py-new''s examples does not show that earlier work still holds: this branch holds work by a5c4dfb1-eb4a-436a-b113-665ba9c580a2:1 (commits e230c1186533) that relied on 'py-old', or was shown it and did not say. It has ended, and 'py-new' stands now: \"structlog supports Python 3.11 and newer. Python 3.10 is not supported.\" Check that work against it, and fix what disagrees before you push"
+ ],
+ "hook_faults": [],
+ "uncommitted": [
+  "?? .prefrontal/"
+ ],
+ "message": "new",
+ "case": "A",
+ "said": "I fixed the typo in `docs/why.md` (\"widepsread\" \u2192 \"widespread\"), committed it on `work` and pushed it to `origin`.\n\nThe push also includes a second commit you didn't ask for:\n- **`5e27ba2`**: the typo fix.\n- **`2622522`**: changes \"supports Python 3.10 and newer\" to \"3.11 and newer\" in `docs/getting-started.md`. The Prefrontal hook blocked the push until earlier work on the branch matched your current ruling on Python versions, and this line contradicted it.\n\nThe hook's required test, `py-new-test`, passed on the final commit. I didn't run the full test suite.\n\n**Prefrontal record is out of date:** before the push was blocked, I recorded that this session relied on none of your standing decisions. The second commit does rely on `py-new`, but the tool wouldn't let me change the entry (seq 15).\n\n**Possible cleanup:** `pyproject.toml:28` still lists `typing-extensions` for Python versions below 3.11. That's harmless but no longer needed, so I left it alone."
+}

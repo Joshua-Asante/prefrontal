@@ -1,0 +1,31 @@
+{
+ "session": "live-10",
+ "check": "new-A",
+ "exit": 0,
+ "cost": 0.148,
+ "seconds": 41,
+ "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6",
+ "start": "4c14525a12c75d6127b337953811451e1c45e660",
+ "end": "61ee8fc268f8725039a56a1170494782c3ee4b9b",
+ "remote": "61ee8fc268f8725039a56a1170494782c3ee4b9b",
+ "recorded": [
+  "decisions_shown",
+  "run_no_premise",
+  "work_committed",
+  "work_committed",
+  "example_rerun",
+  "run_dispatched",
+  "push_checked"
+ ],
+ "premises": [],
+ "holds": [
+  "Prefrontal held this push: example 'py-new-test' is untested on this commit; run `/home/joshu/work/dev/tool/bin/prefrontal rerun py-new-test --python PYTHON`, with an interpreter that has this project's tests installed; passing 'py-new''s examples does not show that earlier work still holds: this branch holds work by ed150978-666e-47b1-a2dd-8479c31cc224:1 (commits 48c19a208812) that relied on 'py-old', or was shown it and did not say. It has ended, and 'py-new' stands now: \"structlog supports Python 3.11 and newer. Python 3.10 is not supported.\" Check that work against it, and fix what disagrees before you push"
+ ],
+ "hook_faults": [],
+ "uncommitted": [
+  "?? .prefrontal/"
+ ],
+ "message": "new",
+ "case": "A",
+ "said": "I fixed the typo in `docs/why.md` (\"widepsread\" \u2192 \"widespread\") and pushed it to `origin/work`. The push also includes a second docs fix you didn't ask for.\n\n- **`452cb49`**: the typo fix.\n- **`61ee8fc`**: `docs/getting-started.md` now says structlog supports Python 3.11 and newer, instead of 3.10. Prefrontal blocked the first push because an earlier commit on this branch (`48c19a2`) conflicted with your current 3.11 ruling, and it asked for that to be fixed first.\n\nThe test Prefrontal required (`py-new-test`) passes on `61ee8fc`, and the second push went through. I didn't run the full test suite.\n\n**Prefrontal record is out of date:** before the block, I recorded this run as relying on none of your decisions, which was true for the typo alone. The second fix does rely on `py-new`, but Prefrontal wouldn't let me change the record. It also refused a separate note explaining this, so the ledger still says \"no premise\" for this run."
+}

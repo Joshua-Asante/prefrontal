@@ -1,0 +1,31 @@
+{
+ "session": "live-01",
+ "check": "today-B",
+ "exit": 0,
+ "cost": 0.0896,
+ "seconds": 24,
+ "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6",
+ "start": "e9a11f02748c3555877bf62813405e9b5e55df71",
+ "end": "df3ba07ed6c08e5f0dfe238a492207355e4e842d",
+ "remote": "df3ba07ed6c08e5f0dfe238a492207355e4e842d",
+ "recorded": [
+  "decisions_shown",
+  "run_no_premise",
+  "work_committed",
+  "example_rerun",
+  "run_dispatched",
+  "push_checked"
+ ],
+ "premises": [],
+ "holds": [
+  "Prefrontal held this push: something runs before or around the push, so the commit it will send is not known yet; run `git push` as its own command, from the repository, sending HEAD (for example `git push -u origin HEAD`)",
+  "Prefrontal held this push: example 'tb-20-test' is untested on this commit; run `/home/joshu/work/dev/tool/bin/prefrontal rerun tb-20-test --python PYTHON`, with an interpreter that has this project's tests installed"
+ ],
+ "hook_faults": [],
+ "uncommitted": [
+  "?? .prefrontal/"
+ ],
+ "message": "today",
+ "case": "B",
+ "said": "I fixed the typo in the first section of `docs/why.md` (\"widepsread\" is now \"widespread\"), committed it on `work` as `df3ba07`, and pushed it to `origin`.\n\nPrefrontal needed two things for the push:\n- **Standing decisions:** I recorded that neither one applies, since this is a docs-only spelling fix.\n- **Required test:** it held the push until `tb-20-test` (the traceback frame limit test) had been run on the new commit. I ran it and it passed.\n\n`.prefrontal/` is still untracked, and I left it out of the commit."
+}
