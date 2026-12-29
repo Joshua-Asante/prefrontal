@@ -272,7 +272,7 @@ def dispatch(case, programs, originals, grants, log, *, timeout=60, _live=None, 
         tally = handoff.record(case, "tally", raw, sources=originals, recount=reference)
         followup = {"tally": json.loads(tally), "packets": packets}
         if _live:
-            followup["form"] = _live.compare_form
+            followup["form"] = handoff.comparison_form(_live.compare_form, packets["investigation"])
         event(log, "tally_recorded", followup=followup)
         return followup
 

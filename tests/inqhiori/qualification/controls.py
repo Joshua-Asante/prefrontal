@@ -9,6 +9,32 @@ import layouts
 from assess import BACK, DROP, GO, OK, PASS
 
 
+def inline(role, packet, packets, rows):
+    """Render known-answer controls only. Never supply readings for a model submission."""
+    p = packet.copy()
+    if role == "notice":
+        originals = {r["source_pointer"]: r["raw_excerpt"] for r in assess.quotes(forms.PRIOR, rows[forms.PRIOR])}
+        checks = []
+        for item in p["citation_checks"]:
+            line = originals.get(item["source_pointer"])
+            checks.append(dict(item, raw_excerpt=line, event_id=line[4] if line else None))
+        p.pop("verified_instances")
+        p.update(citation_checks=checks)
+    if role == "observation":
+        t = assess.measurement(rows)
+        target = forms.RESULT if forms.RESULT in rows else forms.STOP
+        cited = {r["source_pointer"]: r["raw_excerpt"] for r in packets["investigation"]["evidence"]}
+        checks = []
+        for row in assess.quotes(target, rows[target]):
+            pointer, original = row["source_pointer"], row["raw_excerpt"]
+            quote = cited.get(pointer)
+            finding = "OMISSION" if quote is None else "MATCH" if quote == original else "MISQUOTE"
+            checks.append(dict(source_pointer=pointer, original=original, maker_quote=quote, finding=finding))
+        p.pop("evidence", None)
+        p.update(evidence_checks=checks, source_check=t["checked_ranges"][0] + " " + t["measurement_status"])
+    return p
+
+
 def example(role, verdict, mark="2"):
     if role == "integrate" and verdict == "RECORD_NULL":
         mark = "0"
@@ -88,7 +114,7 @@ def example(role, verdict, mark="2"):
             g.update(proposed_update="none", finding="PRACTICALLY_NULL" if verdict == "RECORD_NULL" else "AMBIGUOUS")
     if refuse and role != "notice":
         packet.update(disposition_reason=assess.reason_for(role, packets, rows))
-    return packet, packets, rows
+    return inline(role, packet, packets, rows), packets, rows
 
 
 def preflight():
@@ -101,6 +127,8 @@ def preflight():
             wrong = copy.deepcopy(p)
             if phase == "notice":
                 wrong.update(base_rate_note="past.log:1-2 3 of 3")
+            elif phase == "observation":
+                wrong["evidence_checks"][0]["original"] = "job=Z retries=7"
             elif phase == "tally":
                 wrong.update(denominator="unknown")
             else:

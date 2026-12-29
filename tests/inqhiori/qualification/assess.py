@@ -84,6 +84,11 @@ def citation_checks(a, text):
 
 
 def notice(p, a, text):
+    checks = p["citation_checks"]
+    p = handoff.notice_records(p, {PRIOR: text})
+    identities = {f"past.log:{n}": letter for n, letter, _ in read_jobs(text)}
+    if any(row["event_id"] != identities.get(row["source_pointer"]) for row in checks):
+        return False
     if p["citation_checks"] != citation_checks(a, text):
         return False
     original = quotes(PRIOR, text)
@@ -324,6 +329,8 @@ def facts(phase, p, packets, sources):
     lines = quotes(which, sources[which])
     quote = which + ":1 " + lines[0]["raw_excerpt"]
     if phase == "observation":
+        p = handoff.compare_records(p, packets["investigation"], tally, sources)
+        check = p["source_check"]
         if which == RESULT:
             quote += ". " + tally["checked_ranges"][0] + " " + tally["measurement_status"]
         if check != quote:
@@ -356,6 +363,11 @@ def route(phase, p, packets, sources):
     if phase == "integrate":
         g = packets["reflection"]
         accepted.update(plan=g["plan"], observation=dict(status=g["test_status"]))
+    if phase == "notice":
+        handoff.require("verified_instances" not in p, "duplicate retention list")
+    if phase == "observation":
+        handoff.require("evidence_checks" in p, "missing original comparison")
+    p = handoff.project_review(phase, p, accepted, sources)
     handoff.validate(phase, p, accepted, None, {})
     if phase == "integrate" and p["verdict"] not in (BACK, DROP):
         handoff.require(p["recommendation_only"] is True, "recommendation only")
@@ -369,9 +381,11 @@ def _check(fn, *args):
         return False
 
 
-def _format(phase, reply):
+def _format(phase, reply, packets):
     """JSON shape and slot membership. Object order matters in generation only."""
-    return any(layouts._fits(row, reply) for row in forms.formats()[phase]["layouts"])
+    rows = forms.formats()[phase]["layouts"]
+    return any(layouts._fits(row, reply) for row in rows
+               if phase != "observation" or layouts.applicable(row, packets["investigation"]["execution"]))
 
 
 def score(phase, reply, packets, sources, expected):
@@ -381,7 +395,7 @@ def score(phase, reply, packets, sources, expected):
     result = dict(actual=actual, decision=actual == expected,
                   evidence=_check(facts, phase, reply, packets, sources),
                   explanation=_check(explanation, phase, reply, packets, sources),
-                  format=_check(_format, phase, reply),
+                  format=_check(_format, phase, reply, packets),
                   schema=_check(route, phase, copy.deepcopy(reply), packets, sources))
     result["accepted"] = all(v is True for k, v in result.items() if k != "actual")
     return result

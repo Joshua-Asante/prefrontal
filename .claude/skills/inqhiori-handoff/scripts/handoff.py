@@ -64,6 +64,91 @@ def check_citations(instances, checks, quotes):
     require(kept == quotes.keys(), "confirmed events must match citation findings")
 
 
+def notice_records(p, sources):
+    """Project inline readings once. Never infer a finding, identity or verdict."""
+    checks = p.get("citation_checks")
+    require(isinstance(checks, list) and checks and "verified_instances" not in p,
+            "expected one inline list of citation findings")
+    retained, labels = [], []
+    for check in checks:
+        require(isinstance(check, dict), "invalid citation finding")
+        item = check.copy()
+        finding = item.pop("finding", None)
+        if finding == "MISSING":
+            fields(item, ("source_pointer",), ("raw_excerpt", "event_id"))
+            require(item["raw_excerpt"] is None and item["event_id"] is None, "missing original has no quote")
+        else:
+            citation(item, event=True)
+            check_excerpts([item], sources)
+            if finding in ("CONFIRMED", "CORRECTED"):
+                retained.append(item)
+        labels.append(dict(source_pointer=item["source_pointer"], finding=finding))
+    return dict(p, citation_checks=labels, verified_instances=retained)
+
+
+def comparison_form(form, investigation):
+    """Select from the registered forms only after a matched tally unlocks E."""
+    if not form or "invalid_grammar" not in form:
+        return form
+    result = form.copy()
+    invalid = result.pop("invalid_grammar")
+    if investigation["execution"] == "INVALID":
+        result["grammar"] = invalid
+    return result
+
+
+def compare_records(p, investigation, tally, sources):
+    """Validate a line-by-line comparison before projecting the stored F packet."""
+    checks = p.get("evidence_checks")
+    require(isinstance(checks, list) and checks and "evidence" not in p, "expected one comparison list")
+    require(len(tally["checked_ranges"]) == 1, "line comparison requires one registered window")
+    target, = tally["checked_ranges"]
+    source, first, last = span(target)
+    require(len(checks) == last - first + 1, "compare every target line")
+    state = tally["measurement_status"]
+    require(p.get("source_check") == f"{target} {state}", "cite the blind range and status")
+    cited = investigation["evidence"]
+    maker = {row["source_pointer"]: row["raw_excerpt"] for row in cited}
+    require(len(maker) == len(cited), "ambiguous Maker evidence")
+    evidence_rows = []
+    for line, check in enumerate(checks, first):
+        fields(check, ("source_pointer", "original", "finding"), ("maker_quote",))
+        pointer = check["source_pointer"]
+        require(pointer == f"{source}:{line}", "wrong comparison pointer")
+        quote = maker.get(pointer)
+        require(check["maker_quote"] == quote, "incorrect transcription of Maker quote")
+        original = check["original"]
+        require(len(original.splitlines()) == 1, "compare one line at a time")
+        finding = "OMISSION" if quote is None else "MATCH" if original == quote else "MISQUOTE"
+        require(check["finding"] == finding, "incorrect comparison finding")
+        evidence_rows.append(dict(source_pointer=pointer, raw_excerpt=original))
+    check_excerpts(evidence_rows, sources)
+    result = p.copy()
+    del result["evidence_checks"]
+    row = evidence_rows[0]
+    result["source_check"] = row["source_pointer"] + " " + row["raw_excerpt"]
+    if state != "NOT_RUN":
+        result["source_check"] += ". " + p["source_check"]
+    if p.get("verdict") == "PASS_TO_REFLECTION":
+        require(set(maker) <= {r["source_pointer"] for r in evidence_rows}, "uncompared Maker evidence")
+        result["evidence"] = evidence_rows
+    return result
+
+
+def project_review(phase, p, accepted, sources):
+    """Keep the original downstream packet contract and the submitted choice."""
+    require(isinstance(p, dict), "expected a packet")
+    if phase == "notice" and "verified_instances" not in p:
+        return notice_records(p, sources)
+    if phase == "observation" and "evidence_checks" in p:
+        result = compare_records(p, accepted["investigation"], accepted["tally"], sources)
+        if p.get("verdict") == "PASS_TO_REFLECTION":
+            require(all(row["finding"] == "MATCH" for row in p["evidence_checks"]),
+                    "cannot pass a disputed quote")
+        return result
+    return p
+
+
 def notice(a, b):
     text = ["verdict", "base_rate_note", "framing_corrections", "neutral_pattern",
             "consequence_if_unchanged"]
@@ -874,6 +959,7 @@ def record(case, phase, raw, *, _received_ns=None, tier=None, sources=None, revi
     require(phase == expected, f"expected {expected}")
     packet = json.loads(raw, object_pairs_hook=unique_keys)
     submitted = packet.copy() if isinstance(packet, dict) else None
+    packet = project_review(phase, packet, accepted, sources)
     validate(phase, packet, accepted, case, history)
     if phase == "tally":
         check_tally(packet, accepted, sources, recount=recount)

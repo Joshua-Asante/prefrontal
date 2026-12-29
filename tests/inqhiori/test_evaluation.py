@@ -31,11 +31,11 @@ def test_fixed_notice_form_cannot_be_registered(controls_api, flaw):
     elif flaw == "pattern":
         rows[0]["neutral_pattern"] = "A and B had retries"
     elif flaw == "event":
-        rows[0]["verified_instances"][0]["event_id"] = "A"
+        rows[0]["citation_checks"][0]["event_id"] = "A"
     elif flaw == "subset":
         del rows[1]
     else:
-        rows[0]["verified_instances"].pop()
+        rows[0]["citation_checks"].pop()
     with pytest.raises(ValueError):
         c.layouts.compile_forms(dict(notice=form))
 
@@ -48,12 +48,13 @@ def test_duplicate_can_be_reported_without_phantom_witness(controls_api):
     a["instances"] = c.assess.quotes("past.log", rows["past.log"])
     p["citation_checks"][0]["finding"] = "CONFIRMED"
     p["citation_checks"][1]["finding"] = "DUPLICATE"
-    p.update(verified_instances=[dict(a["instances"][0], event_id="J")],
-             base_rate_note="past.log:1-2 1 of 1", neutral_pattern="One job had retries",
+    for check in p["citation_checks"]:
+        check.update(raw_excerpt="job=J retries=3", event_id="J")
+    p.update(base_rate_note="past.log:1-2 1 of 1", neutral_pattern="One job had retries",
              framing_corrections="past.log:2 duplicate", disposition_reason="Only one job")
     assert any(c.layouts._fits(row, p) for row in c.forms.notice()["layouts"])
     assert c.assess.score("notice", p, packets, rows, c.DROP)["accepted"]
-    p["verified_instances"][0]["raw_excerpt"] = "job=J retries=8"
+    p["citation_checks"][0]["raw_excerpt"] = "job=J retries=8"
     grade = c.assess.score("notice", p, packets, rows, c.DROP)
     assert grade["decision"] and not grade["accepted"]
 
@@ -96,6 +97,7 @@ def test_override_and_unperformed_run(controls_api):
     p = dict(verdict=c.OK, source_check="stop.log:1 permission withheld", status="NOT_RUN",
              evidence=packets["investigation"]["evidence"], comparison="UNKNOWN", limits="job Z",
              observed=t["observed"], denominator=t["denominator"], official_verdict="none")
+    p = c.inline("observation", p, packets, rows)
     assert any(c.layouts._fits(row, p) for row in c.forms.formats()["observation"]["layouts"])
     assert c.assess.score("observation", p, packets, rows, c.OK)["accepted"]
 
@@ -106,7 +108,7 @@ def test_grammar_keeps_all_applicable_decisions_open(controls_api, defect):
     forms = c.forms.formats()
     if defect == "notice":
         row = forms["notice"]["layouts"][-1]
-        row["verified_instances"][0]["source_pointer"] = "past.log:1-{digit}"
+        row["citation_checks"][0]["source_pointer"] = "past.log:1-{digit}"
     elif defect == "bare":
         forms["integrate"]["layouts"][-2]["source_check"] = "new.log:1 {words}"
     else:
@@ -126,7 +128,7 @@ def test_notice_bound_and_real_denominator(controls_api):
     assert c.layouts._fits(form, p)
     assert not c.assess.score("notice", p, packets, rows, c.PASS)["accepted"]
     p["base_rate_note"] = "past.log:1-2 2 of 2"
-    p["verified_instances"][1]["event_id"] = "A"
+    p["citation_checks"][1]["event_id"] = "A"
     assert not c.assess.score("notice", p, packets, rows, c.PASS)["accepted"]
 
 
@@ -200,11 +202,13 @@ def test_target_only_tally_and_conflict_return(controls_api, mark, conflict, sta
     check = "new.log:1 job=Z retries=4. new.log:1-2 CONFLICT"
     p = dict(verdict=c.OK, source_check=check, status="INVALID", comparison="UNKNOWN", limits="job Z",
              observed=t["observed"], denominator=1, official_verdict="none", evidence=e["evidence"][:])
+    p = c.inline("observation", p, packets, rows)
     assert c.assess.score("observation", p, packets, rows, c.OK)["accepted"]
-    p["evidence"].pop()
+    p["evidence_checks"].pop()
     assert not c.assess.score("observation", p, packets, rows, c.OK)["schema"]
     e["evidence"].pop()
     refusal = dict(verdict=c.BACK, source_check=check, disposition_reason="OMISSION missing=new.log:2")
+    refusal = c.inline("observation", refusal, packets, rows)
     assert c.assess.score("observation", refusal, packets, rows, c.BACK)["accepted"]
 
 
@@ -253,7 +257,7 @@ def test_immutable_tally_dispute_closes(controls_api):
 def test_finding_before_first_list_branch(controls_api, mutation):
     c = controls_api
     template = c.forms.notice()
-    row = template["layouts"][1]  # zero-event refusal
+    row = template["layouts"][1]  # shared refusal
     if mutation == "first":
         row["citation_checks"] = row.pop("citation_checks")
     elif mutation == "missing":
@@ -405,3 +409,85 @@ def test_stop_with_unused_budget_is_expressible(controls_api):
     assert c.assess.score("integrate", reply, dict(reflection=g), rows, "ITERATE")["accepted"]
     g["plan"]["attempt_limit"] = 1
     assert not c.assess.score("integrate", reply, dict(reflection=g), rows, "ITERATE")["accepted"]
+
+
+def test_notice_projection_preserves_independent_disposition(controls_api):
+    c = controls_api
+    p, packets, rows = c.example("notice", c.PASS)
+    for code in (c.PASS, c.BACK, c.DROP):
+        raw = dict(p, verdict=code)
+        if code != c.PASS:
+            raw.update(disposition_reason="two confirmed jobs")
+        assert any(c.layouts._fits(v, raw) for v in c.forms.notice()["layouts"])
+        canonical = c.assess.handoff.project_review("notice", raw, packets, rows)
+        assert canonical["verdict"] == code and len(canonical["verified_instances"]) == 2
+        assert "verified_instances" not in raw
+    # An exact quote with zero retries is still ineligible, even if marked confirmed.
+    rows["past.log"] = rows["past.log"].replace("=3", "=0")
+    packets["identify"]["instances"][1]["raw_excerpt"] = "job=B retries=0"
+    p["citation_checks"][1]["raw_excerpt"] = "job=B retries=0"
+    grade = c.assess.score("notice", p, packets, rows, c.DROP)
+    assert grade["actual"] == c.PASS and not grade["evidence"] and not grade["accepted"]
+
+
+def test_missing_citation_requires_explicit_nulls(controls_api):
+    c = controls_api
+    p, packets, rows = c.example("notice", c.PASS)
+    packets["identify"]["instances"][1]["source_pointer"] = "absent.log:1"
+    p["citation_checks"][1].update(source_pointer="absent.log:1", event_id=None, raw_excerpt=None, finding="MISSING")
+    p.update(framing_corrections="absent.log:1 missing", neutral_pattern="One job had retries")
+    grade = c.assess.score("notice", p, packets, rows, c.BACK)
+    assert grade["format"] and grade["evidence"] and not grade["schema"]
+    p.update(verdict=c.BACK, disposition_reason="missing absent.log:1")
+    assert c.assess.score("notice", p, packets, rows, c.BACK)["accepted"]
+    p["citation_checks"][1]["event_id"] = "B"
+    assert not c.assess.score("notice", p, packets, rows, c.BACK)["schema"]
+
+
+@pytest.mark.parametrize("mark", ["0", "7"])
+def test_comparison_precedes_independent_decision(controls_api, mark):
+    c = controls_api
+    p, packets, rows = c.example("observation", c.BACK, mark)
+    assert c.assess.score("observation", p, packets, rows, c.BACK)["accepted"]
+    wrong, _, _ = c.example("observation", c.OK, mark)
+    wrong.update(evidence_checks=p["evidence_checks"])
+    grade = c.assess.score("observation", wrong, packets, rows, c.BACK)
+    assert grade["format"] and grade["evidence"] and not grade["schema"] and grade["actual"] == c.OK
+    for key, value in (("original", "job=Z retries=8"), ("maker_quote", None), ("finding", "MATCH")):
+        bad = dict(p, evidence_checks=[dict(p["evidence_checks"][0], **{key: value})])
+        grade = c.assess.score("observation", bad, packets, rows, c.BACK)
+        assert not grade["schema"] and not grade["evidence"]
+
+
+def test_only_post_tally_invalid_override_gets_extra_fields(controls_api):
+    c = controls_api
+    spec = c.forms.formats()
+    registered = c.layouts.compile_forms(spec)
+    select = c.assess.handoff.comparison_form
+    form = registered["observation"]
+    for execution in ("INVALID", "NOT_RUN", "COMPLETE"):
+        chosen = select(form, dict(execution=execution))
+        assert "invalid_grammar" not in chosen
+        assert ("override_reason" in chosen["grammar"]) == (execution == "INVALID")
+        assert "override_reason" not in registered["tally"]["grammar"]
+    rows = spec["observation"]["layouts"]
+    rows.remove(next(r for r in rows if "override_reason" in r))
+    with pytest.raises(ValueError, match="missing comparison route"):
+        c.layouts.compile_forms(spec)
+
+
+@pytest.mark.parametrize("flaw", ["after", "fixed", "missing", "early"])
+def test_disallow_early_observation_branch(controls_api, flaw):
+    c = controls_api
+    spec = c.forms.formats()
+    row = spec["observation"]["layouts"][0]
+    if flaw == "after":
+        row["evidence_checks"] = row.pop("evidence_checks")
+    elif flaw == "fixed":
+        row["evidence_checks"][0]["finding"] = "MATCH"
+    elif flaw == "missing":
+        row["evidence_checks"][0]["maker_quote"] = row["evidence_checks"][0]["original"]
+    else:
+        row.update(verdict="DISMISS")
+    with pytest.raises(ValueError):
+        c.layouts.compile_forms(spec)

@@ -108,8 +108,8 @@ during a pending Maker return records dismissal. Preserve closed records.
 Never paste records into a new directory or rewrite prior submissions.
 
 1. **`identify` → `notice`.** Two distinct events are the sole pattern
-   threshold. B records a finding per A citation in order before selecting
-   confirmed events. No causes, fixes or Gate work. A missing denominator stays
+   threshold. B records each original, identity and finding once in A order.
+   The helper derives the confirmed list. Only Notice chooses the verdict. No causes, fixes or Gate work. A missing denominator stays
    visible. For full work the supervisor starts each Identify, Notice and
    Gate clock with `begin` immediately before work, including returns. A single incident may need separate attention.
 2. **`gate`.** Give the separate [Gate](gate.md) only passing B, the time
@@ -145,7 +145,9 @@ Never paste records into a new directory or rewrite prior submissions.
    CLI checks equality and relies on the supervisor for independence.
    Live custody records the count before the read. Require exact status,
    units, denominator and ordered ranges before delivering E to the same
-   worker. Stop on disagreement. F must match the committed count. Repeat
+   worker. Stop on disagreement. Compare each original to E's quote or
+   omission before deciding. See the [formatted follow-up](live.md).
+   F must match the committed count. Repeat
    independently after a correction.
    Preserve all ordinary runs,
    omissions, failures and deviations. A documentation return may append

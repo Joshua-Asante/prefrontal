@@ -18,6 +18,12 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-12-29
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Revise the two evidence forms and repeat the exposed 4B comparison. | "Agreed. Fix the Notice and Observation forms, preserve all four Maker–Checker boundaries, rerun regression tests and the 24 exposed cases on the same 4B model, compare results, then commit and package INQHIORI as a ZIP." | `docs/methods/README.md` (Notice and Observation forms) | — |
+
 ## 2026-12-28
 
 | Ruling | His words | Recorded in | Superseded by |

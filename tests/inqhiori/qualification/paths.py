@@ -4,6 +4,7 @@ import json
 from datetime import date, datetime, timezone
 
 import assess
+import controls
 import domain
 import examples
 import forms
@@ -43,7 +44,7 @@ def check_path(case, folder):
         truth = policy.judge(phase, incoming, sources)
         require(code == truth["expected"], f"unexpected {phase} answer")
         code_path.append(code)
-        return send(phase, packet)
+        return send(phase, controls.inline(phase, packet, incoming, sources))
 
     def finish():
         require(code_path == rehearsal.expected_reviews(case), "wrong review sequence")

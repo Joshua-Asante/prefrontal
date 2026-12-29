@@ -176,3 +176,19 @@ replies stay unchanged.
   Closed-form wording can still miss a valid paraphrase. Each pass needs
   every applicable check. Retain a failed tally and record no later
   decision when E was withheld.
+
+### Notice and Observation comparison
+
+Use the 12 exposed inputs per role, preserving original indices, packets,
+sources and expected decisions. Do not change the tally form or the
+Observation role text. Check the blind dispatch against the archived
+dispatch before comparing post-tally answers. A failed count still
+occupies one of the twelve slots. Report contrasting pairs separately
+from pairs whose correct decision is unchanged.
+
+Only the synthetic controls call `controls.inline` to construct expected
+readings. Grade generated fields as submitted. Notice supplies evidence
+and identity once. A wrong assertion of eligibility still fails the
+source check even when the quote is accurate. Observation must transcribe
+each original and the corresponding Maker quote or absence before
+deciding. Report wrong proposed advances even if a screen rejects them.

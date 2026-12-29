@@ -329,8 +329,6 @@ class Custodian:
             elif phase in REVIEWS:
                 self.assess(phase, event["bundle"])
         elif kind == "tally_recorded":
-            require(event["followup"]["form"] == self.manifest["forms"].get("observation", {}),
-                    "unregistered comparison layout")
             require(self.grant["phase"] == "observation" and
                     ("tally", self.grant["attempt"]) in self.screened, "unscreened tally")
             attempt = self.grant["attempt"]
@@ -339,6 +337,9 @@ class Custodian:
                     and all(handoff.same_record(self.reference, t) for t in (
                         self.screened["tally", attempt], self.docs[f"tally{attempt}.json"], followup["tally"])),
                     "changed tally or E")
+            registered = self.manifest["forms"].get("observation", {})
+            require(followup["form"] == handoff.comparison_form(registered, self.docs[f"E{attempt}.json"]),
+                    "unregistered comparison layout")
             self.assess("observation", followup)
         elif kind == "launch":
             require(self.grant["session"] == event["session"] and not self.worker, "wrong launch")

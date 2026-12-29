@@ -149,3 +149,14 @@ An existing dated INQHIORI record can serve as the commitment.
 - New work uses The Order v8 and INQHIORI General Edition of 2026-12-18. Name the governing
   versions in any new contract. Keep older versions for existing contracts, including v7 stops.
 - Add each new version as a separate file and row. Never edit a pinned file.
+
+## Notice and Observation forms
+
+Joshua, 2026-12-29
+
+> Agreed. Fix the Notice and Observation forms, preserve all four Maker–Checker boundaries, rerun regression tests and the 24 exposed cases on the same 4B model, compare results, then commit and package INQHIORI as a ZIP.
+
+Use the previous 4B run as the historical control. Keep the original
+tally prompt and independent count. Track wrong proposed advances before
+screening, including deliberate faults. The exposed cases are for
+development only. Fresh qualification and real data remain on hold.

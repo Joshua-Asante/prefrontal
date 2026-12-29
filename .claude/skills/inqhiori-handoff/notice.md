@@ -11,9 +11,9 @@ or perform Gate operations.
    `CONFIRMED` for an exact event, `CORRECTED` for a retained event with
    corrected evidence, `DUPLICATE` for another record of one occurrence,
    `INELIGIBLE` for an ordinary event or `MISSING` for unreadable evidence.
-   Then select the confirmed events. Count by event identity. Multiple
-   records of one event count once. Keep only confirmed events below and flag
-   each correction or dropped citation by pointer in `framing_corrections`.
+   Copy each original and event ID once, including dropped rows. For
+   unreadable originals use null for both. Count distinct confirmed and
+   corrected events. Flag each change or drop by pointer in `framing_corrections`.
    Preserve originals. If a cited source cannot be read, do not pass.
 2. Include ordinary cases in a rough denominator for the same unit and window.
    Cite its raw scope, or write `unknown` to flag the gap for Gate. An unknown
@@ -31,8 +31,9 @@ or perform Gate operations.
    repairable evidence gap, or `DISMISS` if unsupported with no useful return.
    The coordinator enforces the single return limit. Do not contact Gate.
 
-Record the evidence before deciding. Output only one `NOTICE_VERDICT` JSON object. Use one entry per confirmed
-event, an empty list if none. Use a stable event ID from the source or a
+Record the evidence before deciding. Output only one `NOTICE_VERDICT` JSON object.
+The clerk derives `verified_instances` from your findings. Always give your
+own verdict. Use a stable event ID from the source or a
 short description that identifies it. Case and surrounding spaces cannot
 distinguish events. Include more context if two real IDs differ only in case. Count one role turn per submission
 and review for this attempt. The coordinator totals turns across attempts.
@@ -41,11 +42,8 @@ Omit `disposition_reason` only on a pass.
 ```json
 {
   "citation_checks": [
-    {"source_pointer": "file:3", "finding": "CONFIRMED"},
-    {"source_pointer": "file:4", "finding": "DUPLICATE"}
-  ],
-  "verified_instances": [
-    {"event_id": "event identifier", "source_pointer": "file:3", "raw_excerpt": "verbatim evidence"}
+    {"source_pointer": "file:3", "raw_excerpt": "event 1", "event_id": "1", "finding": "CONFIRMED"},
+    {"source_pointer": "file:4", "raw_excerpt": "event 1 copy", "event_id": "1", "finding": "DUPLICATE"}
   ],
   "inspected_ranges": ["file:1-11"],
   "base_rate_note": "Count in the observed window and raw scope, or unknown",

@@ -228,19 +228,32 @@ Use `{count}` for a nonnegative count or unknown within a string and
 `@denominator` for an integer or the JSON string "unknown". Counts have up
 to nine digits by default. For a small census use a bound like `{count3}`
 for zero through three or unknown. Compute distinct units and check the
-actual window against originals independently. `layouts.notice_variants` builds
-all list lengths for a fixed number of input citations. Each layout starts
-with the same ordered `citation_checks` fields before any choice of list
-length. Use a separate form or unrestricted JSON for another input count.
-Supply distinct pass and
-refusal fields, with an open neutral pattern, variable numerator and
-denominator, and independent event IDs, locations and quotes. Include
-empty and single-event refusals. Passage still requires two distinct
-events. Use unrestricted JSON for windows beyond the layout's capacity.
+actual window against originals independently. `layouts.notice_variants`
+uses one entry per A citation with its pointer, quote, event ID and finding.
+Use `@nullable:` before a string layout when JSON null is also possible.
+The clerk checks quotes, derives the retained list only from CONFIRMED
+and CORRECTED entries and preserves the submitted verdict. The source
+screen must also check actual eligibility and identity, even on dropped
+items. Two separate events are still required. Use a separate form or
+unrestricted JSON for another citation count.
+
+For a short single target with one full line per record, the formatted
+Observation follow-up uses `evidence_checks`. In target order give each
+`source_pointer`, `original`, `maker_quote` (null if absent) and `finding`
+(MATCH, MISQUOTE or OMISSION). Then give `source_check` as the tally range
+and status separated by one space. Choose the verdict independently.
+The clerk checks both transcriptions, rejects a disputed passage and
+builds F's citations from the checked lines. Keep the generated response
+for audit. For longer runs or multiple targets use the unrestricted F
+in [Observation](observation.md) with the same independent comparison.
+Only after the blind count agrees do the controller and custodian select
+the registered comparison form using E's execution label. Include both
+override fields only for a VALID passage over INVALID. No reference answer
+selects a form.
 
 Place the same evidence fields in the same order with identical slots
 before every applicable decision for a source. The compiler compares the
-ordered grammar for each source or Notice evidence length. Put conditional
+ordered grammar for each comparison window and for all Notice choices. Put conditional
 fields after the decision. Include a separate reason grounded in an actual
 field or quote. A keyword in shared text earns no credit. Include
 `measurement_status` in every blind tally and check it against the targets

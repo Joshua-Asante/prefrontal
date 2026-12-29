@@ -48,6 +48,8 @@ def compile_value(value):
     if isinstance(value, list):
         return '"[" ' + ' "," '.join(map(compile_value, value)) + ' "]"'
     if isinstance(value, str):
+        if value.startswith("@nullable:"):
+            return '("null" | ' + compile_value(value.removeprefix("@nullable:")) + ')'
         if value == "@denominator":
             return '("0" | [1-9] [0-9]{0,8} | ' + literal("unknown") + ')'
         if value in NUMBERS:
@@ -66,50 +68,30 @@ def compile_value(value):
 
 
 def _notice_layouts(rows):
-    # A return may retain any subset, including none. Do not force a
-    # particular witness, a fixed denominator or a two-event pattern.
+    """Only one fixed input list. The model never emits a second retention ballot."""
     import custody
-
     from handoff import FINDINGS_BY_CITATION
-    sizes = {v: set() for v in custody.REVIEWS["notice"]}
-    prefix = None
+
+    choices = set()
     for row in rows:
         checks = row.get("citation_checks")
         require(list(row)[0] == "citation_checks" and isinstance(checks, list) and len(checks) >= 2,
-                "record a finding per input before selecting the list length")
+                "record a finding per input before the verdict")
+        require("verified_instances" not in row, "derive the confirmed list from the readings")
         for item in checks:
-            fields(item, ("source_pointer", "finding"))
-            require("{" in item["source_pointer"] and set(item["finding"].strip("{}").split("|"))
-                    == set(FINDINGS_BY_CITATION), "allow all citation findings")
-        current = compile_value(checks)
-        require(prefix is None or current == prefix, "use the same findings before every Notice branch")
-        prefix = current
-        require("verified_instances" in row and list(row).index("verified_instances") < list(row).index("verdict"),
-                "record Notice evidence before the verdict")
-        confirmed = row.get("verified_instances")
-        require(isinstance(confirmed, list), "provide Notice evidence layouts")
-        require(all(isinstance(x, dict) and all("{" in x.get(k, "") for k in
-                    ("event_id", "source_pointer", "raw_excerpt")) for x in confirmed),
-                "allow independent witnesses, locations and quotes")
+            fields(item, ("source_pointer", "raw_excerpt", "event_id", "finding"))
+            require(all("{" in item[k] for k in ("source_pointer", "raw_excerpt", "event_id"))
+                    and all(item[k].startswith("@nullable:") for k in ("raw_excerpt", "event_id"))
+                    and set(item["finding"].strip("{}").split("|")) == set(FINDINGS_BY_CITATION),
+                    "allow all citation readings, including missing sources")
         require(row["base_rate_note"] == "{words}" or len(re.findall(r"\{count[1-9]?\}", row["base_rate_note"])) >= 2,
                 "allow variable counts and an unknown denominator")
         require(row["neutral_pattern"] == "{words}", "allow a neutral pattern for any event count")
         for v in row["verdict"].strip("{}").split("|"):
-            require(v in sizes, "unknown Notice disposition")
-            if v == "PASS_TO_GATE":
-                require(len(confirmed) >= 2, "passing layout needs two events")
-            else:
+            choices.add(v)
+            if v != "PASS_TO_GATE":
                 require("{words}" in row.get("disposition_reason", ""), "allow an evidence gap")
-            sizes[v].add(len(confirmed))
-    require(sizes["PASS_TO_GATE"], "no passing evidence layout")
-    require(max(sizes["PASS_TO_GATE"]) == len(rows[0]["citation_checks"]),
-            "cover every cited input in the longest confirmation list")
-    for v in ("RETURN_TO_MAKER", "DISMISS"):
-        require({0, 1} <= sizes[v], "support zero and one confirmed event on refusal")
-        require(sizes[v] == set(range(max(sizes["PASS_TO_GATE"]) + 1)),
-                "support refusal at every evidence length")
-    require(sizes["PASS_TO_GATE"] == set(range(2, max(sizes["PASS_TO_GATE"]) + 1)),
-            "support passage at every eligible evidence length")
+    require(choices == custody.REVIEWS["notice"], "include every Notice disposition")
 
 
 def _decision_prefixes(phase, rows):
@@ -119,34 +101,62 @@ def _decision_prefixes(phase, rows):
     for row in rows:
         keys = list(row)
         before = {k: row[k] for k in keys[:keys.index(key)]}
-        # A witnessed count below two necessarily excludes passage. A stop file
-        # and a results file can also have different applicable dispositions.
         if phase == "notice":
-            group = len(row["verified_instances"])
+            group = None
         else:
             require("source_check" in before, "record source evidence before the decision")
             locator = re.match(r"([A-Za-z0-9_.-]+):[0-9]", row["source_check"])
             group = locator[1] if locator else None
+            if phase == "observation":
+                checks = before.get("evidence_checks")
+                require(isinstance(checks, list) and checks and "evidence" not in row,
+                        "compare originals and Maker quotes before the decision")
+                for item in checks:
+                    fields(item, ("source_pointer", "original", "maker_quote", "finding"))
+                    require("{" in item["original"] and item["maker_quote"] == "@nullable:" + item["original"]
+                            and set(item["finding"].strip("{}").split("|")) == {"MATCH", "MISQUOTE", "OMISSION"},
+                            "allow a comparison with an omitted or conflicting quote")
+                group = group, len(checks)
         sequence = compile_value(before)
         prefix, options = groups.setdefault(group, (sequence, set()))
         require(prefix == sequence, "use a common ordered prefix before the decision")
         options.update(row[key].strip("{}").split("|"))
-    if phase != "notice":
+    if phase == "observation":
+        import custody
+        for _, options in groups.values():
+            require(options == custody.REVIEWS[phase], "keep every comparison decision open")
+    elif phase != "notice":
         refusals = {"RETURN_TO_MAKER", "DISMISS", "HOLD", "HOLD_REFRAME"}
         for _, options in groups.values():
             require(options & refusals and options - refusals, "each source needs refusal and advancement")
 
 
 def notice_variants(pass_fields, refusal_fields, witness, maximum, *, pointer=None):
-    """For small windows, enumerate *lengths* only. Never enumerate reply content."""
+    """One reading per Maker citation, independent of the proposed disposition."""
     require(type(maximum) is int and 2 <= maximum <= 12, "use unformatted JSON for larger windows")
     from handoff import FINDINGS_BY_CITATION
     check = dict(source_pointer=pointer or witness["source_pointer"],
+                 raw_excerpt="@nullable:" + witness["raw_excerpt"],
+                 event_id="@nullable:" + witness["event_id"],
                  finding="{" + "|".join(FINDINGS_BY_CITATION) + "}")
-    return [dict(citation_checks=[check.copy() for _ in range(maximum)],
-                 verified_instances=[copy.deepcopy(witness) for _ in range(size)], **fields)
-            for fields, minimum in ((pass_fields, 2), (refusal_fields, 0))
-            for size in range(minimum, maximum + 1)]
+    return [dict(citation_checks=[check.copy() for _ in range(maximum)], **fields)
+            for fields in (pass_fields, refusal_fields)]
+
+
+def applicable(row, execution):
+    """A completed test can override INVALID only on a passing VALID ruling."""
+    override = execution == "INVALID" and row.get("status") == "VALID"
+    return ("override_reason" in row) == ("complete_run_pointer" in row) == override
+
+
+def _comparison_grammar(rows, execution):
+    allowed = [row for row in rows if applicable(row, execution)]
+    _decision_prefixes("observation", allowed)
+    def paths(variants):
+        return {compile_value({k: v for k, v in row.items() if k not in ("override_reason", "complete_run_pointer")})
+                for row in variants}
+    require(paths(allowed) == paths(rows), "missing comparison route")
+    return "root ::= " + " | ".join(map(compile_value, allowed))
 
 
 def _fits(layout, value):
@@ -159,6 +169,8 @@ def _fits(layout, value):
                 and all(_fits(a, b) for a, b in zip(layout, value)))
     if not isinstance(layout, str):
         return type(layout) is type(value) and layout == value
+    if layout.startswith("@nullable:"):
+        return value is None or _fits(layout.removeprefix("@nullable:"), value)
     if layout in NUMBERS or layout == "@denominator":
         if layout == "@denominator" and value == "unknown":
             return True
@@ -234,6 +246,16 @@ def compile_forms(forms):
                         for row in layouts), "include all four blind tally fields")
         grammar = 'root ::= ' + ' | '.join(map(compile_value, layouts))
         result[phase] = dict(instruction=spec["instruction"], grammar=grammar)
+        if phase == "observation":
+            # Select only after delivery of E. The execution label comes from E,
+            # never from a reference measurement, a grade or a predicted verdict.
+            for row in layouts:
+                require(row.get("status") in (None, "VALID", "INVALID", "NOT_RUN")
+                        and (row.get("status") is not None) == (row["verdict"] == "PASS_TO_REFLECTION")
+                        and (applicable(row, "COMPLETE") or applicable(row, "INVALID")),
+                        "bind override fields to an explicit VALID passage")
+            result[phase]["grammar"] = _comparison_grammar(layouts, "COMPLETE")
+            result[phase]["invalid_grammar"] = _comparison_grammar(layouts, "INVALID")
         if "ballot" in spec:
             require(phase in ("plan-check", "hypothesize"), "unsupported ballot")
             result[phase]["ballot"] = compile_ballot(phase, layouts, spec["ballot"])

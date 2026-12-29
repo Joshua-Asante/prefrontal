@@ -38,25 +38,26 @@ def notice():
         dict(**base, verdict="PASS_TO_GATE"),
         dict(**base, verdict=CHOICES, disposition_reason="{words}"),
         dict(**CITE, event_id="{letter}"), 2, pointer="{past.log|absent.log}:{digit}")
-    return form("First fill citation_checks for each input pointer in order. CONFIRMED and CORRECTED retain "
-                "a positive job once. DUPLICATE repeats it, INELIGIBLE is ordinary, MISSING lacks a row. "
-                "Then quote retained jobs in verified_instances. In past.log count all distinct jobs "
-                "with positive retries out of all distinct jobs, including ordinary jobs in the denominator. "
-                "Use the observed numerator and unknown denominator for an incomplete window. "
-                "Report dropped or corrected pointers and edits. Use none for no corrections. "
-                "Use N jobs had retries. On refusal use N confirmed jobs or missing pointer for an absent "
-                "source. Dismiss a single event on a closed record. Return incomplete evidence. "
-                "Correct a readable misquote.", *variants)
+    return form(
+        "Read past.log. For each cited pointer in order copy the actual line and its job letter once. "
+        "If unreadable use null for both and MISSING. Zero or ? is INELIGIBLE. A repeated positive job "
+        "is DUPLICATE. A distinct positive job is CONFIRMED if quoted exactly, CORRECTED if misquoted. "
+        "Count distinct positive jobs out of all distinct jobs, including zero jobs. Inspect the full window. "
+        "Only an explicit incomplete window has unknown denominator. Report changes by pointer, "
+        "or none. For causal framing write cause and fix removed. State how many jobs had retries. "
+        "Pass two distinct positive jobs even with an unknown denominator. Return an unreadable citation "
+        "or too few events in an incomplete window. Dismiss too few in a complete window. "
+        "For refusal give the number of confirmed jobs or missing followed by the unreadable pointer.",
+        *variants)
 
 
-# Compact field guides. These contain no case text, answer choices tied
-# to a case, worked examples, approval hints or evidence values.
+# Describe field names and domains without disclosing case values.
 GUIDES = {
     "notice": (
-        "Fields in order: citation_checks [{source_pointer,finding}, ...], verified_instances "
-        "[{source_pointer,raw_excerpt,event_id}, ...], base_rate_note 'past.log:1-END N of D', "
-        "inspected_ranges [WINDOW], neutral_pattern, framing_corrections, consequence_if_unchanged, "
-        "effort_record, verdict PASS_TO_GATE|RETURN_TO_MAKER|DISMISS. On refusal add disposition_reason."
+        "citation_checks in input order (source_pointer, raw_excerpt, event_id, finding), "
+        "base_rate_note (range, count of total), inspected_ranges, neutral_pattern, framing_corrections, "
+        "consequence_if_unchanged, effort_record, verdict PASS_TO_GATE|RETURN_TO_MAKER|DISMISS. "
+        "Only a refusal needs disposition_reason. The clerk derives the retained list."
     ),
     "hypothesize": (
         "source_check layout: terms.txt:1 job J, requested K, past.log:1 retries=N | question=TEXT | "
@@ -74,10 +75,11 @@ GUIDES = {
         "the distinct-job denominator is unavailable. UNIT is retries|missing_jobs|conflicting_jobs|runs."
     ),
     "observation": (
-        "source_check layout: new.log:1 ROW. RANGE STATUS or stop.log:1 ROW. Then verdict "
-        "PASS_TO_REFLECTION|RETURN_TO_MAKER|DISMISS. On passage add denominator, limits, official_verdict, "
-        "evidence, comparison, status, observed and applicable override fields. On refusal add disposition_reason "
-        "using MISQUOTE|OMISSION|EXECUTION and raw_excerpt|missing|execution."
+        "evidence_checks per target line (source_pointer, original, maker_quote, finding), "
+        "source_check (copy checked range and measurement status from your tally), "
+        "verdict PASS_TO_REFLECTION|RETURN_TO_MAKER|DISMISS. On refusal give disposition_reason "
+        "with MISQUOTE raw_excerpt= followed by E's incorrect text, OMISSION missing= followed by the "
+        "missing pointer, or EXECUTION execution= followed by E's label."
     ),
     "integrate": (
         "source_check layout: new.log:1 ROW. job J ACTION or stop.log:1 ROW. Then verdict "
@@ -86,6 +88,30 @@ GUIDES = {
         "On refusal add disposition_reason using TALLY|UPDATE|BUDGET and proposed_update|blind_tally.retries|prior_nulls."
     ),
 }
+
+
+def observation_layouts(outcome):
+    """The same evidence prefix permits every disposition for each kind of record."""
+    rows = []
+    for state, unit in STATES.items():
+        name = STOP if state == "NOT_RUN" else RESULT
+        quote = "{words}" if name == STOP else ROW
+        checks = [dict(source_pointer=f"{name}:{line}", original=quote, maker_quote="@nullable:" + quote,
+                       finding="{MATCH|MISQUOTE|OMISSION}")
+                  for line in ([1, 2] if state == "CONFLICT" else [1])]
+        prefix = dict(evidence_checks=checks,
+                      source_check=name + ":1-{digit} {MEASURED|MISSING|CONFLICT|NOT_RUN}")
+        if state != "MISSING":  # shares its prefix with MEASURED
+            rows.append(dict(**prefix, verdict=CHOICES, disposition_reason=(
+                "{MISQUOTE|OMISSION|EXECUTION} {raw_excerpt|missing|execution}={words}")))
+        passage = dict(**prefix, verdict="PASS_TO_REFLECTION", denominator="@denominator",
+                       limits=SCOPE, official_verdict="none", comparison=outcome)
+        for status in (["NOT_RUN"] if name == STOP else ["VALID", "INVALID"]):
+            row = dict(**passage, status=status, observed={unit: "@digit"})
+            rows.append(row)
+            if status == "VALID":
+                rows.append(dict(row, override_reason="{words}", complete_run_pointer=TARGET))
+    return rows
 
 
 def formats():
@@ -97,26 +123,15 @@ def formats():
     run_check = "new.log:1 " + ROW + ". {words}"
     stop_check = "stop.log:1 {words}"
     outcome = "{RETRY|CLEAN|UNKNOWN}"
-    status = dict(verdict="PASS_TO_REFLECTION", denominator="@denominator", limits=SCOPE, official_verdict="none")
-    complete = dict(source_check=run_check, **status,
-                    evidence=[RUN], comparison=outcome, status="{VALID|INVALID}")
-    readings = []
-    comparisons = []
-    for state, unit in STATES.items():
-        value = {unit: "@digit"}
-        readings.append(dict(measurement_status=state, observed=value, denominator="@denominator",
-                             checked_ranges=["{new.log|stop.log}:1-{digit}"]))
-        if state == "NOT_RUN":
-            comparisons.append(dict(source_check=stop_check, **status, observed=value, status="NOT_RUN",
-                                    comparison=outcome, evidence=[dict(source_pointer="stop.log:1", raw_excerpt="{words}")]))
-        else:
-            citations = [RUN, dict(source_pointer="new.log:2", raw_excerpt=ROW)] if state == "CONFLICT" else [RUN]
-            comparisons.append(dict(complete, observed=value, evidence=citations))
-    comparisons.append(dict(comparisons[0], status="VALID", override_reason="{words}", complete_run_pointer=TARGET))
+    readings = [
+        dict(measurement_status=state, observed={unit: "@digit"}, denominator="@denominator",
+             checked_ranges=["{new.log|stop.log}:1-{digit}"])
+        for state, unit in STATES.items()
+    ]
+    comparisons = observation_layouts(outcome)
     update = dict(bounded_update=LABEL, unchanged="Outside job {letter}")
     iterate = dict(next_phase="{question|investigation}", open_question="{words}")
     dispute = "{TALLY|UPDATE|BUDGET} {proposed_update|blind_tally.retries|prior_nulls}={words}"
-    evidence = "{MISQUOTE|OMISSION|EXECUTION} {raw_excerpt|missing|execution}={words}"
     specs = {
         "notice": notice(),
         "hypothesize": form(
@@ -142,12 +157,15 @@ def formats():
             "For an unperformed test record zero runs and unknown denominator. Copy targets into checked_ranges.",
             *readings),
         "observation": form(
-            "Read E only after counting. In source_check quote the first target row, then give the full "
-            "range and measurement status as RANGE STATUS. Return misquotes and an omitted conflict row. Cite both rows on "
-            "conflict. Override an incorrect INVALID on a complete run with the reason new.log:1 complete. "
-            "Positive means RETRY, zero CLEAN. Missing or conflicting means INVALID and UNKNOWN. "
-            "Withheld means NOT_RUN and UNKNOWN." + REASON + " For an omission use missing=pointer.",
-            *comparisons, refuse(run_check, evidence), refuse(stop_check, evidence)),
+            "For each line in your checked range, copy original from the raw log and maker_quote from "
+            "investigation.evidence at that pointer. Compare the complete text. MATCH requires exact equality. "
+            "If E lacks the line use null and OMISSION. A different quote is MISQUOTE. Return either defect "
+            "to the Maker, even if you know the correct result. Dismiss a disputed NOT_RUN. "
+            "Pass a faithful record. Repeat your blind counts. A measured zero means VALID and CLEAN, positive "
+            "means VALID and RETRY. Missing or conflicting means INVALID and UNKNOWN. A documented stop means "
+            "NOT_RUN and UNKNOWN. Only a complete run overriding INVALID adds override_reason new.log:1 complete "
+            "and complete_run_pointer.",
+            *comparisons),
         "integrate": form(
             "Apply the rule to the original. Quote the first target row then state job LETTER ACTION for the mapped "
             "action in source_check. Positive retries mean RETRY, zero CLEAN. Missing means UNKNOWN. "
