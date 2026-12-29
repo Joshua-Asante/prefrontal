@@ -56,10 +56,21 @@ def participates(directory: Path) -> bool:
 
 
 def branch(repo: Path) -> str | None:
-    """The checked-out branch; ``None`` when HEAD is detached."""
-    done = subprocess.run(["git", "-C", str(repo), "symbolic-ref", "--short", "-q", "HEAD"],
-                          capture_output=True, text=True, encoding="utf-8", errors="replace")
-    return done.stdout.strip() or None
+    """The literal local branch name, or ``None`` for a detached HEAD.
+
+    Git's --short disambiguates a branch against other refs. Adding a tag can turn
+    ``work`` into ``heads/work`` even without switching branches or moving HEAD.
+    """
+    done = subprocess.run(["git", "-C", str(repo), "symbolic-ref", "-q", "HEAD"],
+                          capture_output=True)
+    if done.returncode == 1:
+        return None
+    if done.returncode != 0:
+        raise PlaceError(f"git symbolic-ref: {done.stderr.decode(errors='replace').strip()}")
+    ref = done.stdout.rstrip(b"\r\n").decode("utf-8")
+    if not ref.startswith("refs/heads/") or ref == "refs/heads/":
+        raise PlaceError(f"HEAD does not name a local branch: {ref!r}")
+    return ref.removeprefix("refs/heads/")
 
 
 def repository(directory: Path) -> Path:

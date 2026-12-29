@@ -25,6 +25,18 @@ That happened once, at run ledger seq 25, and on 2026-11-22 the operator lifted 
 - [`push.py`](push.py) and two more hooks, plan 11's PR 11E: before a `git push` in the Bash or PowerShell tool, the push is refused, with what to do next, unless the session recorded what it relies on under the decisions standing now, every example linked to those passes on HEAD, and earlier work on the branch that rested on a decision since ended was checked again: by the successor's linked examples or, where there are none, by `reassess` with a reason. After a git command, the hooks record commits by branch (`work_committed`) in the repository each command names with `cd` or `-C`, and pushes that git's reflog shows this command sent to that remote, or that git called up to date (`run_dispatched`, `push_checked`). A push is also refused when git is configured to send tags or submodules with it; the refusal names the flag to add. Tests: [`test_push.py`](../tests/attention/test_push.py).
   - **Not caught:** a push from a script, an alias, a GitHub tool or another program; commits made outside the session's own git commands; from outside the repository, commits and pushes in a directory given by a variable or `--git-dir`; work whose branch was renamed or moved; a reassessment that is not true. If the hook is missing, crashes or times out, the push goes through.
 
+  - **Branch identity.** The hooks read the full symbolic HEAD. Adding or removing a tag named
+    `work` leaves the branch `work` and its earlier obligations unchanged. A literal branch named
+    `heads/work` or `refs/heads/work` is distinct. New records for these names include the full
+    `branch_ref` so they cannot be confused with older Git display labels. Checked pushes also
+    include it when the check covered an older possible alias. Upgrade all readers together
+    if either case applies. Older versions reject unknown ledger fields.
+  - An older `heads/work` label without this field could also mean `work`. An affected hold
+    identifies the ambiguity on either possible branch. Inspect the named commits and original
+    branch history before editing. Use the normal linked example or `reassess` path as applicable.
+    An ambiguous old push provides no credit. An observed checked push on the actual branch can
+    cover its earlier work. No ledger rewrite is needed. See the [branch tests](../tests/attention/test_branch_identity.py).
+
 Only reliance and links that were recorded are caught, except that a session which committed without saying what it relied on counts as relying on every decision it was shown.
 
 The pilot already puts the requirement and scope in front of the worker through the `prefrontal` command line (plan 4). That is part of the acceptance layer, not Attention.

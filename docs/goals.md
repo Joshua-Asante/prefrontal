@@ -479,6 +479,13 @@ fails. The action is fixed before the result is in.
   let "add decisions but never remove one", Joshua answered "make that change, codex doesn't need to review it".
   A run could be set up only once, a rule from when `setup` recorded what a run was shown before it started. A
   later `setup` now adds to the run's decisions. The review waiver covers that change only.
+- **Control repairs (2026-12-29).** In the Codex assessment of acceptance and verification
+  completeness, the two implementation recommendations were to keep Git branch identity stable
+  across same-named tags, including safeguards for older records, and to check promised report
+  content against the evidence, starting with the missing descriptive Calibration comparisons.
+  Joshua answered, "I approve both IMPLEMENT recommendations. Proceed with separate PRs, regression
+  tests and independent Codex review for each. Preserve the frozen experiments and leave the
+  merges to me." Both goals' existing acceptance criteria stand.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 

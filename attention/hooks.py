@@ -119,7 +119,8 @@ def _sends_head(repo: Path, wanted: push.Push) -> None:
                for line in odd.splitlines()):
             raise push.Unreadable(f"git is configured to push more than HEAD by default; "
                                   f"{push.ALONE}")
-    elif wanted.source not in ("HEAD", "@", branch, f"refs/heads/{branch}"):
+    elif (wanted.source not in ("HEAD", "@", f"refs/heads/{branch}")
+          and (wanted.source != branch or wanted.source.startswith("refs/"))):
         raise push.Unreadable(f"`{wanted.source}` is not the checked-out branch, so its commit "
                               f"was not checked; check it out, or {push.ALONE}")
     # These add to what is sent even when the command names HEAD. The last line is what counts.
@@ -207,10 +208,11 @@ def _record_commit(repo: Path, session: str) -> None:
     head = place.git(repo, "rev-parse", "--verify", "HEAD^{commit}")
     entries = ledger.read(repo / place.LEDGER)
     known = [work.commit for work in stale.work(entries)
-             if (work.session, work.branch) == (session, branch)]
+             if work.other_branch is None and (work.session, work.branch) == (session, branch)]
     shown = sessions.latest(entries, session)
     if head not in known and (shown is None or head != shown.commit):
-        _record(repo, stale.WORK_COMMITTED, {"session": session, "branch": branch, "commit": head})
+        _record(repo, stale.WORK_COMMITTED,
+                {"session": session, **stale.branch_fields(branch), "commit": head})
 
 
 def _default_remote(repo: Path, branch: str) -> str:
@@ -258,11 +260,16 @@ def _record_push(repo: Path, session: str, remote: str | None, since: float,
         return
     entries = ledger.read(repo / place.LEDGER)
     run = sessions.latest(entries, session).run
-    if any((check.run, check.branch, check.commit) == (run, branch, head)
+    # A former check on 'work' would not have looked for work labelled 'heads/work'.
+    # Record when this check covers both, even if the commit itself has not changed.
+    ambiguous = any(work.other_branch == branch for work in stale.work(entries))
+    if any((check.run, check.commit) == (run, head)
+           and check.covers(branch, ambiguous_work=ambiguous)
            for check in stale.push_checks(entries)):
         return
     _record(repo, stale.RUN_DISPATCHED, {"run": run, "commit": head, "by": "prefrontal"})
-    _record(repo, stale.PUSH_CHECKED, {"run": run, "branch": branch, "commit": head})
+    fields = stale.branch_fields(branch, ambiguous_work=ambiguous)
+    _record(repo, stale.PUSH_CHECKED, {"run": run, **fields, "commit": head})
 
 
 _HANDLERS = {SESSION_START: session_start, BEFORE_GIT: before_git, AFTER_GIT: after_git}
