@@ -466,6 +466,9 @@ fails. The action is fixed before the result is in.
   option. The draft is [experiments/hold-message/REGISTRATION.md](../experiments/hold-message/REGISTRATION.md).
   Asked "Approve the hold message test with its $12 limit?", he then chose "Approve as drafted", also the
   recommended option. The message is adopted only if the test passes. This does not change goal 4's done check.
+  On 2026-12-29 the key's API account ran out of credit after 25 of 38 sessions, and the retries were used up.
+  Asked "Finish the last 13 sessions by amending the retry rule?", he chose "Amend and finish (add credit)", the
+  recommended option: sessions stopped by an empty balance use no retry. Nobody had read the scores.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 

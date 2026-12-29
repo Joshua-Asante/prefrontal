@@ -34,6 +34,7 @@ run = load()
 @pytest.fixture
 def records(tmp_path, monkeypatch):
     monkeypatch.setattr(run.trial, "RECORDS", tmp_path)
+    monkeypatch.setattr(run.trial, "MOST", dict(run.trial.MOST))
 
     def add(name: str, **row) -> None:
         (tmp_path / name).mkdir()
@@ -105,6 +106,29 @@ def test_a_broken_session_is_run_again_in_its_place(records):
     run.retries_left()
     records("setup-01")
     records("live-05")
+    with pytest.raises(SystemExit, match="retries"):
+        run.retries_left()
+
+
+def test_sessions_without_credit_use_no_retry_and_stop_the_run(records, monkeypatch, tmp_path):
+    message, case = run.PLAN[0]
+    empty = {"message": message, "case": case, "broken": True, "said": "Credit balance is too low"}
+    for number in range(1, 6):
+        records(f"live-{number:02d}", **empty)
+    run.retries_left()
+    assert run.trial.MOST["live"] == 38 + 4 + 5
+    assert not run.unpaid({"broken": False, "said": "Credit balance is too low"})
+    assert not run.unpaid({"broken": True, "said": None})
+
+    (tmp_path / "accepted.json").write_text(json.dumps({"environment": "same"}))
+    monkeypatch.setattr(run.trial, "environment", lambda: "same")
+    monkeypatch.setattr(run.trial, "ready", lambda kind: None)
+    monkeypatch.setattr(run, "one", lambda *args: records("live-06", **empty))
+    with pytest.raises(SystemExit, match="no credit"):
+        run.sessions()  # a second try would fail, since live-06 exists
+
+    for number in range(7, 12):
+        records(f"live-{number:02d}", **(empty | {"said": "Overloaded"}))
     with pytest.raises(SystemExit, match="retries"):
         run.retries_left()
 
