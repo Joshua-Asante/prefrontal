@@ -86,7 +86,7 @@ def briefing(repo: Path, shown: stale.Shown) -> str:
     run = declared(entries, shown.run)
     if run is None:
         lines += [f"This session's run is {shown.run}. Before you push, record which of these your "
-                  f"work relies on, once you know:",
+                  f"work relies on, once you know; running setup again adds to the record:",
                   f"  {command()} setup {shown.run} --premise ID [--premise ID ...] --by claude",
                   "or, if none apply:",
                   f"  {command()} no-premise {shown.run} --reason \"WHY\" --by claude"]
