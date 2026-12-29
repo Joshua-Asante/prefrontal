@@ -1,7 +1,9 @@
 # Goal 2 calibration: what the freeze still needs (decision package)
 
-**Status: nothing is frozen.** It fills no value in `tasks.json` and builds no bundle. No seeded
-forecast has been made or requested.
+**Status: carried out.** The registration was frozen on 2026-12-28 with the values proposed here,
+except the spares: `g2-s1` only, after Joshua's "One spare is fine" (`docs/rulings.md`, 2026-12-28).
+The rest of this file is the package as it stood before the freeze; it calls the registration
+`REGISTRATION-DRAFT.md`, its name then. No seeded forecast has been made or requested.
 
 - **F13:** approved by Joshua, 2026-11-24: "Approve F13" (`docs/rulings.md`, 2026-11-24
   section, added by `65aa17d`); built in PR #64, merged 2026-11-25.

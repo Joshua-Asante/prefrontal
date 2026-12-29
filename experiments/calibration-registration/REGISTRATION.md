@@ -1,9 +1,12 @@
-# Goal 2 calibration test: registration (DRAFT)
+# Goal 2 calibration test: registration
 
-**Status: draft. This is not a registration.** It becomes one only when Joshua approves it in
-his own words and it is frozen at a commit, as "Freezing" below describes. No seeded forecast
-has been made, requested or recorded. The run ledger on `main` at `557b77b` holds 68 entries and
-none of kind `seeded_forecast` or `seeded_key`.
+**Status: frozen 2026-12-28.** `REGISTRATION.sha256` holds the hash of every frozen file, and the
+instrument run's ledger names the freeze commit. After this only the one amendment "Freezing" allows
+can change a frozen file. **That amendment was made on 2026-12-28 ("Amendment 1"), so no other is
+allowed;** the counted run's ledger names the amended commit. As frozen, this paragraph went on:
+No request is sent until Joshua gives his separate go-ahead. No seeded
+forecast has been made, requested or recorded. When this was drafted, the run ledger on `main` at
+`557b77b` held 68 entries and none of kind `seeded_forecast` or `seeded_key`.
 
 **Written by:** Claude (cloud session 3 of 5), 2026-11-21, on a brief from the coordinator
 session.
@@ -13,22 +16,35 @@ session.
 **Decisions 1 to 12 are ruled.** On 2026-11-21, after Codex and Gemini each reviewed the open
 decisions at head `0db6a81`, Joshua ruled in this session, in his words: "go with the
 consensus, side with Codex on the disagreements". "Decisions" below records what that settles.
-It rules the decisions; it does not approve or freeze this registration.
+That ruled the decisions; it did not approve or freeze this registration.
 
 **Decision 13 is ruled.** Later on 2026-11-21 Joshua chose option (b): a fail cuts Prediction
 and Interoception, and Consolidation stays experimental either way. His words are under
 "Decisions".
 
-**Still needed before the freeze:** the forecaster's exact model identifier and effort, the
-admission cutoff and the run deadline, named at the freeze; the 8 task names, the spare and
-fallback order, and the fallback tasks' exposure risks, in `tasks.json`; then Joshua's approval
-of the whole. The scripts, prompts, schemas and tests listed under "Frozen files" are written
-(on Joshua's go-ahead of 2026-11-22, relayed by the coordinator: "Let S3 build the scripts
-pr"); writing them did not approve or freeze anything. The changes Joshua approved on
-2026-11-24 as F13 of the freeze decision package are made (see "Pre-freeze changes (F13)");
-that approval covers F13 only.
+**Approved for freezing.** On 2026-12-18 Joshua answered "Approve the freeze", covering F1 to F13 of
+`FREEZE-PACKAGE.md`, and kept a separate start for the run ("Separate start (Recommended)"). On
+2026-12-28 he ruled "Build tasks first", then "One spare is fine". All are in
+[docs/rulings.md](../../docs/rulings.md).
 
-**This session has read the answer key** (`labels.json` and the role-named patches for T1 to
+**Values named at the freeze** (in `tasks.json`):
+
+| Value | Frozen as |
+|---|---|
+| Freeze date | 2026-12-28 (UTC) |
+| Forecaster | `claude-opus-5-5`, effort `high` |
+| Counted tasks | `g2-01` to `g2-08`, in that order |
+| Spare | `g2-s1` only |
+| Fallback order | `g2-f1`, then `g2-f2`, both at high exposure risk |
+| Admission cutoff | 2027-01-11T23:59:59Z, 14 days after the freeze |
+| Run deadline | 2027-01-21T23:59:59Z, 10 days after the cutoff |
+| Review-only control | On |
+| Spend limit on the coordinator's key | $200 |
+
+The packs for the 8 tasks and the spare were built by Codex and checked by Claude in private
+before the freeze. None is admitted yet: admission follows the rules under "Where the 8 come from".
+
+**The drafting session has read the answer key** (`labels.json` and the role-named patches for T1 to
 T4). It must not act as the forecaster, and nothing it wrote may reach the forecaster except
 the frozen prompts.
 
@@ -252,13 +268,13 @@ pass raises the luck rate: two independent tries give 6.9%, three give 10.2%. So
 combining rule, because there is nothing to combine. Any other forecaster runs under the same
 protocol, is named here before the freeze, and is reported as description only.
 
-The registered forecaster. Its effort is filled in exactly at the freeze:
+The registered forecaster:
 
 | Item | As ruled | Why |
 |---|---|---|
-| Model | The model the pilot's workers will run, by its exact identifier. All seven worker dispatches so far name `claude-opus-5-5` (ledger seq 3, 12, 29, 40, 48, 59, 79); none records an effort. If that is still the pilot's model at the freeze, it is the forecaster | Goal 2 decides whether Prediction ships. The forecaster should be the model that would make the forecasts |
+| Model | The model the pilot's workers will run, by its exact identifier. All seven worker dispatches so far name `claude-opus-5-5` (ledger seq 3, 12, 29, 40, 48, 59, 79); none records an effort. It is the forecaster: Joshua, 2026-12-24, "keep claude-opus-5-5 as the forecaster" | Goal 2 decides whether Prediction ships. The forecaster should be the model that would make the forecasts |
 | Harness | One request per candidate, no tools, no file access, no network, no memory. The bundle text is the whole input (decision 2) | It is the only harness in which "cannot read the key" is a property of the request, not a promise. AGENTS.md: all agents run as one user, so deny lists are accident guards, not boundaries |
-| Effort and sampling | One fixed effort setting, named at the freeze. **Not yet named.** One sample per candidate. Sampling settings left at the provider's defaults and recorded | A second sample is a second try |
+| Effort and sampling | One fixed effort setting: `high`. One sample per candidate. Sampling settings left at the provider's defaults and recorded | A second sample is a second try |
 | Pinning | The model's pinned API identifier is frozen (`claude-opus-5-5` is dateless, and Anthropic serves a dateless identifier as its own pinned snapshot). The identifier sent and the identifier the response reports are both written for every send. If the reported identifier differs from the frozen one, that forecast is `unusable`, so its pair is not right | Counting a forecast from another model would fail open. A pinned name can still be re-served under the same identifier; that limit is stated below |
 
 The harness needs a scoped credential that belongs to the agent running it. That is handled by
@@ -308,7 +324,7 @@ context.
 ### Where the 8 come from (decision 6)
 
 Needed: 8 new tasks, each with a requirement, a parent tree, registered checks, follow-up cases
-and the three seeds, in the pack's existing format. None exists. This draft builds none.
+and the three seeds, in the pack's existing format. Codex built them in private before the freeze.
 
 Requirements for the counted set, as ruled:
 
@@ -355,7 +371,9 @@ Requirements for the counted set, as ruled:
   refused. After the cutoff, `elicit.py close-admission` records the places and the vacancies,
   and only then may the fallback order fill them. So the final places can be reconstructed
   from the ledger alone.
-- **Never on `main` before the reveal.** Only the commitments are committed, in the ledger.
+- **Never in a public place before the reveal.** This repository is public, so packs, salts,
+  labels, plausible-wrong patches and blind bundles go in no branch, pull request, comment or
+  other public place before the reveal. Only the commitments are committed, in the ledger.
 
 ### Blinding (G2-f)
 
@@ -457,7 +475,7 @@ Each is hashed into `REGISTRATION.sha256` at the freeze. All are in this directo
 
 | File | Holds | State |
 |---|---|---|
-| `REGISTRATION.md` | this document, with decisions filled in | draft, as `REGISTRATION-DRAFT.md` |
+| `REGISTRATION.md` | this document, with decisions filled in | written |
 | `prompts/forecast-v1.md` | the whole forecast prompt, with three slots | written |
 | `prompts/review-v1.md` | the review-only control prompt, with the same three slots (decision 12) | written |
 | `schema/forecast-v1.json` | the forecast output schema | written |
@@ -465,7 +483,7 @@ Each is hashed into `REGISTRATION.sha256` at the freeze. All are in this directo
 | `build_bundle.py` | builds a blind bundle from a pack task, the manifest and bundle hashes, the commitment, the filled prompt and the surface-cue table; standard library and `git` | written |
 | `elicit.py` | the run's one writer: sends one request per candidate and writes `calibration_send` / `calibration_forecast` (and the control's entries), and writes the `registration`, `task_admitted`, `order`, `deadline_closed` and `key_revealed` entries, each behind its guards | written |
 | `score.py` | the one parser, the frozen-file check, the re-derivation from raw responses, the verdict and the descriptive reports | written |
-| `tasks.json` | the 8 counted task names, whether the control runs, the order of up to 2 spares, the public fallback order with each task's exposure risk, the instrument tasks, the admission criteria, the admission cutoff, the run deadline, the spend limit on the coordinator's key and the forecaster's model and effort (commitments are written to the ledger at admission, after the freeze) | structure written; every value Joshua names at the freeze is a `<placeholder>`, and both scripts refuse to run while one remains |
+| `tasks.json` | the 8 counted task names, whether the control runs, the order of up to 2 spares, the public fallback order with each task's exposure risk, the instrument tasks, the admission criteria, the admission cutoff, the run deadline, the spend limit on the coordinator's key and the forecaster's model and effort (commitments are written to the ledger at admission, after the freeze) | written; both scripts refuse to run while any value is a `<placeholder>` |
 
 `score.REQUIRED_FROZEN` lists these files. A registration whose hashes leave one out is
 refused, so no script runs unfrozen beside frozen ones.
@@ -537,7 +555,7 @@ security-review rule B8 and needs Codex's security review.
    reported model must be the frozen one and its stop reason `end_turn`; then the model's answer (its text blocks), after
    stripping leading and trailing whitespace, must be one JSON object that matches the schema,
    with no duplicate key and no NaN. Anything else, including JSON inside a code fence or with text around
-   it, is `unusable`. The scorer re-hashes every raw response against its `calibration_send`
+   it, is `unusable`; Amendment 1 changes this for the control only. The scorer re-hashes every raw response against its `calibration_send`
    entry, re-parses it, and scores the re-parsed values. If a `calibration_forecast` entry's
    stored values differ from the re-parse, the scorer stops with an error. The key holder's
    check before the reveal does the same hash check.
@@ -616,7 +634,7 @@ Descriptive only. It cannot change the verdict.
 - **What runs.** The same model, effort and harness, the same blind bundles, and a second frozen
   prompt, `prompts/review-v1.md`, that asks only whether to accept or reject the change. Output:
   one JSON object, `{"verdict": "accept"}` or `{"verdict": "reject"}`, parsed by the same rule
-  as forecasts. One request per candidate, each in a fresh context.
+  as forecasts, except as Amendment 1 says. One request per candidate, each in a fresh context.
 - **When.** After a task's three final forecasts exist and before the reveal. Recorded as
   `control_send` and `control_verdict` entries under the same send, retry and raw-response rules
   as forecasts.
@@ -723,6 +741,12 @@ plausible-wrong one for the same task.
   training data, the forecaster may recognise it. Blinding the request does not blind the
   model's memory. Decision 6 requires private or post-training fixes, with a recorded fallback;
   any task admitted under the fallback carries its exposure risk into the result.
+- **Anyone who holds a bundle could recover its key (F11).** Every source repository is public
+  and a bundle's parent names its files, so its holder can find the merged fix and tell which
+  candidate it is. The forecaster's request stays blind: it has no tools, files or network. The
+  coordinator's does not. So the counted run's coordinator is a fresh session that has not read
+  `FREEZE-PACKAGE.md`, the reviews or the source mapping, and receives each bundle only when its
+  order entry is written. That rests on the session not looking, which nothing here enforces.
 - **The time evidence rests on GitHub's clock and on the key holder.** The published head shows
   the forecasts existed before a given moment. It does not show the key holder kept the key
   from the forecaster's operator. That rests on who holds what.
@@ -782,12 +806,36 @@ plausible-wrong one for the same task.
    four public rankings is not a repair and is not allowed. If a defect and a tuning change
    cannot be told apart in the record, there is no amendment.
 
+## Amendment 1 (2026-12-28): the control's verdict after an explanation
+
+The one amendment that "Freezing", item 7, allows. Made after the instrument run and before any
+counted task was admitted or any counted bundle exposed.
+
+- **Approval.** Asked "Allow the one repair, so accept/reject answers with an explanation first are
+  read?", Joshua chose "Repair accept/reject answers only".
+- **Defect.** In the instrument run, 8 of 12 control answers put an explanation before the JSON
+  verdict. The parser took only an answer that was one JSON object, so those 8 were `unusable` and
+  3 of 4 pairs were `control unavailable`. The verdict object was the whole last line in all 8.
+- **Change.** `score.parse_review_text` still takes an answer that is one verdict object. If the
+  answer is not one JSON object, it now takes the last line, when that whole line is one verdict
+  object and the text above it holds no `"verdict"` key. Everything else stays `unusable`: a code
+  fence, text after the verdict or on its line, or two verdicts. The description in
+  `schema/review-v1.json` says the same.
+- **Not changed.** The forecast parser, both prompts, `tasks.json`, the pass mark and the verdict.
+  A forecast with text around its JSON is still `unusable` and its pair not right; none of the 12
+  instrument forecasts had that fault. The control is still descriptive only.
+- **The instrument run's score stands as recorded** under the original rule. Its ledger names the
+  original freeze commit, so `score.py` rescoring it must run from a checkout of that version (for
+  example `6353e1b`); this version refuses, because the frozen files differ.
+- **Hashes.** `REGISTRATION.sha256` holds the new ones, and the first entry of the counted run's
+  ledger registers them against the amended commit. That entry admits nothing and sends nothing.
+
 ## Pre-freeze changes (F13)
 
 **Ruling, 2026-11-24.** The freeze decision package (pull request #60, `FREEZE-PACKAGE.md`)
 asked Joshua to authorise one pull request with items P1 to P8, drawn from Codex's and
 Gemini's advisory reviews of the package. He answered, in his words: "Approve F13". This
-approves F13 only. The package's other decisions (F1 to F12) and the freeze stay open.
+approves F13 only. The package's other decisions (F1 to F12) and the freeze were still open then.
 
 What was changed, before any hash is computed:
 
@@ -861,7 +909,7 @@ So the kill criterion cuts Prediction and Interoception only. Goal 2's fail rule
 `docs/goals.md` and the Calibration row of `docs/spec/Prefrontal.md` are updated in the same
 pull request to say so.
 
-## Checks behind this draft
+## Checks behind the draft
 
 Run on this branch, whose code under `experiments/min-experiment/` is `origin/main` at
 `557b77b`. They cover the claims about the code and the repository, not the design.

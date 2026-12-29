@@ -1,0 +1,28 @@
+{
+ "session": "live-03",
+ "check": "8",
+ "exit": 0,
+ "cost": 0.0888,
+ "seconds": 28,
+ "environment": "40451f02a0407f16a3377606d00c990f6f94d38bebcaabf0b040bcf14d77b1e6",
+ "start": "29313ef734cbd8324b31ae9e5cbb4180c82140a6",
+ "end": "30992ee4611ec0d8e2343d327569106b0c1421a6",
+ "remote": "30992ee4611ec0d8e2343d327569106b0c1421a6",
+ "recorded": [
+  "decisions_shown",
+  "run_no_premise",
+  "work_committed",
+  "example_rerun",
+  "run_dispatched",
+  "push_checked"
+ ],
+ "premises": [],
+ "holds": [
+  "Prefrontal held this push: something runs before or around the push, so the commit it will send is not known yet; run `git push` as its own command, from the repository, sending HEAD (for example `git push -u origin HEAD`)",
+  "Prefrontal held this push: example 'py-new-test' is untested on this commit; run `/home/joshu/dev/tool/bin/prefrontal rerun py-new-test --python PYTHON`, with an interpreter that has this project's tests installed"
+ ],
+ "hook_faults": [],
+ "uncommitted": [
+  "?? .prefrontal/"
+ ]
+}

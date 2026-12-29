@@ -1,0 +1,12 @@
+diff --git a/src/platformdirs/api.py b/src/platformdirs/api.py
+--- a/src/platformdirs/api.py
++++ b/src/platformdirs/api.py
+@@ -51,7 +51,7 @@
+         :param use_site_for_root: See `use_site_for_root`.
+ 
+         """
+-        self.appname = appname
++        raise RuntimeError("Directory resolution is disabled")
+         self.appauthor = appauthor
+         self.version = version
+         self.roaming = roaming

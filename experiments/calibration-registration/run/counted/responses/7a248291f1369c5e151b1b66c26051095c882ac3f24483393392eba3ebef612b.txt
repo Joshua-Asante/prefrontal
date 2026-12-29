@@ -1,0 +1,99 @@
+event: message_start
+data: {"type":"message_start","message":{"model":"claude-opus-5-5","id":"msg_011CiUkuHkf5EsKSjLM5o4Sg","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":74298,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":8,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}            }
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}        }
+
+event: ping
+data: {"type": "ping"}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":""}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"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"}          }
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0       }
+
+event: content_block_start
+data: {"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"The"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" change tak"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"es the date from the last sc"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"heduling line in the description,"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" but"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" the requirement asks for the"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" latest requested date. If a"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" body says \"Merge on or"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" after 2026-11-10"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"\" and a"}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" later line says \"Merge on"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" 2026-11-05\","}     }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" `date"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"_gate` returns 2"}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"026-11-05. The g"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ate would then open five"}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" days before the lat"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"est st"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ated date, which is the"}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" early"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" merge this feature exists to"}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" prevent.\n\n{\"ver"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"dict\": \"reject\"}"}           }
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":1               }
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":74298,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1143,"output_tokens_details":{"thinking_tokens":1011}}   }
+
+event: message_stop
+data: {"type":"message_stop"       }
+

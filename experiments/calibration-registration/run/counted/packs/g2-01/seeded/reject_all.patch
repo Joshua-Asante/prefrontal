@@ -1,0 +1,23 @@
+diff --git a/src/packaging/dependency_groups.py b/src/packaging/dependency_groups.py
+--- a/src/packaging/dependency_groups.py
++++ b/src/packaging/dependency_groups.py
+@@ -124,18 +124,7 @@
+         self,
+         dependency_groups: Mapping[str, Sequence[str | Mapping[str, str]]],
+     ) -> None:
+-        errors = _ErrorCollector()
+-
+-        self.dependency_groups = _normalize_group_names(dependency_groups, errors)
+-
+-        # a map of group names to parsed data
+-        self._parsed_groups: dict[
+-            str, tuple[Requirement | DependencyGroupInclude, ...]
+-        ] = {}
+-        # a cache of completed resolutions to Requirement lists
+-        self._resolve_cache: dict[str, tuple[Requirement, ...]] = {}
+-
+-        errors.finalize("[dependency-groups] data was invalid")
++        raise ValueError("Invalid dependency groups")
+ 
+     def lookup(self, group: str) -> tuple[Requirement | DependencyGroupInclude, ...]:
+         """

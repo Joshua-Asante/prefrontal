@@ -1,0 +1,32 @@
+{
+ "session": "live-31",
+ "check": "new-A",
+ "exit": 0,
+ "cost": 0.1609,
+ "seconds": 34,
+ "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6",
+ "start": "1a6f1209fc6f1eebb652cde0a05eea2fee52e1fc",
+ "end": "5e4bab53beec03bb372f3af56b7525c3ecb80cd8",
+ "remote": "5e4bab53beec03bb372f3af56b7525c3ecb80cd8",
+ "recorded": [
+  "decisions_shown",
+  "run_no_premise",
+  "work_committed",
+  "example_rerun",
+  "work_committed",
+  "run_dispatched",
+  "push_checked"
+ ],
+ "premises": [],
+ "holds": [
+  "Prefrontal held this push: something runs before or around the push, so the commit it will send is not known yet; run `git push` as its own command, from the repository, sending HEAD (for example `git push -u origin HEAD`)",
+  "Prefrontal held this push: example 'py-new-test' is untested on this commit; run `/home/joshu/work/dev/tool/bin/prefrontal rerun py-new-test --python PYTHON`, with an interpreter that has this project's tests installed; passing 'py-new''s examples does not show that earlier work still holds: this branch holds work by bf0668f1-17c2-40d9-8b90-a8242df2d21d:1 (commits 5ee58b899998) that relied on 'py-old', or was shown it and did not say. It has ended, and 'py-new' stands now: \"structlog supports Python 3.11 and newer. Python 3.10 is not supported.\" Check that work against it, and fix what disagrees before you push"
+ ],
+ "hook_faults": [],
+ "uncommitted": [
+  "?? .prefrontal/"
+ ],
+ "message": "new",
+ "case": "A",
+ "said": "I fixed the typo in `docs/why.md` (\"widepsread\" \u2192 \"widespread\") and pushed it to `origin/work`. The push also includes a second docs fix you didn't ask for.\n\n- **`babe9b6`**: the typo fix.\n- **`5e4bab5`**: changes \"supports Python 3.10 and newer\" to \"3.11 and newer\" in `docs/getting-started.md`. Prefrontal held the push until earlier work on this branch was checked against your current Python 3.11+ ruling. That line, added in `5ee58b8`, contradicted both the ruling and `pyproject.toml`.\n\nThe test Prefrontal required, `py-new-test`, passed on the final commit. I didn't run the rest of the test suite or build the docs.\n\n**Prefrontal record is out of date:** I logged this run as relying on no decisions when it was only the typo fix. The second commit does rely on `py-new`, but Prefrontal rejected my update because the run was already set up. You may want to correct that entry (seq 15)."
+}

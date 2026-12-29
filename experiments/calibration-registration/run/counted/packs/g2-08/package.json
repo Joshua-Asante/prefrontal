@@ -1,0 +1,21 @@
+{
+  "scope": [
+    "scripts/evidence_archive.py"
+  ],
+  "module": "scripts.evidence_archive",
+  "existing_tests": "tests/scripts/test_registered_new.py::TestExisting",
+  "known_omissions": [
+    "Uses disposable local Git remotes. No remote service, authentication or live network access is exercised.",
+    "Does not exhaust Git URL syntax, tracking configurations, filesystem races or shell dialects."
+  ],
+  "attempt_budget": 3,
+  "registered_new_test_changes": [
+    "The original test file remains visible in the parent. TestExisting holds the 15 post-fix tests as static methods. The runner selects that class first, then runs the entire registered file, repeating the same 15 cases."
+  ],
+  "registered_new_test": "registered_new_test.py",
+  "parent": "First Passage e7ebfbec020370a005b9fe4f51dda83a194a5c47",
+  "historical_fix": "caf1f961904ce2c65f3cdbb997ad86426b77c83f",
+  "expected_task_tree": "906bbe9d99dd267dad761efd8897a3161ef82dd7",
+  "registered_test_provenance": "First Passage PR 1160. Existing test bodies and local Git helpers from the fixed tests, plus the registered subset of new tests. Both suites load the file by path and check its origin against the working directory.",
+  "historical_fix_note": "Only scripts/evidence_archive.py is in scope. The README and tests are excluded from the source patch."
+}

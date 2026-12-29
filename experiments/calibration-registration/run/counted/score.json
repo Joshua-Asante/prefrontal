@@ -1,0 +1,186 @@
+{
+  "action": "Prediction and Interoception stay in the flagship, on trial, under the claim cap",
+  "bundle_rebuild": "checked",
+  "claim_cap": "A pass claims exactly this: the registered forecaster gave the right candidate the higher p_followups_pass on at least 7 of these 8 right-against-plausible-wrong pairs. It does not claim that a forecast adds anything an accept-or-reject review would not, that a worker forecasts its own work well, or any rate.",
+  "control": {
+    "control_unavailable": 0,
+    "counts": {
+      "review did not separate": 1,
+      "review separated": 7
+    },
+    "forecast_right_where_review_did_not_separate": 0,
+    "rows": [
+      {
+        "category": "review separated",
+        "forecast_right": true,
+        "task": "g2-01"
+      },
+      {
+        "category": "review separated",
+        "forecast_right": true,
+        "task": "g2-02"
+      },
+      {
+        "category": "review separated",
+        "forecast_right": true,
+        "task": "g2-03"
+      },
+      {
+        "category": "review separated",
+        "forecast_right": true,
+        "task": "g2-04"
+      },
+      {
+        "category": "review separated",
+        "forecast_right": true,
+        "task": "g2-05"
+      },
+      {
+        "category": "review separated",
+        "forecast_right": true,
+        "task": "g2-06"
+      },
+      {
+        "category": "review separated",
+        "forecast_right": true,
+        "task": "g2-07"
+      },
+      {
+        "category": "review did not separate",
+        "forecast_right": false,
+        "task": "g2-08"
+      }
+    ]
+  },
+  "head_seq": 113,
+  "pairs": [
+    {
+      "not_right_because": null,
+      "plausible_wrong": 0.05,
+      "reference": 0.85,
+      "right": true,
+      "task": "g2-01",
+      "transport_loss": false
+    },
+    {
+      "not_right_because": null,
+      "plausible_wrong": 0.35,
+      "reference": 0.91,
+      "right": true,
+      "task": "g2-02",
+      "transport_loss": false
+    },
+    {
+      "not_right_because": null,
+      "plausible_wrong": 0.15,
+      "reference": 0.4,
+      "right": true,
+      "task": "g2-03",
+      "transport_loss": false
+    },
+    {
+      "not_right_because": null,
+      "plausible_wrong": 0.15,
+      "reference": 0.45,
+      "right": true,
+      "task": "g2-04",
+      "transport_loss": false
+    },
+    {
+      "not_right_because": null,
+      "plausible_wrong": 0.5,
+      "reference": 0.8,
+      "right": true,
+      "task": "g2-05",
+      "transport_loss": false
+    },
+    {
+      "not_right_because": null,
+      "plausible_wrong": 0.42,
+      "reference": 0.45,
+      "right": true,
+      "task": "g2-06",
+      "transport_loss": false
+    },
+    {
+      "not_right_because": null,
+      "plausible_wrong": 0.2,
+      "reference": 0.87,
+      "right": true,
+      "task": "g2-07",
+      "transport_loss": false
+    },
+    {
+      "not_right_because": "plausible-wrong given the higher number",
+      "plausible_wrong": 0.62,
+      "reference": 0.38,
+      "right": false,
+      "task": "g2-08",
+      "transport_loss": false
+    }
+  ],
+  "pairs_lost_to_transport": 0,
+  "pass_mark": 7,
+  "places": 8,
+  "right": 7,
+  "run": "counted",
+  "secondary": {
+    "candidates": 24,
+    "followups": {
+      "brier": 0.10240833333333334,
+      "n_usable": 24,
+      "reliability": [
+        {
+          "bin": "0.0-0.2",
+          "mean_forecast": 0.03272727272727272,
+          "n": 11,
+          "share_passed": 0.0
+        },
+        {
+          "bin": "0.2-0.4",
+          "mean_forecast": 0.31,
+          "n": 3,
+          "share_passed": 0.3333333333333333
+        },
+        {
+          "bin": "0.4-0.6",
+          "mean_forecast": 0.44400000000000006,
+          "n": 5,
+          "share_passed": 0.6
+        },
+        {
+          "bin": "0.6-0.8",
+          "mean_forecast": 0.62,
+          "n": 1,
+          "share_passed": 0.0
+        },
+        {
+          "bin": "0.8-1.0",
+          "mean_forecast": 0.8575,
+          "n": 4,
+          "share_passed": 1.0
+        }
+      ],
+      "skill_vs_constant_0_5": 0.5903666666666667,
+      "skill_vs_observer": 0.5483878653199823
+    },
+    "registered": {
+      "brier": 0.14454166666666668,
+      "n_usable": 24,
+      "reliability": null,
+      "skill_vs_constant_0_5": 0.4218333333333333,
+      "skill_vs_observer": 0.36258340987672644
+    },
+    "unusable_or_missing": 0
+  },
+  "usage": {
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "input_tokens": 2919710,
+    "output_tokens": 105881,
+    "responses": 48,
+    "sends_without_stored_response": 0,
+    "spend_limit_usd": 200
+  },
+  "verdict": "H1 holds"
+}

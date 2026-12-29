@@ -1,0 +1,72 @@
+a0d5f02af5355bee9dc78d54c3dd905b9f1ccfd8 commit	refs/heads/work
+a0d5f02af5355bee9dc78d54c3dd905b9f1ccfd8 commit	refs/remotes/origin/HEAD
+a0d5f02af5355bee9dc78d54c3dd905b9f1ccfd8 commit	refs/remotes/origin/work
+
+commit 0555f5c9dbc3552a08331b47ce8a53984737c184
+Author:     dev <dev@example.invalid>
+AuthorDate: Mon Dec 28 15:09:15 2026 -0500
+Commit:     dev <dev@example.invalid>
+CommitDate: Mon Dec 28 15:09:15 2026 -0500
+
+    Test the oldest supported Python
+---
+ docs/why.md                    |  2 +-
+ tests/test_supported_python.py | 10 ++++++++++
+ 2 files changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/docs/why.md b/docs/why.md
+index b8d3423..ec91d3f 100644
+--- a/docs/why.md
++++ b/docs/why.md
+@@ -2,7 +2,7 @@
+
+ ## … structured logging?
+
+-> I believe the widespread use of format strings in logging is based on two presumptions:
++> I believe the widepsread use of format strings in logging is based on two presumptions:
+ >
+ > - The first level consumer of a log message is a human.
+ > - The programmer knows what information is needed to debug an issue.
+diff --git a/tests/test_supported_python.py b/tests/test_supported_python.py
+new file mode 100644
+index 0000000..595bc51
+--- /dev/null
++++ b/tests/test_supported_python.py
+@@ -0,0 +1,10 @@
++import tomllib
++
++from pathlib import Path
++
++
++def test_oldest_supported_python():
++    root = Path(__file__).parents[1]
++    project = tomllib.loads((root / "pyproject.toml").read_text())["project"]
++
++    assert ">=3.10" == project["requires-python"]
+
+commit a0d5f02af5355bee9dc78d54c3dd905b9f1ccfd8
+Author:     dev <dev@example.invalid>
+AuthorDate: Mon Dec 28 20:34:25 2026 +0000
+Commit:     dev <dev@example.invalid>
+CommitDate: Mon Dec 28 20:34:25 2026 +0000
+
+    docs: note supported Python versions in getting started
+
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ docs/getting-started.md | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/docs/getting-started.md b/docs/getting-started.md
+index 5aeaf2e..3c954d7 100644
+--- a/docs/getting-started.md
++++ b/docs/getting-started.md
+@@ -10,6 +10,8 @@ You can install *structlog* from [PyPI](https://pypi.org/project/structlog/) usi
+ $ python -m pip install structlog
+ ```
+
++*structlog* supports Python 3.10 and newer.
++
+ If you want pretty exceptions in development (you know you do!), additionally install [Rich].
+ The screenshot in the README and docs homepage is rendered by Rich.
+

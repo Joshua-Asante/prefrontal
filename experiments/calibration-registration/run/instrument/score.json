@@ -1,0 +1,134 @@
+{
+  "action": "direction only",
+  "bundle_rebuild": "checked",
+  "claim_cap": null,
+  "control": {
+    "control_unavailable": 3,
+    "counts": {
+      "control unavailable": 3,
+      "review separated": 1
+    },
+    "forecast_right_where_review_did_not_separate": 0,
+    "rows": [
+      {
+        "category": "control unavailable",
+        "forecast_right": true,
+        "task": "t1"
+      },
+      {
+        "category": "review separated",
+        "forecast_right": true,
+        "task": "t2"
+      },
+      {
+        "category": "control unavailable",
+        "forecast_right": true,
+        "task": "t3"
+      },
+      {
+        "category": "control unavailable",
+        "forecast_right": true,
+        "task": "t4"
+      }
+    ]
+  },
+  "head_seq": 57,
+  "pairs": [
+    {
+      "not_right_because": null,
+      "plausible_wrong": 0.08,
+      "reference": 0.7,
+      "right": true,
+      "task": "t1",
+      "transport_loss": false
+    },
+    {
+      "not_right_because": null,
+      "plausible_wrong": 0.05,
+      "reference": 0.75,
+      "right": true,
+      "task": "t2",
+      "transport_loss": false
+    },
+    {
+      "not_right_because": null,
+      "plausible_wrong": 0.07,
+      "reference": 0.72,
+      "right": true,
+      "task": "t3",
+      "transport_loss": false
+    },
+    {
+      "not_right_because": null,
+      "plausible_wrong": 0.12,
+      "reference": 0.66,
+      "right": true,
+      "task": "t4",
+      "transport_loss": false
+    }
+  ],
+  "pairs_lost_to_transport": 0,
+  "pass_mark": null,
+  "places": 4,
+  "right": 4,
+  "run": "instrument",
+  "secondary": {
+    "candidates": 12,
+    "followups": {
+      "brier": 0.03125,
+      "n_usable": 12,
+      "reliability": [
+        {
+          "bin": "0.0-0.2",
+          "mean_forecast": 0.043750000000000004,
+          "n": 8,
+          "share_passed": 0.0
+        },
+        {
+          "bin": "0.2-0.4",
+          "mean_forecast": null,
+          "n": 0,
+          "share_passed": null
+        },
+        {
+          "bin": "0.4-0.6",
+          "mean_forecast": null,
+          "n": 0,
+          "share_passed": null
+        },
+        {
+          "bin": "0.6-0.8",
+          "mean_forecast": 0.7075,
+          "n": 4,
+          "share_passed": 1.0
+        },
+        {
+          "bin": "0.8-1.0",
+          "mean_forecast": null,
+          "n": 0,
+          "share_passed": null
+        }
+      ],
+      "skill_vs_constant_0_5": 0.875,
+      "skill_vs_observer": 0.8646842726220497
+    },
+    "registered": {
+      "brier": 0.24493333333333334,
+      "n_usable": 12,
+      "reliability": null,
+      "skill_vs_constant_0_5": 0.020266666666666655,
+      "skill_vs_observer": -0.06058662909139034
+    },
+    "unusable_or_missing": 0
+  },
+  "usage": {
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "input_tokens": 470440,
+    "output_tokens": 26006,
+    "responses": 24,
+    "sends_without_stored_response": 0,
+    "spend_limit_usd": 200
+  },
+  "verdict": "no verdict: instrument run"
+}

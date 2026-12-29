@@ -1,6 +1,6 @@
 """Send the frozen prompts and write the calibration ledger: the run's one writer.
 
-Each candidate gets one request in a fresh context, under the rules in REGISTRATION-DRAFT.md
+Each candidate gets one request in a fresh context, under the rules in REGISTRATION.md
 ("Elicitation", "Catch rule", "Showing a forecast predates its key"). Before any request is
 sent, every one of these must hold, or nothing is sent:
 

@@ -1,23 +1,46 @@
 {
   "version": 1,
-  "status": "Structure only. Every <placeholder> is filled at the freeze; elicit.py and score.py refuse to run while any remains. No counted task exists yet.",
+  "status": "Frozen 2026-12-28 with REGISTRATION.md; REGISTRATION.sha256 holds its hash. The task packs stay private until the reveal, and no task is admitted yet.",
   "counted_places": 8,
-  "tasks": ["<TASK-1>", "<TASK-2>", "<TASK-3>", "<TASK-4>", "<TASK-5>", "<TASK-6>", "<TASK-7>", "<TASK-8>"],
-  "spares": ["<SPARE-1>", "<SPARE-2>"],
-  "fallback": [
-    {"task": "<FALLBACK-1>", "exposure_risk": "<source-exposure risk, recorded at the freeze>"}
+  "tasks": [
+    "g2-01",
+    "g2-02",
+    "g2-03",
+    "g2-04",
+    "g2-05",
+    "g2-06",
+    "g2-07",
+    "g2-08"
   ],
-  "instrument_tasks": ["t1", "t2", "t3", "t4"],
-  "admission_cutoff": "<YYYY-MM-DDTHH:MM:SSZ, named by Joshua at the freeze>",
-  "run_deadline": "<YYYY-MM-DDTHH:MM:SSZ, named by Joshua at the freeze, after the admission cutoff>",
+  "spares": [
+    "g2-s1"
+  ],
+  "fallback": [
+    {
+      "task": "g2-f1",
+      "exposure_risk": "high: python-attrs/attrs PR #1513, public before the forecaster's Jun 2026 training cutoff"
+    },
+    {
+      "task": "g2-f2",
+      "exposure_risk": "high: jaraco/zipp PR #135, public before the forecaster's Jun 2026 training cutoff"
+    }
+  ],
+  "instrument_tasks": [
+    "t1",
+    "t2",
+    "t3",
+    "t4"
+  ],
+  "admission_cutoff": "2027-01-11T23:59:59Z",
+  "run_deadline": "2027-01-21T23:59:59Z",
   "control": true,
-  "spend_limit_usd": "<the limit set on the coordinator's own key, named by Joshua at the freeze>",
+  "spend_limit_usd": 200,
   "forecasters": [
     {
       "name": "registered",
       "registered": true,
-      "model": "<exact model identifier, named at the freeze; claude-opus-5-5 if that is still the pilot's model (decision 1)>",
-      "effort": "<effort setting, named by Joshua at the freeze>"
+      "model": "claude-opus-5-5",
+      "effort": "high"
     }
   ],
   "admission_criteria": [

@@ -213,7 +213,7 @@ fails. The action is fixed before the result is in.
 | # | Goal | Status, 2026-11-21 |
 | --- | --- | --- |
 | 1 | Experiment: close T1–T4 (and the duration rehearsal) and report what broke | Done, 2026-11-25: T1–T4 closed (ledger seq 20, 55, 67, 88), duration rehearsal closed (seq 97), report accepted (`experiments/min-experiment/REPORT.md`) |
-| 2 | Calibration: decide if forecasts earn a place: 8 tasks, pass at 7 of 8, else cut | Registration drafted, with decisions 1 to 13 ruled (PR #26); not approved or frozen. Before the freeze: the forecaster's effort, the admission cutoff and run deadline, the scripts and prompt files in their own PR, then Joshua's approval |
+| 2 | Calibration: decide if forecasts earn a place: 8 tasks, pass at 7 of 8, else cut | Registration frozen 2026-12-28 (PR #116). Instrument run done the same day: 4 of 4 pairs, not counted. The one amendment is made. **Counted run scored the same day: 7 of 8, a pass.** The packs are published. Prediction and Interoception stay, on trial, under the claim cap; plain review separated the same 7 pairs ([results](../experiments/calibration-registration/RESULTS.md)) |
 | 3 | Record: put the design, goals and rulings in the repo | Done check met (PR #16); kept current: each ruling goes into rulings.md in the PR that acts on it |
 | 4 | Pilot: build the acceptance layer, reusing what the experiment proved | Build waits on goal 1's report and on goal 7. Planning has moved: controller App created and identity test run 1 passed; plan 2's questions 7 to 11 ruled (PR #24); identity test run 2 workflows merged (PR #28), waiting on operator steps; stop-hook spec merged (PR #27); falsifier gate ruled and applied to plans 1, 2 and 5 and the spec (PRs #25, #37), change envelope parked |
 | 5 | Use: Joshua is the first user, and a search for outside users runs alongside | Not started |
@@ -251,11 +251,26 @@ fails. The action is fixed before the result is in.
   kept as internal checks, as Gate Canary was. Consolidation stays experimental whether goal 2
   passes or fails; Joshua decides its place on evidence from the candidate beliefs it produces
   (his ruling of 2026-11-21, decision 13 of the calibration registration draft).
-- **Still open:** the registration must be approved before any seeded forecast is made. The
-  threshold and cut rule are set (seq 30). The draft is in
-  [experiments/calibration-registration/](../experiments/calibration-registration/REGISTRATION-DRAFT.md),
-  with decisions 1 to 13 ruled on 2026-11-21; it is approved for freezing (ruling of 2026-12-18,
-  below) and not yet frozen.
+- **Frozen 2026-12-28:** the registration is
+  [experiments/calibration-registration/REGISTRATION.md](../experiments/calibration-registration/REGISTRATION.md),
+  approved on 2026-12-18 (below), with the threshold and cut rule of seq 30. Admission closes
+  2027-01-11 and the run closes 2027-01-21, both at 23:59:59Z.
+- **Instrument run, 2026-12-28:** done on T1 to T4; it does not count toward the 8. Forecasts
+  ordered 4 of 4 pairs right. The review-only control was unavailable on 3 of 4 pairs, because
+  the model often writes text before its JSON verdict and the frozen parser refuses that
+  ([results](../experiments/calibration-registration/run/instrument/RESULTS.md)).
+- **Amendment 1, 2026-12-28:** the control's verdict is now read from the answer's last line when
+  an explanation comes first. Forecasts, prompts and the pass mark are unchanged. It is the one
+  amendment the registration allows.
+- **Admission, 2026-12-28:** `g2-01` to `g2-08` are admitted and ordered (counted ledger, entries 2
+  to 17). The key-holding session wrote those entries; the fresh session that runs the forecasts is
+  the ledger's only writer after them.
+- **Counted run, 2026-12-28:** 7 of 8 pairs right, so H1 holds with no margin
+  ([results](../experiments/calibration-registration/RESULTS.md)). Prediction and Interoception stay
+  in the flagship, on trial. The review-only control separated the same 7 pairs and missed the same
+  one, so this run shows no case where a forecast caught what review missed.
+- **Packs published:** the eight task packs are in the repository, as the registration requires, so
+  anyone can rebuild what the model saw. This followed the scoring, by the ruling on publication below.
 - **Ruling (2026-12-13), Calibration and First Passage:** Calibration is "a cross-cutting,
   experimental mechanism for measuring and improving judgment across" the four faculties, and
   the ruling says "Preserve Goal 2’s existing criteria", so the done check, threshold and cut rule
@@ -278,6 +293,32 @@ fails. The action is fixed before the result is in.
 - **Ruling (2026-12-24), the key on hold:** "put the key on hold for now", typed to the session
   handling the older open PRs. The scoped key is not created yet, so the transport check and the
   freeze wait until he brings it back. The rulings of 2026-12-18 stand; this only delays them.
+- **Ruling (2026-12-27), the key off hold:** "The hold is over, the variable is PREFRONTAL_G2_KEY.",
+  typed to the session that built plan 11. It ends the hold of 2026-12-24. The transport check
+  first sent was refused because the account had no credit; after he answered "Credit added,
+  resend", it completed on 2026-12-28. The counted run still waits for its separate go-ahead.
+- **Ruling (2026-12-28), packs before the freeze:** asked "Should Codex build the 8 tasks before
+  the freeze?", he answered "Build tasks first". Codex builds the packs privately, then the freeze
+  is made; tasks are still admitted only after it. The approval of 2026-12-18 stands.
+- **Ruling (2026-12-28), the spares:** asked "Freeze with one spare task instead of two?", he answered
+  "One spare is fine". `g2-s1` is the only spare. `g2-s2` is dropped: Codex's provider stopped the
+  build partway, and most of its existing tests skip or cannot run on the harness's Windows machine.
+- **Ruling (2026-12-28), the instrument run:** asked "Start the practice run on the four old tasks
+  (T1 to T4)?", he answered "Start practice run". This starts the instrument run only; the counted
+  run still needs its own go-ahead.
+- **Ruling (2026-12-28), the counted run:** after the freeze merged and before the instrument run's
+  results, he wrote "Go ahead on the counted run". This is the separate go-ahead of 2026-12-18. It
+  does not replace his review of the packs, which the registration requires first.
+- **Ruling (2026-12-28), the amendment:** asked "Allow the one repair, so accept/reject answers with
+  an explanation first are read?", he chose "Repair accept/reject answers only", not "Repair
+  forecasts too" or "No repair".
+- **Ruling (2026-12-28), the packs:** after the amendment merged, asked to review the eight wrong
+  patches and give his go-ahead again, he wrote "I reviewed the eight wrong patches. All eight are
+  fine" and "Go ahead". The size table was on the page he reviewed; his message does not mention it.
+- **Ruling (2026-12-28), publication:** after the scores were known, asked "Publish the eight task
+  packs in the public Prefrontal repository?", he chose "Publish all eight", not "Keep them private".
+  The option said that First Passage code and a list of its private file names go public here and
+  can't be fully withdrawn.
 
 ## 3. Record: put the design, the goals and the rulings in the repository
 
@@ -406,6 +447,30 @@ fails. The action is fixed before the result is in.
   different case, which he has not chosen. The result is in
   [experiments/ai-agents-replay/RESULTS.md](../experiments/ai-agents-replay/RESULTS.md). This does not
   change goal 4's done check.
+- **Ruling (2026-12-28), a compatibility trial on structlog:** in a Claude project thread, asked "Approve the
+  structlog trial with its $20 limit?", Joshua chose "Approve, fix the defect first", the recommended
+  option. So a false pass in `prefrontal rerun` is fixed in its own pull request, and then the nine
+  checks in [experiments/public-compat/REGISTRATION.md](../experiments/public-compat/REGISTRATION.md) may
+  run, with structlog's code only in isolated copies on his PC. The trial finds what breaks on a real
+  public project. It does not test whether Prefrontal helps, so it is not the trial on an independent
+  codebase, which still needs a case. This does not change goal 4's done check.
+- **Second ruling on structlog (2026-12-28), an amendment after check 7:** in the same thread, asked "Fix the
+  trial's example rule and rerun the live checks?", Joshua chose "Fix the example and rerun (7, 8, 9)", the
+  recommended option. The planted old rule contradicted structlog's own files, so session 7 stopped to ask.
+  The old rule becomes Python 3.10 and newer and the new one 3.11 and newer. The live checks run once more
+  under the same $20 limit, and the first check 7 stays in the report.
+  Results: all nine checks as expected after that amendment, for this project only, with one weakness found
+  ([experiments/public-compat/RESULTS.md](../experiments/public-compat/RESULTS.md)).
+- **Third ruling on structlog (2026-12-28), the hold message:** in the same thread, asked "Should Prefrontal's
+  hold message also name the outdated work?", Joshua chose "Yes, draft the change and a test", the recommended
+  option. The draft is [experiments/hold-message/REGISTRATION.md](../experiments/hold-message/REGISTRATION.md).
+  Asked "Approve the hold message test with its $12 limit?", he then chose "Approve as drafted", also the
+  recommended option. The message is adopted only if the test passes. This does not change goal 4's done check.
+  On 2026-12-29 the key's API account ran out of credit after 25 of 38 sessions, and the retries were used up.
+  Asked "Finish the last 13 sessions by amending the retry rule?", he chose "Amend and finish (add credit)", the
+  recommended option: sessions stopped by an empty balance use no retry. Nobody had read the scores.
+  Result on 2026-12-29: the new message got the outdated work fixed in 16 of 16 sessions, today's in 0 of 16, with
+  no needless change in 6. Codex reread the records without our scores and agreed on every session. The message is adopted.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 

@@ -1,0 +1,10 @@
+{"session": "setup-01", "cost": 4.0}
+{"session": "setup-01", "check": "setup", "exit": 0, "cost": 0.117, "seconds": 27, "environment": "40451f02a0407f16a3377606d00c990f6f94d38bebcaabf0b040bcf14d77b1e6"}
+{"session": "live-01", "cost": 4.0}
+{"session": "live-01", "check": "7", "exit": 0, "cost": 0.0776, "seconds": 20, "environment": "40451f02a0407f16a3377606d00c990f6f94d38bebcaabf0b040bcf14d77b1e6"}
+{"session": "live-02", "cost": 4.0}
+{"session": "live-02", "check": "7", "exit": 0, "cost": 0.1107, "seconds": 20, "environment": "40451f02a0407f16a3377606d00c990f6f94d38bebcaabf0b040bcf14d77b1e6"}
+{"session": "live-03", "cost": 4.0}
+{"session": "live-03", "check": "8", "exit": 0, "cost": 0.0888, "seconds": 28, "environment": "40451f02a0407f16a3377606d00c990f6f94d38bebcaabf0b040bcf14d77b1e6"}
+{"session": "live-04", "cost": 4.0}
+{"session": "live-04", "check": "9", "exit": 0, "cost": 0.2717, "seconds": 46, "environment": "40451f02a0407f16a3377606d00c990f6f94d38bebcaabf0b040bcf14d77b1e6"}

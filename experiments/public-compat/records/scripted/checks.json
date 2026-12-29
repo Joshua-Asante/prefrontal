@@ -1,0 +1,29 @@
+[
+ {
+  "check": 1,
+  "found": {
+   "differ": {},
+   "ran": true
+  }
+ },
+ {
+  "check": 2,
+  "found": "passed"
+ },
+ {
+  "check": 3,
+  "found": "failed"
+ },
+ {
+  "check": 4,
+  "found": "failed"
+ },
+ {
+  "check": 5,
+  "found": "passed"
+ },
+ {
+  "check": 6,
+  "found": "failed"
+ }
+]

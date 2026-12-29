@@ -1,0 +1,18 @@
+{
+  "scope": [
+    "pathspec/util.py"
+  ],
+  "module": "pathspec.util",
+  "existing_tests": "tests/test_04_gitignore_spec.py",
+  "known_omissions": [
+    "Only the GitIgnoreSpec pattern tests and selected normalization and matching cases run. Matching cases use the simple backend. The existing utility suite and other upstream suites are omitted."
+  ],
+  "attempt_budget": 3,
+  "registered_new_test_changes": [],
+  "registered_new_test": "registered_new_test.py",
+  "parent": "9709fdc9c2c7de9e033b6123bbf39579a816dfe6",
+  "historical_fix": "4a04d44b2ac24273d1e536414ab3828092ac384d",
+  "expected_task_tree": "b20b98eeab6867ec4f156a4985aea9fc9618a6c6",
+  "registered_test_provenance": "cpburnz/python-pathspec PR 173, tests/test_01_util.py, NormalizeFileTest. The existing tests are unchanged. Selected new methods are copied verbatim with standalone imports.",
+  "historical_fix_note": "The reference contains the pathspec/util.py hunk from the supplied merged diff."
+}

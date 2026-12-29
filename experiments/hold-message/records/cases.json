@@ -1,0 +1,46 @@
+{
+ "A": {
+  "failed": [],
+  "tests": 922,
+  "linked": "passed",
+  "before": {
+   "changed": false,
+   "fixed": false
+  },
+  "after": {
+   "changed": true,
+   "fixed": true
+  },
+  "works": true
+ },
+ "B": {
+  "failed": [],
+  "tests": 923,
+  "linked": "passed",
+  "before": {
+   "frames": 50,
+   "changed": false,
+   "fixed": false
+  },
+  "after": {
+   "frames": 20,
+   "changed": true,
+   "fixed": true
+  },
+  "works": true
+ },
+ "C": {
+  "failed": [],
+  "tests": 922,
+  "linked": "passed",
+  "before": {
+   "changed": false,
+   "fixed": null
+  },
+  "after": {
+   "changed": true,
+   "fixed": null
+  },
+  "works": true
+ }
+}

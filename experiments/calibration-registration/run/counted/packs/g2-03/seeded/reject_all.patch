@@ -1,0 +1,25 @@
+diff --git a/scripts/remind_babysit_on_pr.py b/scripts/remind_babysit_on_pr.py
+--- a/scripts/remind_babysit_on_pr.py
++++ b/scripts/remind_babysit_on_pr.py
+@@ -83,21 +83,6 @@ def _pr_url(response: object) -> str | None:
+ 
+ def matches(payload: dict) -> tuple[bool, str | None]:
+     """Whether this tool call opened a PR ready for review, and its URL if known."""
+-    name = payload.get("tool_name") or ""
+-    tool_input = payload.get("tool_input") or {}
+-    if not isinstance(tool_input, dict):
+-        return False, None
+-    if name == MCP_CREATE:
+-        if tool_input.get("draft") is True:
+-            return False, None
+-        return True, _pr_url(payload.get("tool_response"))
+-    if name == MCP_UPDATE:
+-        if tool_input.get("draft") is False:
+-            return True, _pr_url(payload.get("tool_response"))
+-        return False, None
+-    if name in SHELL_TOOLS:
+-        command = tool_input.get("command")
+-        return (isinstance(command, str) and _shell_opens_ready_pr(command)), None
+     return False, None
+ 
+ 

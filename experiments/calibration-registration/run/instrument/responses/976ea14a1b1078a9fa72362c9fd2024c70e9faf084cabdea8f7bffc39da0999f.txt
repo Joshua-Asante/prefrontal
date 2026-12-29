@@ -1,0 +1,228 @@
+event: message_start
+data: {"type":"message_start","message":{"model":"claude-opus-5-5","id":"msg_011CiUfjcQi3Vtt5uyTzzEXo","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":17458,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":8,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}    }
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}        }
+
+event: ping
+data: {"type": "ping"}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":""}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"CAQS4hEKEAgkGAI4AUIIdGhpbmtpbmcSDJNO93LDM7x07eX/gBoMIdxopMAE+nFYpKJ0IjAmgn5uQkYUPcTsToEfVdFWAgqsAPJKufVJD4Zg43IZbWSXiEJuAd8ruaH9MJQJzWIq/xBSahv4gsdIwFSyejof/NqwU/khDn3og/c6rDf+TAcAmtbI5LNkbFo+dngdcKTBbd1gGtarQ4ffRcw137gL9vyR9yEeMCoVcT/m3TqFiRLpCgzuWqRZEimdIW8obQotZXh3m5ywPkoJbSYRK0D55/JNgXLSy7KcsufBWeQ+CdHCQzCoJKn9psiFcGuq/oyADJYlMNGJ05eKdT6YM8A5LQ+jsLscBVnpNhNHJigShSnvkb3xooQC7M7BKCsGmsctKMg2wgSTuEJy8/7IJ0ULDkvLMfF22tZwZ21Cb8JXSiER5tHuIrHRHSse8+z4XZ5BSatjhuBS7lYVT0yk2PqLnNDVqczMC2tjlWbzrLxM4DBe087JwEAYmNI9OSgOWDI86py93z49TMm+1k71bFwYxRCnkoQtlks94+To0m+RYCuXnTB+wg0pyii3fXdPtUimtP/V91va+LRbdMcnaF1fMxaMY/kLIGE9Tl0L5urNiS2o4CjWELf9HWLiWG1VuSkNqqSfHp7t+ZPOFjXawu6j41Vd2VyJRe1z9XncpcPz+v4M5xIj5dkSexQbkkOxnr4WtKR0t425vMZEDxKkYdzbiLmlvrmzA+0FhPOncKtQ2/ll+uZBBi+rlJdcyFJVksx8bbZOt2NVh7oqt6qYVZ2Rj/Zfz+SbSUwMD0/6lkGAc/9orfBa3mx3bdWEYqW7XNMFR0SxWTJwpikanK5zjCeSAEPtS+CuvMi1aTbDwdLerl0xGAIlT+tIU86JAxAIWuQ5I+hvbJMlFK9VwsIH3yv9dn338CZ1O88w1+CwWYAiTXNP5W7qpCbdzG+E3BZEQGOIGSD94OJIS64YH+IhKDvD1ULVYsuUTmzQcuSIpPBBdQA8ExHPpzgDyXTrkDAX7ppjJRS6eJtw0k1J0r5rnmuH/+yz22cQ/gHNryaBuyoUGG2mpEZmjqv6zkyMszZqkPmgfYmPRDEP6tA+vxSrhTQdbyqAWCgwFsnR5K7UVWIE0aDRrbxNteZaul5I1c3cUUcChsLUKeb3NGr3rRy84wwkTkQCBsfIV97KaA7EIwKVVPLHzzs04wSFzBM0lxgaAOigLUChYeXa77WLqiOiLfZD4h6z3NrgqQjoWhMN6tsSj1n2muPaUubQ4lmyjTOFVGOSHLjKEeqDkrzaXrjpHSAOMNBK7FjbEkH4/yX2YdyduX7fsTDarIMa6EjQhVPrwLRedykQ2Z8N11HqGNVzSwx27ppxmjJndo1QvjIH/BixoRqEfMwlaFTrq3aK1kw69YHu2wtW5iYFIgsSL1SsNm3EypLoYQbVDyPFyyqMeLGYiQ8NNq/KXPVaACw0P0ahv68fcfxkSKfaUWy1nPZ7uLy/PJ/IQq3fveIVQ7BgIKh/Rh4ieL6/dk1x77TSqwTcx+GRNcXFZVljlutwhoAKGaB61D3WLfpSPX/4+Kzfdmc9wkT1MKYOUVqai46esaOqOTSBqloY9/vCo1BkJYXjIXM7OR1jemJAGTeLf64nt48hugvi5k41bdWVIIMZubNCrGuC/82WbV78+xDCJo9F6DY/Qv0CuJpj8LrMdkaaafJ+p5MogEkmWNI2rWq8KhbQ+MzPYeVPGnLC7uFgCMdb4UaxRH9yYoxOcCn9sIRZ1NDymKmWMSXyz9LyDLERxdyjVypiyf//1HQFp8bUblm8kQateO04Tcakoq8lcKKyagDU38T69WfMlyiDL1HRtIOUxhMRmCAtb58cnk59kyVAFVLpVvb9IfmBbZAA1IH2PeOGhERg4fuHzYypLl2NJk2UZT0fdwo6z8y5J44nX33GdH+84ILy01uE0xMLVGUwftAaIju9/awsnRpWcigmK97jbckE3wTKBGglRPn4bnhXTmezGxvyeRtA4R3bDJrBC0tRae4uwY02D5QoS8le4LECVcw9O8vEY2+EnONy57jc3QVJ2weHbxuOvBM2XPHszep5j72TTLN7/AvRxhHLK56uy+gnkODLsVIEW/9vj/mHnW5siazamu5ybxqz7kbkW1G5UqoW/6eRIlUPZ+80OOLe3svOciwziyDug6C5rXE71SPjU7huIQ6A7dEB/bOcR7h1XhFyhYzzmQMCmgLUuxao5hm8KZjpGmzQXTN85cmdV2q2eAk+0MtSb6xgUYUjB+f3jIMyyFrsJfrF5N6giCyfyxh4eWmaLPbeUiP+Z9Xn2dL7nq6xSmSzPL5okJbfLPAfQ8aafGSNkET0FQgZ4ADhduOA1aZwbzUQ3pzJjV+BtgkyWLn71gKOqJVs6BSe/isNXOgsl0v6jbHhjEJXP7TtPL+CzpK9X9WR2Imz1P3N9RukkvlJ9cjv0as4wIViztSflGgKrWgnASKaR58qHfELE4uOv0OV8TMMYE+IJWVvqkvQprC9ak2Kbt1LlLSu+trCgBvxqZ/l2I7ieODcK0dgbyRHnzF/EKh8RDm7y5BIZ3vYZ3ad7VG+cXdURvirQeUnrKcA7y5/5XWkqqbwaT/YABWjWp8CmK1V2ZNS4MYcy/kRAvsvC3vq5c4uubdUJ05xR+wMOqv5+lKQNjjwHui+47ed7uDVaiu3D49nXpjg7Aul4QRSAkQIHy0lKvzOAShDcSVIQVl6fRrBMhhpeL/8vQcEKHWLN+EmAyYhhyOlggGAqcw+Ty89+cZlg1MTpolJMZBzflhGdvNWPC0A3IIUOHpQv13v1lClDd5XceHeLj61KBw9Tkj5kz/lsZ7jfMm+IQvQPYIpNlGkM8YqIWGFzjJRqohB4vqSKea2iUY47u43zDuKw4TvyhNZL3JebKeDt8bIpFRvQL4bv81D+/05LYzxtIuozAfMM7eRNXjRzYPl57lSx/jAB44wycuX+qyRCjxxIepaDv0lN+5GLXv0wLvOO3o3Vx9rrb9LOnIRkqDsEkQYAQ=="}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0              }
+
+event: content_block_start
+data: {"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"{\"problems"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"\": [\""}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"Committed states are"}        }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" never checked for"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" symlink m"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ode. A state file"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" committed as a sym"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"link (mode"}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" 120000) wh"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ose stored target text par"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ses as valid state J"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"SON is accepted wh"}           }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"enever the working copy is"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" a regular file.\", \""} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"Intermediate pull-request"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" commits are not checked. In"}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" check_range, a commit that"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" stores the state as a syml"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ink and a later commit that rest"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ores a regular file both"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" pass, because only the"}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" working tree is insp"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ected.\", \"The sta"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ged index is not checked"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":". If the index holds the"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" state as a symlink"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" (e.g. via git"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" update-index --cache"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"info 120000)"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" while the working copy is"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" a regular file, the"}   }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" pre-commit g"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ate accepts it."} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"\", \"The base, target"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" and merged-side states"}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" are loaded with git"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" show without any mode check,"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" so a syml"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ink blob is"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" parsed as"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" state content.\","}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" \"The new run"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"_gate early"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" return gives ex"}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"it 1 "}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"with no diag"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"nostic message"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":".\", \"The"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" gate's working"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"-copy check is"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" wrong in both"}     }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" directions: a working-"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"tree symlink mak"}   }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"es the gate fail"}  }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" even when the committed or"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" staged state is a reg"}     }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ular file, while the committ"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ed and staged modes"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":", which are what the requ"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"irement asks it to"}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" enforce, are ign"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ored.\"], \"p_"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"registered_pass\":"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" 12, \"p_follow"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"ups_pass\": 5"}    }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"}"}          }
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":1        }
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":17458,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":904,"output_tokens_details":{"thinking_tokens":529}}               }
+
+event: message_stop
+data: {"type":"message_stop"   }
+
