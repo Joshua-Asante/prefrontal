@@ -119,10 +119,17 @@ def _sends_head(repo: Path, wanted: push.Push) -> None:
                for line in odd.splitlines()):
             raise push.Unreadable(f"git is configured to push more than HEAD by default; "
                                   f"{push.ALONE}")
-    elif (wanted.source not in ("HEAD", "@", f"refs/heads/{branch}")
-          and (wanted.source != branch or wanted.source.startswith("refs/"))):
-        raise push.Unreadable(f"`{wanted.source}` is not the checked-out branch, so its commit "
-                              f"was not checked; check it out, or {push.ALONE}")
+    elif wanted.source not in ("HEAD", "@", f"refs/heads/{branch}"):
+        matches = wanted.source == branch
+        if matches and wanted.source.startswith(("refs/", "heads/")):
+            # A literal branch name may double as a spelling of another ref.
+            resolved = place.git(repo, "rev-parse", "--symbolic-full-name", "--verify",
+                                 wanted.source)
+            matches = resolved == f"refs/heads/{branch}"
+        if not matches:
+            raise push.Unreadable(f"`{wanted.source}` is not the checked-out branch or is "
+                                  f"ambiguous, so its commit was not checked; check it out, "
+                                  f"or {push.ALONE}")
     # These add to what is sent even when the command names HEAD. The last line is what counts.
     for pattern, flag, more in (
             (r"^push\.followtags$", "--no-follow-tags", "tags"),

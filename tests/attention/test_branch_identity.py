@@ -52,9 +52,8 @@ def test_a_real_nested_branch_does_not_lend_work_to_main(project, literal):
     project.rely("later:1", "d2")
     assert "--ended d1" in (project.held("later") or "")
     assert stale.work(project.entries())[0].branch == literal
-    if literal.startswith("refs/"):
-        # Here the bare branch name is itself the full ref of another branch.
-        assert "not the checked-out branch" in project.held("later", f"git push origin {literal}")
+    # Here the bare branch name is also a spelling of another branch.
+    assert "not the checked-out branch" in project.held("later", f"git push origin {literal}")
     git(project.repo, "switch", "-q", "main")
     git(project.repo, "tag", "main")
     if literal.startswith("refs/"):
@@ -169,6 +168,26 @@ def test_a_legacy_label_is_not_a_claim_about_a_new_literal_branch(project):
                          {**body, "branch_ref": "refs/heads/main"})
     stale.check_next(project.entries(), stale.WORK_COMMITTED,
                      {**body, "branch_ref": "refs/heads/heads/main"})
+
+
+@pytest.mark.parametrize("name", ["refs/misc", "refs/heads/unrelated"])
+def test_a_unique_literal_ref_name_can_still_be_pushed(project, name):
+    git(project.repo, "switch", "-q", "-c", name)
+    project.start("literal")
+    project.rely("literal:1", "d1")
+    for source in (name, f"refs/heads/{name}", "HEAD"):
+        assert project.held("literal", f"git push origin {source}") is None
+
+
+@pytest.mark.parametrize("name", ["main\u00a0", "\u00a0main"])
+def test_edge_whitespace_cannot_silently_lose_old_work(project, name):
+    project.start("working")
+    project.rely("working:1", "d1")
+    git(project.repo, "switch", "-q", "-c", name)
+    # The old reader stripped both spellings down to 'main'.
+    assert place.git(project.repo, "symbolic-ref", "--short", "HEAD") == "main"
+    reason = project.held("working")
+    assert reason is not None and "whitespace" in reason
 
 
 def test_detached_head_and_non_branch_targets_are_different(project):

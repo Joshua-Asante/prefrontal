@@ -70,7 +70,11 @@ def branch(repo: Path) -> str | None:
     ref = done.stdout.rstrip(b"\r\n").decode("utf-8")
     if not ref.startswith("refs/heads/") or ref == "refs/heads/":
         raise PlaceError(f"HEAD does not name a local branch: {ref!r}")
-    return ref.removeprefix("refs/heads/")
+    name = ref.removeprefix("refs/heads/")
+    if name != name.strip():
+        raise PlaceError(f"branch {name!r} has leading or trailing whitespace that older "
+                         "records stripped; check the original branch history before proceeding")
+    return name
 
 
 def repository(directory: Path) -> Path:

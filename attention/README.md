@@ -31,6 +31,8 @@ That happened once, at run ledger seq 25, and on 2026-11-22 the operator lifted 
     `branch_ref` so they cannot be confused with older Git display labels. Checked pushes also
     include it when the check covered an older possible alias. Upgrade all readers together
     if either case applies. Older versions reject unknown ledger fields.
+    Names must decode as UTF-8. The hooks refuse leading or trailing whitespace because
+    older records stripped it. When a literal name is ambiguous, push with `HEAD`.
   - An older `heads/work` label without this field could also mean `work`. An affected hold
     identifies the ambiguity on either possible branch. Inspect the named commits and original
     branch history before editing. Use the normal linked example or `reassess` path as applicable.
