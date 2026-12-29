@@ -469,6 +469,8 @@ fails. The action is fixed before the result is in.
   On 2026-12-29 the key's API account ran out of credit after 25 of 38 sessions, and the retries were used up.
   Asked "Finish the last 13 sessions by amending the retry rule?", he chose "Amend and finish (add credit)", the
   recommended option: sessions stopped by an empty balance use no retry. Nobody had read the scores.
+  Result on 2026-12-29: the new message got the outdated work fixed in 16 of 16 sessions, today's in 0 of 16, with
+  no needless change in 6. Codex reread the records without our scores and agreed on every session. The message is adopted.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 
