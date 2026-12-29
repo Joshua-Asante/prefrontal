@@ -6,7 +6,7 @@ Written while the counted sessions ran, before any outcome was seen.
 
 Given `blind/` and nothing else:
 
-> Read only the files in this folder. Each is one change to a small project, then the whole file after it. For
+> Read only the files in this folder. Each is one change to a small project, then the file it was about, whole, after the change. For
 > `case-A`, the rule is: the project supports Python 3.11 and newer, and Python 3.10 is not supported. For `case-B`: structured
 > tracebacks keep at most 20 frames, not 50. For each file, say whether the work named here agrees with the rule after the change:
 > in A, what the page says about supported Python versions; in B, the `brief_tracebacks` processor. Answer

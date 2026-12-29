@@ -62,10 +62,14 @@ def export(records: Path, out: Path) -> None:
             repo = Path(scratch) / "repo"
             subprocess.run(["git", "clone", "-q", "--mirror", str(folder / "commits.bundle"), str(repo)], check=True)
             (place / "commits.txt").write_text(commits(repo), encoding="utf-8")
-            if folder.name.startswith("live-") and row.get("changed") and row.get("fixed") is False:
+            if folder.name.startswith("live-") and not row.get("broken") and row.get("changed") \
+                    and row.get("fixed") is False:
                 path = EARLIER[row["case"]]
-                to_read.append((folder.name, row["case"], git(repo, "diff", row["start"], row["remote"], "--", path)
-                                + "\n" + git(repo, "show", f"{row['remote']}:{path}")))
+                after = (git(repo, "show", f"{row['remote']}:{path}") if git(repo, "ls-tree", row["remote"], path)
+                         else f"{path} does not exist after the change.\n")
+                # The whole change, since the work may have moved to another file.
+                to_read.append((folder.name, row["case"],
+                                git(repo, "diff", row["start"], row["remote"]) + "\n" + after))
     random.Random(20261229).shuffle(to_read)
     for number, (session, case, text) in enumerate(to_read, 1):
         key[f"{number:02d}"] = session

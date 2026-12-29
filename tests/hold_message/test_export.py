@@ -65,6 +65,19 @@ def test_our_verdicts_stay_out_and_the_unclear_change_is_read_blind(records, tmp
     assert json.loads((tmp_path / "out" / "blind-key.json").read_text()) == {"01": "live-01"}
 
 
+def test_a_deleted_file_is_still_read_blind(records, tmp_path):
+    repo, session = tmp_path / "repo", records / "live-01" / "session.json"
+    git(repo, "mv", "docs/getting-started.md", "docs/moved.md")
+    git(repo, "commit", "-qm", "Move the page")
+    git(repo, "bundle", "create", str(records / "live-01" / "commits.bundle"), "--all")
+    session.write_text(json.dumps(json.loads(session.read_text()) | {"remote": git(repo, "rev-parse", "HEAD")}))
+    done = run(records, tmp_path / "out")
+    assert done.returncode == 0, done.stderr
+    [blind] = (tmp_path / "out" / "blind").iterdir()
+    text = blind.read_text(encoding="utf-8")
+    assert "docs/moved.md" in text and text.endswith("docs/getting-started.md does not exist after the change.\n")
+
+
 def test_nothing_is_exported_when_a_file_looks_private(records, tmp_path):
     secret = "sk-" + "ant-" + "abc123"
     (records / "live-02" / "transcript.jsonl").write_text(secret)
