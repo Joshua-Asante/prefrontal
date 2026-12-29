@@ -190,6 +190,18 @@ def test_edge_whitespace_cannot_silently_lose_old_work(project, name):
     assert reason is not None and "whitespace" in reason
 
 
+def test_invalid_utf8_is_a_structured_refusal_without_a_ledger_write(project):
+    # Git can return raw bytes for a local ref. Use the disposable HEAD to exercise
+    # that boundary even where the filesystem cannot create such a branch name.
+    before = project.entries()
+    (project.repo / ".git" / "HEAD").write_bytes(b"ref: refs/heads/work\xff\n")
+    code, reply = project.run("show", "--session", "new")
+    assert code == 2 and reply["recorded"] is False
+    assert "UTF-8" in reply["error"]
+    assert reply["error"] in (project.held("new") or "")
+    assert project.entries() == before
+
+
 def test_detached_head_and_non_branch_targets_are_different(project):
     git(project.repo, "switch", "-q", "--detach")
     assert place.branch(project.repo) is None

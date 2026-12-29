@@ -67,7 +67,10 @@ def branch(repo: Path) -> str | None:
         return None
     if done.returncode != 0:
         raise PlaceError(f"git symbolic-ref: {done.stderr.decode(errors='replace').strip()}")
-    ref = done.stdout.rstrip(b"\r\n").decode("utf-8")
+    try:
+        ref = done.stdout.rstrip(b"\r\n").decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise PlaceError("the branch name must be valid UTF-8") from exc
     if not ref.startswith("refs/heads/") or ref == "refs/heads/":
         raise PlaceError(f"HEAD does not name a local branch: {ref!r}")
     name = ref.removeprefix("refs/heads/")
