@@ -95,7 +95,7 @@ def _parser() -> argparse.ArgumentParser:
     link.add_argument("--by", required=True)
 
     setup = sub.add_parser("setup", help="the prepare checkpoint: record a run's premises, "
-                                              "also after no-premise")
+                                              "or add to them")
     setup.add_argument("run")
     setup.add_argument("--premise", action="append", required=True)
     setup.add_argument("--commit", default="HEAD")

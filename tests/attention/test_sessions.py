@@ -215,7 +215,7 @@ def test_a_repositorys_own_git_program_is_never_run(repo, run, command):
     assert "hook" not in command or "- d1 (s)" in done.stdout
 
 
-def test_no_premise_is_corrected_once_and_reliance_is_never_withdrawn(repo, run):
+def test_a_later_setup_adds_and_reliance_is_never_withdrawn(repo, run):
     decide(run, "d1")
     decide(run, "d2")
     start(repo)
@@ -228,6 +228,9 @@ def test_no_premise_is_corrected_once_and_reliance_is_never_withdrawn(repo, run)
     assert (after.premises, after.reason) == (("d1",), None)
     assert (after.setup_seq, after.dispatches) == (before.setup_seq, before.dispatches)
     assert "recorded as relying on d1" in start(repo)
+    assert run("setup", "s:1", "--premise", "d2", "--by", "claude")[0] == 0
+    [added] = stale.runs(entries(repo))
+    assert (added.premises, added.setup_seq) == (("d1", "d2"), before.setup_seq)
     for argv in (none, ("setup", "s:1", "--premise", "d2", "--by", "claude")):
         code, out = run(*argv)
         assert code == 1 and "already set up" in out["error"]

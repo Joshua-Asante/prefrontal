@@ -22,6 +22,7 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| Goal 4: a run can add decisions it relies on after it has named some, and never remove one. Codex's review is waived for this change only. Given in answer to "Should I make that change and have Codex review it?"; the change was Claude's recommendation | "make that change, codex doesn't need to review it" | `docs/goals.md` (goal 4, fifth ruling on structlog, 2026-12-29) | — |
 | Goal 4: a run recorded as relying on no decision can be corrected to name the ones it relies on, so its work is followed when they change. Given in answer to "Do you want me to fix the gap the test showed next?" | "Yes, fix the gap, and get codex to review the fix" | `docs/goals.md` (goal 4, fourth ruling on structlog, 2026-12-29) | — |
 
 ## 2026-12-28
