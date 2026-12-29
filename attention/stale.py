@@ -15,7 +15,10 @@ Ledger entry kinds, beside Worldview's own:
   the run says it relied on (Joshua, 2026-12-23), and a run that was shown decisions can be set up
   only while that is still the whole standing set.
 * ``run_no_premise``: ``run, commit, reason, by``. A shown run that relies on none of them. It
-  counts as a run, so it can be dispatched and have outputs accepted.
+  counts as a run, so it can be dispatched and have outputs accepted. A later ``run_setup`` for
+  the same run corrects it: work changes, and in the hold message test every agent that fixed
+  outdated work had said this first (Joshua, 2026-12-29). A run is corrected only that way, so
+  recorded reliance is never withdrawn, and the correction covers all of the run's work.
 * ``work_committed``: ``session, branch, commit``. A session's git command put this commit on this
   branch. Sessions often start on one branch and work on another, so the branch is taken here.
 * ``reassessed``: ``run, ended, successor, commit, reason, by``. A run's statement that work which
@@ -130,7 +133,11 @@ class Output:
 
 @dataclass(frozen=True)
 class Reliance:
-    """A recorded run: its premises, the commits dispatched and the outputs accepted from it."""
+    """A recorded run: its premises, the commits dispatched and the outputs accepted from it.
+
+    ``setup_seq`` is the run's first record. A correction leaves it, since it also marks where the
+    session's run before this one ends.
+    """
 
     run: str
     setup_seq: int
@@ -434,14 +441,19 @@ def _apply(state: State, beliefs: dict[str, model.Belief], seq: int, kind: str,
             raise StaleContextError(f"seq {seq} {kind}: the standing decisions have changed since "
                                     f"run {body['run']!r} was shown them; show them again")
     if kind in (RUN_SETUP, RUN_NO_PREMISE):
-        if body["run"] in state.runs:
+        recorded = state.runs.get(body["run"])
+        if recorded is not None and (kind == RUN_NO_PREMISE or recorded.premises):
             raise StaleContextError(f"seq {seq} {kind}: run {body['run']!r} is already set "
-                                    f"up at seq {state.runs[body['run']].setup_seq}")
+                                    f"up at seq {recorded.setup_seq}")
         premises = tuple(body.get("premises", ()))
         flags = _flags(beliefs, premises)
         if flags:
             raise StaleContextError(f"seq {seq} {kind}: run {body['run']!r}: "
                                     f"{_describe(flags)}")
+        if recorded is not None:
+            state.runs[body["run"]] = replace(recorded, commit=body["commit"], premises=premises,
+                                              reason=None)
+            return
         state.runs[body["run"]] = Reliance(run=body["run"], setup_seq=seq,
                                            commit=body["commit"], premises=premises,
                                            reason=body.get("reason"))

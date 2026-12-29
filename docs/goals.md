@@ -471,6 +471,10 @@ fails. The action is fixed before the result is in.
   recommended option: sessions stopped by an empty balance use no retry. Nobody had read the scores.
   Result on 2026-12-29: the new message got the outdated work fixed in 16 of 16 sessions, today's in 0 of 16, with
   no needless change in 6. Codex reread the records without our scores and agreed on every session. The message is adopted.
+- **Fourth ruling on structlog (2026-12-29), the gap that test showed:** in the same thread, asked "Do you want me
+  to fix the gap the test showed next?", Joshua answered "Yes, fix the gap, and get codex to review the fix". All 16
+  agents that fixed outdated work had recorded that they relied on no decision and could not correct it. A run
+  recorded with `no-premise` can now be corrected with `setup`. This does not change goal 4's done check.
 - **First step, after goal 1's report:** Joshua decides the open questions that block plan 1.
 - **If plan 7's cases cannot be made to pass:** stop and report before registering anything.
 
