@@ -213,3 +213,33 @@ def test_a_repositorys_own_git_program_is_never_run(repo, run, command):
                           input=payload, capture_output=True, text=True, env=environment)
     assert done.returncode == 0, done.stdout + done.stderr
     assert "hook" not in command or "- d1 (s)" in done.stdout
+
+
+def test_a_later_setup_adds_and_reliance_is_never_withdrawn(repo, run):
+    decide(run, "d1")
+    decide(run, "d2")
+    start(repo)
+    none = ("no-premise", "s:1", "--reason", "docs only", "--by", "claude")
+    assert run(*none)[0] == 0
+    assert run("dispatch", "s:1", "--by", "claude")[0] == 0
+    [before] = stale.runs(entries(repo))
+    assert run("setup", "s:1", "--premise", "d1", "--by", "claude")[0] == 0
+    [after] = stale.runs(entries(repo))
+    assert (after.premises, after.reason) == (("d1",), None)
+    assert (after.setup_seq, after.dispatches) == (before.setup_seq, before.dispatches)
+    assert "recorded as relying on d1" in start(repo)
+    assert run("setup", "s:1", "--premise", "d2", "--by", "claude")[0] == 0
+    [added] = stale.runs(entries(repo))
+    assert (added.premises, added.setup_seq) == (("d1", "d2"), before.setup_seq)
+    for argv in (none, ("setup", "s:1", "--premise", "d2", "--by", "claude")):
+        code, out = run(*argv)
+        assert code == 1 and "already set up" in out["error"]
+
+
+def test_a_correction_after_the_decisions_changed_is_refused(repo, run):
+    decide(run, "d1")
+    start(repo)
+    assert run("no-premise", "s:1", "--reason", "docs only", "--by", "claude")[0] == 0
+    decide(run, "d2")
+    code, out = run("setup", "s:1", "--premise", "d1", "--by", "claude")
+    assert code == 1 and "changed since" in out["error"]

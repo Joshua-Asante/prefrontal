@@ -68,7 +68,9 @@ that is a broken ledger, and a push is refused.
 
 - `decisions_shown`: the run, its branch and commit, and every decision shown.
 - `run_setup`: the ones relied on, as today. If none, `run_no_premise` with a reason. Both count as
-  runs, so either can be dispatched; today only `run_setup` can.
+  runs, so either can be dispatched; today only `run_setup` can. Since 2026-12-29 a later
+  `run_setup` corrects a `run_no_premise` or adds decisions to an earlier `run_setup`; recorded
+  reliance is never withdrawn.
 - `reassessed`: the run, the ended decision, its successor if any, the exact commit and the agent's
   reason. Receipts call this "reassessed, not tested".
 
