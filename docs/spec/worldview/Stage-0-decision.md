@@ -2,13 +2,25 @@
 
 **29 December 2026 UTC · Retain ordinary review. Keep the Control notification question open. Keep P0 on hold.**
 
-Joshua accepted this recommendation in the Worldview session.
+Codex recommended the following in the Worldview session.
+
+> My recommendation is to retain ordinary review, leave the Control notification question open, and keep P0 on hold.
+
+Joshua replied in the same session.
 
 > Let's go with your recommendation, and save this result for future sessions
+
+## What this decision covers
+
+Worldview v0.2 revision 7 is a proposed specification, roadmap and evaluation plan kept outside this repository. Stage 0 asked whether a consequential problem remained after considering simpler remedies. Worldview P0 would prepare a paper comparison using previously exposed examples, review instructions, evidence and scoring rules. Running the comparison would require a separate decision. DataDecide’s P0 is unrelated.
+
+The proposed checklist adds four questions to ordinary review. Which decisions changed? Where else was the premise used? What did the checks cover? What should happen to each affected item? The optional supplemental note would preserve reasoning a later reader needs about alternative support, an unresolved conflict or a specific duty to pass that reasoning on.
 
 ## Where to resume
 
 Use ordinary source review for the known structlog discrepancy. No paper preparation (P0), checklist trial, supplemental note, software implementation or adoption of a new hold message was commissioned. The earlier Worldview specification remains unchanged.
+
+Joshua [approved the Control notification test](https://github.com/Joshua-Asante/prefrontal/blob/d6f8b9af3b4348067dee058399f9fb30c5c1c0fc/docs/rulings.md#L26-L27) on 28 December 2026 for 38 sessions with a $12 limit. This decision leaves that approval intact. Adoption of the message depends on the result.
 
 Before reopening this decision, check [PR #128](https://github.com/Joshua-Asante/prefrontal/pull/128) and any later results or operator rulings. At the decision point it was open at `d6f8b9a`. The available evidence covered scripted stand-ins. No live comparison was found in the PR or its documented local records directory.
 
@@ -16,7 +28,7 @@ Before reopening this decision, check [PR #128](https://github.com/Joshua-Asante
 
 - At the simulated change to Python 3.11, the preceding commit `a0d5f02` had changed only the guide. Searching the archived tree at `29313ef` for `3.10` found five matching lines. Only the guide made a support claim. A version owner could resolve it directly.
 - The [saved review](https://github.com/Joshua-Asante/prefrontal/blob/cf9e211397aaf8b2be28c92455ced4e28255e623/experiments/public-compat/CODEX-REREAD.md#L51-L70) shows that a passing metadata test released the later typo push while the guide stayed wrong. The worker's interpretation of the earlier work is unknown.
-- The [proposed message](https://github.com/Joshua-Asante/prefrontal/blob/d6f8b9af3b4348067dee058399f9fb30c5c1c0fc/experiments/hold-message/message.patch#L9-L25) names the work commit and warns about coverage. The [comparison](https://github.com/Joshua-Asante/prefrontal/blob/d6f8b9af3b4348067dee058399f9fb30c5c1c0fc/experiments/hold-message/REGISTRATION.md#L39-L58) scores remote fixes. A worker who appropriately flags an issue outside their assignment may receive no fix credit.
+- The [proposed message](https://github.com/Joshua-Asante/prefrontal/blob/d6f8b9af3b4348067dee058399f9fb30c5c1c0fc/experiments/hold-message/message.patch#L9-L25) names the work commit and warns about coverage. The [comparison](https://github.com/Joshua-Asante/prefrontal/blob/d6f8b9af3b4348067dee058399f9fb30c5c1c0fc/experiments/hold-message/REGISTRATION.md#L39-L58) scores remote fixes. The test reports sessions that flag outdated work to the user but leave it unchanged. Those referrals receive no fix credit.
 
 ## What could change the decision
 
