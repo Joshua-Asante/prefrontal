@@ -88,7 +88,8 @@ class Session:
             investigation = packets["investigation"]
             targets = handoff.tally_targets(investigation)
             self.read_views = handoff.blind_sources(self.views, investigation)
-        self.instructions["form"] = handoff.measurement_form(form, self.read_views, targets)
+        self.instructions["form"] = handoff.measurement_form(
+            form, self.read_views, targets, windows=self.scope["windows"])
         return handoff.measurement_role("tally" if self.staged else phase)
 
     def emit(self, kind, **data):
@@ -158,6 +159,11 @@ class Controller:
         if "restart_window" in self.history:
             require([s.pointer for s in self.discovery] == [self.history["restart_window"]],
                     "grant only the narrower restart window")
+        # Refuse incompatible extents before opening any role or releasing an outcome.
+        notice_form = self.forms.get("notice", {})
+        if "lengths" in notice_form:
+            handoff.measurement_form(notice_form, {s.name: s.view() for s in self.discovery},
+                                     windows=[s.pointer for s in self.discovery])
         if self.history["tier"] == "full":
             # The minimal controller only supports disjoint files with fixed line windows.
             require(isinstance(terms, Source) and isinstance(reserved, tuple) and len(reserved) == 2,
@@ -168,6 +174,12 @@ class Controller:
                     and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name)
                     and math.isfinite(hi) and reserved == (f"{name}:{lo}-{hi}", reserved[1])
                     and reserved[1].strip(), "reserve a separate, versioned outcome window")
+            size = hi - lo + 1
+            handoff.measurement_form(self.forms.get("tally", {}), {}, [reserved[0]])
+            if "observation" in self.forms:
+                require(any(len(row["evidence_checks"]) == size and row.get("status") == "VALID"
+                            for row in forms["observation"]["layouts"]),
+                        "result extent outside the registered comparison form")
         else:
             require(terms is None and reserved is None, "light work gets discovery only")
         self.image = channel.docker("image", "inspect", "-f", "{{.Id}}", image)

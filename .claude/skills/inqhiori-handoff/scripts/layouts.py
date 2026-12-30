@@ -10,7 +10,7 @@ from handoff import require, fields
 # Only layout, registered constants and finite field domains are supplied.
 # In a formatted string use {digit}, {letter}, {words} or {a|b} for a slot.
 SLOTS = {
-    "digit": "[0-9]", "mark": "[0-9?]", "letter": "[A-Z]",
+    "digit": "[0-9]", "line": "[1-9] [0-9]{0,8}", "mark": "[0-9?]", "letter": "[A-Z]",
     'slug': '[a-z] [a-z0-9-]{0,32}',
     'words': "[A-Za-z0-9] [a-zA-Z0-9 .,;_:=()<>/%?'!-]{0,110}",
 }
@@ -132,11 +132,15 @@ def _decision_prefixes(phase, rows):
                 checks = before.get("evidence_checks")
                 require(isinstance(checks, list) and checks and "evidence" not in row,
                         "compare originals and Maker quotes before the decision")
+                labels = {"MATCH", "MISQUOTE", "OMISSION"}
                 for item in checks:
                     fields(item, ("source_pointer", "original", "maker_quote", "finding"))
+                    offered = set(item["finding"].strip("{}").split("|"))
                     require("{" in item["original"] and item["maker_quote"] == "@nullable:" + item["original"]
-                            and set(item["finding"].strip("{}").split("|")) == {"MATCH", "MISQUOTE", "OMISSION"},
+                            and offered in (labels, labels | {"CONTEXT"}),
                             "allow a comparison with an omitted or conflicting quote")
+                    require(len(checks) <= 3 or "CONTEXT" in offered,
+                            "long comparisons must allow uncited context")
                 group = group, len(checks)
         sequence = compile_value(before)
         prefix, options = groups.setdefault(group, (sequence, set()))
@@ -238,6 +242,23 @@ def preflight(forms, examples, accepts):
             "include accepted and rejected controls for each form")
 
 
+def shifted_notice_grammar(layouts, source, first):
+    """Bind only public row coordinates. Keep all content and decisions open."""
+    variants = copy.deepcopy(layouts)
+    for layout in variants:
+        for offset, row in enumerate(layout["window_rows"]):
+            pointer = row["source_pointer"]
+            shifted = f"{source}:{first + offset}"
+            require(_fits(pointer, f"{source}:{offset + 1}") or _fits(pointer, shifted),
+                    "Notice form names a different discovery source")
+            row["source_pointer"] = shifted
+        for check in layout["citation_checks"]:
+            pointer = check["source_pointer"]
+            if pointer.endswith(":{digit}") and first + len(layout["window_rows"]) - 1 >= 10:
+                check["source_pointer"] = pointer.removesuffix("{digit}") + "{line}"
+    return "root ::= " + " | ".join(map(compile_value, variants))
+
+
 def compile_forms(forms):
     result = {}
     for phase, spec in forms.items():
@@ -294,6 +315,9 @@ def compile_forms(forms):
             result[phase] = dict(instruction=spec["instruction"], lengths={
                 length: "root ::= " + " | ".join(map(compile_value, rows))
                 for length, rows in variants.items()})
+            if phase == "notice":
+                # The session receives only the selected grammar, never the layout set.
+                result[phase]["notice_layouts"] = copy.deepcopy(variants)
         if phase == "observation":
             # Select only after delivery of E. The execution label comes from E,
             # never from a reference measurement, a grade or a predicted verdict.
@@ -302,6 +326,11 @@ def compile_forms(forms):
                         and (row.get("status") is not None) == (row["verdict"] == "PASS_TO_REFLECTION")
                         and (applicable(row, "COMPLETE") or applicable(row, "INVALID")),
                         "bind override fields to an explicit VALID passage")
+            if any("CONTEXT" in item["finding"] for row in layouts for item in row["evidence_checks"]):
+                result[phase]["instruction"] += (
+                    " For an uncited line use null for maker_quote. Choose CONTEXT only for ordinary "
+                    "background. Mark a missing decisive quote OMISSION. Check every line against the "
+                    "original. Require a matching decisive quote and both sides of any conflict.")
             result[phase]["grammar"] = _comparison_grammar(layouts, "COMPLETE")
             result[phase]["invalid_grammar"] = _comparison_grammar(layouts, "INVALID")
         if "ballot" in spec:

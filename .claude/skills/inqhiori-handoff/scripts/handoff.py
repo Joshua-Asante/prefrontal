@@ -65,22 +65,36 @@ def check_citations(instances, checks, quotes):
     require(kept == quotes.keys(), "confirmed events must match citation findings")
 
 
-def window_notice(p, sources):
+def discovery_rows(sources, windows):
+    """Use supervisor coordinates, never a worker-supplied offset or a count of blank lines."""
+    require(sources and len(sources) == 1, "one discovery window required")
+    name, = sources
+    lines = source_lines(sources[name])
+    if windows is None:
+        return name, 1, lines
+    require(len(windows) == 1, "one discovery window required")
+    pointer, = windows
+    source, first, last = span(pointer)
+    require(source == name and last <= len(lines), "discovery window outside original")
+    return name, first, lines[first - 1:last]
+
+
+def window_notice(p, sources, *, windows=None):
     """Join ordered citation labels to a single bounded census. Never infer a disposition."""
     require("base_rate_note" not in p and "inspected_ranges" not in p, "duplicate window summary")
     rows = p["window_rows"]
-    require(isinstance(rows, list) and rows and sources and len(sources) == 1, "one discovery window required")
-    name, = sources
-    lines = source_lines(sources[name])
+    require(isinstance(rows, list) and rows, "one discovery window required")
+    name, first, lines = discovery_rows(sources, windows)
     require(len(rows) == len(lines), "read the full discovery window")
     units, positives, records = set(), set(), {}
     incomplete = False
-    for i, row in enumerate(rows, 1):
+    last = first + len(lines) - 1
+    for i, row in enumerate(rows, first):
         fields(row, ("source_pointer", "raw_excerpt", "kind"), ("event_id",))
         pointer, kind, identity = row["source_pointer"], row["kind"], row["event_id"]
-        require(pointer == f"{name}:{i}" and row["raw_excerpt"] == lines[i-1], "wrong discovery line")
+        require(pointer == f"{name}:{i}" and row["raw_excerpt"] == lines[i-first], "wrong discovery line")
         if kind == "INCOMPLETE":
-            require(identity is None and i == len(lines), "only the final marker has no unit")
+            require(identity is None and i == last, "only the final marker has no unit")
             incomplete = True
             continue
         require(kind in ("POSITIVE", "ORDINARY") and isinstance(identity, str) and identity.strip(),
@@ -115,7 +129,7 @@ def window_notice(p, sources):
             edits.append(f"{ptr} {label.lower()}")
     if not is_none(p["framing_corrections"]):
         edits.append(p["framing_corrections"])
-    interval = f"{name}:1-{len(rows)}"
+    interval = f"{name}:{first}-{last}"
     total = "unknown" if incomplete else len(units)
     out = dict(p, citation_checks=linked, framing_corrections=", ".join(edits) or "none",
                inspected_ranges=[interval], base_rate_note=f"{interval} {len(positives)} of {total}")
@@ -160,19 +174,27 @@ def tally_packet(answer, sources, targets, *, rows_required=False):
     return {k: v for k, v in answer.items() if k != "target_rows"}
 
 
-def measurement_form(form, originals, targets=None):
+def measurement_form(form, originals, targets=None, *, windows=None):
     """Only the granted extent selects a length. All readings and decisions remain open."""
     if "lengths" not in form:
         return form
+    instruction = form["instruction"]
     if targets is None:
-        require(len(originals) == 1, "one bounded discovery source")
-        size = len(source_lines(next(iter(originals.values()))))
+        name, first, lines = discovery_rows(originals, windows)
+        size = len(lines)
+        if first > 1:
+            instruction += (f" Read {name}:{first}-{first + size - 1}. Preserve these line numbers. "
+                            "Blank padding before the first granted line is outside the window.")
     else:
         require(len(targets) == 1, "one bounded tally target")
         _, lo, hi = span(targets[0])
         size = hi - lo + 1
     require(str(size) in form["lengths"], "measurement outside the registered form")
-    return dict(instruction=form["instruction"], grammar=form["lengths"][str(size)])
+    grammar = form["lengths"][str(size)]
+    if targets is None and first > 1 and "notice_layouts" in form:
+        from layouts import shifted_notice_grammar
+        grammar = shifted_notice_grammar(form["notice_layouts"][str(size)], name, first)
+    return dict(instruction=instruction, grammar=grammar)
 
 
 def measurement_role(phase):
@@ -194,10 +216,10 @@ def blind_sources(originals, investigation):
     return {k: v for k, v in originals.items() if k in names or k == "custody.authorization"}
 
 
-def notice_records(p, sources):
+def notice_records(p, sources, *, windows=None):
     """Project inline readings once. Never infer a finding, identity or verdict."""
     if "window_rows" in p:
-        p = window_notice(p, sources)
+        p = window_notice(p, sources, windows=windows)
         count = p.pop("cited_count", None)
         kept = sum(c["finding"] in ("CONFIRMED", "CORRECTED") for c in p["citation_checks"])
         require(type(count) is int and count == kept, "cited count differs from retained events")
@@ -245,7 +267,7 @@ def compare_records(p, investigation, tally, sources):
     cited = investigation["evidence"]
     maker = {row["source_pointer"]: row["raw_excerpt"] for row in cited}
     require(len(maker) == len(cited), "ambiguous Maker evidence")
-    evidence_rows = []
+    evidence_rows, decisive = [], []
     for line, check in enumerate(checks, first):
         fields(check, ("source_pointer", "original", "finding"), ("maker_quote",))
         pointer = check["source_pointer"]
@@ -254,17 +276,26 @@ def compare_records(p, investigation, tally, sources):
         require(check["maker_quote"] == quote, "incorrect transcription of Maker quote")
         original = check["original"]
         require(len(original.splitlines()) == 1, "compare one line at a time")
-        finding = "OMISSION" if quote is None else "MATCH" if original == quote else "MISQUOTE"
-        require(check["finding"] == finding, "incorrect comparison finding")
-        evidence_rows.append(dict(source_pointer=pointer, raw_excerpt=original))
+        # Only the independent Checker can classify an uncited line as context.
+        # A missing decisive citation remains an OMISSION, even in a long window.
+        finding = check["finding"]
+        if quote is None:
+            require(finding in ("OMISSION", "CONTEXT"), "incorrect comparison finding")
+        else:
+            require(finding == ("MATCH" if original == quote else "MISQUOTE"), "incorrect comparison finding")
+        row = dict(source_pointer=pointer, raw_excerpt=original)
+        evidence_rows.append(row)
+        if finding != "CONTEXT":
+            decisive.append(row)
     check_excerpts(evidence_rows, sources)
     result = p.copy()
     del result["evidence_checks"]
-    row = evidence_rows[0]
+    passing = p.get("verdict") == "PASS_TO_REFLECTION"
+    row = decisive[0] if passing and decisive else evidence_rows[0]
     result["source_check"] = row["source_pointer"] + " " + row["raw_excerpt"]
     if state != "NOT_RUN":
         result["source_check"] += ". " + p["source_check"]
-    if p.get("verdict") == "PASS_TO_REFLECTION":
+    if passing:
         # E can also quote the registered terms. Check those against the originals
         # without presenting the Maker's quotes as the Checker's measurements.
         compared = {row["source_pointer"] for row in evidence_rows}
@@ -272,7 +303,7 @@ def compare_records(p, investigation, tally, sources):
         require(all(within(row["source_pointer"], investigation["plan"]["terms_pointer"])
                     for row in extra), "uncompared Maker evidence")
         check_excerpts(extra, sources)
-        result["evidence"] = evidence_rows
+        result["evidence"] = decisive
     return result
 
 
@@ -311,18 +342,22 @@ def check_comparison(p, plan, tally):
     require(p["comparison"] == plan["responses"][branch], "comparison differs from the recorded rule")
 
 
-def project_review(phase, p, accepted, sources):
+def project_review(phase, p, accepted, sources, *, windows=None):
     """Keep the original downstream packet contract and the submitted choice."""
     require(isinstance(p, dict), "expected a packet")
     if phase == "tally" and "target_rows" in p:
         return tally_packet(p, sources, tally_targets(accepted["investigation"]))
     if phase == "notice" and "verified_instances" not in p:
-        return notice_records(p, sources)
+        return notice_records(p, sources, windows=windows)
     if phase == "observation" and "evidence_checks" in p:
         result = compare_records(p, accepted["investigation"], accepted["tally"], sources)
         if p.get("verdict") == "PASS_TO_REFLECTION":
-            require(all(row["finding"] == "MATCH" for row in p["evidence_checks"]),
+            require(all(row["finding"] in ("MATCH", "CONTEXT") for row in p["evidence_checks"]),
                     "cannot pass a disputed quote")
+            require(result["evidence"], "cite a decisive target row")
+            if accepted["tally"]["measurement_status"] == "CONFLICT":
+                require(len({row["raw_excerpt"] for row in result["evidence"]}) >= 2,
+                        "cite both conflicting records")
         return result
     return p
 
@@ -1125,7 +1160,7 @@ def clock_end(case, phase, attempt, end_ns, packet):
 
 
 def record(case, phase, raw, *, _received_ns=None, tier=None, sources=None, review_plan=False, exploratory=False, parent=None,
-           prior_attempts=None, prior_nulls=None, recount=None, restart_window=None):
+           prior_attempts=None, prior_nulls=None, recount=None, restart_window=None, windows=None):
     end_ns = monotonic_ns() if _received_ns is None else _received_ns
     require(recount is None or phase == "tally", "only a blind tally takes an independent recount")
     require(tier is None or phase == "start", "choose tier only at start")
@@ -1159,7 +1194,11 @@ def record(case, phase, raw, *, _received_ns=None, tier=None, sources=None, revi
     require(phase == expected, f"expected {expected}")
     packet = json.loads(raw, object_pairs_hook=unique_keys)
     submitted = packet.copy() if isinstance(packet, dict) else None
-    packet = project_review(phase, packet, accepted, sources)
+    if phase == "notice" and "restart_window" in history:
+        grant = [history["restart_window"]]
+        require(windows is None or list(windows) == grant, "grant differs from restart window")
+        windows = grant
+    packet = project_review(phase, packet, accepted, sources, windows=windows)
     validate(phase, packet, accepted, case, history)
     if phase == "tally":
         check_tally(packet, accepted, sources, recount=recount)

@@ -181,3 +181,13 @@ Joshua, 2026-12-30, following the combined Claude and Gemini review
 Apply the common decision check, enforce independent reads and restart limits,
 separate evidence from wording and extend the grader controls. The exposed
 comparison cannot qualify a Checker or authorize a real-data pilot.
+
+## Bounded evidence windows
+
+Joshua, 2026-12-30
+
+> Agreed. Fix both open Codex findings, preserve all four Maker–Checker boundaries, rerun regression tests and the 24 exposed cases on the same 4B model, compare results, then update PR #137 and request fresh Claude and Gemini reviews.
+
+Use the granted interval for Notice. In Observation compare every line
+while distinguishing context from a missing decisive quote. Preserve the
+independent count, three-excerpt limit and all four handoffs.

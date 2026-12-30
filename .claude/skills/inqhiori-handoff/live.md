@@ -233,12 +233,22 @@ for zero through three or unknown. Compute distinct units and check the
 actual window against originals independently. Use `@nullable:` before
 a string layout that permits JSON null.
 
-For small single-source censuses starting at line one, register layouts
+For small single-source censuses, register layouts
 by the number of granted lines. The first field is `window_rows` for Notice
 or `target_rows` for the blind tally. Use a common prefix for all decisions
 or measurement states of a given length. Only the extent may select a
 layout. Never use a private answer to choose the grammar. Use unrestricted
 JSON for other grants or domains that cannot be represented exactly.
+
+For Notice the supervisor and custodian both select the row count from
+the approved discovery interval. Fixed row pointers in a template start
+at one. The controller binds them to the original line numbers on an
+offset grant and tells the Checker the actual interval. For example,
+`past.log:2-3` supplies two rows numbered 2 and 3. The leading blank
+preserves coordinates and never enters the census. Keep any genuine
+blanks inside the grant. Decline an unsupported format before launch.
+When replaying a bounded grant, pass the approved window to the helper
+as `windows=[source.pointer]`. Never take the bounds from the reply.
 
 In Notice, each window row carries source_pointer, raw_excerpt, event_id
 and kind. Count distinct POSITIVE IDs over all distinct POSITIVE and
@@ -260,20 +270,29 @@ Other named counts retain their units under observed. No value is inferred. The
 custodian and archive reconcile this projection with the independent
 count. Disagreement ends the attempt with E withheld.
 
-For a short single target with one full line per record, the formatted
+For a bounded single target with one full line per record, the formatted
 Observation follow-up uses `evidence_checks`. In target order give each
 `source_pointer`, `original`, `maker_quote` (null if absent) and `finding`
-(MATCH, MISQUOTE or OMISSION). Then give `source_check` as the tally range
-and status separated by one space. Choose the verdict independently.
-The clerk checks both transcriptions, rejects a disputed passage and
-builds F's citations from the checked target lines. On passage the clerk also
+(MATCH, MISQUOTE or OMISSION). Add CONTEXT to the available findings
+when ordinary lines can go uncited. Layouts longer than three lines must
+allow it. The Checker still reads and compares every line. Only an uncited
+background row can be CONTEXT. Use OMISSION for a missing decisive quote.
+Always require a matching decisive citation, including both conflicting
+values for a conflict. The independent judge and screen must check which
+rows matter against the original terms. Never infer context from position,
+the three-quote cap or the Maker's choice alone.
+
+Give `source_check` as the tally range and status separated by one space.
+Choose the verdict independently. The clerk checks every transcription,
+blocks a passage with any MISQUOTE or OMISSION and builds F's citations
+from the matched rows. Context stays in the original comparison record. On passage the clerk also
 rechecks any extra terms quotes from E against the registered originals.
 They stay in E. They do not count as readings or replace any target line.
 Keep the generated response for audit. If a run can require multiple
 targets (including a released invalid run with a separate failure record),
 register unrestricted tally and [Observation](observation.md) forms
 before starting. Inspect both records. Never drop a target to fit a form.
-Use unrestricted forms for longer runs as well.
+Use unrestricted forms if the full comparison does not fit the registered layout.
 Only after the blind count agrees do the controller and custodian select
 the registered comparison form using E's execution label. Include both
 override fields only for a VALID passage over INVALID. The reason must

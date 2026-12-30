@@ -741,3 +741,134 @@ def test_iteration_budget_and_combined_update(controls_api, limit, prior, n):
     assert not grade(unchanged="Outside job X")["accepted"]
     if n == 2:
         assert grade(open_question="Two attempts left. Another job?")["accepted"]
+
+
+def test_long_observation_keeps_context_out_of_the_decisive_quotes(controls_api):
+    c = controls_api
+    h = c.assess.handoff
+    p, packets, rows = c.example("observation", c.OK, "7")
+    e = packets["investigation"]
+    rows["new.log"] = "opened\njob=Z retries=7\naudit copy\nclosed\n"
+    e["plan"]["results_pointer"] = "new.log:1-4"
+    quotes = c.assess.quotes("new.log", rows["new.log"])
+    e["evidence"] = [quotes[1]]
+    h.run_evidence(e, e["plan"])
+    tally = dict(measurement_status="MEASURED", observed={"retries": 7}, denominator=1,
+                 checked_ranges=["new.log:1-4"])
+    packets.update(tally=tally, plan=e["plan"])
+    checks = [dict(source_pointer=q["source_pointer"], original=q["raw_excerpt"],
+                   maker_quote=None, finding="CONTEXT") for q in quotes]
+    checks[1].update(maker_quote=quotes[1]["raw_excerpt"], finding="MATCH")
+    p.update(evidence_checks=checks, source_check="new.log:1-4 MEASURED")
+
+    def project():
+        return h.project_review("observation", p, packets, rows)
+
+    f = project()
+    h.observation(f, packets)
+    assert f["evidence"] == [quotes[1]]
+    assert f["source_check"].startswith("new.log:2 job=Z retries=7")
+    assert f["blind_tally"] == tally and len(p["evidence_checks"]) == 4
+    for i, change, reason in ((0, {"original": "incorrect"}, "differs"),
+                              (0, {"finding": "OMISSION"}, "disputed"),
+                              (1, {"finding": "CONTEXT"}, "finding"),
+                              (2, {"source_pointer": "new.log:1"}, "pointer"),
+                              (3, {"maker_quote": "closed"}, "transcription")):
+        saved = checks[i]
+        checks[i] = dict(saved, **change)
+        with pytest.raises(ValueError, match=reason):
+            project()
+        checks[i] = saved
+    with pytest.raises(ValueError, match="every target"):
+        h.project_review("observation", dict(p, evidence_checks=checks[:-1]), packets, rows)
+    e["evidence"] = []
+    checks[1].update(maker_quote=None, finding="CONTEXT")
+    with pytest.raises(ValueError, match="decisive"):
+        project()
+
+
+def test_context_cannot_conceal_missing_conflict_quote(controls_api):
+    c = controls_api
+    h = c.assess.handoff
+    p, packets, rows = c.example("observation", c.OK, "7")
+    rows["new.log"] += "job=Z retries=0\n"
+    e = packets["investigation"]
+    e["plan"]["results_pointer"] = "new.log:1-2"
+    packets.update(tally=c.assess.measurement(rows), plan=e["plan"])
+    p.update(status="INVALID", comparison="UNKNOWN", observed={"conflicting_jobs": 1},
+             source_check="new.log:1-2 CONFLICT")
+    p["evidence_checks"].append(dict(source_pointer="new.log:2", original="job=Z retries=0",
+                                     maker_quote=None, finding="CONTEXT"))
+    with pytest.raises(ValueError, match="both conflicting"):
+        h.project_review("observation", p, packets, rows)
+
+
+def test_extended_observation_layout_can_express_uncited_context(controls_api):
+    c = controls_api
+    spec = c.forms.formats()["observation"]
+    for row in spec["layouts"]:
+        checks = row["evidence_checks"]
+        if len(checks) == 2:
+            checks.extend(dict(checks[0], source_pointer=f"new.log:{n}") for n in (3, 4))
+    with pytest.raises(ValueError, match="uncited context"):
+        c.layouts.compile_forms({"observation": spec})
+    for row in spec["layouts"]:
+        for item in row["evidence_checks"]:
+            item["finding"] = "{MATCH|MISQUOTE|OMISSION|CONTEXT}"
+    form = c.layouts.compile_forms({"observation": spec})["observation"]
+    assert all("CONTEXT" in form[k] for k in ("grammar", "invalid_grammar", "instruction"))
+
+
+@pytest.mark.parametrize("first,incomplete", [(2, False), (10, True)])
+def test_offset_notice_uses_grant_through_live_submission(controls_api, tmp_path, monkeypatch, first, incomplete):
+    import json
+    from unittest.mock import MagicMock
+    import live
+    c = controls_api
+    h = live.handoff
+    p, packets, rows = c.example("notice", c.PASS)
+    text = rows["past.log"] + ("window incomplete\n" if incomplete else "")
+    last = first + len(text.splitlines()) - 1
+    src = live.Source("past.log", "fixed", "outside\n" * (first - 1) + text + "after\n", first, last)
+    if incomplete:
+        p["window_rows"].append(dict(raw_excerpt="window incomplete", kind="INCOMPLETE", event_id=None))
+    for items in (p["window_rows"], p["citation_checks"], packets["identify"]["instances"]):
+        for number, item in enumerate(items, first):
+            item["source_pointer"] = f"past.log:{number}"
+    window = src.pointer
+    grant = {window: src.version}
+    originals = {src.name: src.view()}
+    h.record(tmp_path, "start", None, tier="light")
+    h.record(tmp_path, "identify", json.dumps(packets["identify"]), sources=originals)
+    monkeypatch.setattr(live.channel, "docker", lambda *_: "sha256:" + "1" * 64)
+    def worker(program, bundle, log, begin, count, finish, *, timeout, live):
+        assert set(bundle["form"]) == {"grammar", "instruction"}
+        assert window in bundle["form"]["instruction"]
+        assert f"past.log:{last}" in bundle["form"]["grammar"]
+        assert "past.log:1\\" not in bundle["form"]["grammar"]
+        assert live.scope["windows"] == grant and live.views == originals
+        assert "outside" not in src.view() and "after" not in src.view()
+        return finish(json.dumps(p).encode(), 1)
+    monkeypatch.setattr(live.channel, "isolated", worker)
+    controller = live.Controller(tmp_path, lambda _: None, discovery=[src], forms={"notice": c.forms.notice()},
+                                 link=MagicMock(spec=live.custody.Link))
+    out = controller.dispatch()
+    assert out["inspected_ranges"] == [window]
+    assert out["base_rate_note"] == f"{window} 2 of " + ("unknown" if incomplete else "2")
+    assert [i["source_pointer"] for i in out["verified_instances"]] == [f"past.log:{first}", f"past.log:{first+1}"]
+    with pytest.raises(ValueError, match="full discovery"):
+        h.notice_records(p, originals)
+    p["window_rows"][0]["source_pointer"] = "past.log:1"
+    with pytest.raises(ValueError, match="wrong discovery line"):
+        h.notice_records(p, originals, windows=grant)
+
+
+@pytest.mark.parametrize("stage", ["tally", "observation"])
+def test_incompatible_extent_stops_before_worker_setup(controls_api, tmp_path, monkeypatch, stage):
+    import live
+    live.handoff.record(tmp_path, "start", None)
+    monkeypatch.setattr(live.channel, "docker", lambda *_: pytest.fail("worker setup"))
+    with pytest.raises(ValueError, match="outside the registered"):
+        live.Controller(tmp_path, lambda _: None, discovery=[live.Source("past.log", "v1", "a\nb")],
+                        terms=live.Source("terms.txt", "v1", "rule"), reserved=("new.log:1-4", "v2"),
+                        forms={stage: controls_api.forms.formats()[stage]})

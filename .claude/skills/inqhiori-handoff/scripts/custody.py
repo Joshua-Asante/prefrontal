@@ -327,7 +327,8 @@ class Custodian:
                 step = "tally" if phase == "observation" else phase
                 require(bundle["role"] == handoff.measurement_role(step), "wrong measurement stage")
                 originals = {v["pointer"].split(":")[0]: v["text"] for v in self.originals(phase)}
-                form = handoff.measurement_form(form, originals, bundle.get("targets"))
+                targets = bundle["targets"] if phase == "observation" else None
+                form = handoff.measurement_form(form, originals, targets, windows=self.grant["windows"])
             require(phase == event["phase"] and event["bundle"]["form"] == form,
                     "unregistered role layout")
             if phase == "observation":

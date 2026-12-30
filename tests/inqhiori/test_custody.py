@@ -387,3 +387,23 @@ def test_staged_measurement_and_replay(api, policy, issue):
     event("revoked", session="independent")
     read = api.custody.Journal.read
     vault._recounts(read(c.archive.directory), read(c.audit.directory))
+
+
+def test_custodian_chooses_notice_form_from_approved_window(api, policy):
+    src = api.Source("a", "v1", "outside\na\nb\nafter", 2, 3)
+    form = dict(lengths={"2": "two", "3": "three"}, instruction="count")
+    policy.update(discovery=[src], identities={src.pointer: "first", "z:1-1": "next", "t:1-1": "terms"},
+                  forms={"notice": form}, judge=lambda *_: dict(expected="PASS_TO_GATE", basis="rows 2 and 3"))
+    c = api.custody.Custodian(**policy)
+    scope = dict(case="slot", session="s", phase="notice", fresh=True, windows={src.pointer: src.version},
+                 attempt=1, executor="model")
+    c.event(dict(event="granted", session="s", scope=scope))
+    originals = {"a": src.view()}
+    approved = api.handoff.measurement_form(form, originals, windows=scope["windows"])
+    assert approved["grammar"] == "two" and "a:2-3" in approved["instruction"]
+    bundle = dict(role=api.handoff.measurement_role("notice"), packets={}, form=approved)
+    wrong = dict(bundle, form=api.handoff.measurement_form(form, originals))
+    with pytest.raises(ValueError, match="unregistered role layout"):
+        c.event(dict(event="dispatch", phase="notice", bundle=wrong))
+    c.event(dict(event="dispatch", phase="notice", bundle=bundle))
+    assert c.expected == "PASS_TO_GATE"

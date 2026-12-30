@@ -282,7 +282,9 @@ def dispatch(case, programs, originals, grants, log, *, timeout=60, _live=None, 
 
     def finish(raw, end):
         event(log, "submission", phase=phase, raw=raw.decode())
-        return json.loads(handoff.record(case, phase, raw, sources=originals, _received_ns=end))
+        windows = _live.scope["windows"] if _live and phase == "notice" else None
+        return json.loads(handoff.record(case, phase, raw, sources=originals, _received_ns=end,
+                                         windows=windows))
 
     if _live:
         return isolated(_live.worker, bundle, log, begin, commit_tally, finish, timeout=timeout, live=_live)
