@@ -334,6 +334,8 @@ fails. The action is fixed before the result is in.
 
 ## 4. Pilot: build the acceptance layer, reusing what the experiment proved
 
+- The [change-owner reassessment handoff](pilot/change-owner-reassessment-handoff.md)
+  covers the comparisons with ordinary review and why Go reflection remains a candidate.
 - **Decides:** which parts of the experiment harness graduate into `reflection/` and
   `judgment/`, and which are rewritten.
 - **Done when:** the pilot is registered after plan 7's cases pass (as
