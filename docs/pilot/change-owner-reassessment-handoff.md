@@ -32,9 +32,11 @@ The earlier exploratory comparison reported the same repairs under both workflow
 It paired real changes with reconstructed records. A historical review miss alone
 cannot tell us whether a fresh agent would catch it.
 
-At Prefrontal `cf9e211397aaf8b2be28c92455ced4e28255e623`, all three `run_setup` entries
-and both `belief_superseded` entries across nine tracked ledgers came from the
-[planted compatibility exercise](../../experiments/public-compat/REGISTRATION.md#7-what-it-cannot-tell-us).
+At Prefrontal `cf9e211397aaf8b2be28c92455ced4e28255e623`, the nine tracked `ledger.jsonl`
+files contained one distinct `run_setup` event and one distinct `belief_superseded` event.
+Both came from the [planted compatibility exercise](../../experiments/public-compat/REGISTRATION.md#7-what-it-cannot-tell-us).
+Three snapshots of the same ledger (`live-02` through `live-04`) contain the setup.
+The last two also contain the supersession.
 
 <details>
 <summary>Earlier comparisons and safeguards for a future study</summary>
