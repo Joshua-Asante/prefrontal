@@ -29,7 +29,7 @@ def inputs(runs):
     data.update(authorize={"supervisor": "fixture", "permission": "RELEASE"}, release={})
     data["gate"].pop("gate_seconds")
     data["gate"].pop("identify_notice_seconds")
-    data["observation"].update(observed={"timeouts": 1}, denominator=8)
+    data["observation"].update(comparison="Record no flag.", observed={"timeouts": 1}, denominator=8)
     return data
 
 
@@ -38,7 +38,7 @@ def stop_fixture(inputs):
     evidence = [dict(source_pointer=f"stop.log:{i}", raw_excerpt=rows[i-1]) for i in (2, 1, 3)]
     inputs["investigation"].update(execution="NOT_RUN", stop_record_pointer="stop.log:1-3", evidence=evidence)
     inputs["observation"].update(evidence=evidence[:1], source_check="stop.log:2", limits="Not run",
-                                 comparison="No measurement")
+                                 comparison="Leave unclassified.")
 
 
 def count_batch(targets, sources):
@@ -233,7 +233,7 @@ def test_documentation_cannot_replace_run_or_upgrade_without_proof(tmp_path, inp
         send(tmp_path, "observation", inputs["observation"])
     if status == "NOT_RUN":
         inputs["observation"].update(observed={"runs": 0}, denominator="unknown")
-    send(tmp_path, "observation", dict(inputs["observation"], status=status))
+    send(tmp_path, "observation", dict(inputs["observation"], status=status, comparison="Leave unclassified."))
     with pytest.raises(ValueError, match="incompatible"):
         send(tmp_path, "reflection", inputs["reflection"])
     send(tmp_path, "reflection", dict(inputs["reflection"], finding=status, proposed_update="none"))
@@ -298,6 +298,10 @@ def test_fresh_checker_replies_and_invalid_override(tmp_path, inputs, reply):
     check_quotes(inputs)
     until(tmp_path, inputs, "observation")
     f = inputs["observation"]
+    # Retain the archived review and adapt its free text to the new wire contract.
+    f["comparison"] = "Record no flag."
+    row = next(i for i in f["evidence"] if i["source_pointer"].startswith("batch18.log:"))
+    f["override_reason"] += " " + row["source_pointer"] + " " + row["raw_excerpt"]
     for wrong in (dict(f, override_reason="none"), dict(f, complete_run_pointer="batch18.log:3"),
                   dict(f, evidence=f["evidence"][:1]),
                   {k: v for k, v in f.items() if k != "override_reason"}):
@@ -429,7 +433,11 @@ def test_gate_time_and_linked_restart(tmp_path, inputs):
     with pytest.raises(ValueError, match="closed"):
         send(root, "question", inputs["question"])
     child = tmp_path / "child"
-    record(child, "start", None, parent=root)
+    for window in (None, "batch.log:1-11", "batch.log:1-12", "other.log:2-10"):
+        with pytest.raises(ValueError, match="narrow"):
+            record(child, "start", None, parent=root, restart_window=window)
+    record(child, "start", None, parent=root, restart_window="batch.log:2-10")
+    inputs["notice"]["inspected_ranges"] = ["batch.log:2-10"]
     with pytest.raises(ValueError, match="expected identify"):
         send(child, "question", inputs["question"])
     until(child, inputs, "plan")
@@ -544,7 +552,7 @@ def test_unsupported_official_ruling_survives(tmp_path, inputs, status):
     if status == "NOT_RUN":
         stop_fixture(inputs)
     inputs["investigation"]["execution"] = status
-    inputs["observation"].update(status=status, official_verdict=ruling)
+    inputs["observation"].update(status=status, official_verdict=ruling, comparison="Leave unclassified.")
     if status == "NOT_RUN":
         inputs["observation"].update(observed={"runs": 0}, denominator="unknown")
     inputs["reflection"].update(finding=status, proposed_update="none")
@@ -595,7 +603,7 @@ def test_separate_stop_or_failure_record(tmp_path, inputs, status, filename):
     send(root, "investigation", dict(e, deviations="See stop record.\nNo complete comparison."))
     f = dict(inputs["observation"], status=status, official_verdict=" None ", evidence=[excerpt],
              source_check=record_range, observed={"runs": 0}, denominator="unknown",
-             comparison="No valid test.", limits="Stopped.")
+             comparison="Leave unclassified.", limits="Stopped.")
     valid = dict(f, status="VALID")
     if status == "INVALID":
         valid.update(complete_run_pointer=inputs["plan"]["results_pointer"], override_reason="Check.")
@@ -631,7 +639,7 @@ def test_documentation_adds_deviations_without_erasing(tmp_path, inputs, before)
         note = before + "\n" + note
     send(tmp_path, "investigation", dict(e, deviations=note))
     assert json.loads((tmp_path / "E1.json").read_text())["deviations"] == before
-    send(tmp_path, "observation", dict(inputs["observation"], status="INVALID", limits=note))
+    send(tmp_path, "observation", dict(inputs["observation"], status="INVALID", limits=note, comparison="Leave unclassified."))
     g = send(tmp_path, "reflection", dict(inputs["reflection"], finding="INVALID",
                                          proposed_update="none"))
     assert g["deviations"] == g["observation_limits"] == note
@@ -782,7 +790,8 @@ def test_review_propagates_through_gate_overrun(tmp_path, inputs):
     record(child, "start", None, parent=root)
     until(child, inputs, "gate")
     send(child, "gate", inputs["gate"], seconds=7)
-    record(linked, "start", None, parent=child)
+    record(linked, "start", None, parent=child, restart_window="batch.log:2-10")
+    inputs["notice"]["inspected_ranges"] = ["batch.log:2-10"]
     until(linked, inputs, "plan")
     p = dict(inputs["plan"], results_pointer="fresh.log")
     with pytest.raises(ValueError, match="inherited"):
@@ -1019,3 +1028,33 @@ def test_correct_shape_wrong_number_fails_before_e_delivery(tmp_path, inputs):
         with pytest.raises(ValueError, match="independent recount"):
             send(tmp_path, "tally", bad)
     assert not (tmp_path / "tally1.json").exists()
+
+
+def test_no_unchecked_comparison_or_unknown_rule(tmp_path, inputs):
+    until(tmp_path, inputs, "plan")
+    for rule in ("A different rule", "Pass at 3-8 timeouts, fail at 0-1, uncertain on incomplete or conflicting data.",
+                 "census.txt:1 positive means RETRY, zero means CLEAN, missing means UNKNOWN"):
+        with pytest.raises(ValueError, match="decision rule|partition"):
+            send(tmp_path, "plan", dict(inputs["plan"], decision_rule=rule))
+    for phase in ("plan", "plan-check", "authorize", "release", "investigation"):
+        send(tmp_path, phase, inputs[phase])
+    for claim in ("Two or more timeouts. The threshold was met.", "Simulate flag."):
+        with pytest.raises(ValueError, match="comparison"):
+            send(tmp_path, "observation", dict(inputs["observation"], comparison=claim))
+    assert send(tmp_path, "observation", inputs["observation"])["comparison"] == "Record no flag."
+
+
+def test_gate_overrun_carries_spent_return(tmp_path, inputs):
+    root, child = tmp_path / "root", tmp_path / "child"
+    send(root, "identify", inputs["identify"])
+    back = dict(inputs["notice"], verdict="RETURN_TO_MAKER", disposition_reason="Clarify coverage.")
+    send(root, "notice", back)
+    inputs["identify"]["known_gaps"] += " Only this window."
+    until(root, inputs, "gate")
+    assert send(root, "gate", inputs["gate"], seconds=13)["overrun"]
+    record(child, "start", None, parent=root, restart_window="batch.log:3-9")
+    send(child, "identify", inputs["identify"])
+    with pytest.raises(ValueError, match="exact restart"):
+        send(child, "notice", back)
+    back["inspected_ranges"] = ["batch.log:3-9"]
+    assert send(child, "notice", back)["verdict"] == "DISMISS"

@@ -243,6 +243,8 @@ def dispatch(case, programs, originals, grants, log, *, timeout=60, _live=None, 
     bundle = {"role": text, "originals": originals}
     if phase == "observation":
         bundle["targets"] = handoff.tally_targets(packets["investigation"])
+        bundle["role"] = handoff.measurement_role("tally")
+        bundle["originals"] = handoff.blind_sources(originals, packets["investigation"])
     else:
         bundle["packets"] = packets
     if phase == "question" and "constraint" in history:
@@ -271,11 +273,10 @@ def dispatch(case, programs, originals, grants, log, *, timeout=60, _live=None, 
     def commit_tally(raw):
         reference = _live.recount if _live else recount
         tally = handoff.record(case, "tally", raw, sources=originals, recount=reference)
-        followup = {"tally": json.loads(tally), "packets": packets}
+        followup = dict(tally=json.loads(tally), packets=packets, originals=originals,
+                        role=handoff.measurement_role("observation"))
         if _live:
             followup["form"] = handoff.comparison_form(_live.compare_form, packets["investigation"])
-            if _live.staged:
-                followup.update(originals=originals, role=handoff.measurement_role("observation"))
         event(log, "tally_recorded", followup=followup)
         return followup
 

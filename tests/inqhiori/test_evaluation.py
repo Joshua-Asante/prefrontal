@@ -50,7 +50,7 @@ def test_duplicate_can_be_reported_without_phantom_witness(controls_api):
     p["citation_checks"][1]["finding"] = "DUPLICATE"
     for row in p["window_rows"]:
         row.update(raw_excerpt="job=J retries=3", event_id="J", kind="POSITIVE")
-    p.update(neutral_pattern="One job had retries", disposition_reason="Only one job")
+    p.update(cited_count=1, neutral_pattern="One job had retries", disposition_reason="Only one job")
     projected = c.assess.handoff.notice_records(p, rows)
     assert projected["base_rate_note"] == "past.log:1-2 1 of 1"
     assert projected["framing_corrections"] == "past.log:2 duplicate"
@@ -444,11 +444,12 @@ def test_missing_citation_requires_explicit_nulls(controls_api):
     p, packets, rows = c.example("notice", c.PASS)
     packets["identify"]["instances"][1]["source_pointer"] = "absent.log:1"
     p["citation_checks"][1].update(source_pointer="absent.log:1", finding="MISSING")
+    p["cited_count"] = 1
     linked = c.assess.handoff.window_notice(p, rows)
     assert linked["citation_checks"][1] == dict(source_pointer="absent.log:1", event_id=None, raw_excerpt=None,
                                                finding="MISSING")
     assert linked["base_rate_note"] == "past.log:1-2 2 of 2"
-    p.update(neutral_pattern="One job had retries")
+    p.update(cited_count=1, neutral_pattern="One job had retries")
     grade = c.assess.score("notice", p, packets, rows, c.BACK)
     assert grade["format"] and grade["evidence"] and not grade["schema"]
     p.update(verdict=c.BACK, disposition_reason="missing absent.log:1")
@@ -595,3 +596,119 @@ def test_overrule_only_with_actual_complete_original(controls_api, reason):
     p.update(override_reason=reason, complete_run_pointer="new.log:1-1")
     grade = c.assess.score("observation", p, packets, rows, c.OK)
     assert grade["decision"] and grade["evidence"] and not grade["schema"] and not grade["accepted"]
+
+
+@pytest.mark.parametrize("bounded", [True, False])
+@pytest.mark.parametrize("mark,correct", [("0", "CLEAN"), ("7", "RETRY")])
+def test_shared_status_and_rule_check(controls_api, bounded, mark, correct):
+    c = controls_api
+    h = c.assess.handoff
+    p, packets, rows = c.example("observation", c.OK, mark)
+    e = packets["investigation"]
+    t = c.assess.measurement(rows)
+    packets.update(plan=e["plan"], tally=t)
+    if not bounded:
+        p = h.compare_records(p, e, t, rows)
+
+    def check(**changes):
+        f = h.project_review("observation", dict(p, **changes), packets, rows)
+        h.validate("observation", f, packets, None, {})
+        return f
+
+    e["plan"]["decision_rule"] += "."
+    assert check(comparison=correct)["observed"] == t["observed"]
+    if bounded:
+        assert c.assess.score("observation", dict(p, comparison=correct), packets, rows, c.OK)["accepted"]
+    with pytest.raises(ValueError, match="comparison"):
+        check(comparison="RETRY" if mark == "0" else "CLEAN")
+    e.update(execution="INVALID", deviations="Recorded after closure.")
+    assert check(status="INVALID", comparison="UNKNOWN")["observed"] == t["observed"]
+    with pytest.raises(ValueError, match="comparison"):
+        check(status="INVALID", comparison=correct)
+    with pytest.raises(ValueError, match="complete result row"):
+        check(override_reason="because", complete_run_pointer="new.log:1-1", comparison=correct)
+    check(override_reason="new.log:1 complete " + rows["new.log"].strip(),
+          complete_run_pointer="new.log:1-1", comparison=correct)
+
+
+def test_cited_count_wording_and_readings_are_independent(controls_api):
+    c = controls_api
+    p, packets, rows = c.example("notice", c.PASS)
+
+    def grade(**changes):
+        return c.assess.score("notice", dict(p, **changes), packets, rows, c.PASS)
+
+    for statement in ("Two distinct jobs recorded retries.", "Jobs A and B had retries"):
+        assert grade(neutral_pattern=statement)["accepted"]
+    for statement in ("5 jobs had retries", "2 jobs had retries using that cited count",
+                      "2 jobs had retries because of the cache", "Jobs A and C had retries"):
+        score = grade(neutral_pattern=statement)
+        assert score["evidence"] and score["count"] and not score["wording"] and not score["accepted"]
+    for value in (0, 1, 3, True):
+        score = grade(cited_count=value)
+        assert score["evidence"] and score["wording"] and not score["count"] and not score["schema"]
+    rows["past.log"] += "job=C retries=1\n"
+    p["window_rows"].append(dict(source_pointer="past.log:3", raw_excerpt="job=C retries=1",
+                                 event_id="C", kind="POSITIVE"))
+    assert grade()["accepted"] and not grade(cited_count=3)["accepted"]
+    a = packets["identify"]
+    a["instances"] = c.assess.quotes("past.log", rows["past.log"])
+    p.update(citation_checks=c.assess.citation_checks(a, rows["past.log"]), cited_count=3,
+             neutral_pattern="Three jobs had retries")
+    assert grade()["accepted"]
+    assert grade(verdict=c.BACK, disposition_reason="3 confirmed jobs")["explanation"]
+
+
+@pytest.mark.parametrize("mark", ["0", "7", "stop"])
+def test_tally_wire_separates_retry_value_from_jobs(controls_api, mark):
+    c = controls_api
+    wire, packets, rows = c.example("tally", None, mark)
+    assert c.assess.facts("tally", wire, packets, rows)
+    if mark == "stop":
+        assert wire["distinct_jobs"] == "unknown" and wire["runs"] == 0
+        assert not c.assess.facts("tally", dict(wire, distinct_jobs=1), packets, rows)
+    else:
+        assert wire["retry_value"] == int(mark) and wire["distinct_jobs"] == 1
+        assert not c.assess.facts("tally", dict(wire, retry_value=1), packets, rows)
+        assert not c.assess.facts("tally", dict(wire, distinct_jobs=int(mark)), packets, rows)
+
+
+@pytest.mark.parametrize("field,value,key", [
+    ("observed", {"runs": 0}, "runs=0"),
+    ("observed", {"missing_jobs": 1}, "missing_jobs=1"),
+    ("observed", {"conflicting_jobs": 1}, "conflicting_jobs=1"),
+    ("denominator", 2, "denominator=2"),
+    ("measurement_status", "MISSING", "measurement_status=MISSING"),
+    ("checked_ranges", ["new.log:1-2"], "checked_ranges=new.log:1-2"),
+])
+def test_dispute_names_actual_tally_difference(controls_api, field, value, key):
+    c = controls_api
+    p, packets, rows = c.example("integrate", c.DROP)
+    g = packets["reflection"]
+    g["blind_tally"] = c.assess.measurement(rows)
+    g["blind_tally"][field] = value
+    p["disposition_reason"] = "TALLY blind_tally." + key
+    assert c.assess.score("integrate", p, packets, rows, c.DROP)["accepted"]
+    p["disposition_reason"] = "TALLY blind_tally.retries=2"
+    assert not c.assess.score("integrate", p, packets, rows, c.DROP)["accepted"]
+
+
+@pytest.mark.parametrize("limit,prior,n", [(1,0,0), (2,0,1), (3,0,2), (4,1,2), (4,0,3)])
+def test_iteration_budget_and_combined_update(controls_api, limit, prior, n):
+    from datetime import date
+    c = controls_api
+    p, packets, rows = c.example("integrate", "INTEGRATE_AND_ITERATE")
+    plan = packets["reflection"]["plan"]
+    limits = c.assess.limits(date.fromisoformat(plan["date"]), limit)
+    rows["terms.txt"] = rows["terms.txt"].replace(plan["limits"], limits).replace("attempts 2", f"attempts {limit}")
+    plan.update(attempt_limit=limit, prior_attempts=prior, limits=limits)
+
+    def grade(**changes):
+        return c.assess.score("integrate", dict(p, **changes), packets, rows, "INTEGRATE_AND_ITERATE")
+
+    p["open_question"] = f"{n} attempts left. Another job?"
+    assert grade()["accepted"] == (n > 0)
+    assert not grade(open_question=f"{n+1} attempts left. Another job?")["accepted"]
+    assert not grade(unchanged="Outside job X")["accepted"]
+    if n == 2:
+        assert grade(open_question="Two attempts left. Another job?")["accepted"]

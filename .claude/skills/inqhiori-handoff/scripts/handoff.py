@@ -7,6 +7,7 @@ import posixpath
 import re
 import sys
 from datetime import date, datetime, timezone
+from decimal import Decimal
 from time import monotonic_ns
 from pathlib import Path
 from uuid import uuid4
@@ -128,11 +129,26 @@ def source_lines(value):
     return value.splitlines()
 
 
+# The one-job exercise asks for the recorded value and the population separately.
+# The adapter renames fields only. It never supplies a measurement or selects a status.
+JOB_METRICS = {"MEASURED": "retry_value", "MISSING": "missing_jobs",
+               "CONFLICT": "conflicting_jobs", "NOT_RUN": "runs"}
+
+
 def tally_packet(answer, sources, targets, *, rows_required=False):
     """Check the raw reading first. Commit only the Checker's four unmodified tally fields."""
     require(isinstance(answer, dict), "missing tally")
     if not rows_required and "target_rows" not in answer:
         return answer
+    if "distinct_jobs" in answer:
+        metric = JOB_METRICS.get(answer.get("measurement_status"))
+        require(metric is not None, "unknown job status")
+        fields(answer, ("measurement_status",), ("target_rows", "checked_ranges", metric, "distinct_jobs"))
+        require(list(answer)[0] == "target_rows", "transcribe first")
+        answer = answer.copy()
+        unit = "retries" if metric == "retry_value" else metric
+        answer["observed"] = {unit: answer.pop(metric)}
+        answer["denominator"] = answer.pop("distinct_jobs")
     fields(answer, ("measurement_status",), ("target_rows", "checked_ranges", "observed", "denominator"))
     rows = answer["target_rows"]
     require(len(targets) == 1 and list(answer)[0] == "target_rows" and answer["checked_ranges"] == targets,
@@ -182,6 +198,9 @@ def notice_records(p, sources):
     """Project inline readings once. Never infer a finding, identity or verdict."""
     if "window_rows" in p:
         p = window_notice(p, sources)
+        count = p.pop("cited_count", None)
+        kept = sum(c["finding"] in ("CONFIRMED", "CORRECTED") for c in p["citation_checks"])
+        require(type(count) is int and count == kept, "cited count differs from retained events")
     checks = p.get("citation_checks")
     require(isinstance(checks, list) and checks and "verified_instances" not in p,
             "expected one inline list of citation findings")
@@ -251,23 +270,39 @@ def compare_records(p, investigation, tally, sources):
     return result
 
 
-def check_comparison(p, investigation, tally):
-    """For registered single-count rules, bind the action to the count and any override to its evidence."""
-    plan = investigation["plan"]
-    rule = re.fullmatch(r"\S+:\d+ positive means (\w+), zero means (\w+), missing means (\w+)",
-                        plan["decision_rule"])
-    if rule:
-        expected = rule[3]
-        if tally["measurement_status"] == "MEASURED":
-            values = list(tally["observed"].values())
-            require(len(values) == 1 and values[0] >= 0, "need one nonnegative count")
-            expected = rule[1] if values[0] > 0 else rule[2]
-        require(p["comparison"] == expected, "comparison differs from the recorded rule")
-    if investigation["execution"] == "INVALID" and p["status"] == "VALID":
-        reason = p.get("override_reason", "")
-        require(isinstance(reason, str) and any(item["source_pointer"] in reason and
-                item["raw_excerpt"] in reason for item in p["evidence"]),
-                "cite a complete original row in the override explanation")
+def decision_rule(plan):
+    """Validate before clearance and interpret exactly the same rule on both F routes."""
+    text = plan["decision_rule"].strip().removesuffix(".")
+    count = re.fullmatch(r"(\S+:\d+) positive means (\w+), zero means (\w+), missing means (\w+)", text)
+    if count:
+        require(within(count[1], plan["terms_pointer"]), "decision rule outside terms")
+        require(list(count.groups()[1:]) == [plan["responses"][k] for k in ("pass", "fail", "uncertain")],
+                "decision rule disagrees with responses")
+        return None, 1, None
+    census = re.fullmatch(r"Pass at (\d+)-(\d+) (\w+), fail at 0-(\d+), uncertain on incomplete or conflicting data", text)
+    if census:
+        lower, upper = int(census[1]), int(census[2])
+        require(int(census[4]) + 1 == lower <= upper, "census ranges must partition the full count")
+        return census[3], lower, upper
+    threshold = re.fullmatch(r"Pass if (\w+) >= (-?\d+(?:\.\d+)?), otherwise fail", text)
+    require(threshold, "unsupported decision rule; register a count, census or numeric threshold")
+    return threshold[1], Decimal(threshold[2]), None
+
+
+def check_comparison(p, plan, tally):
+    metric, threshold, maximum = decision_rule(plan)
+    branch = "uncertain"
+    if p["status"] == "VALID":
+        counts = tally["observed"]
+        require(tally["measurement_status"] == "MEASURED", "valid comparison requires a measurement")
+        require((metric is None and len(counts) == 1) or metric in counts, "wrong decision metric")
+        value = next(iter(counts.values())) if metric is None else counts[metric]
+        if metric is None or maximum is not None:
+            require(type(value) is int and value >= 0, "expected a nonnegative count")
+        if maximum is not None:
+            require(value <= maximum == tally["denominator"], "incomplete or impossible census")
+        branch = "pass" if Decimal(str(value)) >= threshold else "fail"
+    require(p["comparison"] == plan["responses"][branch], "comparison differs from the recorded rule")
 
 
 def project_review(phase, p, accepted, sources):
@@ -282,7 +317,6 @@ def project_review(phase, p, accepted, sources):
         if p.get("verdict") == "PASS_TO_REFLECTION":
             require(all(row["finding"] == "MATCH" for row in p["evidence_checks"]),
                     "cannot pass a disputed quote")
-            check_comparison(result, accepted["investigation"], accepted["tally"])
         return result
     return p
 
@@ -498,7 +532,7 @@ def history_for(case):
     return history
 
 
-def start(case, parent, prior_attempts, prior_nulls, tier):
+def start(case, parent, prior_attempts, prior_nulls, tier, restart_window=None):
     """Reserve one serial continuation per parent. Never take counts from a Maker."""
     require(not any(case.iterdir()), "start requires an empty case")
     history = new_history(case)
@@ -516,6 +550,15 @@ def start(case, parent, prior_attempts, prior_nulls, tier):
                        attempt_limit=previous["attempt_limit"],
                        review_required=previous.get("review_required", False))
         if accepted.get("gate", {}).get("overrun"):
+            windows = accepted["notice"].get("inspected_ranges", [])
+            require(isinstance(restart_window, str) and windows, "overrun requires a narrower restart window")
+            name, lo, hi = span(restart_window)
+            require(hi != math.inf and restart_window == f"{name}:{lo}-{hi}" and
+                    any(within(restart_window, w) for w in windows) and
+                    any(not within(w, restart_window) for w in windows),
+                    "restart must strictly narrow the discovery window")
+            history["restart_window"] = restart_window
+            history["notice_return_used"] = previous.get("notice_return_used", False) or (parent / "A2.json").exists()
             history["used"] = discovery(parent, previous, accepted)
         else:
             final = accepted.get("integrate", {})
@@ -546,6 +589,7 @@ def start(case, parent, prior_attempts, prior_nulls, tier):
             if history["resume"] == 2:
                 for key in ("question", "hypothesize"):
                     history["carried"][key] = accepted[key]
+    require(restart_window is None or "restart_window" in history, "only Gate overruns take restart windows")
     for key, count in (("prior_attempts", prior_attempts), ("prior_nulls", prior_nulls)):
         if count is not None:
             require(type(count) is int and count >= history[key], "cannot lower recorded counts")
@@ -737,6 +781,7 @@ def plan(p, accepted, case, history):
     require(history["attempt_limit"] is None or p["attempt_limit"] <= history["attempt_limit"],
             "cannot increase the shared attempt limit")
     check_design(p)
+    decision_rule(p)
     p["discovery_pointers"] = discovery(case, history, accepted)
     windows = check_windows(p, p["discovery_pointers"])
     p["discovery_pointers"] = list(dict.fromkeys(p["discovery_pointers"] + windows))
@@ -944,6 +989,11 @@ def observation(p, accepted):
         require(p["complete_run_pointer"] == results and
                 not is_none(p["override_reason"]),
                 "explain the override and cite the complete registered run")
+        reason = p["override_reason"]
+        require(any("start_column" not in item and within(item["source_pointer"], results)
+                    and item["source_pointer"] in reason and item["raw_excerpt"] in reason
+                    for item in p["evidence"]), "cite a complete result row in the override explanation")
+    check_comparison(p, accepted["plan"], tally)
     if p["status"] != "VALID" and not is_none(p["official_verdict"]):
         p["ruling_supported_by_valid_test"] = False
 
@@ -952,8 +1002,13 @@ def validate(phase, p, accepted, case, history):
     require(isinstance(p, dict), "expected one JSON object")
     if phase == "identify":
         identify(p)
+        if "restart_window" in history:
+            require(all(within(i["source_pointer"], history["restart_window"]) for i in p["instances"]),
+                    "citation outside restart window")
     elif phase == "notice":
         notice(accepted["identify"], p)
+        if "restart_window" in history:
+            require(p.get("inspected_ranges") == [history["restart_window"]], "report the exact restart window")
     elif phase == "gate":
         fields(p, ("delete", "simplify", "accelerate"))
     elif phase == "question":
@@ -1064,7 +1119,7 @@ def clock_end(case, phase, attempt, end_ns, packet):
 
 
 def record(case, phase, raw, *, _received_ns=None, tier=None, sources=None, review_plan=False, exploratory=False, parent=None,
-           prior_attempts=None, prior_nulls=None, recount=None):
+           prior_attempts=None, prior_nulls=None, recount=None, restart_window=None):
     end_ns = monotonic_ns() if _received_ns is None else _received_ns
     require(recount is None or phase == "tally", "only a blind tally takes an independent recount")
     require(tier is None or phase == "start", "choose tier only at start")
@@ -1073,7 +1128,8 @@ def record(case, phase, raw, *, _received_ns=None, tier=None, sources=None, revi
     case = case.resolve()
     case.mkdir(mode=0o700, parents=True, exist_ok=True)
     if phase == "start":
-        return start(case, parent, prior_attempts, prior_nulls, tier)
+        return start(case, parent, prior_attempts, prior_nulls, tier, restart_window)
+    require(restart_window is None, "set restart window only at start")
     require(parent is None and prior_attempts is None and prior_nulls is None, "set history only at start")
     new = not (case / "case.json").exists()
     if new:
@@ -1126,7 +1182,8 @@ def record(case, phase, raw, *, _received_ns=None, tier=None, sources=None, revi
                 "identical resubmission")
     if phase in ("plan", "plan-check"):
         packet["recorded_at"] = datetime.now(timezone.utc).isoformat()
-    if (attempt == 2 or (history.get("reframe") and phase == "hypothesize")) and (
+    if (attempt == 2 or (history.get("reframe") and phase == "hypothesize")
+            or (history.get("notice_return_used") and phase == "notice")) and (
             packet.get("verdict") == "RETURN_TO_MAKER"):
         packet["verdict"] = "DISMISS"
         packet["disposition_reason"] = "Return already used. " + packet["disposition_reason"]
@@ -1152,6 +1209,7 @@ if __name__ == "__main__":
     review.add_argument("--review-plan", action="store_true", help="require a plan check (default)")
     review.add_argument("--exploratory", action="store_true",
                         help="retired, use start --tier light for observation only")
+    parser.add_argument("--restart-window", help="strict subset of a Gate overrun's inspection window")
     parser.add_argument("--parent", type=Path, help="continue a terminal case at start")
     parser.add_argument("--prior-attempts", type=int, help="include outside attempts at start")
     parser.add_argument("--prior-nulls", type=int, help="include outside nulls at start")

@@ -31,7 +31,7 @@ The worker then returns JSON. The supervisor alone owns state transitions.
   result. Supply a separate stop original for a withheld or unperformed
   run. Observation and Integrate can read the original authorization and
   release receipts under `custody.authorization` and `custody.release`
-  when present. In a bounded tally session the single tool returns only
+  when present. In every tally session the single tool returns only
   the target, terms and permission. After exact agreement with the private
   count the same session gets E, the committed tally, approved discovery
   context and receipts together. The custodian checks the two deliveries
@@ -244,7 +244,8 @@ In Notice, each window row carries source_pointer, raw_excerpt, event_id
 and kind. Count distinct POSITIVE IDs over all distinct POSITIVE and
 ORDINARY IDs. A final INCOMPLETE marker carries a null ID and makes the
 denominator unknown. Only cited, distinct positive events count toward
-passage. The clerk checks the lines and links the ordered findings by
+passage. Give their number as `cited_count` after the citation checks.
+The clerk checks the lines and links the ordered findings by
 pointer. It renders the base rate and changed pointers. The domain
 screen independently checks identities, meaning, coverage and neutral
 wording. Preserve and grade the raw choice even when inconsistent.
@@ -253,7 +254,9 @@ evidence on each check.
 
 In Observation, `target_rows` contains each exact target line in order.
 Keep this transcription in the generated event. Check it against the
-approved original and store only the four submitted tally fields. The
+approved original and store only the four tally fields. In the one-job
+form, map retry_value to observed.retries and distinct_jobs to denominator.
+Other named counts retain their units under observed. No value is inferred. The
 custodian and archive reconcile this projection with the independent
 count. Disagreement ends the attempt with E withheld.
 
@@ -270,8 +273,9 @@ Only after the blind count agrees do the controller and custodian select
 the registered comparison form using E's execution label. Include both
 override fields only for a VALID passage over INVALID. The reason must
 cite the decisive pointer and line. The domain screen checks its substance.
-For a single nonnegative count with a registered positive, zero and
-missing rule the clerk also checks the action against the tally.
+Both routes check the action against status, tally and the registered
+[rule](investigation.md). Use the uncertain response on an invalid or
+absent run even when a number was recorded.
 The source screen must independently check that rule against the terms.
 
 Place the same evidence fields in the same order with identical slots

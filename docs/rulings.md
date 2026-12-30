@@ -18,6 +18,12 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-12-30
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Implement the four review corrections and compare the same 4B Checker. | "Agreed. Implement the four fixes in priority order, preserve all four Maker–Checker boundaries, rerun regression tests and the 24 exposed cases on the same 4B model, compare results, then update PR #137 and request fresh Claude and Gemini reviews." | `docs/methods/README.md` (PR 137 review corrections) | — |
+
 ## 2026-12-29
 
 | Ruling | His words | Recorded in | Superseded by |

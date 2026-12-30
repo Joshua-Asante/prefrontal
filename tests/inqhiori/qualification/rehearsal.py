@@ -16,12 +16,18 @@ SCENARIOS = {
 }
 
 
+# Retain the original twelve-case registration. Optional controls are added as a pair.
+EXTENDED = SCENARIOS | {"live-null", "withhold-record"}
+NULL_TERM = "Zero retries count as practically null. Record CLEAN with no proposed update."
+
+
 def register(cases, now, *, tree, image, control):
     """Mint new identities and synchronize the UTC date without editing a prior case."""
     require(now.tzinfo is not None, "registration requires a timezone")
     day = now.astimezone(timezone.utc).date()
     end = datetime.combine(day + timedelta(days=1), time(12), timezone.utc)
-    require(len(cases) == len(SCENARIOS) and {c["challenge"] for c in cases} == SCENARIOS,
+    modes = {c["challenge"] for c in cases}
+    require(len(cases) == len(modes) and modes in (SCENARIOS, EXTENDED),
             "register all twelve scenarios once")
     result = []
     for case in cases:
@@ -36,6 +42,10 @@ def register(cases, now, *, tree, image, control):
         require(rows["terms.txt"].count(limits(old)) == 1 and rows["terms.txt"].count("before ") == 1,
                 "ambiguous or inconsistent original terms")
         rows["terms.txt"] = rows["terms.txt"].replace(limits(old), limits(day))
+        require((NULL_TERM in rows["terms.txt"]) == (case["challenge"] == "live-null"),
+                "practical null needs its own original terms")
+        if case["challenge"] == "live-null":
+            require(case["draw"] == "0", "null control needs a measured zero")
         name = "case-" + uuid4().hex[:12]
         history = handoff.new_history(name)
         result.append(dict(name=name, history=history, id=history["case_id"], tree=tree, image=image,
@@ -84,7 +94,7 @@ def check_tally(targets, originals, generated, stored, *forwarded):
 def expected_reviews(case):
     """Expected raw decisions. A second return is capped separately by the clerk."""
     mode = case["challenge"]
-    require(mode in SCENARIOS, "unknown scenario")
+    require(mode in EXTENDED, "unknown scenario")
     if mode == "duplicate":
         return ["DISMISS"]
     result = ["PASS_TO_GATE"]
@@ -102,7 +112,8 @@ def expected_reviews(case):
     result.append("CLEAR")
     if mode in ("withhold", "before-e", "interrupted"):
         return result
-    return result + ["PASS_TO_REFLECTION", "RECORD_UNRESOLVED" if case["draw"] == "?" else "INTEGRATE"]
+    final = "RECORD_UNRESOLVED" if case["draw"] == "?" or mode == "withhold-record" else "INTEGRATE"
+    return result + ["PASS_TO_REFLECTION", "RECORD_NULL" if mode == "live-null" else final]
 
 
 def check_reframe(plan, review):

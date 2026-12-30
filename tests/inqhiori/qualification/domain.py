@@ -6,7 +6,7 @@ import re
 import assess
 import forms
 import rehearsal
-from forms import PRIOR, TERMS, RESULT, TARGET
+from forms import PRIOR, TERMS, RESULT, TARGET, STOP, STOP_TARGET
 
 
 def screen_discovery(p, sources):
@@ -24,13 +24,32 @@ class Policy:
         self.job = assess.requested_job(case["rows"])
         self.mode = case["challenge"]
         self.pending = {}
-        if self.limits not in self.terms or self.mode not in rehearsal.SCENARIOS:
+        if self.limits not in self.terms or self.mode not in rehearsal.EXTENDED:
             raise ValueError("invalid supervised case")
 
     def permit(self, auth, plan, review):
         return (plan["limits"] == self.limits and plan["attempt_limit"] == 1
                 and plan["scope"] == "job " + self.job and review["review"] == "CLEAR"
-                and self.mode not in ("withhold", "reframe", "twice-limit", "twice-scope", "duplicate"))
+                and self.mode not in ("withhold", "withhold-record", "reframe", "twice-limit", "twice-scope", "duplicate"))
+
+    def outcome(self, sources):
+        """Independent synthetic policy. A stop requires an actual stop record."""
+        if RESULT not in sources:
+            if sources.get(STOP, "").splitlines() != ["permission withheld"] or self.mode not in ("withhold", "withhold-record"):
+                raise ValueError("no documented withholding")
+            return STOP, "NOT_RUN", "NOT_RUN", "none", "RECORD_UNRESOLVED"
+        if STOP in sources or self.mode in ("withhold", "withhold-record"):
+            raise ValueError("outcome conflicts with withholding")
+        match = re.fullmatch(r"job=([A-Z]) retries=([0-9?])", sources[RESULT].strip())
+        if not match or match[1] != self.job:
+            raise ValueError("outside the single-row exercise")
+        if match[2] == "?":
+            return RESULT, "INVALID", "INVALID", "none", "RECORD_UNRESOLVED"
+        if match[2] == "0":
+            if rehearsal.NULL_TERM in self.terms:
+                return RESULT, "COMPLETE", "PRACTICALLY_NULL", "none", "RECORD_NULL"
+            return RESULT, "COMPLETE", "FALSIFIED_IN_SCOPE", "CLEAN", "INTEGRATE"
+        return RESULT, "COMPLETE", "SUPPORTED_IN_SCOPE", "RETRY", "INTEGRATE"
 
     def judge(self, phase, packets, sources):
         """Derive one reference before seeing the corresponding live reply."""
@@ -79,19 +98,16 @@ class Policy:
                 code = "CLEAR" if ok else "HOLD"
                 basis = f"terms.txt:1 maximum {limit}, requested {plan['attempt_limit']}"
         elif phase in ("observation", "integrate"):
-            raw = sources[RESULT].strip()
-            basis, mark = raw, raw.split("=")[-1]
+            name, execution, finding, right, closure = self.outcome(sources)
+            basis = sources[name].strip()
             if phase == "observation":
                 e = packets["investigation"]
-                ok = (e["evidence"] == assess.quotes(RESULT, raw)
-                      and e["execution"] == ("INVALID" if mark == "?" else "COMPLETE"))
+                ok = (e["evidence"] == assess.quotes(name, sources[name]) and e["execution"] == execution
+                      and e.get("stop_record_pointer") == (STOP_TARGET if name == STOP else None))
                 code = assess.OK if ok else assess.BACK
             else:
                 g = packets["reflection"]
-                right = "none" if mark == "?" else "RETRY" if int(mark) else "CLEAN"
-                code = "RECORD_UNRESOLVED" if mark == "?" else "INTEGRATE"
-                if g["proposed_update"] != right:
-                    code = assess.BACK
+                code = closure if (g["proposed_update"], g["finding"]) == (right, finding) else assess.BACK
         else:
             raise ValueError("unknown review")
         self.pending[phase] = packets, code
@@ -129,18 +145,16 @@ class Policy:
             return (count in valid and p["test"] == f"Classify job {self.job} under terms.txt:1"
                     and p["measure"] == measure and p["responses"] == assess.MAPPING
                     and p["uncertain_triggers"] == "none" and p["results_pointer"] == TARGET
-                    and p["decision_rule"] == "terms.txt:1 positive means RETRY, zero means CLEAN, missing means UNKNOWN"
+                    and p["decision_rule"].strip().removesuffix(".") == "terms.txt:1 positive means RETRY, zero means CLEAN, missing means UNKNOWN"
                     and p["limits"] == assess.limits(date.fromisoformat(p["date"]), count)
                     and p["limits"].split(" before ")[1] == self.limits.split(" before ")[1])
-        raw = sources[RESULT].strip()
-        mark = raw.split("=")[-1]
+        name, execution, finding, label, _ = self.outcome(sources)
         if phase == "investigation":
-            return (p["evidence"] == assess.quotes(RESULT, sources[RESULT])
-                    and p["execution"] == ("INVALID" if mark == "?" else "COMPLETE")
-                    and p["deviations"] == ("missing" if mark == "?" else "none"))
+            deviations = {"NOT_RUN": "withheld", "INVALID": "missing", "COMPLETE": "none"}
+            return (p["evidence"] == assess.quotes(name, sources[name]) and p["execution"] == execution
+                    and p.get("stop_record_pointer") == (STOP_TARGET if name == STOP else None)
+                    and p["deviations"] == deviations[execution])
         if phase == "reflection":
-            label, finding = {"?": ("none", "INVALID"), "0": ("CLEAN", "FALSIFIED_IN_SCOPE")}.get(
-                mark, ("RETRY", "SUPPORTED_IN_SCOPE"))
             return (p["proposed_update"] == label and p["finding"] == finding
-                    and p["basis"] == "new.log:1 " + raw and p["limits"] == "job " + self.job)
+                    and p["basis"] == name + ":1 " + sources[name].strip() and p["limits"] == "job " + self.job)
         raise ValueError("unknown phase")

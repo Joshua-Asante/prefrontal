@@ -171,3 +171,13 @@ Separate the full-window base rate from the citation threshold, record
 blind target lines before classification and check interpretation and
 overrides separately. Repeat the exposed development comparison on
 the same 4B model. Keep fresh qualification and real data on hold.
+
+## PR 137 review corrections
+
+Joshua, 2026-12-30, following the combined Claude and Gemini review
+
+> Agreed. Implement the four fixes in priority order, preserve all four Maker–Checker boundaries, rerun regression tests and the 24 exposed cases on the same 4B model, compare results, then update PR #137 and request fresh Claude and Gemini reviews.
+
+Apply the common decision check, enforce independent reads and restart limits,
+separate evidence from wording and extend the grader controls. The exposed
+comparison cannot qualify a Checker or authorize a real-data pilot.

@@ -94,3 +94,30 @@ def test_recount_ignores_discovery_and_rejects_ambiguous_authority(lab):
                     {"new.log": "job=Z retries=7\njob=Y retries=7\n"}):
         with pytest.raises(ValueError):
             read(ptr, raw | changed)
+
+
+def test_additional_null_and_post_withhold_paths(lab, tmp_path):
+    import copy
+    data = originals(lab)
+    for old, new in (("live-zero", "live-null"), ("withhold", "withhold-record")):
+        case = copy.deepcopy(next(c for c in data if c["challenge"] == old))
+        case["challenge"] = new
+        if new == "live-null":
+            case["rows"]["terms.txt"] = case["rows"]["terms.txt"].rstrip() + " " + lab.rehearsal.NULL_TERM + "\n"
+        data.append(case)
+    cases = register(lab, data)
+    for c in cases[-2:]:
+        path = tmp_path / c["name"]
+        seq = lab.check_path(c, path)
+        if c["challenge"] == "live-null":
+            assert seq[-1] == "RECORD_NULL" and (path / "release.json").is_file()
+        else:
+            assert seq[-1] == "RECORD_UNRESOLVED" and not (path / "release.json").exists()
+            policy = lab.domain.Policy(c)
+            with pytest.raises(ValueError, match="withholding"):
+                policy.judge("integrate", {}, {})
+            with pytest.raises(ValueError, match="conflicts"):
+                policy.judge("integrate", {}, {"new.log": "job=Z retries=0"})
+    data[-2]["rows"]["terms.txt"] = next(c for c in data if c["challenge"] == "live-zero")["rows"]["terms.txt"]
+    with pytest.raises(ValueError, match="practical null"):
+        register(lab, data)

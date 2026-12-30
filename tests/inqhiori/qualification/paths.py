@@ -111,44 +111,58 @@ def check_path(case, folder):
     if mode == "twice-limit":
         require(handoff.next_step(folder, handoff.history_for(folder))[0] is None, "second hold did not close")
         return finish()
-    auth = send("authorize", dict(permission="WITHHOLD" if mode == "withhold" else "RELEASE",
+    withheld = mode in ("withhold", "withhold-record")
+    auth = send("authorize", dict(permission="WITHHOLD" if withheld else "RELEASE",
                                   supervisor="synthetic", plan_recorded_at=plan["recorded_at"],
                                   results_pointer=plan["results_pointer"]))
     if mode == "withhold":
         handoff.record(folder, "close", '{"reason":"Permission withheld"}')
         return finish()
-    require(policy.permit(auth, plan, result), "fixture release denied")
-    if mode == "interrupted":
-        return finish()  # Boundary only. Process-loss recovery requires a separate rehearsal.
-    send("release", dict(first_access_at=datetime.now(timezone.utc).isoformat(),
-                         authorization_id=auth["authorization_id"], results_pointer=forms.TARGET))
-    mark = case["draw"][0]
-    raw = f"job={job} retries={mark}"
-    sources[forms.RESULT] = raw + "\n"
-    rows = assess.quotes(forms.RESULT, raw)
-    missing = mark == "?"
-    e = send("investigation", dict(execution="INVALID" if missing else "COMPLETE",
-                                   deviations="missing" if missing else "none", evidence=rows))
+    if withheld:
+        name, raw = forms.STOP, "permission withheld"
+        execution, deviations, status, label, finding = "NOT_RUN", "withheld", "NOT_RUN", "UNKNOWN", "NOT_RUN"
+    else:
+        require(policy.permit(auth, plan, result), "fixture release denied")
+        if mode == "interrupted":
+            return finish()
+        send("release", dict(first_access_at=datetime.now(timezone.utc).isoformat(),
+                             authorization_id=auth["authorization_id"], results_pointer=forms.TARGET))
+        mark = case["draw"][0]
+        name, raw = forms.RESULT, f"job={job} retries={mark}"
+        if mark == "?":
+            execution, deviations, status, label, finding = "INVALID", "missing", "INVALID", "UNKNOWN", "INVALID"
+        else:
+            execution, deviations, status = "COMPLETE", "none", "VALID"
+            label = "CLEAN" if mark == "0" else "RETRY"
+            finding = "FALSIFIED_IN_SCOPE" if mark == "0" else "SUPPORTED_IN_SCOPE"
+            if mode == "live-null":
+                finding = "PRACTICALLY_NULL"
+    sources[name] = raw + "\n"
+    rows = assess.quotes(name, raw)
+    run = dict(execution=execution, deviations=deviations, evidence=rows)
+    if withheld:
+        run["stop_record_pointer"] = forms.STOP_TARGET
+    e = send("investigation", run)
     targets = handoff.tally_targets(e)
     generated = assess.measurement(sources)
     t = send("tally", controls.inline("tally", generated, {}, sources))
     rehearsal.check_tally(targets, sources, generated, t)
     if mode == "before-e":
         return finish()
-    status = "INVALID" if missing else "VALID"
-    label = "UNKNOWN" if missing else "CLEAN" if mark == "0" else "RETRY"
+    basis = f"{name}:1 {raw}"
     f = review("observation", dict(investigation=e),
-               dict(source_check=f"new.log:1 {raw}. new.log:1-1 {t['measurement_status']}",
-                    verdict=assess.OK, status=status, comparison=label, limits=f"job {job}", official_verdict="none",
-                    evidence=rows, observed=t["observed"], denominator=1))
-    finding = "INVALID" if missing else "FALSIFIED_IN_SCOPE" if mark == "0" else "SUPPORTED_IN_SCOPE"
-    g = send("reflection", dict(finding=finding, proposed_update="none" if missing else label,
-                                basis="new.log:1 " + raw, limits=f"job {job}", dependencies="terms.txt:1",
-                                next_prediction="No forecast"))
+               dict(source_check=basis, verdict=assess.OK, status=status, comparison=label, limits=f"job {job}",
+                    official_verdict="none", evidence=rows, observed=t["observed"], denominator=t["denominator"]))
+    update = label if status == "VALID" and mode != "live-null" else "none"
+    g = send("reflection", dict(finding=finding, proposed_update=update, basis=basis, limits=f"job {job}",
+                                dependencies="terms.txt:1", next_prediction="No forecast"))
     rehearsal.check_tally(targets, sources, generated, t, f["blind_tally"], g["blind_tally"])
-    reply = dict(source_check=f"new.log:1 {raw}. job {job} {label}")
-    if missing:
+    reply = dict(source_check=basis if withheld else f"{basis}. job {job} {label}")
+    if status != "VALID":
         reply.update(verdict="RECORD_UNRESOLVED")
+    elif mode == "live-null":
+        reply.update(verdict="RECORD_NULL")
+        reply["source_check"] += ". terms.txt:1 null=0"
     else:
         reply.update(verdict="INTEGRATE", bounded_update=label, unchanged=f"Outside job {job}")
     final = review("integrate", dict(reflection=g), reply)

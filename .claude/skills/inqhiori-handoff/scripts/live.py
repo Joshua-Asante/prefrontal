@@ -70,7 +70,7 @@ class Session:
         self.views = {s.name: s.view() for s in sources}
         require(len(self.views) == len(sources) > 0, "duplicate or empty source set")
         require(len(json.dumps(self.views).encode()) <= MAX_BYTES, "evidence exceeds delivery limit")
-        self.staged = "lengths" in form and scope["phase"] == "observation"
+        self.staged = scope["phase"] == "observation"
         self.read_views = {} if self.staged else self.views
         self.log = log
         self.state = "open"
@@ -81,7 +81,7 @@ class Session:
         self.check("open")
         phase = self.scope["phase"]
         form = self.instructions["form"]
-        if "lengths" not in form:
+        if not self.staged and "lengths" not in form:
             return None
         targets = None
         if self.staged:
@@ -155,6 +155,9 @@ class Controller:
         self.timeout = timeout
         names = [s.name.casefold() for s in self.discovery]
         require(names and set(names).isdisjoint(CUSTODY) and len(set(names)) == len(names), "need distinct discovery originals")
+        if "restart_window" in self.history:
+            require([s.pointer for s in self.discovery] == [self.history["restart_window"]],
+                    "grant only the narrower restart window")
         if self.history["tier"] == "full":
             # The minimal controller only supports disjoint files with fixed line windows.
             require(isinstance(terms, Source) and isinstance(reserved, tuple) and len(reserved) == 2,

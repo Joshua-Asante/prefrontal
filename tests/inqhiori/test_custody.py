@@ -262,12 +262,12 @@ def count_session(api, policy, *, reference=True):
     scope = dict(session="independent", phase="observation", executor="model", attempt=1, fresh=True,
                  case="slot", windows={s["pointer"]: s["version"] for s in sources})
     event("granted", scope=scope, session="independent")
-    bundle = dict(role="count", form={}, tools=[api.TOOL], preserve=False, targets=["z:1-1"])
+    bundle = dict(role=api.handoff.measurement_role("tally"), form={}, tools=[api.TOOL], preserve=False, targets=["z:1-1"])
     originals = {s["pointer"].split(":")[0]: s["text"] for s in sources}
     return c, event, document, bundle, originals
 
 
-@pytest.mark.parametrize("problem", ["none", "wrong", "boolean", "stop", "denominator", "float",
+@pytest.mark.parametrize("problem", ["none", "wrong", "boolean", "stop", "denominator", "float", "early_context",
                                      "provider", "wrong_target", "hint", "changed_e", "changed_document",
                                      "changed_followup", "unscreened"])
 def test_private_recount_before_exposure(api, policy, problem):
@@ -284,7 +284,11 @@ def test_private_recount_before_exposure(api, policy, problem):
             event("dispatch", phase="observation", bundle=bundle)
         return
     assert event("dispatch", phase="observation", bundle=bundle) is None
-    event("read_allowed", session="independent", originals=originals)
+    if problem == "early_context":
+        with pytest.raises(ValueError, match="source bytes"):
+            event("read_allowed", session="independent", originals=originals)
+        return
+    event("read_allowed", session="independent", originals=api.handoff.blind_sources(originals, c.docs["E1.json"]))
     t = dict(measurement_status="MEASURED", observed={"retries": 7}, denominator=1, checked_ranges=["z:1-1"])
     changes = dict(wrong={"observed": {"retries": 1}}, boolean={"denominator": True},
                    stop=dict(measurement_status="NOT_RUN", observed={"runs": 0}, denominator="unknown"),
@@ -306,7 +310,8 @@ def test_private_recount_before_exposure(api, policy, problem):
                 document("tally1.json", dict(t, denominator=True))
             return
         document("tally1.json", t)
-        follow = dict(form={}, packets={"investigation": c.docs["E1.json"]}, tally=t)
+        follow = dict(form={}, packets={"investigation": c.docs["E1.json"]}, tally=t,
+                      originals=originals, role=api.handoff.measurement_role("observation"))
         if problem == "changed_followup":
             with pytest.raises(ValueError, match="changed tally"):
                 event("tally_recorded", followup=dict(follow, tally=dict(t, denominator=0)))

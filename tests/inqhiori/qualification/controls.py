@@ -14,7 +14,11 @@ def inline(role, packet, packets, rows):
     p = packet.copy()
     if role == "tally":
         name = forms.RESULT if forms.RESULT in rows else forms.STOP
-        return dict(target_rows=rows[name].splitlines(), **packet)
+        unit, = packet["observed"]
+        metric = "retry_value" if unit == "retries" else unit
+        return dict(target_rows=rows[name].splitlines(), measurement_status=packet["measurement_status"],
+                    **{metric: packet["observed"][unit]}, distinct_jobs=packet["denominator"],
+                    checked_ranges=packet["checked_ranges"])
     if role == "notice":
         window = []
         for item in assess.quotes(forms.PRIOR, rows[forms.PRIOR]):
@@ -24,6 +28,7 @@ def inline(role, packet, packets, rows):
             else:
                 kind = "ORDINARY" if line[-1] in "0?" else "POSITIVE"
                 window.append(dict(item, event_id=line[4], kind=kind))
+        p["cited_count"] = len(p["verified_instances"])
         for key in ("verified_instances", "base_rate_note", "inspected_ranges"):
             del p[key]
         p["framing_corrections"] = "cause and fix removed" if "caused" in packets["identify"]["observable_pattern"] else "none"
@@ -141,7 +146,7 @@ def preflight():
             elif phase == "observation":
                 wrong["evidence_checks"][0]["original"] = "job=Z retries=7"
             elif phase == "tally":
-                wrong.update(denominator="unknown")
+                wrong.update(distinct_jobs="unknown")
             else:
                 wrong["source_check"] = wrong["source_check"].replace("=0.", "=7.").replace(
                     "=5", "=7").replace("=2", "=7").replace(

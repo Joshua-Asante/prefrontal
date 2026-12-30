@@ -76,7 +76,8 @@ def _notice_layouts(rows):
     for row in rows:
         checks = row.get("citation_checks")
         if "window_rows" in row:
-            require(list(row)[:2] == ["window_rows", "citation_checks"] and
+            require(list(row)[:3] == ["window_rows", "citation_checks", "cited_count"] and
+                    row["cited_count"] in NUMBERS and
                     isinstance(checks, list) and len(checks) >= 2 and
                     not {"verified_instances", "base_rate_note", "inspected_ranges"}.intersection(row),
                     "record the full window before cited findings, without repeating counts")
@@ -122,7 +123,7 @@ def _decision_prefixes(phase, rows):
         keys = list(row)
         before = {k: row[k] for k in keys[:keys.index(key)]}
         if phase == "notice":
-            group = len(row.get("window_rows", []))
+            group = len(row.get("window_rows", [])), len(row["citation_checks"])
         else:
             require("source_check" in before, "record source evidence before the decision")
             locator = re.match(r"([A-Za-z0-9_.-]+):[0-9]", row["source_check"])
@@ -263,11 +264,18 @@ def compile_forms(forms):
         if phase in REVIEW and "ballot" not in spec:
             _decision_prefixes(phase, layouts)
         if phase == 'tally':
-            require(all(any(v in NUMBERS for v in row['observed'].values()) for row in layouts),
-                    "blind measurement must be generated")
-            require(all(set(row) - {"target_rows"} == {"measurement_status", "observed", "denominator",
-                                                        "checked_ranges"} for row in layouts),
-                    "include all four blind tally fields")
+            from handoff import JOB_METRICS
+            for row in layouts:
+                if "distinct_jobs" in row:
+                    metric = JOB_METRICS.get(row.get("measurement_status"))
+                    require(metric and row.get(metric) in NUMBERS and row["distinct_jobs"] == "@denominator"
+                            and set(row) == {"target_rows", "measurement_status", metric, "distinct_jobs", "checked_ranges"},
+                            "let the Checker supply both the metric and population")
+                else:
+                    require(any(v in NUMBERS for v in row["observed"].values()),
+                            "blind measurement must be generated")
+                    require(set(row) - {"target_rows"} == {"measurement_status", "observed", "denominator",
+                                                          "checked_ranges"}, "include all four blind tally fields")
         grammar = 'root ::= ' + ' | '.join(map(compile_value, layouts))
         result[phase] = dict(instruction=spec["instruction"], grammar=grammar)
         key = {"tally": "target_rows", "notice": "window_rows"}.get(phase)

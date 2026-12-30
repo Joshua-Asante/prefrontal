@@ -18,6 +18,10 @@ CORRECTED for a positive whose quote needed correction, DUPLICATE for
 a repeated positive, INELIGIBLE for an ordinary event and MISSING for
 an unreadable citation. The helper derives the full-window frequency,
 coverage and changed pointers separately from the retained citations.
+In the bounded form, give an integer `cited_count` after the checks.
+Count CONFIRMED and CORRECTED only. Use that number in the neutral
+statement. Neither the number of rows nor all positives in the window
+can substitute for this count.
 
 Only CONFIRMED and CORRECTED support the neutral statement. Strip causal
 claims, assumptions and fixes. State observable consequences only.

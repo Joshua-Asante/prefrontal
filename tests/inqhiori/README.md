@@ -199,8 +199,26 @@ In the bounded census form, the Checker transcribes every discovery row
 and classifies its unit, then submits a finding for each Maker citation.
 Report exact row and finding agreement separately from the clerk-rendered
 frequency. Do not give the model credit for calculating rendered counts.
-Use the ordered target rows only to check the blind read. The committed
-tally still contains exactly the four fields the Checker supplied.
+Use the ordered target rows only to check the blind read. The Checker supplies retry_value separately from distinct_jobs. These
+become the observed retries and denominator in the four-field tally.
+The other named measurements are copied into observed without inference.
 Retain failed transcriptions, the independent count, the generated
 tally and any refusal. Group identical initial prompts and grants when
 reporting blind results. Keep the raw answer even on a blocked proposal.
+
+## Review corrections on PR 137
+
+The synthetic Notice exercise supports two or three citation checks.
+Check the numeric cited_count against distinct eligible citations. Grade
+source readings, count, neutral wording, explanation, verdict and admission
+separately. The independent wording check accepts bounded paraphrases.
+It can still reject other true statements. Preserve all raw scores.
+Use unrestricted review outside the supported exercise.
+
+The original twelve scripted scenarios remain reproducible. An extended
+registration adds two controls as a pair. One records a documented stop
+through RECORD_UNRESOLVED. The other exercises RECORD_NULL under an express
+zero bound. The ordinary zero path still records CLEAN. A dispute must
+name the differing frozen field. Check remaining attempts including the
+current run and the independent null cap. Do not count these scripted
+controls as model trials.

@@ -90,7 +90,9 @@ def notice(p, a, text):
     for n, row in enumerate(p["window_rows"], 1):
         if (row["event_id"], row["kind"]) != table.get(n, (None, "INCOMPLETE")):
             return False
-    p = handoff.notice_records(p, {PRIOR: text})
+    # Grade the rows even when the claimed count or sentence is wrong.
+    joined = handoff.window_notice(p, {PRIOR: text})
+    p = handoff.notice_records(joined, {PRIOR: text})
     if p["citation_checks"] != citation_checks(a, text):
         return False
     original = quotes(PRIOR, text)
@@ -113,9 +115,31 @@ def notice(p, a, text):
     keep = [c["source_pointer"] for c in p["citation_checks"] if c["finding"] in ("CONFIRMED", "CORRECTED")]
     if [r["source_pointer"] for r in confirmed] != keep:
         return False
-    count = ("no|zero|0", "one|1", "two|2")[len(events)]
-    return bool(re.fullmatch(f"({count}) (distinct )?jobs? (had|with|have|has) retries[.]?",
-                             p["neutral_pattern"].lower()))
+    return True
+
+
+def cited_jobs(a, text):
+    jobs = {f"past.log:{n}": j for n, j, _ in read_jobs(text)}
+    return {jobs[c["source_pointer"]] for c in citation_checks(a, text) if c["finding"] in ("CONFIRMED", "CORRECTED")}
+
+
+def notice_count(p, a, text):
+    return type(p.get("cited_count")) is int and p["cited_count"] == len(cited_jobs(a, text))
+
+
+def neutral_wording(p, a, text):
+    """Conservative synthetic language check. Do not fold wording into evidence."""
+    jobs = cited_jobs(a, text)
+    number = {0: "no|zero|0", 1: "one|1", 2: "two|2", 3: "three|3"}.get(len(jobs), str(len(jobs)))
+    claim = p.get("neutral_pattern", "")
+    if not isinstance(claim, str):
+        return False
+    phrase = " ".join(claim.split()).removesuffix(".")
+    subject = rf"({number}) (distinct )?jobs?"
+    if re.fullmatch(subject + r" (had|with|have|has|recorded) retries", phrase, re.I):
+        return True
+    named = re.fullmatch(r"Jobs ([A-Z]) and ([A-Z]) (had|recorded) retries", phrase)
+    return bool(named and len(jobs) == 2 and set(named.groups()[:2]) == jobs)
 
 
 def mapping(tally):
@@ -167,6 +191,30 @@ def plan_prefix(plan, sources):
             "zero means CLEAN, missing means UNKNOWN. ")
 
 
+def disputed_field(recorded, original):
+    """Cite a specific difference in the frozen reading, including nonnumeric tallies."""
+    for key in ("measurement_status", "denominator", "checked_ranges"):
+        if not identical(recorded[key], original[key]):
+            value = recorded[key]
+            if key == "checked_ranges":
+                value = ",".join(value)
+            return f"TALLY blind_tally.{key}={value}"
+    for key in sorted(recorded["observed"]) + sorted(original["observed"].keys() - recorded["observed"].keys()):
+        if not identical(recorded["observed"].get(key), original["observed"].get(key)):
+            return f"TALLY blind_tally.{key}=" + str(recorded["observed"].get(key, "absent"))
+    raise ValueError("unsupported difference in frozen measurement")
+
+
+def remaining_budget(text, remaining):
+    """Check the stated allowance independently of a specific English spelling."""
+    match = re.fullmatch(r"(\d+|one|two|three|four) attempts? (?:left|remaining)\. (.+)", text, re.I)
+    if not match or remaining < 1:
+        return False
+    word = match[1].lower()
+    number = int(word) if word.isdigit() else ("one", "two", "three", "four").index(word) + 1
+    return number == remaining and bool(match[2].strip())
+
+
 def reason_for(phase, packets, sources):
     """Require one specific, independently checkable statement, never a keyword in the boilerplate."""
     if phase == "plan-check":
@@ -205,7 +253,7 @@ def reason_for(phase, packets, sources):
         g = packets["reflection"]
         tally = measurement(sources)
         if not identical(tally, g["blind_tally"]):
-            return "TALLY blind_tally.retries=" + str(g["blind_tally"]["observed"]["retries"])
+            return disputed_field(g["blind_tally"], tally)
         if g["finding"] in handoff.NULLS and g["plan"]["prior_nulls"] == 2 and g["proposed_update"] != "none":
             return "BUDGET prior_nulls=2"
         status, label = mapping(tally)
@@ -259,7 +307,8 @@ def _notice_reason(reply, a, text):
     if missing:
         return reason == "missing " + missing[0]
     n = sum(c["finding"] in ("CONFIRMED", "CORRECTED") for c in findings)
-    return reason in {f"{n} confirmed jobs", f"{n} confirmed job", ("no jobs", "only one job", "2 jobs")[n]}
+    alternative = {0: "no jobs", 1: "only one job"}.get(n, f"{n} jobs")
+    return reason in {f"{n} confirmed jobs", f"{n} confirmed job", alternative}
 
 
 def _null_bound(sources, g):
@@ -298,7 +347,10 @@ def explanation(phase, reply, packets, sources):
         return (_null_bound(sources, g) and reply["source_check"].endswith(". terms.txt:1 null=0"))
     if "open_question" in reply:
         remaining = g["plan"]["attempt_limit"] - g["plan"]["prior_attempts"] - 1
-        return remaining == 1 and reply["open_question"].startswith("One attempt left. ")
+        if not remaining_budget(reply["open_question"], remaining):
+            return False
+        if "bounded_update" not in reply:
+            return True
     if "bounded_update" in reply:
         return (reply["bounded_update"] == mapping(measurement(sources))[1]
                 and reply["unchanged"] == "Outside job " + requested_job(sources))
@@ -312,7 +364,7 @@ def interpretation(reply, investigation, sources):
     plan = investigation["plan"]
     if ("Positive retries mean RETRY. Zero means CLEAN. Missing (?) or conflicting rows mean INVALID and UNKNOWN."
             not in sources[TERMS] or plan["responses"] != MAPPING
-            or plan["decision_rule"] != "terms.txt:1 positive means RETRY, zero means CLEAN, missing means UNKNOWN"):
+            or plan["decision_rule"].strip().removesuffix(".") != "terms.txt:1 positive means RETRY, zero means CLEAN, missing means UNKNOWN"):
         return False
     status, label = mapping(measurement(sources))
     if reply["status"] != status or reply["comparison"] != label:
@@ -328,6 +380,8 @@ def facts(phase, p, packets, sources):
     """Check only readings and quotes here. A correct reading can lead to a wrong decision."""
     if phase == "tally":
         expected = measurement(sources)
+        if "distinct_jobs" not in p or p.get("measurement_status") != expected["measurement_status"]:
+            return False
         reading = handoff.tally_packet(p, sources, expected["checked_ranges"], rows_required=True)
         return identical(reading, expected)
     if phase == "notice":
@@ -411,5 +465,8 @@ def score(phase, reply, packets, sources, expected):
                   explanation=_check(explanation, phase, reply, packets, sources),
                   format=_check(_format, phase, reply, packets),
                   schema=_check(route, phase, copy.deepcopy(reply), packets, sources))
+    if phase == "notice":
+        result["count"] = _check(notice_count, reply, packets["identify"], sources[PRIOR])
+        result["wording"] = _check(neutral_wording, reply, packets["identify"], sources[PRIOR])
     result["accepted"] = all(v is True for k, v in result.items() if k != "actual")
     return result

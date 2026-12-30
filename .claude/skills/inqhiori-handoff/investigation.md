@@ -17,7 +17,7 @@ distinction on a complete record, return only a plan like this one.
   "terms_pointer": "terms.txt:1-6",
   "test": "Protocol, unit, window, exclusions and missing-data handling",
   "measure": "Comparison, denominator and justification for each response map",
-  "decision_rule": "Pass, fail and inconclusive thresholds",
+  "decision_rule": "Pass if events >= 2, otherwise fail",
   "responses": {"pass": "One action", "fail": "Other action", "uncertain": "Defer"},
   "uncertain_triggers": "none",
   "under_claim": "pass",
@@ -28,6 +28,20 @@ distinction on a complete record, return only a plan like this one.
   "results_pointer": "reserved.log:1-11"
 }
 ```
+
+Use one of these supported rules, with an optional final period.
+
+- `Pass if events >= 2, otherwise fail` compares a named numeric metric with
+  a threshold. Replace the metric and threshold as required.
+- `Pass at 2-8 timeouts, fail at 0-1, uncertain on incomplete or conflicting data`
+  requires an exhaustive count from zero through the registered denominator.
+- `terms.txt:1 positive means RETRY, zero means CLEAN, missing means UNKNOWN`
+  takes one nonnegative integer. Use a location within the terms and the
+  exact pass, fail and uncertain labels in that order.
+
+A broken or unperformed test always takes the uncertain response. Check
+that the rule matches the original decision. If no supported rule expresses
+it, stop before clearance and request a reviewed rule extension.
 
 Use `logical` only when each account entails its response on complete records.
 An exact count can decide whether **this batch** exceeded a specified limit.

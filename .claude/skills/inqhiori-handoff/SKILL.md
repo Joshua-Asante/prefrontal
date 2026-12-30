@@ -118,7 +118,11 @@ Never paste records into a new directory or rewrite prior submissions.
    only `delete`, `simplify`, `accelerate`. The helper measures elapsed time
    from its monotonic clock, sums all A and B attempts and rejects submitted
    times. Keep the supervisor on one host and boot. Over 10% ends this case. A linked restart at Identify
-   requires tighter scope. Log the overrun. Stop here if no decision depends
+   requires tighter scope. At child start add `--restart-window source:first-last`.
+Use one strictly smaller interval inside the parent’s inspected coverage.
+Grant only this interval, preserve original coordinates and report it in
+Notice. Without recorded coverage, close. A spent return stays spent on
+this continuation. Log the overrun. Stop here if no decision depends
    on further inquiry.
 3. **`question` → `hypothesize`.** Frame the decision from B, Gate, terms and
    originals. The helper carries the base rate and exclusions into C.
@@ -126,7 +130,7 @@ Never paste records into a new directory or rewrite prior submissions.
    terms before deciding. A pass includes a provisional claim and rival.
    Investigation challenges both. Neither role can authorize a test.
 4. **`plan` → `plan-check`.** Give Investigation C, D, originals, applicable
-   limits and history. Record its plan before outcomes. The helper copies
+   limits and history. Register a supported [decision rule](investigation.md) before outcomes. The helper copies
    decision, question, both answers, scope, caveats, claim, rival, predictions
    and falsifier unchanged. The [independent plan Checker](plan-check.md) receives only the
    plan, role and pre-outcome originals. Confirm both response maps and
@@ -145,7 +149,7 @@ Never paste records into a new directory or rewrite prior submissions.
    `tally --sources released.json --recount private-count.json`. The manual
    CLI checks equality and relies on the supervisor for independence.
    Live custody records the count before the read. In bounded forms,
-   require verbatim target rows before classification. Keep discovery
+   require verbatim target rows before classification. In every form keep discovery
    context and the release receipt with E until the counts agree.
    Require exact status,
    units, denominator and ordered ranges before delivering E to the same

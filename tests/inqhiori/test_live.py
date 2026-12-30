@@ -30,7 +30,7 @@ def rig(live, tmp_path, monkeypatch, runs):
     records["plan"]["uncertain_triggers"] = "none"
     records["gate"] = {key: records["gate"][key] for key in ("delete", "simplify", "accelerate")}
     records["tally"] = dict(measurement_status="MEASURED", observed={"timeouts": 1}, denominator=8, checked_ranges=["batch18.log:1-11"])
-    records["observation"].update(observed={"timeouts": 1},denominator=8)
+    records["observation"].update(comparison="Record no flag.", observed={"timeouts": 1},denominator=8)
     current = {}
     events = []
     clock = iter((0, 0, 1, 101, 102, 103, 201, 301, 302, 303, 401, 410))
@@ -66,12 +66,15 @@ def rig(live, tmp_path, monkeypatch, runs):
             if phase == "observation":
                 assert set(request) == {"role", "tools", "form", "targets", "preserve"}
             return b'{"ready":true}'
-        if "originals" in request:
+        if "packets" in request:
+            assert set(live.CUSTODY) <= request["originals"].keys() and "batch.log" in request["originals"]
+            assert request["role"] == live.handoff.measurement_role("observation")
+        elif "originals" in request:
             assert set(request)=={"originals"}
             if phase not in live.AFTER:
                 assert "batch18.log" not in request["originals"]
             if phase == "observation":
-                assert set(live.CUSTODY) <= set(request["originals"])
+                assert set(request["originals"]) == {"census.txt", "batch18.log", "custody.authorization"}
                 return reply("tally")
             return reply(phase)
         assert phase == "observation" and set(request["packets"]) == {"investigation"}

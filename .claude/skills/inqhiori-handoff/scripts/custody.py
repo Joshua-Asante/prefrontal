@@ -322,7 +322,7 @@ class Custodian:
         elif kind == "dispatch":
             phase = self.grant["phase"]
             form = self.manifest["forms"].get("tally" if phase == "observation" else phase, {})
-            if "lengths" in form:
+            if phase == "observation" or "lengths" in form:
                 bundle = event["bundle"]
                 step = "tally" if phase == "observation" else phase
                 require(bundle["role"] == handoff.measurement_role(step), "wrong measurement stage")
@@ -343,11 +343,10 @@ class Custodian:
                     and all(handoff.same_record(self.reference, t) for t in (
                         self.screened["tally", attempt], self.docs[f"tally{attempt}.json"], followup["tally"])),
                     "changed tally or E")
-            if "lengths" in self.manifest["forms"].get("tally", {}):
-                approved = {v["pointer"].split(":")[0]: v["text"] for v in self.originals("observation")}
-                require(followup["originals"] == approved and followup["role"] == handoff.measurement_role("observation"),
-                        "wrong comparison inputs")
-                self.read = approved
+            approved = {v["pointer"].split(":")[0]: v["text"] for v in self.originals("observation")}
+            require(followup.get("originals") == approved and followup.get("role") == handoff.measurement_role("observation"),
+                    "wrong comparison inputs")
+            self.read = approved
             registered = self.manifest["forms"].get("observation", {})
             require(followup["form"] == handoff.comparison_form(registered, self.docs[f"E{attempt}.json"]),
                     "unregistered comparison layout")
@@ -365,7 +364,7 @@ class Custodian:
             require(self.grant["session"] == event["session"] and self.read is None, "wrong reader")
             sources = self.originals(self.grant["phase"])
             allowed = {v["pointer"].split(":")[0]: v["text"] for v in sources}
-            if self.grant["phase"] == "observation" and "lengths" in self.manifest["forms"].get("tally", {}):
+            if self.grant["phase"] == "observation":
                 allowed = handoff.blind_sources(allowed, self.docs[f"E{self.grant['attempt']}.json"])
             require(event["originals"] == allowed, "different source bytes")
             self.read = event["originals"]
