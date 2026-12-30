@@ -265,7 +265,13 @@ def compare_records(p, investigation, tally, sources):
     if state != "NOT_RUN":
         result["source_check"] += ". " + p["source_check"]
     if p.get("verdict") == "PASS_TO_REFLECTION":
-        require(set(maker) <= {r["source_pointer"] for r in evidence_rows}, "uncompared Maker evidence")
+        # E can also quote the registered terms. Check those against the originals
+        # without presenting the Maker's quotes as the Checker's measurements.
+        compared = {row["source_pointer"] for row in evidence_rows}
+        extra = [row for row in cited if row["source_pointer"] not in compared]
+        require(all(within(row["source_pointer"], investigation["plan"]["terms_pointer"])
+                    for row in extra), "uncompared Maker evidence")
+        check_excerpts(extra, sources)
         result["evidence"] = evidence_rows
     return result
 

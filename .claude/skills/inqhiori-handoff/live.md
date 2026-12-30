@@ -266,9 +266,14 @@ Observation follow-up uses `evidence_checks`. In target order give each
 (MATCH, MISQUOTE or OMISSION). Then give `source_check` as the tally range
 and status separated by one space. Choose the verdict independently.
 The clerk checks both transcriptions, rejects a disputed passage and
-builds F's citations from the checked lines. Keep the generated response
-for audit. For longer runs or multiple targets use the unrestricted F
-in [Observation](observation.md) with the same independent comparison.
+builds F's citations from the checked target lines. On passage the clerk also
+rechecks any extra terms quotes from E against the registered originals.
+They stay in E. They do not count as readings or replace any target line.
+Keep the generated response for audit. If a run can require multiple
+targets (including a released invalid run with a separate failure record),
+register unrestricted tally and [Observation](observation.md) forms
+before starting. Inspect both records. Never drop a target to fit a form.
+Use unrestricted forms for longer runs as well.
 Only after the blind count agrees do the controller and custodian select
 the registered comparison form using E's execution label. Include both
 override fields only for a VALID passage over INVALID. The reason must

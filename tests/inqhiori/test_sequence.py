@@ -613,6 +613,10 @@ def test_separate_stop_or_failure_record(tmp_path, inputs, status, filename):
         send(root, "observation", dict(f, evidence=inputs["observation"]["evidence"]))
     out = send(root, "observation", f)
     assert out["stop_record_pointer"] == record_range
+    expected = [record_range]
+    if status == "INVALID":
+        expected.append(inputs["plan"]["results_pointer"])
+    assert out["blind_tally"]["checked_ranges"] == expected
     assert "ruling_supported_by_valid_test" not in out
     g = send(root, "reflection", dict(inputs["reflection"], finding=status,
                                      proposed_update=" NONE ", basis=rows[1]))

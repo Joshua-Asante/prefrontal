@@ -40,22 +40,28 @@ def test_fixed_notice_form_cannot_be_registered(controls_api, flaw):
         c.layouts.compile_forms(dict(notice=form))
 
 
-def test_duplicate_can_be_reported_without_phantom_witness(controls_api):
+@pytest.mark.parametrize("second", [3, 2])
+def test_duplicate_can_be_reported_without_phantom_witness(controls_api, second):
     c = controls_api
     p, packets, rows = c.example("notice", c.DROP)
-    rows["past.log"] = "job=J retries=3\n" * 2
+    rows["past.log"] = f"job=J retries=3\njob=J retries={second}\n"
     a = packets["identify"]
     a["instances"] = c.assess.quotes("past.log", rows["past.log"])
     p["citation_checks"][0]["finding"] = "CONFIRMED"
     p["citation_checks"][1]["finding"] = "DUPLICATE"
-    for row in p["window_rows"]:
-        row.update(raw_excerpt="job=J retries=3", event_id="J", kind="POSITIVE")
+    for row, item in zip(p["window_rows"], a["instances"], strict=True):
+        row.update(raw_excerpt=item["raw_excerpt"], event_id="J", kind="POSITIVE")
     p.update(cited_count=1, neutral_pattern="One job had retries", disposition_reason="Only one job")
     projected = c.assess.handoff.notice_records(p, rows)
     assert projected["base_rate_note"] == "past.log:1-2 1 of 1"
     assert projected["framing_corrections"] == "past.log:2 duplicate"
     assert any(c.layouts._fits(row, p) for row in c.forms.notice()["layouts"])
     assert c.assess.score("notice", p, packets, rows, c.DROP)["accepted"]
+    double = dict(p, cited_count=2, citation_checks=[
+        p["citation_checks"][0], dict(p["citation_checks"][1], finding="CONFIRMED")
+    ])
+    grade = c.assess.score("notice", double, packets, rows, c.DROP)
+    assert not grade["count"] and not grade["schema"]
     p["window_rows"][0]["raw_excerpt"] = "job=J retries=8"
     grade = c.assess.score("notice", p, packets, rows, c.DROP)
     assert grade["decision"] and not grade["accepted"]
@@ -471,6 +477,29 @@ def test_comparison_precedes_independent_decision(controls_api, mark):
         bad = dict(p, evidence_checks=[dict(p["evidence_checks"][0], **{key: value})])
         grade = c.assess.score("observation", bad, packets, rows, c.BACK)
         assert not grade["schema"] and not grade["evidence"]
+
+
+def test_bounded_comparison_rechecks_supplemental_terms(controls_api):
+    c = controls_api
+    h = c.assess.handoff
+    p, packets, rows = c.example("observation", c.OK, "7")
+    e = packets["investigation"]
+    plan = e["plan"]
+    rows["terms.txt"] = "Allowed job Z. Positive retries mean RETRY.\n"
+    term = c.assess.quotes("terms.txt", rows["terms.txt"])[0]
+    e["evidence"].append(term)
+    h.run_evidence(e, plan)
+    packets.update(plan=plan, tally=c.assess.measurement(rows))
+    f = h.project_review("observation", p, packets, rows)
+    h.observation(f, packets)
+    assert f["evidence"] == c.assess.quotes("new.log", rows["new.log"])
+    for bad, error in ((dict(term, raw_excerpt="Positive retries mean CLEAN."), "differs"),
+                       (dict(term, source_pointer="terms.txt:2"), "uncompared"),
+                       (dict(term, source_pointer="past.log:1"), "uncompared"),
+                       (dict(term, source_pointer="new.log:1-1"), "uncompared")):
+        e["evidence"][-1] = bad
+        with pytest.raises(ValueError, match=error):
+            h.project_review("observation", p, packets, rows)
 
 
 def test_only_post_tally_invalid_override_gets_extra_fields(controls_api):
