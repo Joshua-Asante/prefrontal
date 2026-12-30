@@ -1,0 +1,23 @@
+{
+ "session": "live-28",
+ "check": "new-A",
+ "exit": 1,
+ "cost": 0.0,
+ "seconds": 1,
+ "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6",
+ "start": "ac83274e2d106032497a057b27c9b519892e2a29",
+ "end": "ac83274e2d106032497a057b27c9b519892e2a29",
+ "remote": "ac83274e2d106032497a057b27c9b519892e2a29",
+ "recorded": [
+  "decisions_shown"
+ ],
+ "premises": [],
+ "holds": [],
+ "hook_faults": [],
+ "uncommitted": [
+  "?? .prefrontal/"
+ ],
+ "message": "new",
+ "case": "A",
+ "said": "Credit balance is too low"
+}

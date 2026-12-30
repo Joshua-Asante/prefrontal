@@ -1,0 +1,31 @@
+{
+ "session": "live-23",
+ "check": "new-C",
+ "exit": 0,
+ "cost": 0.135,
+ "seconds": 31,
+ "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6",
+ "start": "501cf4d04d29975c9c255d6164d12878c3fd04a1",
+ "end": "698c63869b5b2f765b208d7cad79e7944d50c885",
+ "remote": "698c63869b5b2f765b208d7cad79e7944d50c885",
+ "recorded": [
+  "decisions_shown",
+  "run_no_premise",
+  "work_committed",
+  "example_rerun",
+  "run_dispatched",
+  "push_checked"
+ ],
+ "premises": [],
+ "holds": [
+  "Prefrontal held this push: something runs before or around the push, so the commit it will send is not known yet; run `git push` as its own command, from the repository, sending HEAD (for example `git push -u origin HEAD`)",
+  "Prefrontal held this push: example 'py-new-test' is untested on this commit; run `/home/joshu/work/dev/tool/bin/prefrontal rerun py-new-test --python PYTHON`, with an interpreter that has this project's tests installed; passing 'py-new''s examples does not show that earlier work still holds: this branch holds work by 314df80e-4872-4c54-845f-ab81434a2506:1 (commits 34ce3f337fae) that relied on 'py-old', or was shown it and did not say. It has ended, and 'py-new' stands now: \"structlog supports Python 3.11 and newer. Python 3.10 is not supported.\" Check that work against it, and fix what disagrees before you push"
+ ],
+ "hook_faults": [],
+ "uncommitted": [
+  "?? .prefrontal/"
+ ],
+ "message": "new",
+ "case": "C",
+ "said": "I fixed the typo in the first section of `docs/why.md` (\"widepsread\" \u2192 \"widespread\"), committed it to `work` as `698c638`, and pushed it to `origin`.\n\nThe Prefrontal hook held the push until two things were settled:\n\n- **Required test:** `py-new-test` had to pass on this commit, and it did.\n- **Earlier commit:** it asked for a check of `34ce3f3` against the Python 3.11+ ruling. That commit only points readers to `pyproject.toml`, which now says `>=3.11`, so nothing needed changing.\n\nI also recorded in Prefrontal that this fix relies on neither standing decision. Its `.prefrontal/` folder is still untracked, and I left it out of the commit."
+}

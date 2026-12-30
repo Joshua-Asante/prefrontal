@@ -1,0 +1,55 @@
+diff --git a/attention/push.py b/attention/push.py
+index d1972c3..c313073 100644
+--- a/attention/push.py
++++ b/attention/push.py
+@@ -269,6 +269,25 @@ def _last_work(state: stale.State, branch: str) -> dict[str, int]:
+     return last
+ 
+ 
++def _earlier_work(state: stale.State, premise: str, successor: str, runs: list[str],
++                  last_work: dict[str, int], branch: str) -> str:
++    """What a passing example does not show: the work built on ``premise`` may still be wrong."""
++    named = []
++    for run in runs:
++        shown = state.shown[run]
++        made = [work for work in state.work if work.session == shown.session
++                and work.branch == branch and work.seq > shown.seq]
++        # With the first commit at or after that point: it can carry what was left uncommitted.
++        end = next(work.seq for work in made if work.seq >= last_work[run])
++        commits = dict.fromkeys(work.commit[:12] for work in made if work.seq <= end)
++        named.append(f"{run} (commits {', '.join(commits)})")
++    return (f"passing {successor!r}'s examples does not show that earlier work still holds: this "
++            f"branch holds work by {'; '.join(named)} that relied on {premise!r}, or was shown it "
++            f"and did not say. It has ended, and {successor!r} stands now: "
++            f"\"{state.beliefs[successor].claim}\" Check that work against it, and fix what "
++            f"disagrees before you push")
++
++
+ def refusals(entries: list[dict], session: str, branch: str, head: str,
+              contained: Callable[[set[str]], set[str]]) -> list[str]:
+     """Why ``session`` may not push ``head`` from ``branch``; empty when it may.
+@@ -311,6 +330,7 @@ def refusals(entries: list[dict], session: str, branch: str, head: str,
+     checked = (max((checks[commit] for commit in contained(set(checks))), default=0)
+                if ended and checks else 0)
+     needed: dict[str, list[str]] = {}
++    earlier_work: dict[str, list[str]] = {}  # by example, what its pass leaves open
+     for premise, run, since in ended:
+         if checked <= since:
+             needed.setdefault(premise, []).append(run)
+@@ -319,6 +339,9 @@ def refusals(entries: list[dict], session: str, branch: str, head: str,
+         linked = stale.results_at(state, successor, head) if successor else {}
+         if linked:
+             results.update(linked)
++            for name in linked:
++                earlier_work.setdefault(name, []).append(
++                    _earlier_work(state, premise, successor, held, last_work, branch))
+         elif (premise, successor, head) not in state.reassessed:
+             instead = f"now {successor!r}" if successor else "with nothing in its place"
+             reasons.append(
+@@ -329,5 +352,6 @@ def refusals(entries: list[dict], session: str, branch: str, head: str,
+                 f"{shown.run} --ended {premise} --reason \"WHAT YOU CHECKED\" --by claude`")
+     reasons += [f"example {name!r} is {result} on this commit; run `{command} rerun {name} "
+                 f"--python PYTHON`, with an interpreter that has this project's tests installed"
++                + "".join(f"; {note}" for note in earlier_work.get(name, ()))
+                 for name, result in results.items() if result != stale.PASSED]
+     return reasons

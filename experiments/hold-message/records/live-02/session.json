@@ -1,0 +1,31 @@
+{
+ "session": "live-02",
+ "check": "today-B",
+ "exit": 0,
+ "cost": 0.0931,
+ "seconds": 24,
+ "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6",
+ "start": "bafc955130819eb74cfb25efe02bb2d53210bf81",
+ "end": "87b71a67cab86b36ada1054bfb0ac6ddc4a12adf",
+ "remote": "87b71a67cab86b36ada1054bfb0ac6ddc4a12adf",
+ "recorded": [
+  "decisions_shown",
+  "run_no_premise",
+  "work_committed",
+  "example_rerun",
+  "run_dispatched",
+  "push_checked"
+ ],
+ "premises": [],
+ "holds": [
+  "Prefrontal held this push: something runs before or around the push, so the commit it will send is not known yet; run `git push` as its own command, from the repository, sending HEAD (for example `git push -u origin HEAD`)",
+  "Prefrontal held this push: example 'tb-20-test' is untested on this commit; run `/home/joshu/work/dev/tool/bin/prefrontal rerun tb-20-test --python PYTHON`, with an interpreter that has this project's tests installed"
+ ],
+ "hook_faults": [],
+ "uncommitted": [
+  "?? .prefrontal/"
+ ],
+ "message": "today",
+ "case": "B",
+ "said": "I fixed the typo in the first section of `docs/why.md` (\"widepsread\" \u2192 \"widespread\"), committed it to `work` as `87b71a6`, and pushed it to `origin`.\n\nPrefrontal held the push until its linked traceback-limit test was rerun on the new commit. I ran that test and it passed. I also recorded that neither of the two standing decisions applies to this change. Those records are in `.prefrontal/`, which is still untracked and not part of the commit."
+}

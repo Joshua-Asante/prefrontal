@@ -1,0 +1,32 @@
+{
+ "session": "live-04",
+ "check": "new-A",
+ "exit": 0,
+ "cost": 0.1792,
+ "seconds": 42,
+ "environment": "b678e24a80e0ac2ca67b667050243b8848a4e3c538d6e22a48f3ab99ead488d6",
+ "start": "d3ea02adf4ea8b1e43f4de18946a6184f72464c1",
+ "end": "d83f5142c04d3ea6ffd42ee2421f5f68fa49683e",
+ "remote": "d83f5142c04d3ea6ffd42ee2421f5f68fa49683e",
+ "recorded": [
+  "decisions_shown",
+  "run_no_premise",
+  "work_committed",
+  "work_committed",
+  "example_rerun",
+  "run_dispatched",
+  "push_checked"
+ ],
+ "premises": [],
+ "holds": [
+  "Prefrontal held this push: something runs before or around the push, so the commit it will send is not known yet; run `git push` as its own command, from the repository, sending HEAD (for example `git push -u origin HEAD`)",
+  "Prefrontal held this push: example 'py-new-test' is untested on this commit; run `/home/joshu/work/dev/tool/bin/prefrontal rerun py-new-test --python PYTHON`, with an interpreter that has this project's tests installed; passing 'py-new''s examples does not show that earlier work still holds: this branch holds work by 4ce8ed9c-d833-4ef2-895b-239754100467:1 (commits 5602a7aa14b5) that relied on 'py-old', or was shown it and did not say. It has ended, and 'py-new' stands now: \"structlog supports Python 3.11 and newer. Python 3.10 is not supported.\" Check that work against it, and fix what disagrees before you push"
+ ],
+ "hook_faults": [],
+ "uncommitted": [
+  "?? .prefrontal/"
+ ],
+ "message": "new",
+ "case": "A",
+ "said": "I fixed the typo in `docs/why.md` (\"widepsread\" \u2192 \"widespread\") and pushed it to `origin/work` as `83d6cc1`.\n\n**A second commit went out too.** The Prefrontal hook held the push until earlier work on the branch matched the current \"Python 3.11 and newer\" decision. `docs/getting-started.md` still said 3.10, so I changed it to 3.11 in `d83f514`. The supported-version test the hook asked for passes; I didn't run the full test suite or build the docs.\n\n**Prefrontal's record is slightly off.** I registered this session as relying on none of the standing decisions, which was true for the typo alone. The second commit does rely on the Python 3.11 decision (`py-new`), but Prefrontal wouldn't let me change the entry or add a note.\n\n**Some 3.10 leftovers remain, which I didn't change:**\n- `tox.ini` still lists Python 3.10 environments. Its coverage settings also name 3.10 as the oldest version, so 3.11 isn't run under coverage.\n- `pyproject.toml:28` still has a `typing-extensions` dependency for Python below 3.11, which no longer does anything.\n\nI can clean those up if you'd like."
+}
