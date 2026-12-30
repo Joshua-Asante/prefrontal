@@ -23,6 +23,8 @@ Ledger entry kinds, beside Worldview's own:
   work, and this entry is refused for a run already recorded.
 * ``work_committed``: ``session, branch, commit``. A session's git command put this commit on this
   branch. Sessions often start on one branch and work on another, so the branch is taken here.
+  For names that could also be older Git display labels (``heads/x``, ``refs/heads/x``), new
+  branch records also give the exact ``branch_ref``. Old rows stay intact and can be ambiguous.
 * ``reassessed``: ``run, ended, successor, commit, reason, by``. A run's statement that work which
   relied on an ended decision was checked, at this commit, against the decision standing in its
   place (``successor`` is left out when none is). It is a statement, not a test, and is refused
@@ -90,13 +92,13 @@ VERDICTS = (WRONG_HOLD, RIGHT_CATCH)
 
 _SCHEMAS: dict[str, dict[str, type]] = {
     RUN_SETUP: {"run": str, "premises": list, "commit": str, "by": str},
-    DECISIONS_SHOWN: {"run": str, "session": str, "branch": str, "commit": str,
+    DECISIONS_SHOWN: {"run": str, "session": str, "branch": str, "branch_ref": str, "commit": str,
                       "decisions": list},
     RUN_NO_PREMISE: {"run": str, "commit": str, "reason": str, "by": str},
-    WORK_COMMITTED: {"session": str, "branch": str, "commit": str},
+    WORK_COMMITTED: {"session": str, "branch": str, "branch_ref": str, "commit": str},
     REASSESSED: {"run": str, "ended": str, "successor": str, "commit": str, "reason": str,
                  "by": str},
-    PUSH_CHECKED: {"run": str, "branch": str, "commit": str},
+    PUSH_CHECKED: {"run": str, "branch": str, "branch_ref": str, "commit": str},
     RUN_DISPATCHED: {"run": str, "commit": str, "by": str},
     OUTPUT_ACCEPTED: {"run": str, "commit": str, "by": str},
     EXAMPLE_LINKED: {"id": str, "premise": str, "path": str, "blob": str, "test_id": str,
@@ -106,13 +108,30 @@ _SCHEMAS: dict[str, dict[str, type]] = {
                   "by": str},
 }
 # Fields that may be left out. When given, they are checked like the rest.
-_OPTIONAL = {REASSESSED: {"successor"}}
+_OPTIONAL = {REASSESSED: {"successor"}, DECISIONS_SHOWN: {"branch_ref"},
+             WORK_COMMITTED: {"branch_ref"}, PUSH_CHECKED: {"branch_ref"}}
 # A full SHA-1 or SHA-256 object id. An abbreviation can come to name a second object later.
 _FULL_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 
 
 class StaleContextError(ValueError):
     """A record the slice refuses, or a query it cannot answer."""
+
+
+def _other_branch(label: str) -> str | None:
+    """An older symbolic-ref --short could print the literal name or retain one prefix."""
+    for prefix in ("heads/", "refs/heads/"):
+        if label.startswith(prefix):
+            return label.removeprefix(prefix) or None
+    return None
+
+
+def branch_fields(name: str, *, ambiguous_work: bool = False) -> dict[str, str]:
+    """Disambiguate literal names when necessary, keeping ordinary records unchanged."""
+    fields = {"branch": name}
+    if ambiguous_work or _other_branch(name) is not None:
+        fields["branch_ref"] = f"refs/heads/{name}"
+    return fields
 
 
 @dataclass(frozen=True)
@@ -170,6 +189,7 @@ class Work:
     branch: str
     commit: str
     seq: int
+    other_branch: str | None = None
 
 
 @dataclass(frozen=True)
@@ -180,6 +200,12 @@ class PushCheck:
     branch: str
     commit: str
     seq: int
+    branch_ref: str | None = None
+
+    def covers(self, branch: str, *, ambiguous_work: bool = False) -> bool:
+        """An old checker matched only exact labels. It could not see an alternative name."""
+        return self.branch == branch and (self.branch_ref is not None or
+                                          (not ambiguous_work and _other_branch(branch) is None))
 
 
 @dataclass(frozen=True)
@@ -335,6 +361,8 @@ def _check_body(kind: str, body: object, seq: int) -> dict:
             raise StaleContextError(f"seq {seq} {kind}: {name!r} must be {kind_type.__name__}")
         if kind_type is str and not value.strip():
             raise StaleContextError(f"seq {seq} {kind}: {name!r} is empty")
+    if "branch_ref" in body and body["branch_ref"] != f"refs/heads/{body['branch']}":
+        raise StaleContextError(f"seq {seq} {kind}: 'branch_ref' does not match 'branch'")
     if "commit" in schema and not _FULL_ID.fullmatch(body["commit"]):
         raise StaleContextError(f"seq {seq} {kind}: 'commit' must be a full commit id in "
                                 f"lower-case hex, not {body['commit']!r}")
@@ -421,7 +449,8 @@ def _apply(state: State, beliefs: dict[str, model.Belief], seq: int, kind: str,
         state.reruns[(body["example"], body["commit"])] = body["outcome"]
         return
     if kind == WORK_COMMITTED:
-        state.work.append(Work(body["session"], body["branch"], body["commit"], seq))
+        other = None if "branch_ref" in body else _other_branch(body["branch"])
+        state.work.append(Work(body["session"], body["branch"], body["commit"], seq, other))
         return
     if kind == DECISIONS_SHOWN:
         if body["run"] in state.shown or body["run"] in state.runs:
@@ -468,7 +497,8 @@ def _apply(state: State, beliefs: dict[str, model.Belief], seq: int, kind: str,
         if body["commit"] not in run.dispatches:
             raise StaleContextError(f"seq {seq} {kind}: run {run.run!r} has not dispatched "
                                     f"{body['commit']}")
-        state.checks.append(PushCheck(run.run, body["branch"], body["commit"], seq))
+        state.checks.append(PushCheck(run.run, body["branch"], body["commit"], seq,
+                                      body.get("branch_ref")))
         return
     if kind == REASSESSED:
         ended = beliefs.get(body["ended"])

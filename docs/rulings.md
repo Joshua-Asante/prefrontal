@@ -23,7 +23,9 @@ supersession in its text instead.
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
 | Goal 4: a run can add decisions it relies on after it has named some, and never remove one. Codex's review is waived for this change only. Given in answer to "Should I make that change and have Codex review it?"; the change was Claude's recommendation | "make that change, codex doesn't need to review it" | `docs/goals.md` (goal 4, fifth ruling on structlog, 2026-12-29) | — |
+| Goals 4 and 2. Keep branch identity stable and independently check the promised Calibration comparisons. | "I approve both IMPLEMENT recommendations. Proceed with separate PRs, regression tests and independent Codex review for each. Preserve the frozen experiments and leave the merges to me." | `docs/goals.md` (goal 4, Control repairs, 2026-12-29) | — |
 | Goal 4: a run recorded as relying on no decision can be corrected to name the ones it relies on, so its work is followed when they change. Given in answer to "Do you want me to fix the gap the test showed next?" | "Yes, fix the gap, and get codex to review the fix" | `docs/goals.md` (goal 4, fourth ruling on structlog, 2026-12-29) | — |
+| Worldview v0.2 revision 7, Stage 0. Retain ordinary review and keep P0 on hold. The Control notification question was open at the decision. The [later results](../experiments/hold-message/RESULTS.md) answered it for the tested cases, and [#134](https://github.com/Joshua-Asante/prefrontal/pull/134) adopted the message. | "Let's go with your recommendation, and save this result for future sessions" | [Stage 0 decision](spec/worldview/Stage-0-decision.md) in `docs/spec/worldview/Stage-0-decision.md` | — |
 
 ## 2026-12-28
 

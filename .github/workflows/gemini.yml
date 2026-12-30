@@ -1,0 +1,70 @@
+name: gemini
+
+# Gemini reviews a pull request when the repository owner comments `/gemini` on it, with
+# optional instructions after it (`/gemini review the error handling`). On request only.
+#
+# One tool-free request uses only the PR text and trusted default-branch rules.
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gemini-${{ github.event.issue.number }}-${{ github.event.comment.author_association == 'OWNER' && startsWith(github.event.comment.body, '/gemini') && 'review' || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: >-
+      github.event.issue.pull_request &&
+      github.event.comment.author_association == 'OWNER' &&
+      startsWith(github.event.comment.body, '/gemini')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      pull-requests: write # read the PR, post the review comment
+    steps:
+      - name: Acknowledge the request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMENT_ID: ${{ github.event.comment.id }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/issues/comments/$COMMENT_ID/reactions" -f content=eyes --silent
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Save the PR as text
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh pr view "$PR_NUMBER" --json title,body,baseRefName,baseRefOid,headRefOid > "$RUNNER_TEMP/pr.json"
+          gh pr diff "$PR_NUMBER" --color never > "$RUNNER_TEMP/changes.diff"
+          gh pr view "$PR_NUMBER" --json baseRefOid,headRefOid > "$RUNNER_TEMP/after.json"
+          jq -e --slurp '(.[0] | {baseRefOid,headRefOid}) == .[1]' "$RUNNER_TEMP/pr.json" "$RUNNER_TEMP/after.json" || {
+            echo "::error::PR changed while fetching the diff. Request a new review."
+            exit 1
+          }
+      - name: Review with Gemini 4 Neon
+        id: review
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          REQUEST: ${{ github.event.comment.body }}
+        run: python3 scripts/gemini_review.py
+      - name: Post the review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+        run: gh pr comment "$PR_NUMBER" --body-file "$RUNNER_TEMP/review.md"
+      - name: Say that the review failed
+        if: ${{ failure() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          REASON: ${{ steps.review.outputs.reason }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: gh pr comment "$PR_NUMBER" --body "${REASON:-Gemini review failed.} See $RUN_URL"
