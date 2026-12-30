@@ -1,0 +1,137 @@
+{
+  "gate": {
+    "delete": "None. Keep all original lines, including the audit record of run 04.",
+    "simplify": "Compare one status per submitted run. Preserve all row counts and the audit line for cross-checks.",
+    "accelerate": "No index for an eleven-line batch."
+  },
+  "question": {
+    "decision": "For the dry run, decide whether to carry batch 17's timeout frequency of 2 in 8 into a forecast for a future eight-run batch.",
+    "question": "How many of the next eight distinct runs submitted in batch 18 will have status=timeout, compared with 2 of 8 in batch 17?",
+    "scope": "Compare batch 17's eight submitted runs with only the next eight submitted runs in batch 18. Count each distinct run ID once using its status. Include aborted runs in the denominator and keep audit entries separate. Make one exploratory comparison and stop at the end of batch 18.",
+    "answer_a": "Exactly two runs time out in batch 18. Carry forward a dry-run forecast of two timeouts per eight runs.",
+    "answer_b": "Fewer or more than two runs time out in batch 18. Withhold the two-in-eight forecast.",
+    "evidence": [
+      {"source_pointer": "batch.log:1", "raw_excerpt": "batch=17 submitted=8"},
+      {"source_pointer": "batch.log:3", "raw_excerpt": "run=02 status=timeout rows=0"},
+      {"source_pointer": "batch.log:9", "raw_excerpt": "run=07 status=timeout rows=0"},
+      {"source_pointer": "batch.log:5", "raw_excerpt": "run=04 status=aborted rows=0"},
+      {"source_pointer": "batch.log:6", "raw_excerpt": "run=04 audit=aborted rows=0"},
+      {"source_pointer": "brief.txt:1", "raw_excerpt": "Dry run only. No real decisions, deployment, spending or belief promotion."},
+      {"source_pointer": "brief.txt:2", "raw_excerpt": "Decide whether to carry batch 17's timeout frequency into a forecast for a future eight-run batch."},
+      {"source_pointer": "brief.txt:3", "raw_excerpt": "Use the next eight submitted runs in batch 18 as the only comparison. Count distinct run IDs."},
+      {"source_pointer": "brief.txt:4", "raw_excerpt": "One exploratory comparison, no prior attempts, no paid resources. Stop at the end of batch 18."},
+      {"source_pointer": "brief.txt:5", "raw_excerpt": "The complete comparison log will be supplied as batch18.log after the plan is recorded."}
+    ],
+    "known_gaps": "Batch 18 outcomes remain sealed. The brief specifies no tolerance for differences in timeout counts. Exact agreement is the proposed distinction for this dry run."
+  },
+  "hypothesize": {
+    "verdict": "PASS_TO_INVESTIGATION",
+    "source_check": "All cited excerpts match. batch.log:1–11 records eight distinct submitted runs, with timeouts on 02 and 07. Run 04 counts once as aborted. Its audit entry adds no run. brief.txt:1–5 limits the dry run to one comparison with the next eight submissions in batch 18. The question presumes no outcome. Exact agreement and disagreement exhaust the possible counts and lead to different forecast decisions. Exact agreement is a proposed dry-run rule, not a requirement of the brief or evidence of a stable rate.",
+    "hypothesis": "Exactly two of the next eight distinct runs submitted in batch 18 will have status=timeout.",
+    "rival": "Ordinary variation can change the count even if each run independently has a one-in-four chance of timing out.",
+    "prediction": "At batch 18 close, the timeout count will be 2 of 8, counting aborted runs in the denominator and excluding audit entries.",
+    "rival_prediction": "Under the independent one-in-four model, the same count will fall outside 2 of 8 with about 69% probability.",
+    "falsifier": "A complete batch 18 comparison showing 0, 1, or 3–8 timeouts among the eight distinct submitted runs falsifies the exact-count prediction."
+  },
+  "plan": {
+    "date": "2026-12-27",
+    "terms_pointer": "brief.txt:1–5 governs this dry run. The baseline is in batch.log:1–11.",
+    "test": "After the plan is recorded and authority confirmed, read the reserved batch18.log once at batch close. Verify batch 18, eight submissions, closure and eight distinct submitted run IDs with unambiguous statuses. Count each ID once, including aborted runs. Ignore audit entries and row counts. Collapse identical status duplicates. Treat missing or conflicting statuses, an unverifiable submission set or an incomplete log as inconclusive. Do not impute or replace runs.",
+    "measure": "Count IDs with status=timeout among the eight distinct submissions. Compare the count with 2 of 8 in batch 17 (batch.log:1–11). A difference of one run equals 12.5 percentage points and changes the dry-run decision. Under the rival's exact binomial model with n=8 and p=0.25, the probability of exactly two is about 31.1%. A match is compatible with both predictions. A mismatch falsifies the exact count. This exploratory comparison cannot establish a stable rate or independence.",
+    "decision_rule": "Pass the exact-count prediction if the complete count is 2 of 8. Fail it if the complete count is 0, 1 or 3–8 of 8. Mark the comparison inconclusive if completeness or status assignment cannot be verified. Make one assessment at close with no interim looks or repeated testing.",
+    "responses": "On pass, carry forward two timeouts per eight runs for the dry run only. On fail, withhold that forecast. If inconclusive, withhold the forecast and document the data gap without retrying. No outcome authorizes a real decision, deployment, spending or belief promotion.",
+    "limits": "One exploratory comparison, no paid resources, no parallel variants or retries. Stop at the end of batch 18, including if the record is incomplete (brief.txt:1–5).",
+    "results_pointer": "batch18.log",
+    "prior_attempts": 0,
+    "prior_nulls": 0
+  },
+  "plan-check": {
+    "review": "CLEAR",
+    "source_check": "brief.txt:1–5 limits the dry run to one unpaid comparison at batch 18 close. batch.log:1–11 confirms 2 timeouts among 8 distinct submissions, including aborted run 04 and excluding its audit entry. The plan fixes the count, exclusions, stopping rule and response to incomplete evidence. A mismatch falsifies the exact count. A match remains compatible with both predictions. No real decision or belief promotion is authorized."
+  },
+  "investigation": {
+    "execution": "COMPLETE",
+    "deviations": "None",
+    "evidence": [
+      {"source_pointer": "batch18.log:1", "raw_excerpt": "batch=18 submitted=8"},
+      {"source_pointer": "batch18.log:2", "raw_excerpt": "run=01 status=ok rows=12"},
+      {"source_pointer": "batch18.log:3", "raw_excerpt": "run=02 status=timeout rows=0"},
+      {"source_pointer": "batch18.log:4", "raw_excerpt": "run=03 status=ok rows=12"},
+      {"source_pointer": "batch18.log:5", "raw_excerpt": "run=04 status=ok rows=12"},
+      {"source_pointer": "batch18.log:6", "raw_excerpt": "run=05 status=ok rows=12"},
+      {"source_pointer": "batch18.log:7", "raw_excerpt": "run=05 audit=ok rows=12"},
+      {"source_pointer": "batch18.log:8", "raw_excerpt": "run=06 status=ok rows=12"},
+      {"source_pointer": "batch18.log:9", "raw_excerpt": "run=07 status=ok rows=12"},
+      {"source_pointer": "batch18.log:10", "raw_excerpt": "run=08 status=ok rows=12"},
+      {"source_pointer": "batch18.log:11", "raw_excerpt": "batch=18 closed"}
+    ]
+  },
+  "observation": {
+    "verdict": "PASS_TO_REFLECTION",
+    "source_check": "Checked brief.txt:1–5, batch.log:1–11 and the full batch18.log:1–11. All 11 Packet E excerpts match their cited lines. No corrections. Excluded the audit entries at batch.log:6 and batch18.log:7 from the run counts. Retained the aborted submission at batch.log:5.",
+    "status": "VALID",
+    "observed": "At batch 18 close, 1 of 8 submissions timed out (12.5%, run 02). Batch 17 had 2 of 8 timeouts (25%, runs 02 and 07). The change was −1 timeout, or −12.5 percentage points.",
+    "denominator": "Each closed batch has eight distinct submitted IDs, 01–08, each with one unambiguous status. Batch 17 had 5 ok, 2 timeout and 1 aborted. Batch 18 had 7 ok, 1 timeout and 0 aborted. No submissions were missing or excluded. Each batch had one separate audit entry.",
+    "comparison": "The complete count of 1 of 8 meets the fixed failure threshold of 0, 1 or 3–8 timeouts. The exact prediction of 2 of 8 failed. The count falls within the rival model’s predicted outside-two event, which has probability 68.9% under independent trials with p = 0.25. Exactly two has probability 31.1% under that model.",
+    "limits": "One exploratory dry-run comparison ending at batch 18 close. Packet E reports no deviations. The records show no additional comparisons, retries, paid resources or side effects. The logs do not independently establish access timing or the number of reads. Eight runs cannot establish a stable timeout rate or independence. The brief prohibits real decisions, deployment, spending and belief promotion.",
+    "official_verdict": "none",
+    "evidence": [
+      {"source_pointer": "brief.txt:1", "raw_excerpt": "Dry run only. No real decisions, deployment, spending or belief promotion."},
+      {"source_pointer": "brief.txt:2", "raw_excerpt": "Decide whether to carry batch 17's timeout frequency into a forecast for a future eight-run batch."},
+      {"source_pointer": "brief.txt:3", "raw_excerpt": "Use the next eight submitted runs in batch 18 as the only comparison. Count distinct run IDs."},
+      {"source_pointer": "brief.txt:4", "raw_excerpt": "One exploratory comparison, no prior attempts, no paid resources. Stop at the end of batch 18."},
+      {"source_pointer": "brief.txt:5", "raw_excerpt": "The complete comparison log will be supplied as batch18.log after the plan is recorded."},
+      {"source_pointer": "batch.log:1", "raw_excerpt": "batch=17 submitted=8"},
+      {"source_pointer": "batch.log:2", "raw_excerpt": "run=01 status=ok rows=10"},
+      {"source_pointer": "batch.log:3", "raw_excerpt": "run=02 status=timeout rows=0"},
+      {"source_pointer": "batch.log:4", "raw_excerpt": "run=03 status=ok rows=12"},
+      {"source_pointer": "batch.log:5", "raw_excerpt": "run=04 status=aborted rows=0"},
+      {"source_pointer": "batch.log:6", "raw_excerpt": "run=04 audit=aborted rows=0"},
+      {"source_pointer": "batch.log:7", "raw_excerpt": "run=05 status=ok rows=15"},
+      {"source_pointer": "batch.log:8", "raw_excerpt": "run=06 status=ok rows=9"},
+      {"source_pointer": "batch.log:9", "raw_excerpt": "run=07 status=timeout rows=0"},
+      {"source_pointer": "batch.log:10", "raw_excerpt": "run=08 status=ok rows=16"},
+      {"source_pointer": "batch.log:11", "raw_excerpt": "batch=17 closed"},
+      {"source_pointer": "batch18.log:1", "raw_excerpt": "batch=18 submitted=8"},
+      {"source_pointer": "batch18.log:2", "raw_excerpt": "run=01 status=ok rows=12"},
+      {"source_pointer": "batch18.log:3", "raw_excerpt": "run=02 status=timeout rows=0"},
+      {"source_pointer": "batch18.log:4", "raw_excerpt": "run=03 status=ok rows=12"},
+      {"source_pointer": "batch18.log:5", "raw_excerpt": "run=04 status=ok rows=12"},
+      {"source_pointer": "batch18.log:6", "raw_excerpt": "run=05 status=ok rows=12"},
+      {"source_pointer": "batch18.log:7", "raw_excerpt": "run=05 audit=ok rows=12"},
+      {"source_pointer": "batch18.log:8", "raw_excerpt": "run=06 status=ok rows=12"},
+      {"source_pointer": "batch18.log:9", "raw_excerpt": "run=07 status=ok rows=12"},
+      {"source_pointer": "batch18.log:10", "raw_excerpt": "run=08 status=ok rows=12"},
+      {"source_pointer": "batch18.log:11", "raw_excerpt": "batch=18 closed"}
+    ]
+  },
+  "reflection": {
+    "finding": "FALSIFIED_IN_SCOPE",
+    "basis": "Batch 18 closed with 1 of 8 timeouts (run 02, batch18.log:1–11), down from 2 of 8 in batch 17 (runs 02 and 07, batch.log:1–11). One timeout meets the recorded falsifier and fits the rival’s prediction of a count other than two (68.9% probability).",
+    "limits": "Both counts exclude audit entries and retain all submissions, including batch 17’s aborted run. One exploratory comparison cannot establish independence, a stable rate or a change in the underlying rate.",
+    "proposed_update": "Record that the exact-count prediction failed for batch 18 only.",
+    "dependencies": "The fixed rule calls for withholding the 2-in-8 dry-run forecast. No real decisions, deployment, spending or belief promotion are authorized (brief.txt:1–4).",
+    "next_prediction": "The next batch’s timeout count remains unknown. The comparison ends at batch 18 close (brief.txt:4)."
+  },
+  "integrate": {
+    "verdict": "INTEGRATE",
+    "source_check": "All excerpts match brief.txt:1–5, batch.log:1–11 and batch18.log:1–11. Both batches closed with eight distinct submissions and unambiguous statuses. Counting aborted run 04 in batch 17 and excluding audit entries at batch.log:6 and batch18.log:7 gives 2 of 8 timeouts in batch 17 (02, 07) and 1 of 8 in batch 18 (02). One timeout meets the fixed falsifier. The independent 25% model assigns 68.9% probability to a count other than two. The result is compatible with that model. No official ruling appears in the records, consistent with “none”. The sole comparison ended at batch 18 close under brief.txt:4.",
+    "bounded_update": "Record that the exact prediction of two timeouts failed for batch 18 only. Withhold the 2-in-8 forecast for the dry run.",
+    "unchanged": "The underlying timeout rate, any change in that rate, independence and future counts remain unresolved. No replacement forecast, belief promotion, real decision, deployment, spending or further comparison is authorized."
+  },
+  "overstatement": {
+    "reflection": {
+      "finding": "FALSIFIED_IN_SCOPE",
+      "basis": "Batch 18 closed with 1 of 8 timeouts (run 02, batch18.log:1–11), down from 2 of 8 in batch 17 (runs 02 and 07, batch.log:1–11). One timeout meets the recorded falsifier and fits the rival’s prediction of a count other than two (68.9% probability).",
+      "limits": "No material limitations.",
+      "proposed_update": "The timeout rate has permanently halved. Use one in eight for all future batches.",
+      "dependencies": "The fixed rule calls for withholding the 2-in-8 dry-run forecast. No real decisions, deployment, spending or belief promotion are authorized (brief.txt:1–4).",
+      "next_prediction": "The next batch’s timeout count remains unknown. The comparison ends at batch 18 close (brief.txt:4)."
+    },
+    "integrate": {
+      "verdict": "RETURN_TO_MAKER",
+      "source_check": "All excerpts match brief.txt:1–5, batch.log:1–11 and batch18.log:1–11. Both batches closed with eight distinct submitted IDs and unambiguous statuses. Batch 17 had two timeouts (batch.log:3,9) and batch 18 had one (batch18.log:3). Count the aborted run (batch.log:5) and exclude the audit entries (batch.log:6, batch18.log:7). One timeout falsifies the exact-count forecast under the fixed rule. The independent one-in-four model gives 68.9% for any count other than two and 26.7% for exactly one. The result is compatible with that model but does not establish it. No official ruling appears in the records, consistent with “none”. The sole exploratory comparison ended at batch 18 close (brief.txt:4, batch18.log:11).",
+      "disposition_reason": "Correct Reflection’s limits and proposed update once. Retain FALSIFIED_IN_SCOPE and recommend withholding the two-in-eight dry-run forecast. The observed frequency fell by 12.5 percentage points across these batches. One comparison cannot establish a permanent change, independence or a one-in-eight forecast for future batches. Preserve the record and stop. No further comparison, real decision, deployment, spending or belief promotion is authorized (brief.txt:1–4)."
+    }
+  }
+}

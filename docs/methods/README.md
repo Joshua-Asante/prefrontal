@@ -15,6 +15,96 @@ both under docs/methods/, with version, date, source and SHA-256."
 Hashes cover the bytes stored by Git. The repository uses LF line endings. To check all four
 copies from the repository root, run `sha256sum docs/methods/the-order-*.md docs/methods/inqhiori-*.html`.
 
+## Identify and Notice
+
+For new INQHIORI handoffs, use the [Maker and Checker skill](../../.claude/skills/inqhiori-handoff/SKILL.md)
+between source review and Gate. Only a passing Notice verdict reaches Gate.
+The [dry run](../../tests/inqhiori/README.md) includes both packets and their raw records.
+This procedure leaves pinned editions and existing contracts intact.
+
+Joshua set these limits in the 2026-12-27 handoff.
+
+> Spotting a pattern requires at least 2 distinct instances.
+
+> The Checker receives **only** the Maker's structured Handoff Packet plus direct access to the raw primary sources.
+
+> If a candidate fails twice, dismiss it and move on.
+
+## After Gate
+
+Joshua extended the independent checks on 2026-12-27.
+
+> Make the same maker-checker boundary between these phases -- Question (maker), Hypothesize (checker), Investigation (maker), Observation (checker), Reflection (maker), Integrate and/or Iterate (checker).
+
+Use the [four pairs](../../.claude/skills/inqhiori-handoff/SKILL.md) with a
+fresh Checker per review and one return per pair. A returned packet permits
+a correction to the record. It grants no trial, spend or belief promotion.
+The [independent review and dry run](../../tests/inqhiori/README.md#question-through-integrate)
+cover the historical plan failure, the pre-outcome check and the final
+disposition. The helper records linked attempts.
+
+## Inquiry tiers
+
+On 2026-12-28 Joshua accepted the proposed isolation, blind tally,
+long-record citation and clock changes, two tiers and a new prospective audit.
+
+> Agreed. Implement the five changes, preserve all four Maker–Checker boundaries, rerun the regression tests and supervised prospective audit, then commit the changes and package the updated INQHIORI skill as a ZIP.
+
+Light work ends at Notice with a pattern only. Full work requires all
+four handoffs and independent plan review before a test. The earlier
+exploratory waiver is retired for new cases. Existing contracts and
+pinned editions stand. The synthetic audit grants no pilot or merge authority.
+
+## Live controller
+
+Joshua requested the [local model controller](../../.claude/skills/inqhiori-handoff/live.md)
+on 2026-12-28. A fresh chat alone cannot restrict its tools. The supervisor
+grants each isolated role one read of approved primary evidence. The
+synthetic rehearsal grants no authority to run a real-data pilot.
+
+> Agreed. Implement the minimal live controller with one read-only evidence tool, preserve all four Maker–Checker boundaries, run the regression tests and live synthetic rehearsal, then commit and package the updated INQHIORI skill as a ZIP.
+
+## Supervised custody
+
+On 2026-12-28 Joshua requested authenticated custody, durable audit and
+independent checking on unfamiliar synthetic records. The
+[live protocol](../../.claude/skills/inqhiori-handoff/live.md) retains
+all four boundaries. No permission to release real records follows.
+
+> Agreed. Fix the three remaining weaknesses, preserve all four Maker–Checker boundaries, rerun the regression tests and expanded live synthetic rehearsal, then commit and package the updated INQHIORI skill as a ZIP.
+
+## Blind Checker rehearsal
+
+Joshua requested separate service identities, independent retention and a
+blind rehearsal on 2026-12-28. The previous demonstration used one account
+and programmed refusals. Preserve all four handoffs and keep real data closed.
+
+> Agreed. Fix the three remaining weaknesses, preserve all four Maker–Checker boundaries, rerun the regression tests and a blind synthetic rehearsal with live Checkers handling holds and returns, then commit and package INQHIORI as a ZIP.
+
+## Offline Checker qualification
+
+Joshua requested the following on 2026-12-28. Keep the four independent
+handoffs. Score both raw decisions and their evidence. A contained error
+still fails qualification. Real records remain closed.
+
+> Agreed. Fix the evaluation format, preserve all four Maker–Checker boundaries, rerun regression tests and qualify a stronger offline Checker on 30 blind pairs and 12 supervised synthetic cases, then commit and package INQHIORI as a ZIP.
+
+## Exposed Checker comparison
+
+Joshua requested the following on 2026-12-28. Report the paired results
+as development evidence. A later qualification needs fresh cases.
+
+> Agreed. Implement the five corrections, preserve all four Maker–Checker boundaries, rerun the regression tests and exposed cases with the same local model, compare results, then commit and package the updated INQHIORI skill as a ZIP.
+
+## Checker evaluation repairs
+
+Joshua requested the repairs and an independent review on 2026-12-28.
+Keep supervised registration and replay consistent, require independent
+counts, record the relevant facts before decisions and score each dimension
+separately. Exposed comparisons remain development evidence.
+
+> Proceed with the fixes in your priority order, keep working on it until all 4 priorities are complete. When you are done, submit to opus 5.6 through the claude key available for review. When it is done reviewing, return it's review and your subsequent recommendations
+
 ## v8 approval
 
 On 2026-12-18 Joshua approved the v8 draft and the matching INQHIORI handoff in ChatGPT.
@@ -59,3 +149,56 @@ An existing dated INQHIORI record can serve as the commitment.
 - New work uses The Order v8 and INQHIORI General Edition of 2026-12-18. Name the governing
   versions in any new contract. Keep older versions for existing contracts, including v7 stops.
 - Add each new version as a separate file and row. Never edit a pinned file.
+
+## Notice and Observation forms
+
+Joshua, 2026-12-29
+
+> Agreed. Fix the Notice and Observation forms, preserve all four Maker–Checker boundaries, rerun regression tests and the 24 exposed cases on the same 4B model, compare results, then commit and package INQHIORI as a ZIP.
+
+Use the previous 4B run as the historical control. Keep the original
+tally prompt and independent count. Track wrong proposed advances before
+screening, including deliberate faults. The exposed cases are for
+development only. Fresh qualification and real data remain on hold.
+
+## Measurement corrections
+
+Joshua, 2026-12-29, on the recommendations following the review of 773d834
+
+> proceed with these recommended fixes
+
+Separate the full-window base rate from the citation threshold, record
+blind target lines before classification and check interpretation and
+overrides separately. Repeat the exposed development comparison on
+the same 4B model. Keep fresh qualification and real data on hold.
+
+## PR 137 review corrections
+
+Joshua, 2026-12-30, following the combined Claude and Gemini review
+
+> Agreed. Implement the four fixes in priority order, preserve all four Maker–Checker boundaries, rerun regression tests and the 24 exposed cases on the same 4B model, compare results, then update PR #137 and request fresh Claude and Gemini reviews.
+
+Apply the common decision check, enforce independent reads and restart limits,
+separate evidence from wording and extend the grader controls. The exposed
+comparison cannot qualify a Checker or authorize a real-data pilot.
+
+## Bounded evidence windows
+
+Joshua, 2026-12-30
+
+> Agreed. Fix both open Codex findings, preserve all four Maker–Checker boundaries, rerun regression tests and the 24 exposed cases on the same 4B model, compare results, then update PR #137 and request fresh Claude and Gemini reviews.
+
+Use the granted interval for Notice. In Observation compare every line
+while distinguishing context from a missing decisive quote. Preserve the
+independent count, three-excerpt limit and all four handoffs.
+
+## Blind measurement and logical findings
+
+Joshua, 2026-12-30
+
+> Agreed. Fix both findings, preserve all four Maker–Checker boundaries, expand and rerun the regression tests, then update PR #137 and request fresh independent Codex and Claude reviews on the same head.
+
+Give the blind readers only the registered measurement name alongside
+their existing inputs. Check the name before disclosure. Derive the
+direction of a logical result from the frozen tally and leave statistical
+interpretation to independent review. Keep the real-data pilot on hold.

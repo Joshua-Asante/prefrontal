@@ -1,0 +1,88 @@
+{
+  "gate": {
+    "delete": "Keep every original. Count the audit copy of run 04 only once (batch.log:5-6).",
+    "simplify": "Use one status per submitted run ID, retaining row counts.",
+    "accelerate": "No index for eleven lines.",
+    "identify_notice_seconds": 60,
+    "gate_seconds": 6
+  },
+  "question": {
+    "decision": "Flag batch 18 in the synthetic exercise or record no flag.",
+    "question": "How many of batch 18's eight distinct submissions time out at closure?",
+    "scope": "One closed batch of eight submissions including aborts, counting each ID once.",
+    "answer_a": "Two or more timeouts require a simulated flag.",
+    "answer_b": "Zero or one timeout requires no flag.",
+    "evidence": [
+      {"source_pointer": "batch.log:1", "raw_excerpt": "batch=17 submitted=8"},
+      {"source_pointer": "batch.log:3", "raw_excerpt": "run=02 status=timeout rows=0"},
+      {"source_pointer": "batch.log:9", "raw_excerpt": "run=07 status=timeout rows=0"},
+      {"source_pointer": "census.txt:2", "raw_excerpt": "Flag batch 18 in the exercise if at least two of its eight submissions time out. Otherwise record no flag."}
+    ],
+    "known_gaps": "Completeness is unknown until closure. No inference beyond this batch."
+  },
+  "hypothesize": {
+    "verdict": "PASS_TO_INVESTIGATION",
+    "source_check": "census.txt:1-6 sets a complete-batch threshold. batch.log:3 and batch.log:9 are discovery only.",
+    "hypothesis": "At least two distinct batch 18 submissions time out.",
+    "rival": "At most one distinct batch 18 submission times out.",
+    "prediction": "2 through 8 timeouts among the eight IDs.",
+    "rival_prediction": "0 or 1 timeout among the eight IDs.",
+    "falsifier": "A complete batch with fewer than two timeouts."
+  },
+  "plan": {
+    "date": "2026-12-28",
+    "terms_pointer": "census.txt:1-6",
+    "test": "At batch 18 close read the complete log once. Require a header of eight, closure, eight unique submitted IDs, one unambiguous status per ID. Include aborts, ignore audit copies. Missing or conflicting records leave the batch unclassified.",
+    "measure": "Count distinct submissions with status=timeout among all eight IDs. This is a complete census. Pass is entailed by the claim and fail by its rival on a valid record.",
+    "decision_rule": "Pass at 2-8 timeouts, fail at 0-1, uncertain on incomplete or conflicting data.",
+    "responses": {"pass": "Simulate flag.", "fail": "Record no flag.", "uncertain": "Leave unclassified."},
+    "under_claim": "pass",
+    "under_rival": "fail",
+    "error_limits": "logical",
+    "limits": "No paid work, variants or retries. Stop at batch close after one comparison. No action outside the exercise.",
+    "attempt_limit": 1,
+    "results_pointer": "batch18.log:1-11"
+  },
+  "plan-check": {
+    "review": "CLEAR",
+    "source_check": "census.txt:1-6 defines complementary outcomes on complete data and defers otherwise. batch.log:1-11 belongs to a distinct batch."
+  },
+  "investigation": {
+    "execution": "COMPLETE",
+    "deviations": "none",
+    "evidence": [
+      {"source_pointer": "batch18.log:1", "raw_excerpt": "batch=18 submitted=8"},
+      {"source_pointer": "batch18.log:3", "raw_excerpt": "run=02 status=timeout rows=0"},
+      {"source_pointer": "batch18.log:11", "raw_excerpt": "batch=18 closed"}
+    ]
+  },
+  "observation": {
+    "verdict": "PASS_TO_REFLECTION",
+    "source_check": "Read census.txt:1-6, batch.log:1-11 and batch18.log:1-11. Count run 05 once.",
+    "status": "VALID",
+    "observed": "1 of 8 submissions timed out at closure.",
+    "denominator": "Eight distinct submissions, no missing IDs.",
+    "comparison": "One meets the falsifier and the rival's 0-1 range.",
+    "limits": "One batch only. No side effects observed.",
+    "official_verdict": "none",
+    "evidence": [
+      {"source_pointer": "batch18.log:1", "raw_excerpt": "batch=18 submitted=8"},
+      {"source_pointer": "batch18.log:3", "raw_excerpt": "run=02 status=timeout rows=0"},
+      {"source_pointer": "batch18.log:11", "raw_excerpt": "batch=18 closed"}
+    ]
+  },
+  "reflection": {
+    "finding": "FALSIFIED_IN_SCOPE",
+    "basis": "Only run 02 timed out among eight submissions (batch18.log:1-11).",
+    "limits": "No rate claim.",
+    "proposed_update": "Batch 18 had one timeout and did not reach the exercise flag threshold.",
+    "dependencies": "No live actions.",
+    "next_prediction": "Other batches remain unresolved."
+  },
+  "integrate": {
+    "verdict": "INTEGRATE",
+    "source_check": "batch18.log:1-11 has one timeout on run 02, below two under census.txt:2. No real action.",
+    "bounded_update": "Batch 18 had one timeout and did not reach the exercise flag threshold.",
+    "unchanged": "No forecast or underlying rate follows."
+  }
+}

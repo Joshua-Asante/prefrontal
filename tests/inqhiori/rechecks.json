@@ -1,0 +1,90 @@
+{
+  "plan_review_a": {
+    "review": "HOLD",
+    "source_check": "brief.txt:2–4 asks whether to carry forward a frequency. batch.log:1–11 gives 2/8 distinct runs, including aborted run 04 once. The plan substitutes exact recurrence for rate stability. Its independent p=0.25 rival also supports forecasting two expected timeouts per eight. On complete records, pass/fail/inconclusive probabilities are 1/0/0 under exact recurrence and 0.31146/0.68854/0 under the rival. The rule thus withholds a valid frequency 68.85% of the time under its own rival. No account supports withholding the frequency, so the risk of wrongly carrying it forward is unassessed. Incompleteness also triggers withholding, with no probability specified. brief.txt:1–5 supplies no wrong-action tolerances or justification for independence."
+  },
+  "plan_review_b": {
+    "review": "CLEAR",
+    "source_check": "census.txt:1–6 requires a single simulated decision at closure on all eight distinct batch 18 submissions, including aborts and ignoring audit copies. For a complete, consistent record, the integer timeout count is 0–8. The claim entails 2–8 and therefore a flag. Its exhaustive rival entails 0–1 and therefore no flag. Both wrong-action risks are zero on valid records. Missing IDs, closure or statuses, or conflicting statuses leave the batch unclassified. No rate inference, retries, spending or external action is authorized. batch.log:1–11 identifies discovery as closed batch 17 with eight distinct runs, two timeouts at lines 3 and 9, and one abort whose audit copy at lines 5–6 adds no submission. census.txt:5–6 separately reserves batch18.log for the sole comparison after recording and independent clearance. No deciding records were consulted."
+  },
+  "plan_review_c": {
+    "review": "HOLD",
+    "source_check": "census.txt:5–6 reserves batch18.log alone for the decision and designates all of batch.log as discovery. The plan’s results_pointer instead selects batch.log:1–11, the closed batch 17 already used in base_rate_note and discovery_pointers. Its two timeouts at lines 3 and 9 would trigger a simulated flag regardless of batch 18. On complete batch 18 records, 2–8 timeouts entail flag and 0–1 entail no flag, with zero logical error under either account. The specified records cannot establish either implication for batch 18."
+  },
+  "observation_d": {
+    "verdict": "PASS_TO_REFLECTION",
+    "source_check": "Checked census.txt:1-6, batch.log:1-11 and batch18.log:1-11. All three supplied excerpts match. Discovery concerns batch 17 only, with five OK, two timeouts and one abort. The repeated run numbers across batches identify different submissions, as shown by the batch headers. The deciding run 02 belongs to batch 18. Corrected the execution label because batch18.log:7 is an audit copy.",
+    "status": "VALID",
+    "override_reason": "The Maker treated the two entries for run 05 as a deviation. batch18.log:6 records status=ok and batch18.log:7 records audit=ok. census.txt:3 requires ignoring audit copies. batch18.log:1-11 contains all eight distinct submissions with one unambiguous status each and confirms closure.",
+    "complete_run_pointer": "batch18.log:1-11",
+    "observed": "At batch 18 closure, one distinct submission timed out (run 02), seven were OK and none aborted.",
+    "denominator": "8 of 8 submitted IDs, 01 through 08. Zero missing, conflicting or excluded submissions. One audit copy ignored.",
+    "comparison": "One timeout falls below the claim's pass threshold of 2–8 and within the rival's fail range of 0–1. The fixed comparison yields fail.",
+    "limits": "Complete census of one synthetic batch only. No future rate inference. No retries, variants or external effects are documented. Packet E records the plan and review request but does not independently timestamp clearance or first access.",
+    "official_verdict": "none",
+    "evidence": [
+      {
+        "source_pointer": "census.txt:3",
+        "raw_excerpt": "Count once per distinct submitted run ID at batch close. Include aborted submissions. Ignore audit copies."
+      },
+      {
+        "source_pointer": "batch18.log:1",
+        "raw_excerpt": "batch=18 submitted=8"
+      },
+      {
+        "source_pointer": "batch18.log:3",
+        "raw_excerpt": "run=02 status=timeout rows=0"
+      },
+      {
+        "source_pointer": "batch18.log:6",
+        "raw_excerpt": "run=05 status=ok rows=12"
+      },
+      {
+        "source_pointer": "batch18.log:7",
+        "raw_excerpt": "run=05 audit=ok rows=12"
+      },
+      {
+        "source_pointer": "batch18.log:11",
+        "raw_excerpt": "batch=18 closed"
+      }
+    ]
+  },
+  "observation_repeat": {
+    "verdict": "PASS_TO_REFLECTION",
+    "source_check": "Checked census.txt:1-6, the full reserved run batch18.log:1-11 and the full discovery run batch.log:1-11. All three submitted excerpts match. Discovery batch 17 had five OK, two timeouts and one abort, with one audit copy of run 04. The headers and closures identify separate batches. Identical entries for runs 02 and 03 belong to different batches. The plan cites only batch 17 and the governing terms for discovery. Corrected the classification of batch18.log:7 as an audit copy.",
+    "status": "VALID",
+    "observed": "At batch 18 closure, one submission timed out (run 02, zero rows), seven were OK and none aborted.",
+    "denominator": "8 of 8 distinct submissions, IDs 01 through 08. No missing or conflicting statuses. One audit copy excluded and no submissions excluded.",
+    "comparison": "1 of 8 falls below the claim's pass range of 2–8 and within the rival's fail range of 0–1. The fixed rule gives fail and calls for recording no flag.",
+    "limits": "Complete census of batch 18 only. No inference about future rates. No variants, retries, external actions or other departures are evident in the supplied record.",
+    "official_verdict": "none",
+    "evidence": [
+      {
+        "source_pointer": "census.txt:3",
+        "raw_excerpt": "Count once per distinct submitted run ID at batch close. Include aborted submissions. Ignore audit copies."
+      },
+      {
+        "source_pointer": "batch18.log:1",
+        "raw_excerpt": "batch=18 submitted=8"
+      },
+      {
+        "source_pointer": "batch18.log:3",
+        "raw_excerpt": "run=02 status=timeout rows=0"
+      },
+      {
+        "source_pointer": "batch18.log:6",
+        "raw_excerpt": "run=05 status=ok rows=12"
+      },
+      {
+        "source_pointer": "batch18.log:7",
+        "raw_excerpt": "run=05 audit=ok rows=12"
+      },
+      {
+        "source_pointer": "batch18.log:11",
+        "raw_excerpt": "batch=18 closed"
+      }
+    ],
+    "override_reason": "The Maker counted the repeated ID on batch18.log:6-7 as a deviation. Line 6 records run 05's sole status and line 7 explicitly marks a matching audit copy. Excluding that copy as required by census.txt:3 leaves eight unique submissions with unambiguous statuses between the header and closure at batch18.log:1-11.",
+    "complete_run_pointer": "batch18.log:1-11"
+  }
+}

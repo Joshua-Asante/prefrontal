@@ -1,0 +1,4 @@
+interface:
+  display_name: "INQHIORI Handoff"
+  short_description: "Coordinate independent checks across all eight INQHIORI phases"
+  default_prompt: "Use $inqhiori-handoff to run the requested phases with primary records and an isolated Checker per handoff. Respect all stops and approval limits."
