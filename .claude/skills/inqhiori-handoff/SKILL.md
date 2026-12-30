@@ -142,8 +142,11 @@ this continuation. Log the overrun. Stop here if no decision depends
 5. **`authorize` → `release` → `investigation` → `tally` → `observation`.** Follow
    the supervisor procedure below. Give the Maker the plan, permission
    record and authorized originals. Start a fresh Observation with only its
-   role, raw originals and the ordered `targets` list from `tally_targets(E)`.
-   Have a separate reader count the authorized target from the original
+   role, authorized originals and `tally_request(E)`. This contains ordered
+   `targets` plus the exact `metric` key for a named rule. Send the same
+   public fields to the private reader. Withhold the plan, comparison
+   threshold, response labels, predictions and E. Do not add hints to
+   the metric name. Have a separate reader count the target from the original
    terms and run or stop record before Observation reads it. Keep this
    four-field count private. For manual records pass the trusted file as
    `tally --sources released.json --recount private-count.json`. The manual
@@ -165,8 +168,11 @@ this continuation. Log the overrun. Stop here if no decision depends
    contradicts it, preserve the dispute and stop for operator review.
 6. **`reflection` → `integrate`.** Give Reflection the plan, F and originals.
    G carries the plan, execution label, status, corrections, ruling, primary
-   citations, deviations, limits and the unchanged blind tally. Omit Observation's comparison. Keep
-   broken-test records brief. H may accept only the exact proposal, request
+   citations, deviations, limits and the unchanged blind tally. Omit Observation's comparison.
+   The helper recomputes the direction of a logical test from its registered
+   rule and tally. It rejects reversed support or falsification. The Checker
+   judges the evidence, scope and statistical interpretation independently.
+   Keep broken-test records brief. H may accept only the exact proposal, request
    a correction, recommend iteration, dismiss or close without an update
    (`RECORD_NULL` or `RECORD_UNRESOLVED`). Record outcomes and any mapped
    response in Worldview or the project record. Only Joshua promotes beliefs

@@ -64,7 +64,9 @@ def rig(live, tmp_path, monkeypatch, runs):
         if "tools" in request:
             assert "originals" not in request and request["tools"] == [live.TOOL]
             if phase == "observation":
-                assert set(request) == {"role", "tools", "form", "targets", "preserve"}
+                assert set(request) == {"role", "tools", "form", "targets", "preserve", "metric"}
+                assert request["metric"] == "timeouts"
+                assert request["targets"] == ["batch18.log:1-11"]
             return b'{"ready":true}'
         if "packets" in request:
             assert set(live.CUSTODY) <= request["originals"].keys() and "batch.log" in request["originals"]
@@ -296,3 +298,38 @@ def test_registered_blind_read_has_no_discovery_or_release(live):
     assert len(events[-1]["windows"]) == 3 and len(session.views) == 5
     session.revoke()
     assert not session.views and not session.read_views
+
+
+@pytest.mark.parametrize("rule", [
+    "Pass if timeouts >= 2, otherwise fail",
+    "Pass at 2-8 timeouts, fail at 0-1, uncertain on incomplete or conflicting data.",
+])
+@pytest.mark.parametrize("same_wrong_name", [False, True])
+def test_named_measurement_stops_before_e_even_when_both_readers_agree(rig, rule, same_wrong_name):
+    c, events, packets, state, grant, link = rig
+    packets["plan"]["decision_rule"] = rule
+    grant()
+    c.release()
+    c.dispatch()
+    packets["tally"]["observed"] = {"events": 1}
+    if same_wrong_name:
+        link.event.side_effect = lambda e: packets["tally"] if e.get("stage") == "tally" else None
+    with pytest.raises(ValueError, match="wrong decision metric"):
+        c.dispatch()
+    bundle = next(e["bundle"] for e in events if e["event"] == "dispatch" and e["phase"] == "observation")
+    assert bundle["metric"] == "timeouts" and rule not in json.dumps(bundle)
+    assert not any(e["event"] in ("packet_loaded", "tally_recorded") for e in events)
+    assert not (c.case / "tally1.json").exists() and not state.get("loaded") and c.stopped
+
+
+def test_logical_disagreement_stops_before_integrate(rig):
+    c, events, packets, _, grant, _ = rig
+    grant()
+    c.release()
+    c.dispatch()
+    assert c.dispatch()["comparison"] == "Record no flag."
+    packets["reflection"]["finding"] = "SUPPORTED_IN_SCOPE"
+    with pytest.raises(ValueError, match="logical prediction"):
+        c.dispatch()
+    assert not (c.case / "G1.json").exists() and c.stopped
+    assert "integrate" not in [e["phase"] for e in events if e["event"] == "dispatch"]

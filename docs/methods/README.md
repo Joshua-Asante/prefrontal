@@ -191,3 +191,14 @@ Joshua, 2026-12-30
 Use the granted interval for Notice. In Observation compare every line
 while distinguishing context from a missing decisive quote. Preserve the
 independent count, three-excerpt limit and all four handoffs.
+
+## Blind measurement and logical findings
+
+Joshua, 2026-12-30
+
+> Agreed. Fix both findings, preserve all four Maker–Checker boundaries, expand and rerun the regression tests, then update PR #137 and request fresh independent Codex and Claude reviews on the same head.
+
+Give the blind readers only the registered measurement name alongside
+their existing inputs. Check the name before disclosure. Derive the
+direction of a logical result from the frozen tally and leave statistical
+interpretation to independent review. Keep the real-data pilot on hold.

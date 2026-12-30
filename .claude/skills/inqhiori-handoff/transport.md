@@ -76,8 +76,10 @@ the start signal after input readiness and ends it on reply. Provisioning,
 input transfer and teardown have separate event times.
 
 Observation also defines `tally(data)`. Its first input contains only the
-role, originals and ordered `targets`. Before dispatch, the supervisor
-obtains `private_count` from a separate reader of the authorized originals.
+role, originals and the fields from `handoff.tally_request(E)`. This supplies
+ordered `targets` and, for a named rule, its `metric`. Give the same fields
+to the independent reader of the authorized originals before dispatch.
+Keep the plan private and obtain `private_count` from that reader.
 Use the four-field object only for Observation. Keep it outside worker
 inputs. The supervisor checks equality and commits the tally
 through the helper before sending `packets.investigation` and `tally` to

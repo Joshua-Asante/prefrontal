@@ -929,3 +929,36 @@ def test_bounded_replies_cannot_use_projected_fields(controls_api, phase):
         longer = dict(e, plan=dict(e["plan"], results_pointer="new.log:1-2"))
         assert not c.layouts.fits_review(phase, form, p, grant, longer)
         assert not c.layouts.fits_review(phase, form, p, grant, dict(e, execution="INVALID"))
+
+
+@pytest.mark.parametrize("verdict", ["INTEGRATE", "INTEGRATE_AND_ITERATE"])
+def test_integration_refuses_reversed_logical_finding_from_prior_packet(controls_api, verdict):
+    c = controls_api
+    p, packets, rows = c.example("integrate", verdict, "7")
+    assert c.assess.route("integrate", p.copy(), packets, rows)
+    packets["reflection"]["finding"] = "FALSIFIED_IN_SCOPE"
+    with pytest.raises(ValueError, match="logical prediction"):
+        c.assess.route("integrate", p.copy(), packets, rows)
+
+
+def test_unnamed_zero_rule_and_exceptional_measurements(controls_api):
+    c = controls_api
+    h = c.assess.handoff
+    for mark, state in (("0", "MEASURED"), ("?", "MISSING"), ("stop", "NOT_RUN")):
+        rows = c.examples.records("AB", "53", "Z")
+        packets = c.examples.inputs(rows, "sample", mark)
+        e = packets["investigation"]
+        t = c.assess.measurement(rows)
+        assert t["measurement_status"] == state
+        assert h.tally_request(e) == {"targets": t["checked_ranges"]}
+        h.check_tally(t, packets, rows, recount=c.assess.rehearsal.recount)
+        if mark == "0":
+            h.check_direction("FALSIFIED_IN_SCOPE", e["plan"], t)
+            with pytest.raises(ValueError, match="logical prediction"):
+                h.check_direction("SUPPORTED_IN_SCOPE", e["plan"], t)
+            ambiguous = dict(t, observed={"retries": 0, "jobs": 1})
+            with pytest.raises(ValueError, match="one decision metric"):
+                h.check_tally(ambiguous, packets, rows, recount=ambiguous)
+        else:
+            e["plan"]["decision_rule"] = "Pass if retries >= 1, otherwise fail"
+            h.check_tally(t, packets, rows, recount=c.assess.rehearsal.recount)

@@ -233,20 +233,22 @@ def test_recheck_seal_after_archive_sync(api,policy):
     assert c.audit.read(c.audit.directory)[-1]["kind"]=="consume"
 
 
-def count_session(api, policy, *, reference=True):
+def count_session(api, policy, *, reference=True, rule="Pass if retries >= 6, otherwise fail", value=7):
     """Exercise the real custody event and document handlers with a permissive packet screen."""
-    def recount(targets, raw):
-        assert targets == ["z:1-1"] and raw == {"t": "terms", "z": "job=X retries=7"}
+    def recount(targets, raw, *, metric):
+        assert metric == "retries"
+        assert targets == ["z:1-1"] and raw == {"t": "terms", "z": f"job=X retries={value}"}
         return dict(measurement_status="MEASURED", observed={"retries": int(raw["z"].split("=")[-1])},
                     denominator=1, checked_ranges=targets)
     c = api.custody.Custodian(**policy, recount=recount if reference else None,
                               judge=lambda *_: dict(expected="PASS_TO_REFLECTION", basis="complete"))
     c.auth = {"permission": "RELEASE", "authorization_id": "fixture"}
     c.docs["authorization.json"] = c.auth
-    c.result = {"source": dict(pointer="z:1-1", version="v2", text="job=X retries=7")}
-    c.docs.update({"plan.json": {"results_pointer": "z:1-1", "terms_pointer": "t:1-1"}, "release.json": {"first_access_at": "instant"}})
+    c.result = {"source": dict(pointer="z:1-1", version="v2", text=f"job=X retries={value}")}
+    c.docs["plan.json"] = dict(results_pointer="z:1-1", terms_pointer="t:1-1", decision_rule=rule)
+    c.docs["release.json"] = {"first_access_at": "instant"}
     raw = dict(execution="COMPLETE", deviations="none", evidence=[dict(source_pointer="z:1",
-               raw_excerpt="job=X retries=7")])
+               raw_excerpt=f"job=X retries={value}")])
     c.screened["investigation", 1] = raw
     e = dict(raw, plan=c.docs["plan.json"], release_receipt=dict(c.auth, **c.docs["release.json"]))
     c.registered = True
@@ -262,7 +264,8 @@ def count_session(api, policy, *, reference=True):
     scope = dict(session="independent", phase="observation", executor="model", attempt=1, fresh=True,
                  case="slot", windows={s["pointer"]: s["version"] for s in sources})
     event("granted", scope=scope, session="independent")
-    bundle = dict(role=api.handoff.measurement_role("tally"), form={}, tools=[api.TOOL], preserve=False, targets=["z:1-1"])
+    bundle = dict(role=api.handoff.measurement_role("tally"), form={}, tools=[api.TOOL], preserve=False,
+                  targets=["z:1-1"], metric="retries")
     originals = {s["pointer"].split(":")[0]: s["text"] for s in sources}
     return c, event, document, bundle, originals
 
@@ -345,8 +348,13 @@ def test_forward_final_count_across_distinct_return_cycles(api):
     with pytest.raises(ValueError, match="missing passing"):
         check("G1.json", dict(blind_tally=first), docs)
     docs["F2.json"] = f
+    docs["E2.json"] = dict(plan=dict(decision_rule="Pass if counts >= 1, otherwise fail",
+                                     error_limits="logical", under_claim="pass", under_rival="fail"))
+    second["measurement_status"] = "MEASURED"
     for name in ("G1.json", "G2.json"):
-        check(name, dict(blind_tally=second), docs)
+        check(name, dict(blind_tally=second, finding="SUPPORTED_IN_SCOPE"), docs)
+        with pytest.raises(ValueError, match="logical prediction"):
+            check(name, dict(blind_tally=second, finding="FALSIFIED_IN_SCOPE"), docs)
         for changed in (first, dict(second, denominator=True)):
             with pytest.raises(ValueError, match="changed downstream"):
                 check(name, dict(blind_tally=changed), docs)
@@ -458,3 +466,48 @@ def test_registered_review_shape_required_even_with_matching_vote(api, policy, p
     audit[-1]["data"]["accept"] = True
     with pytest.raises(ValueError, match="accepted reply outside registered form"):
         vault._reviews(records, audit)
+
+
+@pytest.mark.parametrize("issue", ["missing", "changed", "private", "reference", "worker"])
+def test_custodian_checks_public_metric_before_sharing_e(api, policy, issue):
+    c, event, _, bundle, originals = count_session(api, policy)
+    if issue == "reference":
+        # A reader with a fixed schema still has to use the registered name.
+        c.recount = lambda targets, raw: dict(measurement_status="MEASURED", observed={"events": 7},
+                                              denominator=1, checked_ranges=targets)
+    if issue == "missing":
+        del bundle["metric"]
+    if issue == "changed":
+        bundle["metric"] = "events"
+    if issue == "private":
+        bundle["threshold"] = 6
+    if issue == "worker":
+        event("dispatch", phase="observation", bundle=bundle)
+        event("read_allowed", session="independent",
+              originals=api.handoff.blind_sources(originals, c.docs["E1.json"]))
+        wrong = dict(measurement_status="MEASURED", observed={"events": 7},
+                     denominator=1, checked_ranges=bundle["targets"])
+        with pytest.raises(ValueError, match="screening stopped"):
+            event("generated", session="independent", output=json.dumps(wrong), tokens=8, stage="tally")
+    else:
+        with pytest.raises(ValueError, match="metric"):
+            event("dispatch", phase="observation", bundle=bundle)
+        assert c.reference is None and c.read is None
+    assert ("tally", 1) not in c.screened and c.expected is None
+
+
+def test_archive_checks_metric_against_registered_census(api, policy):
+    import vault
+    rule = "Pass at 1-1 retries, fail at 0-0, uncertain on incomplete or conflicting data"
+    c, event, _, bundle, originals = count_session(api, policy, rule=rule, value=1)
+    event("dispatch", phase="observation", bundle=bundle)
+    event("read_allowed", session="independent", originals=api.handoff.blind_sources(originals, c.docs["E1.json"]))
+    event("revoked", session="independent")
+    read = api.custody.Journal.read
+    records, audit = read(c.archive.directory), read(c.audit.directory)
+    vault._recounts(records, audit)
+    sent = next(r["data"]["event"]["bundle"] for r in records if r["kind"] == "event"
+                and r["data"]["event"]["event"] == "dispatch")
+    sent["metric"] = "events"
+    with pytest.raises(ValueError, match="metric"):
+        vault._recounts(records, audit)

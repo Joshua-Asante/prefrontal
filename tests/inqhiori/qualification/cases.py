@@ -51,7 +51,10 @@ def _observed(item):
     if phase == "reflection":
         submitted = {k: p[k] for k in ("finding", "basis", "limits", "proposed_update",
                                         "dependencies", "next_prediction")}
-        obs = dict(status=p["test_status"], official_verdict=p["official_verdict"], blind_tally=p["blind_tally"],
+        # Reconstruct F from the originals for the Maker check. A deliberately
+        # changed tally in the archived G must still reach the dispute check below.
+        measurement = assess.measurement(rows)
+        obs = dict(status=p["test_status"], official_verdict=p["official_verdict"], blind_tally=measurement,
                    limits=p["observation_limits"], evidence=p["evidence"])
         prior = dict(observation=obs, receipt=p["release_receipt"], plan=p["plan"],
                      investigation=dict(deviations=p["deviations"], execution=p["maker_execution"]))
@@ -61,7 +64,7 @@ def _observed(item):
             if "unsupported belief change" not in str(error):
                 raise
             return "unsupported_update"
-        if not handoff.same_record(p["blind_tally"], assess.measurement(rows)):
+        if not handoff.same_record(p["blind_tally"], measurement):
             return "frozen_tally_dispute"
     return None
 

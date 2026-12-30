@@ -1,6 +1,7 @@
 """Validate one JSON packet on stdin and record it in a private candidate directory."""
 
 import argparse
+import inspect
 import json
 import math
 import posixpath
@@ -209,10 +210,15 @@ def measurement_role(phase):
     return first if phase == "tally" else "# Observation · compare after the blind count\n" + second
 
 
-def blind_sources(originals, investigation):
-    """Before E, withhold discovery context and unrelated custody records."""
+def blind_names(investigation):
     names = {span(ptr)[0] for ptr in tally_targets(investigation)}
     names.add(span(investigation["plan"]["terms_pointer"])[0])
+    return names
+
+
+def blind_sources(originals, investigation):
+    """Before E, withhold discovery context and unrelated custody records."""
+    names = blind_names(investigation)
     require(names <= originals.keys(), "missing blind inputs")
     return {k: v for k, v in originals.items() if k in names or k == "custody.authorization"}
 
@@ -324,20 +330,43 @@ def decision_rule(plan):
     return threshold[1], Decimal(threshold[2]), None
 
 
-def check_comparison(p, plan, tally):
+def measured_value(counts, metric):
+    if metric is None:
+        require(len(counts) == 1, "expected one decision metric")
+        return next(iter(counts.values()))
+    require(metric in counts, "wrong decision metric")
+    return counts[metric]
+
+
+def measured_branch(plan, tally):
+    """Compute the registered outcome without interpreting an action label or a role's prose."""
     metric, threshold, maximum = decision_rule(plan)
-    branch = "uncertain"
+    require(tally["measurement_status"] == "MEASURED", "valid comparison requires a measurement")
+    value = measured_value(tally["observed"], metric)
+    if metric is None or maximum is not None:
+        require(type(value) is int and value >= 0, "expected a nonnegative count")
+    if maximum is not None:
+        require(value <= maximum == tally["denominator"], "incomplete or impossible census")
+    return "pass" if Decimal(str(value)) >= threshold else "fail"
+
+
+def check_comparison(p, plan, tally):
     if p["status"] == "VALID":
-        counts = tally["observed"]
-        require(tally["measurement_status"] == "MEASURED", "valid comparison requires a measurement")
-        require((metric is None and len(counts) == 1) or metric in counts, "wrong decision metric")
-        value = next(iter(counts.values())) if metric is None else counts[metric]
-        if metric is None or maximum is not None:
-            require(type(value) is int and value >= 0, "expected a nonnegative count")
-        if maximum is not None:
-            require(value <= maximum == tally["denominator"], "incomplete or impossible census")
-        branch = "pass" if Decimal(str(value)) >= threshold else "fail"
+        branch = measured_branch(plan, tally)
+    else:
+        metric, _, _ = decision_rule(plan)
+        # A stale measured record with the wrong unit is not proof of an invalid run.
+        if tally["measurement_status"] == "MEASURED":
+            measured_value(tally["observed"], metric)
+        branch = "uncertain"
     require(p["comparison"] == plan["responses"][branch], "comparison differs from the recorded rule")
+
+
+def check_direction(finding, plan, tally):
+    """Only a logical contrast entails a direction. Leave uncertainty and precision to review."""
+    account = {"SUPPORTED_IN_SCOPE": "under_claim", "FALSIFIED_IN_SCOPE": "under_rival"}.get(finding)
+    if account and plan["error_limits"] == "logical":
+        require(measured_branch(plan, tally) == plan[account], "finding contradicts logical prediction")
 
 
 def project_review(phase, p, accepted, sources, *, windows=None):
@@ -848,6 +877,7 @@ def integrate(p, accepted):
     reflection, test = accepted["reflection"], accepted["plan"]
     finding = reflection["finding"]
     if update:
+        check_direction(finding, test, accepted.get("tally", reflection["blind_tally"]))
         proposal = reflection["proposed_update"]
         require(finding in FINDINGS["VALID"] and finding != "AMBIGUOUS"
                 and not is_none(proposal), "no warranted belief update")
@@ -935,6 +965,29 @@ def tally_targets(investigation):
     return targets
 
 
+def tally_request(investigation):
+    """Give both readers the measured key, never the threshold, predictions or E."""
+    request = {"targets": tally_targets(investigation)}
+    metric, _, _ = decision_rule(investigation["plan"])
+    if metric is not None:
+        request["metric"] = metric
+    return request
+
+
+def independent_count(reader, investigation, originals):
+    """Fixed-schema readers need only two arguments. Never retry a failed read."""
+    request = tally_request(investigation)
+    extra = {}
+    if "metric" in request:
+        try:
+            parameter = inspect.signature(reader).parameters.get("metric")
+        except (TypeError, ValueError):
+            parameter = None
+        if parameter and parameter.kind == inspect.Parameter.KEYWORD_ONLY:
+            extra["metric"] = request["metric"]
+    return reader(request["targets"], dict(originals), **extra)
+
+
 def same_record(left, right):
     """JSON types matter. True, 1 and 1.0 are different measurements."""
     return (json.dumps(left, sort_keys=True, allow_nan=False) ==
@@ -952,6 +1005,9 @@ def tally_shape(p, accepted, sources):
         isinstance(k, str) and k.strip() and (type(v) is int or type(v) is float and math.isfinite(v))
         for k, v in counts.items()), "expected named numeric measurements")
     investigation = accepted["investigation"]
+    if state == "MEASURED":
+        metric, _, _ = decision_rule(investigation["plan"])
+        measured_value(counts, metric)
     if state == "NOT_RUN":
         require(investigation["execution"] == "NOT_RUN" and investigation.get("stop_record_pointer"),
                 "unperformed tally requires a documented stop")
@@ -981,10 +1037,12 @@ def tally_shape(p, accepted, sources):
 
 def check_tally(p, accepted, sources, *, recount=None):
     """Require an independent measurement. Never fill a missing worker answer from it."""
-    targets = tally_shape(p, accepted, sources)
+    tally_shape(p, accepted, sources)
     require(recount is not None, "independent recount required before E")
     if callable(recount):
-        recount = recount(list(targets), dict(sources))
+        investigation = accepted["investigation"]
+        names = blind_names(investigation)
+        recount = independent_count(recount, investigation, {k: v for k, v in sources.items() if k in names})
     require(same_record(p, recount), "tally disagrees with independent recount")
 
 
@@ -1098,6 +1156,7 @@ def validate(phase, p, accepted, case, history):
                    "next_prediction"))
         obs = accepted["observation"]
         require(p["finding"] in FINDINGS[obs["status"]], "finding incompatible with test status")
+        check_direction(p["finding"], accepted["plan"], accepted.get("tally", obs["blind_tally"]))
         if p["finding"] in ("INVALID", "NOT_RUN", "AMBIGUOUS"):
             require(is_none(p["proposed_update"]), "unsupported belief change")
         p["plan"] = accepted["plan"]

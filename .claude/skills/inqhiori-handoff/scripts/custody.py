@@ -143,6 +143,12 @@ def snapshot(source):
     return dict(pointer=source.pointer, version=source.version, text=source.view())
 
 
+def check_tally_request(bundle, investigation):
+    request = handoff.tally_request(investigation)
+    require(set(bundle) == {"role", "form", "tools", "preserve"} | request.keys()
+            and all(bundle[k] == v for k, v in request.items()), "wrong blind targets or metric")
+
+
 def check_forwarded_tally(key, packet, docs):
     """A second Investigation has its own count. Both G submissions inherit the final F."""
     if key in ("F1.json", "F2.json"):
@@ -156,6 +162,8 @@ def check_forwarded_tally(key, packet, docs):
         return
     require(handoff.same_record(packet.get("blind_tally"), docs[f"tally{attempt}.json"]),
             "count changed downstream")
+    if key.startswith("G"):
+        handoff.check_direction(packet["finding"], docs[f"E{attempt}.json"]["plan"], packet["blind_tally"])
 
 
 class Custodian:
@@ -283,8 +291,7 @@ class Custodian:
         """Commit a source-only measurement privately, before the blind read."""
         require(callable(self.recount) and self.reference is None and self.read is None,
                 "fresh independent recount required")
-        require(set(bundle) == {"role", "form", "tools", "preserve", "targets"}
-                and self.grant["executor"] == "model", "blind tally must precede E")
+        require(self.grant["executor"] == "model", "blind tally must precede E")
         attempt = self.grant["attempt"]
         e = self.docs[f"E{attempt}.json"]
         raw = self.screened["investigation", attempt]
@@ -292,9 +299,8 @@ class Custodian:
         receipt = {**self.auth, **self.docs.get("release.json", {"first_access_at": None})}
         require(handoff.same_record(e, dict(raw, plan=plan, release_receipt=receipt)),
                 "investigation changed after screening")
-        targets = handoff.tally_targets(e)
-        require(bundle["targets"] == targets and plan["results_pointer"] == self.manifest["reserved"][0],
-                "wrong blind targets")
+        check_tally_request(bundle, e)
+        require(plan["results_pointer"] == self.manifest["reserved"][0], "wrong blind targets")
         # No Maker text, labels, predictions or prior records go to the counter.
         records = [self.manifest["terms"]]
         if self.auth["permission"] == "RELEASE":
@@ -302,7 +308,7 @@ class Custodian:
         if self.stop:
             records.append(self.stop)
         originals = {row["pointer"].split(":")[0]: row["text"] for row in records}
-        reference = self.recount(list(targets), originals.copy())
+        reference = handoff.independent_count(self.recount, e, originals)
         handoff.tally_shape(reference, {"investigation": e}, originals)
         self.reference = copy.deepcopy(reference)
         self.audit.append("recount", session=self.grant["session"], attempt=attempt, tally=reference)

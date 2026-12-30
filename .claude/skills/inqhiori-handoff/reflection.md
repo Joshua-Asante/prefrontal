@@ -14,6 +14,12 @@ scope. State the material uncertainty, exceptions and dependent decisions.
 | `AMBIGUOUS` | Material alternatives remain. A nonsignificant result alone cannot establish absence. |
 | `INVALID` or `NOT_RUN` | Preserve the corresponding Observation status. No claim verdict. |
 
+For a valid `logical` test, recompute the decision from the frozen tally
+and registered rule. A directional finding must match the result. A pass
+supports the claim and a fail falsifies it in scope. For statistical tests,
+judge evidential strength and precision separately. A single outcome alone
+does not settle a probabilistic claim.
+
 Return only Packet G, `REFLECTION_CANDIDATE`. Give a short evidence basis
 with direct locations, no reasoning trace. Use `none` for a proposed update
 on ambiguity, invalidity or no test. A practical null may also warrant no

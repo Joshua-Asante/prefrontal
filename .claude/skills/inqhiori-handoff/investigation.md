@@ -39,6 +39,11 @@ Use one of these supported rules, with an optional final period.
   takes one nonnegative integer. Use a location within the terms and the
   exact pass, fail and uncertain labels in that order.
 
+Choose a neutral metric identifier from the terms for a named rule. Both
+blind readers will see it. Keep thresholds, predictions, decisions and
+instructions out of that identifier. Confirm the registered forms and
+independent reader can report the same key before running the test.
+
 A broken or unperformed test always takes the uncertain response. Check
 that the rule matches the original decision. If no supported rule expresses
 it, stop before clearance and request a reviewed rule extension.

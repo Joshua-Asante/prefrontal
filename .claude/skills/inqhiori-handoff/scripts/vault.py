@@ -9,7 +9,8 @@ import os
 import re
 import time
 
-from custody import Journal, Link, REVIEWS, _peer, _receive, _send, _sync, check_forwarded_tally, reconcile
+from custody import (Journal, Link, REVIEWS, _peer, _receive, _send, _sync, check_forwarded_tally,
+                     check_tally_request, reconcile)
 from handoff import require, scope, same_record as _same, tally_shape, tally_packet, unique_keys
 from layouts import fits_review
 
@@ -273,6 +274,7 @@ def _recounts(records, audit):
             if kind == "dispatch":
                 require(state == "granted" and "packets" not in event["bundle"], "unexpected E")
                 e = docs[f"E{attempt}.json"]
+                check_tally_request(event["bundle"], e)
                 pre = indexed.pop(("recount", sid))
                 before, reference = pre["monotonic_ns"], pre["data"]["tally"]
                 require(before > row["monotonic_ns"] and pre["data"]["attempt"] == attempt

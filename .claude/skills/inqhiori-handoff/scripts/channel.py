@@ -242,7 +242,7 @@ def dispatch(case, programs, originals, grants, log, *, timeout=60, _live=None, 
     packets = {key: accepted[key] for key in INPUTS[phase]}
     bundle = {"role": text, "originals": originals}
     if phase == "observation":
-        bundle["targets"] = handoff.tally_targets(packets["investigation"])
+        bundle.update(handoff.tally_request(packets["investigation"]))
         bundle["role"] = handoff.measurement_role("tally")
         bundle["originals"] = handoff.blind_sources(originals, packets["investigation"])
     else:

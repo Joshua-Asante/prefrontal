@@ -1062,3 +1062,132 @@ def test_gate_overrun_carries_spent_return(tmp_path, inputs):
         send(child, "notice", back)
     back["inspected_ranges"] = ["batch.log:3-9"]
     assert send(child, "notice", back)["verdict"] == "DISMISS"
+
+
+@pytest.mark.parametrize("rule", [
+    "Pass if events >= 2, otherwise fail",
+    "Pass at 2-8 events, fail at 0-1, uncertain on incomplete or conflicting data.",
+])
+def test_required_metric_is_checked_before_recording_or_revealing_e(tmp_path, inputs, rule):
+    inputs["plan"]["decision_rule"] = rule
+    until(tmp_path, inputs, "observation")
+    # The real log has one timeout. The fixture reader calls it timeouts.
+    # Two agreeing readers with the wrong key cannot freeze that mismatch.
+    with pytest.raises(ValueError, match="wrong decision metric"):
+        send(tmp_path, "observation", inputs["observation"])
+    assert not (tmp_path / "tally1.json").exists()
+    assert not (tmp_path / "F1.json").exists()
+    expected = dict(measurement_status="MEASURED", observed={"events": 1},
+                    denominator=8, checked_ranges=["batch18.log:1-11"])
+    with pytest.raises(ValueError, match="independent recount"):
+        send(tmp_path, "tally", expected)
+    assert not (tmp_path / "tally1.json").exists()
+    calls = []
+
+    def reader(targets, sources, *, metric):
+        calls.append(metric)
+        tally = count_batch(targets, sources)
+        return dict(tally, observed={metric: tally["observed"]["timeouts"]})
+
+    originals = {"batch18.log": HERE / "batch18.log", "census.txt": HERE / "census.txt"}
+    record(tmp_path, "tally", json.dumps(expected), sources=originals, recount=reader)
+    assert calls == ["events"]
+    f = send(tmp_path, "observation", dict(inputs["observation"], observed=expected["observed"]))
+    assert f["blind_tally"] == expected and f["status"] == "VALID"
+    assert not (tmp_path / "E2.json").exists()
+
+
+@pytest.mark.parametrize("rule,passes", [
+    ("Pass if timeouts >= 1, otherwise fail.", True),
+    ("Pass if timeouts >= 1.01, otherwise fail", False),
+    ("Pass at 1-8 timeouts, fail at 0-0, uncertain on incomplete or conflicting data", True),
+    ("Pass at 2-8 timeouts, fail at 0-1, uncertain on incomplete or conflicting data.", False),
+    ("census.txt:1 positive means YES, zero means NO, missing means UNKNOWN", True),
+])
+def test_logical_direction_is_derived_from_tally_on_both_attempts(tmp_path, inputs, rule, passes):
+    plan = inputs["plan"]
+    plan.update(decision_rule=rule, responses={"pass": "YES", "fail": "NO", "uncertain": "UNKNOWN"})
+    inputs["observation"]["comparison"] = "YES" if passes else "NO"
+    update = "Batch 18 had one timeout."
+    inputs["reflection"]["proposed_update"] = inputs["integrate"]["bounded_update"] = update
+    until(tmp_path, inputs, "reflection")
+    good, bad = ("SUPPORTED_IN_SCOPE", "FALSIFIED_IN_SCOPE")
+    if not passes:
+        good, bad = bad, good
+    for attempt in (1, 2):
+        with pytest.raises(ValueError, match="logical prediction"):
+            send(tmp_path, "reflection", dict(inputs["reflection"], finding=bad))
+        assert not (tmp_path / f"G{attempt}.json").exists()
+        g = send(tmp_path, "reflection", dict(inputs["reflection"], finding=good,
+                                               basis=f"batch18.log:3, reading {attempt}"))
+        assert g["finding"] == good and "comparison" not in g
+        if attempt == 1:
+            send(tmp_path, "integrate", RETURN)
+    assert send(tmp_path, "integrate", inputs["integrate"])["recommendation_only"]
+
+
+def test_logical_check_leaves_statistical_interpretation_to_review(tmp_path, inputs):
+    inputs["plan"].update(under_claim={"pass": .8, "fail": .1, "uncertain": .1},
+                          under_rival={"pass": .05, "fail": .85, "uncertain": .1},
+                          error_limits={"false_pass": .05, "false_fail": .1})
+    until(tmp_path, inputs, "reflection")
+    # A probabilistic comparison is not a logical implication. H must still review G.
+    g = send(tmp_path, "reflection", dict(inputs["reflection"], finding="SUPPORTED_IN_SCOPE"))
+    assert g["finding"] == "SUPPORTED_IN_SCOPE"
+    assert send(tmp_path, "integrate", RETURN) == RETURN
+
+
+def test_existing_mismeasured_key_cannot_be_reclassified_as_invalid(tmp_path, inputs):
+    inputs["plan"]["decision_rule"] = "Pass if events >= 2, otherwise fail"
+    until(tmp_path, inputs, "observation")
+    # Simulate a tally saved before this check was introduced.
+    old = count_batch(["batch18.log:1-11"], {"batch18.log": HERE / "batch18.log"})
+    (tmp_path / "tally1.json").write_text(json.dumps(old))
+    with pytest.raises(ValueError, match="wrong decision metric"):
+        send(tmp_path, "observation", dict(inputs["observation"], status="INVALID",
+                                          comparison="Leave unclassified."))
+    assert not (tmp_path / "F1.json").exists()
+
+
+def test_scripted_dispatch_gives_both_readers_only_the_public_request(tmp_path, inputs, monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPT.parent))
+    import channel
+    until(tmp_path, inputs, "observation")
+    originals = {name: (HERE / name).read_text() for name in ("batch.log", "batch18.log", "census.txt")}
+    tally = count_batch(["batch18.log:1-11"], {"batch18.log": HERE / "batch18.log"})
+    reads = []
+
+    def reader(targets, raw, *, metric):
+        assert set(raw) == {"batch18.log", "census.txt"}
+        reads.append((targets, metric))
+        return tally
+
+    def worker(program, bundle, log, begin, on_tally, on_reply, *, timeout):
+        assert set(bundle) == {"role", "originals", "targets", "metric"}
+        assert set(bundle["originals"]) == {"batch18.log", "census.txt"}
+        assert bundle["metric"] == "timeouts" and bundle["targets"] == tally["checked_ranges"]
+        assert inputs["plan"]["decision_rule"] not in json.dumps(bundle)
+        followup = on_tally(json.dumps(tally).encode())
+        assert reads == [(bundle["targets"], bundle["metric"])]
+        assert followup["tally"] == tally and set(followup["packets"]) == {"investigation"}
+        return on_reply(json.dumps(inputs["observation"]).encode(), 1)
+
+    monkeypatch.setattr(channel, "isolated", worker)
+    f = channel.dispatch(tmp_path, {"observation": "fixture"}, originals, {"observation": list(originals)},
+                         lambda _: None, recount=reader)
+    assert f["blind_tally"] == tally
+
+
+def test_failed_private_reader_is_not_retried(tmp_path, inputs):
+    until(tmp_path, inputs, "observation")
+    calls = []
+
+    def reader(targets, sources, *, metric):
+        calls.append(metric)
+        raise TypeError("private count failed")
+
+    sources = {"batch18.log": HERE / "batch18.log"}
+    reading = count_batch(["batch18.log:1-11"], sources)
+    with pytest.raises(TypeError, match="private count failed"):
+        record(tmp_path, "tally", json.dumps(reading), sources=sources, recount=reader)
+    assert calls == ["timeouts"] and not (tmp_path / "tally1.json").exists()

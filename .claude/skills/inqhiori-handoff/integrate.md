@@ -15,7 +15,10 @@ case, plan, source, clearance, authorization and first access in order.
 Withheld results support only a documented stop. Stop on a discrepancy.
 Reopen every citation, full results or stop record, discovery evidence and
 terms. Verify deciding events did not inform the claim, even through copies.
-Apply the fixed rule yourself. Check both accounts, scope, precision,
+Apply the fixed rule yourself. On a valid logical test, reject support on
+a fail or falsification on a pass. The helper checks that direction again
+before integration. Independently judge the wording of the proposal and
+the strength of statistical evidence. Check both accounts, scope, precision,
 denominator, Gate exclusions, deviations, side effects, official ruling,
 dependencies and limits. A failed forecast alone cannot prove its rival.
 Compare `maker_execution` with `test_status`. Check any override against

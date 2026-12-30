@@ -22,6 +22,7 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| Bind measured keys before disclosure and check logical findings against the tally. | "Agreed. Fix both findings, preserve all four Maker–Checker boundaries, expand and rerun the regression tests, then update PR #137 and request fresh independent Codex and Claude reviews on the same head." | `docs/methods/README.md` (Blind measurement and logical findings) | — |
 | Correct bounded Observation comparisons and Notice coordinates. | "Agreed. Fix both open Codex findings, preserve all four Maker–Checker boundaries, rerun regression tests and the 24 exposed cases on the same 4B model, compare results, then update PR #137 and request fresh Claude and Gemini reviews." | `docs/methods/README.md` (Bounded evidence windows) | — |
 | Implement the four review corrections and compare the same 4B Checker. | "Agreed. Implement the four fixes in priority order, preserve all four Maker–Checker boundaries, rerun regression tests and the 24 exposed cases on the same 4B model, compare results, then update PR #137 and request fresh Claude and Gemini reviews." | `docs/methods/README.md` (PR 137 review corrections) | — |
 

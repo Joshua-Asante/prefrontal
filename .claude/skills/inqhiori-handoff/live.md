@@ -156,14 +156,22 @@ service.serve(accepted_socket, (supervisor_pid, supervisor_uid))
   proceeds under the ordinary one-return limit.
 - `recount(targets, originals)` is mandatory for a reserved test. Use a
   separate reader of the registered terms and the released run or stop
-  originals. Return the four [Observation fields](observation.md) from
-  those records alone. The reader gets no E, discovery history, answer key
+  originals. For a reader serving multiple rules declare
+  `recount(targets, originals, *, metric=None)`. The custodian supplies
+  this keyword-only argument for a named threshold or census. The worker
+  gets the identical key. Existing two-argument readers must already
+  produce the registered name. Return the four [Observation fields](observation.md)
+  from the originals alone. A measured count without the exact key fails
+  before delivery of E, even if both readers use the same alias.
+  Preserve the fields for stops, missing measurements and conflicts. The reader gets no E, discovery history, answer key
   or worker reply. Refuse incomplete provenance or a stop contradicted by
   results. The custodian records the reference privately before the worker
   reads any original. A match releases a receipt to the supervisor only
   after a positive screen. The worker gets its own answer and E. Missing
   readers, unsupported counts or changed copies stop delivery. Reconcile
-  count, session, timestamps, stored tally and follow-up on recovery.
+  request, count, session, timestamps, stored tally and follow-up on recovery.
+  A named-rule archive without the recorded metric cannot demonstrate
+  the blind request. Keep older runs as historical evidence.
 - `screen(phase, packet, originals)` returns a boolean `accept` and a brief
   `reason` in a dictionary. Check the actual submission against the approved
   originals and scope, including free text, corrections, evidence and blind

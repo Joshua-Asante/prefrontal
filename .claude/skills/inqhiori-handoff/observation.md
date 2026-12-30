@@ -2,8 +2,13 @@
 
 ## First pass · tally before E
 
-Use only this role, the raw originals, and `targets`, the supervisor's ordered
-list of registered run or stop locations. Inspect each full target and terms.
+Use this role, the raw originals, ordered `targets` and, when supplied,
+the registered `metric` name. Inspect each full target and the terms.
+For a named rule, include the exact case-sensitive key in `observed` on a
+`MEASURED` reading. In the job form, `retry_value` maps to `retries`.
+An unnamed rule takes one measured value. Never guess which alias to use,
+rename a submitted measurement or mark a run invalid to resolve a naming error.
+Keep the affected-unit or stop fields for missing, conflicting or absent runs.
 Count distinct units in the targets only. Exclude discovery records and
 duplicate copies. Count a listed unit once even if its value is absent or
 disputed. Copy targets in order. In a bounded reading form, first
