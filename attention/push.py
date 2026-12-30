@@ -247,45 +247,65 @@ def _ended_at(beliefs: dict[str, model.Belief], name: str) -> int:
     return last
 
 
-def _last_work(state: stale.State, branch: str) -> dict[str, int]:
-    """By run with work on ``branch``, the seq a checked push must come after to cover it.
+@dataclass(frozen=True)
+class _BranchWork:
+    since: int  # A checked push must come after this sequence number.
+    through: int  # Last commit that could carry this work.
+    ambiguous: bool
 
-    Its work is every commit the session made from when it was shown the decisions until it
-    recorded a later run, and the first after that, which can carry what was left uncommitted. A
-    push checked since that later run covers both: the commits after it need no second check.
+
+def _last_work(state: stale.State, branch: str) -> dict[str, _BranchWork]:
+    """Find each run's work, including a first commit carrying work past the next setup.
+
+    If a possible first commit could belong to another branch, keep looking through the
+    first certain one. A push checked since that later setup still covers both runs.
     """
-    made: dict[str, list[int]] = defaultdict(list)
+    known: dict[str, list[int]] = defaultdict(list)
+    possible: dict[str, list[int]] = defaultdict(list)
     for work in state.work:
-        if work.branch == branch:
-            made[work.session].append(work.seq)
-    until: dict[str, float] = {}  # by session, when it first recorded a run later than this one
+        if work.other_branch is None:
+            if work.branch == branch:
+                known[work.session].append(work.seq)
+        elif branch in (work.branch, work.other_branch):
+            possible[work.session].append(work.seq)
+    until: dict[str, float] = {}
     last = {}
     for shown in reversed(state.shown.values()):
-        seqs, end = made[shown.session], until.get(shown.session, inf)
-        if seqs and (seq := seqs[min(bisect_left(seqs, end), len(seqs) - 1)]) > shown.seq:
-            last[shown.run] = int(min(seq, end))
+        session = shown.session
+        seqs, uncertain = known[session], possible[session]
+        end = until.get(session, inf)
+        first = bisect_left(seqs, end)
+        limit = seqs[first] if first < len(seqs) else inf
+        count = bisect_left(uncertain, limit)
+        maybe = uncertain[count - 1] if count else 0
+        certain = seqs[min(first, len(seqs) - 1)] if seqs else 0
+        through = max(certain, maybe)
+        if through > shown.seq:
+            last[shown.run] = _BranchWork(int(min(through, end)), through, maybe > shown.seq)
         if shown.run in state.runs:
-            until[shown.session] = min(end, state.runs[shown.run].setup_seq)
+            until[session] = min(end, state.runs[shown.run].setup_seq)
     return last
 
 
-def _earlier_work(state: stale.State, premise: str, successor: str, runs: list[str],
-                  last_work: dict[str, int], branch: str) -> str:
-    """What a passing example does not show: the work built on ``premise`` may still be wrong."""
-    named = []
+def _work_description(state: stale.State, branch: str, runs: list[str],
+                      work: dict[str, _BranchWork], *, commits: bool) -> str:
+    """Name the work without treating an old display label as proof of its branch."""
+    if not commits and not any(work[run].ambiguous for run in runs):
+        return "this branch holds work by " + ", ".join(runs)
+    labels = set()
+    names = []
     for run in runs:
         shown = state.shown[run]
-        made = [work for work in state.work if work.session == shown.session
-                and work.branch == branch and work.seq > shown.seq]
-        # With the first commit at or after that point: it can carry what was left uncommitted.
-        end = next(work.seq for work in made if work.seq >= last_work[run])
-        commits = dict.fromkeys(work.commit[:12] for work in made if work.seq <= end)
-        named.append(f"{run} (commits {', '.join(commits)})")
-    return (f"passing {successor!r}'s examples does not show that earlier work still holds: this "
-            f"branch holds work by {'; '.join(named)} that relied on {premise!r}, or was shown it "
-            f"and did not say. It has ended, and {successor!r} stands now: "
-            f"\"{state.beliefs[successor].claim}\" Check that work against it, and fix what "
-            f"disagrees before you push")
+        rows = [w for w in state.work if w.session == shown.session
+                and branch in (w.branch, w.other_branch) and shown.seq < w.seq <= work[run].through]
+        labels.update(w.branch for w in rows if w.other_branch is not None)
+        ids = dict.fromkeys(w.commit[:12] for w in rows)
+        names.append(f"{run} (commits {', '.join(ids)})")
+    if labels:
+        return (f"older branch labels are ambiguous ({', '.join(map(repr, sorted(labels)))}). "
+                f"Check the original refs before editing. This branch may hold work by "
+                f"{'; '.join(names)}")
+    return "this branch holds work by " + "; ".join(names)
 
 
 def refusals(entries: list[dict], session: str, branch: str, head: str,
@@ -325,27 +345,38 @@ def refusals(entries: list[dict], session: str, branch: str, head: str,
         for premise in earlier.decisions if recorded is None else recorded.premises:
             if beliefs[premise].status != model.STANDING:
                 ended.append((premise, earlier.run,
-                              max(last_work[earlier.run], _ended_at(beliefs, premise))))
-    checks = {check.commit: check.seq for check in state.checks if check.branch == branch}
-    checked = (max((checks[commit] for commit in contained(set(checks))), default=0)
-               if ended and checks else 0)
+                              max(last_work[earlier.run].since, _ended_at(beliefs, premise))))
+    checks = [check for check in state.checks if check.covers(branch)]
+    checked = exact = 0
+    if ended and checks:
+        included = contained({check.commit for check in checks})
+        for check in checks:
+            if check.commit in included:
+                checked = check.seq
+                if check.branch_ref is not None:
+                    exact = check.seq
     needed: dict[str, list[str]] = {}
     earlier_work: dict[str, list[str]] = {}  # by example, what its pass leaves open
     for premise, run, since in ended:
-        if checked <= since:
+        if (exact if last_work[run].ambiguous else checked) <= since:
             needed.setdefault(premise, []).append(run)
     for premise, held in needed.items():
         successor = stale.successor_of(beliefs, premise)
         linked = stale.results_at(state, successor, head) if successor else {}
         if linked:
             results.update(linked)
+            work = _work_description(state, branch, held, last_work, commits=True)
+            note = (f"passing {successor!r}'s examples does not show that earlier work still holds: "
+                    f"{work} that relied on {premise!r}, or was shown it and did not say. It has "
+                    f"ended, and {successor!r} stands now: \"{beliefs[successor].claim}\" Check that "
+                    f"work against it, and fix what disagrees before you push")
             for name in linked:
-                earlier_work.setdefault(name, []).append(
-                    _earlier_work(state, premise, successor, held, last_work, branch))
+                earlier_work.setdefault(name, []).append(note)
         elif (premise, successor, head) not in state.reassessed:
             instead = f"now {successor!r}" if successor else "with nothing in its place"
+            work = _work_description(state, branch, held, last_work, commits=False)
             reasons.append(
-                f"this branch holds work by {', '.join(held)} that relied on {premise!r}, or "
+                f"{work} that relied on {premise!r}, or "
                 f"was shown it and did not say. It has ended ({instead}), and no example tests the "
                 f"change. Check that work against what stands now and fix it, then record it for "
                 f"this commit: `{command} reassess "

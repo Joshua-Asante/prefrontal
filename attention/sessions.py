@@ -60,7 +60,7 @@ def show(repo: Path, session: str, *, fresh: bool = False) -> stale.Shown:
             return last
     number = sum(item.session == session for item in stale.shown(entries)) + 1
     body = {"run": f"{session}:{number}", "session": session,
-            "branch": place.branch(repo) or "(detached)",
+            **stale.branch_fields(place.branch(repo) or "(detached)"),
             "commit": place.git(repo, "rev-parse", "--verify", "HEAD^{commit}"),
             "decisions": list(stale.standing_ids(entries))}
     stale.check_next(entries, stale.DECISIONS_SHOWN, body)
