@@ -10,7 +10,8 @@ import re
 import time
 
 from custody import Journal, Link, REVIEWS, _peer, _receive, _send, _sync, check_forwarded_tally, reconcile
-from handoff import require, scope, same_record as _same, tally_shape, tally_packet
+from handoff import require, scope, same_record as _same, tally_shape, tally_packet, unique_keys
+from layouts import fits_review
 
 
 def _private(root):
@@ -290,10 +291,11 @@ def _recounts(records, audit):
                 require(event["session"] == sid, "wrong count session")
                 sid = None
     require(not indexed and sid is None, "unmatched recount")
+    return docs
 
 
 def _reviews(records, audit):
-    _recounts(records, audit)
+    docs = _recounts(records, audit)
     # Only the pre-committed, private reference is compared with the raw
     # model output. A second return may be capped later by the clerk.
     indexed = {}
@@ -304,6 +306,7 @@ def _reviews(records, audit):
             require(key not in indexed, "duplicate review")
             indexed[key] = row
     sessions = {}
+    manifest = next((r["data"]["manifest"] for r in audit if r["kind"] == "policy"), {})
     for row in records:
         if row["kind"] != "event":
             continue
@@ -321,7 +324,14 @@ def _reviews(records, audit):
                                           ("assessment", "comparison", "screen")]
         require(assessment["monotonic_ns"] < row["monotonic_ns"] <
                 comparison["monotonic_ns"] < screen["monotonic_ns"], "late assessment")
-        verdict = json.loads(event["output"])["review" if phase == "plan-check" else "verdict"]
+        packet = json.loads(event["output"], object_pairs_hook=unique_keys)
+        if screen["data"]["accept"] is True and phase in ("notice", "observation"):
+            require("forms" in manifest, "missing review registration")
+            form = manifest["forms"].get(phase, {})
+            windows = [item["pointer"] for item in manifest.get("discovery", [])]
+            e = docs.get(f"E{sessions[sid]['attempt']}.json") if phase == "observation" else None
+            require(fits_review(phase, form, packet, windows, e), "accepted reply outside registered form")
+        verdict = packet["review" if phase == "plan-check" else "verdict"]
         match = assessment["data"]["expected"] == verdict
         require(all(r["data"]["phase"] == phase for r in (assessment, comparison, screen))
                 and comparison["data"]["actual"] == verdict and comparison["data"]["matches"] is match

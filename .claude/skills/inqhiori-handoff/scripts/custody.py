@@ -13,6 +13,7 @@ import time
 from datetime import datetime, timezone
 
 import handoff
+import layouts
 from handoff import require
 
 LIMIT = 2 ** 20
@@ -373,7 +374,12 @@ class Custodian:
             require(self.grant["session"] == event["session"] and self.read is not None, "no matching read")
             phase = "tally" if event["stage"] == "tally" else self.grant["phase"]
             packet = json.loads(event["output"], object_pairs_hook=handoff.unique_keys)
-            decision = self.screen(phase, copy.deepcopy(packet), self.read.copy())
+            form = self.manifest["forms"].get(phase, {})
+            investigation = self.docs.get(f"E{self.grant['attempt']}.json") if phase == "observation" else None
+            if layouts.fits_review(phase, form, packet, self.grant["windows"], investigation):
+                decision = self.screen(phase, copy.deepcopy(packet), self.read.copy())
+            else:
+                decision = dict(accept=False, reason="reply outside the registered review form")
             handoff.fields(decision, ("reason",), ("accept",))
             if phase == "tally":
                 require(self.grant["phase"] == "observation" and self.reference is not None

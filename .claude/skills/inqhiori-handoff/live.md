@@ -245,8 +245,9 @@ the approved discovery interval. Fixed row pointers in a template start
 at one. The controller binds them to the original line numbers on an
 offset grant and tells the Checker the actual interval. For example,
 `past.log:2-3` supplies two rows numbered 2 and 3. The leading blank
-preserves coordinates and never enters the census. Keep any genuine
-blanks inside the grant. Decline an unsupported format before launch.
+preserves coordinates and never enters the census. A citation slot ending
+in `:{digit}` widens to `:{line}` if the grant reaches line 10, even
+when it starts at 1. Keep any genuine blanks inside the grant. Decline an unsupported format before launch.
 When replaying a bounded grant, pass the approved window to the helper
 as `windows=[source.pointer]`. Never take the bounds from the reply.
 
@@ -310,7 +311,18 @@ field or quote. A keyword in shared text earns no credit. Include
 `measurement_status` in every blind tally and check it against the targets
 before E. Older three-field tallies must stay in their historical archives.
 
+Custody checks a bounded Notice or Observation reply against the registered
+fields and slots before passing it to the screen. Archive recovery repeats
+this check for accepted replies. An unrestricted packet cannot replace a
+bounded reading. The independent judge and screen still decide which
+records count, which quotes are decisive and what constitutes a conflict.
+Recompile the registered forms before starting a new case. An older
+bounded archive without the original layouts cannot establish a match.
+
 Run `layouts.preflight(forms, examples, accepts)` outside role containers.
+For a bounded Notice grant, add `windows=[source.pointer]` using the
+approved coordinates, including for a narrower Gate restart. Preflight
+and dispatch then bind the same row numbers and citation slots.
 Supply open (phase, packet, expected acceptance) triples, an independent
 source screen and the real packet validator. Include an accepted example
 of every disposition and incorrect evidence with the same decision.

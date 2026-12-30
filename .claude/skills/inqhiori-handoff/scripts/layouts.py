@@ -5,7 +5,7 @@ import json
 import re
 
 import channel
-from handoff import require, fields
+from handoff import require, fields, span, tally_targets
 
 # Only layout, registered constants and finite field domains are supplied.
 # In a formatted string use {digit}, {letter}, {words} or {a|b} for a slot.
@@ -185,7 +185,7 @@ def _comparison_grammar(rows, execution):
 
 
 def _fits(layout, value):
-    """Mirror the finite slots used in the grammar for open example checks."""
+    """Check parsed values against the same finite slots used for generation."""
     if isinstance(layout, dict):
         return (type(value) is dict and layout.keys() == value.keys()
                 and all(_fits(v, value[k]) for k, v in layout.items()))
@@ -216,13 +216,17 @@ def _fits(layout, value):
                                      for i, v in enumerate(parts)), value))
 
 
-def preflight(forms, examples, accepts):
+def preflight(forms, examples, accepts, *, windows=None):
     """Check positive and negative controls offline. Keep examples outside the worker.
 
     Each example is (phase, packet, expected_acceptance). The trusted caller
     supplies an independent screen and validates the packet in its case.
+    Supply the supervisor's Notice grant for original-coordinate examples.
     """
-    compile_forms(forms)
+    registered = compile_forms(forms)
+    notice = registered.get("notice", {})
+    if windows is not None and "lengths" in notice:
+        forms = dict(forms, notice=dict(forms["notice"], layouts=notice_rows(notice, windows)))
     covered = set()
     routes = set()
     required = {(phase, choice) for phase, form in forms.items() if phase in REVIEW
@@ -242,9 +246,13 @@ def preflight(forms, examples, accepts):
             "include accepted and rejected controls for each form")
 
 
-def shifted_notice_grammar(layouts, source, first):
-    """Bind only public row coordinates. Keep all content and decisions open."""
-    variants = copy.deepcopy(layouts)
+def notice_rows(form, windows):
+    """Bind one public grant for preflight, dispatch, custody and archive replay."""
+    require(windows and len(windows) == 1, "one discovery window required")
+    source, first, last = span(next(iter(windows)))
+    require("notice_layouts" in form, "missing Notice registration")
+    variants = copy.deepcopy(form["notice_layouts"].get(str(last - first + 1)))
+    require(variants, "measurement outside the registered form")
     for layout in variants:
         for offset, row in enumerate(layout["window_rows"]):
             pointer = row["source_pointer"]
@@ -254,9 +262,30 @@ def shifted_notice_grammar(layouts, source, first):
             row["source_pointer"] = shifted
         for check in layout["citation_checks"]:
             pointer = check["source_pointer"]
-            if pointer.endswith(":{digit}") and first + len(layout["window_rows"]) - 1 >= 10:
+            if pointer.endswith(":{digit}") and last >= 10:
                 check["source_pointer"] = pointer.removesuffix("{digit}") + "{line}"
-    return "root ::= " + " | ".join(map(compile_value, variants))
+    return variants
+
+
+def fits_review(phase, form, packet, windows, investigation=None):
+    """Use the registered layout, never the reply, to select the bounded route."""
+    if phase == "notice" and "lengths" in form:
+        rows = notice_rows(form, windows)
+    elif phase == "observation" and form:
+        require("comparison_layouts" in form and investigation, "missing comparison registration")
+        targets = tally_targets(investigation)
+        require(len(targets) == 1, "one bounded comparison target required")
+        name, first, last = span(targets[0])
+        checks = packet.get("evidence_checks") if isinstance(packet, dict) else None
+        if not isinstance(checks, list) or len(checks) != last - first + 1:
+            return False
+        if any(not isinstance(item, dict) or item.get("source_pointer") != f"{name}:{i}"
+               for i, item in enumerate(checks, first)):
+            return False
+        rows = (row for row in form["comparison_layouts"] if applicable(row, investigation["execution"]))
+    else:
+        return True
+    return any(_fits(row, packet) for row in rows)
 
 
 def compile_forms(forms):
@@ -331,6 +360,9 @@ def compile_forms(forms):
                     " For an uncited line use null for maker_quote. Choose CONTEXT only for ordinary "
                     "background. Mark a missing decisive quote OMISSION. Check every line against the "
                     "original. Require a matching decisive quote and both sides of any conflict.")
+            # Private structural checks stay with the custodian. Only the selected
+            # grammar and instructions go to the model after the blind tally.
+            result[phase]["comparison_layouts"] = copy.deepcopy(layouts)
             result[phase]["grammar"] = _comparison_grammar(layouts, "COMPLETE")
             result[phase]["invalid_grammar"] = _comparison_grammar(layouts, "INVALID")
         if "ballot" in spec:

@@ -407,3 +407,54 @@ def test_custodian_chooses_notice_form_from_approved_window(api, policy):
         c.event(dict(event="dispatch", phase="notice", bundle=wrong))
     c.event(dict(event="dispatch", phase="notice", bundle=bundle))
     assert c.expected == "PASS_TO_GATE"
+
+
+@pytest.mark.parametrize("phase", ["notice", "observation"])
+def test_registered_review_shape_required_even_with_matching_vote(api, policy, phase, monkeypatch):
+    import vault
+    monkeypatch.syspath_prepend(str(Path(__file__).parent / "qualification"))
+    import forms
+    spec = forms.formats()[phase]
+    if phase == "notice":
+        src = api.Source("past.log", "fixed", "a\nb")
+        policy.update(discovery=[src], identities={src.pointer: "first", "z:1-1": "next", "t:1-1": "terms"},
+                      judge=lambda *_: dict(expected="PASS_TO_GATE", basis="both rows"))
+        policy["forms"] = api.layouts.compile_forms({phase: spec})
+        c = api.custody.Custodian(**policy)
+        def event(kind, **values):
+            row = dict(event=kind, **values)
+            c.archive.append("event", event=row)
+            c.event(row)
+        scope = dict(case="slot", session="independent", phase=phase, attempt=1, executor="model",
+                     fresh=True, windows={src.pointer: src.version})
+        event("granted", session="independent", scope=scope)
+        originals = {src.name: src.view()}
+        form = api.handoff.measurement_form(policy["forms"][phase], originals, windows=scope["windows"])
+        event("dispatch", phase=phase, bundle=dict(role=api.handoff.measurement_role(phase), packets={}, form=form))
+        event("read_allowed", session="independent", originals=originals)
+        reply = dict(verdict="PASS_TO_GATE", verified_instances=[], base_rate_note="2 of 2")
+    else:
+        policy["forms"] = api.layouts.compile_forms({phase: spec})
+        c, event, document, bundle, originals = count_session(api, policy)
+        e = c.docs["E1.json"]
+        event("dispatch", phase=phase, bundle=bundle)
+        event("read_allowed", session="independent", originals=api.handoff.blind_sources(originals, e))
+        t = dict(measurement_status="MEASURED", observed={"retries": 7}, denominator=1, checked_ranges=["z:1-1"])
+        event("generated", session="independent", output=json.dumps(t), tokens=15, stage="tally")
+        document("tally1.json", t)
+        form = api.handoff.comparison_form(policy["forms"][phase], e)
+        event("tally_recorded", followup=dict(form=form, packets={"investigation": e}, tally=t,
+                                              originals=originals, role=api.handoff.measurement_role(phase)))
+        event("packet_loaded")
+        reply = dict(verdict="PASS_TO_REFLECTION", status="VALID", evidence=e["evidence"])
+    with pytest.raises(ValueError, match="screening stopped"):
+        event("generated", session="independent", output=json.dumps(reply), tokens=24, stage="packet")
+    assert (phase, 1) not in c.screened
+    event("revoked", session="independent")
+    read = api.custody.Journal.read
+    records, audit = read(c.archive.directory), read(c.audit.directory)
+    assert audit[-2]["data"]["matches"] and audit[-1]["data"]["accept"] is False
+    vault._reviews(records, audit)
+    audit[-1]["data"]["accept"] = True
+    with pytest.raises(ValueError, match="accepted reply outside registered form"):
+        vault._reviews(records, audit)

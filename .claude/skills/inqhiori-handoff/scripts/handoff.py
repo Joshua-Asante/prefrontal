@@ -191,9 +191,10 @@ def measurement_form(form, originals, targets=None, *, windows=None):
         size = hi - lo + 1
     require(str(size) in form["lengths"], "measurement outside the registered form")
     grammar = form["lengths"][str(size)]
-    if targets is None and first > 1 and "notice_layouts" in form:
-        from layouts import shifted_notice_grammar
-        grammar = shifted_notice_grammar(form["notice_layouts"][str(size)], name, first)
+    if targets is None and "notice_layouts" in form:
+        from layouts import compile_value, notice_rows
+        rows = notice_rows(form, [f"{name}:{first}-{first + size - 1}"])
+        grammar = "root ::= " + " | ".join(map(compile_value, rows))
     return dict(instruction=instruction, grammar=grammar)
 
 
@@ -247,11 +248,8 @@ def comparison_form(form, investigation):
     """Select from the registered forms only after a matched tally unlocks E."""
     if not form or "invalid_grammar" not in form:
         return form
-    result = form.copy()
-    invalid = result.pop("invalid_grammar")
-    if investigation["execution"] == "INVALID":
-        result["grammar"] = invalid
-    return result
+    key = "invalid_grammar" if investigation["execution"] == "INVALID" else "grammar"
+    return dict(instruction=form["instruction"], grammar=form[key])
 
 
 def compare_records(p, investigation, tally, sources):

@@ -872,3 +872,60 @@ def test_incompatible_extent_stops_before_worker_setup(controls_api, tmp_path, m
         live.Controller(tmp_path, lambda _: None, discovery=[live.Source("past.log", "v1", "a\nb")],
                         terms=live.Source("terms.txt", "v1", "rule"), reserved=("new.log:1-4", "v2"),
                         forms={stage: controls_api.forms.formats()[stage]})
+
+
+@pytest.mark.parametrize("first,size", [(4, 2), (9, 2), (1, 10)])
+def test_notice_preflight_uses_same_coordinates_as_dispatch(controls_api, first, size):
+    from copy import deepcopy
+    c = controls_api
+    spec = c.forms.notice()
+    p, _, _ = c.example("notice", c.PASS)
+    spec["layouts"] = [v for v in spec["layouts"] if len(v["window_rows"]) == 2]
+    for variant in spec["layouts"]:
+        variant["window_rows"] = records = list(variant["window_rows"])
+        records.extend(dict(records[0], source_pointer=f"past.log:{i}") for i in range(3, size + 1))
+    last = first + size - 1
+    for i, row in enumerate(p["window_rows"], first):
+        row["source_pointer"] = f"past.log:{i}"
+    p["window_rows"].extend(dict(p["window_rows"][1], source_pointer=f"past.log:{i}")
+                            for i in range(first + 2, last + 1))
+    for n, item in zip((first, last), p["citation_checks"]):
+        item["source_pointer"] = f"past.log:{n}"
+    grant = [f"past.log:{first}-{last}"]
+    examples = [("notice", p, True), ("notice", dict(p, cited_count=1), False)]
+    examples += [("notice", dict(p, verdict=v, disposition_reason="review"), True)
+                 for v in ("RETURN_TO_MAKER", "DISMISS")]
+    original = deepcopy(spec)
+    forms = {"notice": spec}
+    c.layouts.preflight(forms, examples, lambda _, b: b["cited_count"] == 2, windows=grant)
+    registered = c.layouts.compile_forms(forms)["notice"]
+    selected = c.assess.handoff.measurement_form(registered, {"past.log": "a\n" * last}, windows=grant)
+    rows = c.layouts.notice_rows(registered, grant)
+    assert selected["grammar"] == "root ::= " + " | ".join(map(c.layouts.compile_value, rows))
+    assert c.layouts.fits_review("notice", registered, p, grant)
+    assert spec == original
+    wrong = [f"past.log:{first + 1}-{last + 1}"]
+    with pytest.raises(ValueError, match="outside the output format"):
+        c.layouts.preflight(forms, examples, lambda *_: True, windows=wrong)
+
+
+@pytest.mark.parametrize("phase", ["notice", "observation"])
+def test_bounded_replies_cannot_use_projected_fields(controls_api, phase):
+    c = controls_api
+    p, packets, raw = (c.example("notice", c.PASS) if phase == "notice"
+                       else c.example("observation", c.OK, "7"))
+    form = c.layouts.compile_forms(c.forms.formats())[phase]
+    h = c.assess.handoff
+    grant = ["past.log:1-2"]
+    e = packets.get("investigation")
+    if e:
+        packets.update(tally=c.assess.measurement(raw))
+        assert set(h.comparison_form(form, e)) == {"grammar", "instruction"}
+    assert c.layouts.fits_review(phase, form, p, grant, e)
+    projected = h.project_review(phase, p, packets, raw)
+    assert not c.layouts.fits_review(phase, form, projected, grant, e)
+    assert c.layouts.fits_review(phase, {}, projected, grant, e)
+    if e:
+        longer = dict(e, plan=dict(e["plan"], results_pointer="new.log:1-2"))
+        assert not c.layouts.fits_review(phase, form, p, grant, longer)
+        assert not c.layouts.fits_review(phase, form, p, grant, dict(e, execution="INVALID"))
