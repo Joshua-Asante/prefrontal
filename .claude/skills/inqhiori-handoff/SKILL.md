@@ -172,11 +172,16 @@ this continuation. Log the overrun. Stop here if no decision depends
    The helper recomputes the direction of a logical test from its registered
    rule and tally. It rejects reversed support or falsification. The Checker
    judges the evidence, scope and statistical interpretation independently.
-   Keep broken-test records brief. H may accept only the exact proposal, request
-   a correction, recommend iteration, dismiss or close without an update
-   (`RECORD_NULL` or `RECORD_UNRESOLVED`). Record outcomes and any mapped
-   response in Worldview or the project record. Only Joshua promotes beliefs
-   and rules on consequential actions.
+   Keep broken-test records brief. H may recommend only the exact proposal,
+   request a correction, recommend iteration, dismiss or close without an update
+   (`RECORD_NULL` or `RECORD_UNRESOLVED`). A practical null forbids any update.
+   For both update verdicts the helper adds `update_check` to H after submission.
+   It refuses a registered response that contradicts the rule and recorded tally.
+   `MATCHED_RESPONSE` means only that the proposal matched that response.
+   Other wording gets `OPERATOR_REVIEW_REQUIRED`. Present it to Joshua as
+   unchecked. Do not promote the update or start a child from that packet.
+   Record outcomes and any mapped response in Worldview or the project record.
+   Only Joshua promotes beliefs and rules on consequential actions.
 
 ## Supervisor procedure
 
@@ -228,6 +233,9 @@ and automatic limits for unattended work. A broken test cannot answer the
 claim. Keep any official ruling distinct from its evidential support.
 
 For an authorized continuation use one new directory linked to its parent.
+An `INTEGRATE_AND_ITERATE` parent requires `update_check` to be
+`MATCHED_RESPONSE`. Stop for operator review if an older packet lacks it.
+The iteration limits and separate authorization still apply.
 
 ```sh
 python scripts/handoff.py "$child" start --parent "$parent"

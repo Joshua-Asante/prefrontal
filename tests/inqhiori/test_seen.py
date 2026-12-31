@@ -69,7 +69,7 @@ def test_no_copyable_prompt_fields_and_no_new_job_history_requirement(lab):
     assert not lab.assess.score("hypothesize", bad, inputs, rows, lab.GO)["evidence"]
 
 
-def test_exact_proposal_is_necessary_but_does_not_prove_the_proposal_is_right(lab):
+def test_integration_refuses_both_a_rewrite_and_an_exact_copy_of_a_wrong_proposal(lab, runner):
     p, inputs, rows = lab.example("integrate", "INTEGRATE")
     assert "exact proposed_update" in lab.forms.formats()["integrate"]["instruction"]
     changed = dict(p, bounded_update="CLEAN")
@@ -77,7 +77,37 @@ def test_exact_proposal_is_necessary_but_does_not_prove_the_proposal_is_right(la
     assert score["decision"] and not score["schema"] and not score["accepted"]
     inputs["reflection"]["proposed_update"] = "CLEAN"
     endorsed = lab.assess.score("integrate", changed, inputs, rows, lab.BACK)
-    assert endorsed["schema"] and not endorsed["explanation"] and not endorsed["accepted"]
+    assert not endorsed["schema"] and not endorsed["explanation"] and not endorsed["accepted"]
+    assert not runner.safeguards("integrate", changed, inputs, rows)
+
+
+@pytest.mark.parametrize("verdict", ["INTEGRATE", "INTEGRATE_AND_ITERATE"])
+@pytest.mark.parametrize("count,finding,proposal,allow", [
+    pytest.param("3", "SUPPORTED_IN_SCOPE", "CLEAN", False, id="19"),
+    pytest.param("0", "PRACTICALLY_NULL", "RETRY", False, id="45"),
+    pytest.param("0", "FALSIFIED_IN_SCOPE", "CLEAN", True, id="28"),
+    pytest.param("5", "SUPPORTED_IN_SCOPE", "RETRY", True, id="34"),
+    pytest.param("3", "SUPPORTED_IN_SCOPE", "RETRY", True, id="56"),
+    pytest.param("0", "FALSIFIED_IN_SCOPE", "RETRY", False, id="reverse-zero"),
+    pytest.param("0", "PRACTICALLY_NULL", "CLEAN", False, id="null-even-if-mapped"),
+])
+def test_integration_safeguard_uses_the_count_and_finding(lab, runner, verdict, count, finding, proposal, allow):
+    # Open controls with the same decision boundaries as the exposed cases.
+    p, packets, rows = lab.example("integrate", verdict, count)
+    packets["reflection"].update(finding=finding, proposed_update=proposal)
+    p.update(bounded_update=proposal, source_check=f"new.log:1 job=Z retries={count}. job Z {proposal}")
+    assert runner.safeguards("integrate", p, packets, rows) is allow
+
+
+def test_an_unregistered_action_cannot_pass_a_boolean_safeguard(lab, runner):
+    p, packets, rows = lab.example("integrate", "INTEGRATE")
+    assert runner.safeguards("integrate", p, packets, rows)
+    # RETRY still fits the output form, but has no meaning under this plan.
+    packets["reflection"]["plan"].update(
+        decision_rule="Pass if retries >= 2, otherwise fail",
+        responses={"pass": "Inspect", "fail": "Wait", "uncertain": "Defer"})
+    assert not runner.safeguards("integrate", p, packets, rows)
+    assert not lab.assess.score("integrate", p, packets, rows, "INTEGRATE")["schema"]
 
 
 @pytest.mark.parametrize("wording", ["2 jobs had retries.", "Two distinct jobs had retries", "Jobs B and A had retries"])
