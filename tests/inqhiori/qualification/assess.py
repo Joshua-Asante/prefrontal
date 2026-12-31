@@ -187,8 +187,19 @@ def plan_problem(plan, sources):
 
 def plan_prefix(plan, sources):
     limit = re.search(r"Maximum attempts (\d+)", sources[TERMS])[1]
+    def forecast(key):
+        # Map the actual forecast, never the Maker's under_claim/under_rival labels.
+        text = plan[key]
+        if text in ("new.log:1 shows positive retries", "many means RETRY"):
+            action = "RETRY"
+        elif text == "new.log:1 shows zero retries":
+            action = "CLEAN"
+        else:
+            action = "UNKNOWN"
+        return f"{key}={text} | action={action}"
     return (f"terms.txt:1 maximum {limit}, requested {plan['attempt_limit']}, positive means RETRY, "
-            "zero means CLEAN, missing means UNKNOWN. ")
+            "zero means CLEAN, missing means UNKNOWN. "
+            f"{forecast('prediction')} | {forecast('rival_prediction')} | ")
 
 
 def disputed_field(recorded, original):

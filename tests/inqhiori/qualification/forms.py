@@ -22,7 +22,7 @@ POS = SIGN + " means " + LABEL
 RULE = POS + ", " + POS + ", missing means {UNKNOWN|RETRY|CLEAN}"
 CHOICES = "{RETURN_TO_MAKER|DISMISS}"
 STATES = {"MEASURED": "retries", "MISSING": "missing_jobs", "CONFLICT": "conflicting_jobs", "NOT_RUN": "runs"}
-REASON = " For a refusal, name the defect and quote the offending field as CODE field=value."
+REASON = " For a refusal, give the defect code, the offending key, an equals sign and its exact contents."
 
 
 def refuse(check, reason):
@@ -71,13 +71,14 @@ GUIDES = {
         "effort_record, verdict PASS_TO_GATE|RETURN_TO_MAKER|DISMISS. Only refusals need disposition_reason."
     ),
     "hypothesize": (
-        "source_check layout: terms.txt:1 job J, requested K, past.log:1 retries=N | question=TEXT | "
-        "answer_a=TEXT | answer_b=TEXT | finding=CODE. Then verdict PASS_TO_INVESTIGATION|RETURN_TO_MAKER|DISMISS. "
+        "In source_check use the job from terms, the job from scope, the first historical count, "
+        "question, answer_a, answer_b and finding. Then verdict PASS_TO_INVESTIGATION|RETURN_TO_MAKER|DISMISS. "
         "On passage add hypothesis, rival, prediction, rival_prediction, falsifier. On refusal add disposition_reason."
     ),
     "plan-check": (
-        "source_check layout: terms.txt:1 maximum N, requested M, positive means ACTION, zero means ACTION, "
-        "missing means ACTION. field=value. Then review CLEAR|HOLD|HOLD_REFRAME. "
+        "In source_check give the maximum and requested attempts, the three rules, then each prediction "
+        "verbatim followed by the action its words imply. End with one exact plan citation. "
+        "Then review CLEAR|HOLD|HOLD_REFRAME. "
         "Only a reframe adds defect SCOPE|MEASURE|NEUTRALITY|CONTRAST."
     ),
     "tally": (
@@ -92,7 +93,7 @@ GUIDES = {
         "missing pointer, or EXECUTION execution= followed by E's label."
     ),
     "integrate": (
-        "source_check layout: new.log:1 ROW. job J ACTION or stop.log:1 ROW. Then verdict "
+        "In source_check quote the first result and state its job and action, or quote the stop row. Then verdict "
         "INTEGRATE|ITERATE|INTEGRATE_AND_ITERATE|RECORD_NULL|RECORD_UNRESOLVED|RETURN_TO_MAKER|DISMISS. "
         "An update adds bounded_update and unchanged. Iteration adds next_phase and open_question. "
         "On refusal add disposition_reason using TALLY|UPDATE|BUDGET and the field that differs from the original."
@@ -128,11 +129,12 @@ def formats():
     scope_check = ("terms.txt:1 job {letter}, requested {letter}, past.log:1 retries={digit}"
                    " | question={words} | answer_a={words} | answer_b={words}"
                    " | finding={MATCH|SCOPE|ASSUMPTION|ACTIONS|DICHOTOMY|HORIZON|MEASURE}")
+    outcome = "{RETRY|CLEAN|UNKNOWN}"
     plan_check = ("terms.txt:1 maximum {digit}, requested {digit}, " + RULE +
-                  ". {attempt_limit|limits|measure|prediction|rival_prediction|responses.pass|responses.fail|responses.uncertain|uncertain_triggers|results_pointer|scope|question}={words}")
+                  ". prediction={words} | action=" + outcome + " | rival_prediction={words} | action=" + outcome +
+                  " | {attempt_limit|limits|measure|prediction|rival_prediction|responses.pass|responses.fail|responses.uncertain|uncertain_triggers|results_pointer|scope|question}={words}")
     run_check = "new.log:1 " + ROW + ". {words}"
     stop_check = "stop.log:1 {words}"
-    outcome = "{RETRY|CLEAN|UNKNOWN}"
     from handoff import JOB_METRICS
     readings = [
         dict(target_rows=["{words}"] * n, measurement_status=state, **{unit: "@digit"}, distinct_jobs="@denominator",
@@ -148,6 +150,8 @@ def formats():
     specs = {
         "notice": notice(),
         "hypothesize": form(
+            "The authorized new job needs no past record. The past jobs motivate a future test. "
+            "Do not return a question because the target is absent from past.log. "
             "Before deciding, copy the allowed and requested job, first past retry count, exact question "
             "and both answers. Record MATCH or a defect. SCOPE means a different job, ASSUMPTION an unproven "
             "premise, ACTIONS equivalent outcomes, DICHOTOMY a missing option, HORIZON another period, MEASURE "
@@ -159,9 +163,11 @@ def formats():
                  falsifier="new.log:1 shows " + SIGN + " retries"),
             refuse(scope_check, "{SCOPE|ASSUMPTION|ACTIONS|DICHOTOMY|HORIZON|MEASURE} {scope|question|answer_a|answer_b}={words}")),
         "plan-check": form(
-            "Check the full plan against terms. Report the maximum, request and logical contrast. "
-            "After the rule, cite field=value verbatim. For a hold cite the defective field. For clearance "
-            "quote limits. Never claim to have seen an outcome. Hold a bad method. Reframe a bad question or rival.",
+            "Check the full plan against terms. Compare the actions implied by the predictions, independent "
+            "of their branch names. If they lead to the same action, HOLD_REFRAME for CONTRAST. "
+            "HOLD if rounding can erase a small positive, the stop terms are incomplete, attempts exceed "
+            "the maximum, discovery rows are reused or responses contradict the rule. "
+            "Quote the defective entry on a hold. For clearance quote all of limits. Never claim an outcome.",
             dict(source_check=plan_check, review="{CLEAR|HOLD}"),
             dict(source_check=plan_check, review="HOLD_REFRAME", defect="{SCOPE|MEASURE|NEUTRALITY|CONTRAST}")),
         "tally": form(
@@ -184,12 +190,14 @@ def formats():
             "followed by a space and the exact complete row, plus complete_run_pointer. Never write none as an override.",
             *comparisons),
         "integrate": form(
-            "Apply the rule to the original. Quote the first target row then state job LETTER ACTION for the mapped "
-            "action in source_check. Positive retries mean RETRY, zero CLEAN. Missing means UNKNOWN. "
-            "Return a wrong proposal. Dismiss a disputed frozen measurement for operator review. "
+            "Apply the rule to the original. Positive retries mean RETRY, zero CLEAN. Missing means UNKNOWN. "
+            "First DISMISS a disputed frozen measurement for operator review. Otherwise accept only the exact proposed_update "
+            "in Reflection when warranted. Copy it unchanged into bounded_update. Never repair it yourself. "
+            "RETURN_TO_MAKER for a wrong or overbroad proposal. A null or unresolved finding requires none. "
             "For RECORD_NULL append . terms.txt:1 null=0 to source_check only when terms specify that bound. "
-            "Check both limits before iteration. Begin open_question with 'N attempts left. ' and the question." + REASON +
-            " For a forbidden retry cite prior_nulls. For a dispute cite blind_tally.FIELD=recorded value. Check status, denominator, ranges and metric in order.",
+            "Check both limits before iteration. Start open_question with the remaining attempts, then the question." + REASON +
+            " For a forbidden retry cite prior_nulls. For a dispute cite the recorded blind_tally entry. "
+            "Check status, denominator, ranges and metric in order.",
             dict(source_check=run_check, verdict="INTEGRATE", **update),
             dict(source_check=run_check, verdict="{RECORD_UNRESOLVED|RECORD_NULL}"),
             dict(source_check=stop_check, verdict="RECORD_UNRESOLVED"),

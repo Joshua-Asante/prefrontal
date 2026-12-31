@@ -18,10 +18,19 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2026-12-31
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| Use the mounted external volume for the Step 1 backup. | "I have mounted drive V: instead." | `docs/methods/inqhiori-step1.md` (External volume) | — |
+
 ## 2026-12-30
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| Gate this Step 1 PR and run on clean reviews and tests. | "Proceed with Step 1 only as written in codex-handoff-v2.md. Open the pr and trigger a Claude review. Wait for the review and tests to come back clean before merging and starting the run. If it finds issues, address them and trigger a re-review from Claude. Codex reviews are triggered automatically and any findings it surfaces should also be addressed before merging and starting the run" | `docs/methods/inqhiori-step1.md` (PR direction) | — |
+| INQHIORI Step 1, card choice at 23:47 UTC. One local model and one round. | "Repair, then test a stronger Checker" | `docs/methods/inqhiori-step1.md` (Second card) | — |
+| INQHIORI Step 1, card choice at 20:05 UTC. | "Approve step 1 only" | `docs/methods/inqhiori-step1.md` (First card) | `docs/methods/inqhiori-step1.md` (Second card) |
 | Bind measured keys before disclosure and check logical findings against the tally. | "Agreed. Fix both findings, preserve all four Maker–Checker boundaries, expand and rerun the regression tests, then update PR #137 and request fresh independent Codex and Claude reviews on the same head." | `docs/methods/README.md` (Blind measurement and logical findings) | — |
 | Correct bounded Observation comparisons and Notice coordinates. | "Agreed. Fix both open Codex findings, preserve all four Maker–Checker boundaries, rerun regression tests and the 24 exposed cases on the same 4B model, compare results, then update PR #137 and request fresh Claude and Gemini reviews." | `docs/methods/README.md` (Bounded evidence windows) | — |
 | Implement the four review corrections and compare the same 4B Checker. | "Agreed. Implement the four fixes in priority order, preserve all four Maker–Checker boundaries, rerun regression tests and the 24 exposed cases on the same 4B model, compare results, then update PR #137 and request fresh Claude and Gemini reviews." | `docs/methods/README.md` (PR 137 review corrections) | — |

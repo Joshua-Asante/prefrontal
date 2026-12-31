@@ -347,8 +347,9 @@ The optional offline image profile `INQHIORI_PROFILE=compact-q8` uses a
 The worker refuses oversized prompts and incomplete generations. Freeze
 one image for all live roles and test the largest inputs before use.
 The trusted launcher may select `memory_mib=4608` for a larger offline
-model. The default is 2048. Check effective host limits separately from
-Docker settings. A worker cannot select its own resources.
+model or `memory_mib=6656` for the Step 1 local 8B Checker. The default
+is 2048. Check effective host limits separately from Docker settings.
+A worker cannot select its own resources.
 
 For a narrow, independently reviewed comparison, Hypothesize or plan-check
 may add a `ballot` to its layout. Use only if one comparison can decide
