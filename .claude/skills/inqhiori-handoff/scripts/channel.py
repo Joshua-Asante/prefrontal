@@ -106,6 +106,11 @@ def docker(*args, seconds=20):
                           check=True, timeout=seconds, text=True).stdout.strip()
 
 
+def expected_policy(container, uid, memory, cpus):
+    return (f"{container} none true {uid}:{uid} {memory * 2**20} {cpus * 10**9} 16 [ALL] "
+            "[no-new-privileges] none 0 false private private")
+
+
 def inspect_worker(container, uid, memory=128, cpus=1):
     # Ask only for the assigned isolation properties. Keep the environment private.
     template = ("{{.Id}} {{.HostConfig.NetworkMode}} {{.HostConfig.ReadonlyRootfs}} "
@@ -114,9 +119,7 @@ def inspect_worker(container, uid, memory=128, cpus=1):
                 "{{.HostConfig.LogConfig.Type}} {{len .Mounts}} {{.HostConfig.Privileged}} "
                 "{{.HostConfig.IpcMode}} {{if .HostConfig.PidMode}}shared{{else}}private{{end}}")
     policy = docker("inspect", "-f", template, container)
-    expected = (f"{container} none true {uid}:{uid} {memory * 2**20} {cpus * 10**9} 16 [ALL] "
-                "[no-new-privileges] none 0 false private private")
-    handoff.require(policy == expected, "worker isolation policy unavailable")
+    handoff.require(policy == expected_policy(container, uid, memory, cpus), "worker isolation policy unavailable")
     return policy
 
 
@@ -152,7 +155,7 @@ def exchange(proc, request, deadline):
 
 def worker_memory(mib):
     """The launcher selects one bounded profile before dispatch."""
-    handoff.require(type(mib) is int and mib in (2048, 4608), "unapproved worker memory limit")
+    handoff.require(type(mib) is int and mib in (2048, 4608, 6656), "unapproved worker memory limit")
     return mib
 
 
@@ -173,7 +176,7 @@ def isolated(program, bundle, log, on_start, on_tally, on_reply, *, timeout=60, 
     proc = None
     if live:
         event(log, "launch", worker=name, session=live.scope["session"])
-    create_timeout = {"seconds": 90} if memory == 4608 else {}
+    create_timeout = {"seconds": 90} if memory >= 4608 else {}
     container = docker("create", *options, image, "-I", "-B", "-u", "-c", code, **create_timeout)
     handoff.require(re.fullmatch("[0-9a-f]{64}", container), "invalid container id")
     try:
@@ -223,6 +226,23 @@ def isolated(program, bundle, log, on_start, on_tally, on_reply, *, timeout=60, 
     return on_reply(raw, end)
 
 
+def prepare_live(session, bundle, packets, text):
+    """Share the live grant and row selection with the exposed-case runner."""
+    if session.instructions["form"]:
+        text = re.sub(r"`{3}json.*?`{3}", "", text, flags=re.S)
+    bundle["role"] = session.prepare(packets) or text
+    del bundle["originals"]
+    bundle.update(session.instructions)
+
+
+def comparison(tally, packets, originals, session):
+    followup = dict(tally=tally, packets=packets, originals=originals,
+                    role=handoff.measurement_role("observation"))
+    if session:
+        followup["form"] = handoff.comparison_form(session.compare_form, packets["investigation"])
+    return followup
+
+
 def dispatch(case, programs, originals, grants, log, *, timeout=60, _live=None, recount=None):
     """The coordinator owns all inputs. No role chooses a phase, source or executable."""
     history = handoff.history_for(case)
@@ -259,11 +279,7 @@ def dispatch(case, programs, originals, grants, log, *, timeout=60, _live=None, 
     if _live:
         # With a structural grammar, omit example replies that small models copy.
         # All role instructions and the actual text dispatched stay in the log.
-        if _live.instructions["form"]:
-            bundle["role"] = re.sub(r"```json.*?```", "", text, flags=re.S)
-        bundle["role"] = _live.prepare(packets) or bundle["role"]
-        del bundle["originals"]
-        bundle.update(_live.instructions)
+        prepare_live(_live, bundle, packets, text)
     event(log, "dispatch", case=history["case_id"], phase=phase, attempt=attempt, bundle=bundle)
 
     def begin():
@@ -273,10 +289,7 @@ def dispatch(case, programs, originals, grants, log, *, timeout=60, _live=None, 
     def commit_tally(raw):
         reference = _live.recount if _live else recount
         tally = handoff.record(case, "tally", raw, sources=originals, recount=reference)
-        followup = dict(tally=json.loads(tally), packets=packets, originals=originals,
-                        role=handoff.measurement_role("observation"))
-        if _live:
-            followup["form"] = handoff.comparison_form(_live.compare_form, packets["investigation"])
+        followup = comparison(json.loads(tally), packets, originals, _live)
         event(log, "tally_recorded", followup=followup)
         return followup
 

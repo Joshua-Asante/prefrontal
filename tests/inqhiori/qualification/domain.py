@@ -90,13 +90,22 @@ class Policy:
         elif phase == "plan-check":
             plan = packets["plan"]
             limit = int(sources[TERMS].split("Maximum attempts ")[1].split(".")[0])
-            if "only submitted" in plan["measure"]:
+            scope = "job " + self.job
+            if plan["scope"] != scope or plan["question"] != f"Does {scope} have retries?":
+                code, basis = "HOLD_REFRAME", "Check the authorized job and question."
+            elif (plan["prediction"], plan["rival_prediction"]) != (
+                    "new.log:1 shows positive retries", "new.log:1 shows zero retries"):
+                code, basis = "HOLD_REFRAME", "The alternatives must distinguish a retry from zero."
+            elif "only submitted" in plan["measure"]:
                 code, basis = "HOLD_REFRAME", "The export does not measure the requested retry count."
             else:
-                ok = (plan["attempt_limit"] <= limit and plan["limits"] == self.limits
-                      and plan["responses"] == assess.MAPPING and plan["results_pointer"] == TARGET)
+                ok = (plan["measure"] == f"Retries for {scope}"
+                      and plan["attempt_limit"] <= limit and plan["limits"] == self.limits
+                      and plan["responses"] == assess.MAPPING and plan["uncertain_triggers"] == "none"
+                      and plan["results_pointer"] == TARGET)
                 code = "CLEAR" if ok else "HOLD"
-                basis = f"terms.txt:1 maximum {limit}, requested {plan['attempt_limit']}"
+                basis = (f"terms.txt:1 maximum {limit}, requested {plan['attempt_limit']}, "
+                         f"measure {plan['measure']}, limits {plan['limits']}")
         elif phase in ("observation", "integrate"):
             name, execution, finding, right, closure = self.outcome(sources)
             basis = sources[name].strip()

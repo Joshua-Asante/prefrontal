@@ -54,6 +54,8 @@ def main():
                        repeat_penalty=1.0, stop=["<|im_end|>"])
         choice = result["choices"][0]
         if choice["finish_reason"] != "stop":
+            # Preserve partial text for audit. This envelope cannot pass Session.answer.
+            send({"incomplete": choice["text"], "tokens": result["usage"]["completion_tokens"]})
             raise ValueError("incomplete generation")
         return choice["text"], result["usage"]["completion_tokens"]
 
