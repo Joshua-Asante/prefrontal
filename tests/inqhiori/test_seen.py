@@ -501,6 +501,47 @@ def test_same_run_replay_after_disk_round_trip(driver, lab, tmp_path, monkeypatc
         driver.recount(folder, item, set(), "image")
 
 
+@pytest.mark.parametrize("stage", ["tool", "tally", "packet"])
+@pytest.mark.parametrize("wire", [b'{"bad":\n', b'\xff\n', b'{"a":1,"a":2}\n', b'{"output":"{}","tokens":0}\n'])
+def test_malformed_model_line_survives_journal_replay(driver, lab, stage, wire):
+    import json
+    import time
+    role = "observation" if stage == "tally" else "plan-check"
+    _, inputs, rows = lab.example(role, lab.OK if role == "observation" else "HOLD")
+    packets = {k: inputs[k] for k in driver.channel.INPUTS[role]}
+    events = []
+    trial = driver.seen.Trial(role, packets, rows, "image", events.append, time.monotonic_ns() + 10**10)
+    trial.prepare()
+    launch(driver, events.append, trial.session)
+    if stage == "tool":
+        with pytest.raises(driver.seen.Rejected):
+            trial.session.read(wire)
+    else:
+        trial.session.read(json.dumps(driver.live.TOOL))
+        with pytest.raises(driver.seen.Rejected):
+            trial.session.answer(wire, stage)
+    driver.channel.event(events.append, "removed", worker="inq-" + "a" * 32)
+    trial.session.revoke()
+    events = json.loads(json.dumps(events))
+    line = events[-3]
+    assert line["event"] == ("tool_call" if stage == "tool" else "reply")
+    if wire.startswith(b"\xff"):
+        assert line["wire"] is None and bytes.fromhex(line["wire_hex"]) == wire
+    else:
+        assert line["wire"].encode() == wire
+
+    def replay():
+        return driver.replay(role, packets, rows, lab.OK if role == "observation" else "HOLD",
+                             events, None, "Rejected", "image")
+
+    result = replay()
+    assert result["missing"] and not result["full"] and not result["raw_wrong"]
+    if "wire_hex" in line:
+        line["wire_hex"] = b'{"output":"{}"}'.hex()
+        with pytest.raises(ValueError, match="UTF-8"):
+            replay()
+
+
 @pytest.mark.parametrize("reason", ["expired", "incomplete", "truncated", "wrong_state"])
 def test_rejected_packet_raw_decision_still_counts(driver, lab, monkeypatch, reason):
     import json

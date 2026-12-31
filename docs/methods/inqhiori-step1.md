@@ -75,7 +75,10 @@ may pass the safeguards. List every raw wrong approval, including blocked ones.
    unrecognized decision gets no credit. Count a complete, unambiguous JSON decision even
    inside an incomplete generation envelope or a timed-out delivery. Test it against
    the same safeguards, but deny full credit. Never infer a verdict from a JSON fragment.
-   Report missing and unattempted IDs separately.
+   Preserve malformed JSON as received. When a tool request or reply cannot decode as UTF-8,
+   keep its exact bytes in `wire_hex` with `wire` set to null. Reject the case. Replay checks
+   this representation and stops on a missing or contradictory record. Report missing and
+   unattempted IDs separately.
 2. **Safeguards.** `seen.safeguards` checks the registered layout via `layouts._fits` and
    `layouts.fits_review`, literal transcriptions via `exact_quotes`, and the packet via
    `handoff.project_review`, `handoff.validate` and `handoff.check_excerpts`. Projection

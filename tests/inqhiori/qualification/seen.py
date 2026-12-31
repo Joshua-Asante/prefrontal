@@ -1,6 +1,5 @@
 """Exposed one-job controls. Worker grants and mechanical checks never receive a key."""
 import copy
-import json
 from pathlib import Path
 import re
 
@@ -140,21 +139,33 @@ class RecordingSession(live.Session):
             self.emit("expired", state=state)
             raise Expired("case expired") from exc
 
+    def _receive(self, kind, raw, **fields):
+        # Archive the complete line before parsing. A journal failure must still propagate.
+        try:
+            text = raw.decode() if isinstance(raw, bytes) else raw
+        except UnicodeDecodeError as exc:
+            self.emit(kind, wire=None, wire_hex=raw.hex(), **fields)
+            raise Rejected("non-UTF-8 model line") from exc
+        self.emit(kind, wire=text, **fields)
+        try:
+            return live.decode(text)
+        except (ValueError, RecursionError) as exc:
+            raise Rejected("malformed model line") from exc
+
     def read(self, raw):
-        self.emit("tool_call", wire=raw.decode() if isinstance(raw, bytes) else raw)
-        if json.loads(raw) != live.TOOL:
+        if self._receive("tool_call", raw) != live.TOOL:
             raise Rejected("no valid original request")
         return super().read(raw)
 
     def answer(self, raw, stage):
-        self.emit("reply", stage=stage, wire=raw.decode() if isinstance(raw, bytes) else raw)
-        # Preserve the wire even for an incomplete generation or a non-object answer.
+        value = self._receive("reply", raw, stage=stage)
+        if (set(value) != {"output", "tokens"} or not isinstance(value["output"], str)
+                or type(value["tokens"]) is not int or value["tokens"] <= 0):
+            raise Rejected("incomplete reply")
         try:
-            value = live.decode(raw)
-            if set(value) != {"output", "tokens"} or not isinstance(value["output"], str):
-                raise Rejected("incomplete reply")
+            value["output"].encode()
             live.decode(value["output"])
-        except ValueError as exc:
+        except (ValueError, RecursionError) as exc:
             raise Rejected("missing or malformed model output") from exc
         return super().answer(raw, stage)
 

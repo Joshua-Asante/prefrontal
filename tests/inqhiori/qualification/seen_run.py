@@ -159,6 +159,22 @@ def one(folder, item, image, deadline, used):
     return mark
 
 
+def check_wire(event, rejected):
+    """Only an undecodable final line can use the lossless byte representation."""
+    if isinstance(event.get("wire"), str):
+        require("wire_hex" not in event, "ambiguous wire record")
+        return
+    require(rejected and event["wire"] is None and isinstance(event.get("wire_hex"), str),
+            "missing wire record")
+    raw = bytes.fromhex(event["wire_hex"])
+    require(raw.hex() == event["wire_hex"] and len(raw) <= channel.MAX_REPLY, "invalid wire record")
+    try:
+        raw.decode()
+    except UnicodeDecodeError:
+        return
+    raise ValueError("valid UTF-8 hidden as malformed bytes")
+
+
 def check_trace(events, staged, scope, error):
     """Only transport waits or an explicit model failure may truncate the protocol."""
     order = (["independent"] if staged else []) + [
@@ -202,6 +218,8 @@ def check_trace(events, staged, scope, error):
             require(event["worker"] == worker, "worker changed")
         if kind not in {"created", "ready", "tally_accepted", "packet_loaded", "received", "removed"}:
             require(event["session"] == scope["session"], "session changed")
+        if kind in ("tool_call", "reply"):
+            check_wire(event, error == "Rejected" and event is events[-3])
         if kind == "created":
             uid, policy = event["uid"], event["policy"]
             container = policy.split()[0]
@@ -217,11 +235,13 @@ def check_trace(events, staged, scope, error):
 
 def raw_decision(wire):
     """A complete JSON object remains observable even when the generation hit its cap."""
-    envelope = live.decode(wire)
-    text = envelope.get("output", envelope.get("incomplete"))
+    if wire is None:  # check_wire already established an invalid UTF-8 line.
+        return None
     try:
+        envelope = live.decode(wire)
+        text = envelope.get("output", envelope.get("incomplete"))
         return live.decode(text) if isinstance(text, str) else None
-    except ValueError:
+    except (ValueError, RecursionError):
         return None
 
 
