@@ -22,6 +22,7 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| INQHIORI Step 1, repair-only card choice at 18:35 UTC and direct approval. Record the failure, correct Integrate and hold unchecked updates for operator review. No model runs. | "Repair the approval check only" (card label), "I approve" (direct reply) | `docs/methods/inqhiori-step1-results.md` (Repair decision) | — |
 | Use the mounted external volume for the Step 1 backup. | "I have mounted drive V: instead." | `docs/methods/inqhiori-step1.md` (External volume) | — |
 
 ## 2026-12-30

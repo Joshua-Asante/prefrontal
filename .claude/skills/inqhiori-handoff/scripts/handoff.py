@@ -633,6 +633,10 @@ def start(case, parent, prior_attempts, prior_nulls, tier, restart_window=None):
             reframe = accepted.get("reframe", False)
             require(reframe or final.get("verdict") in ("ITERATE", "INTEGRATE_AND_ITERATE"),
                     "no follow-up recommended")
+            if final.get("verdict") == "INTEGRATE_AND_ITERATE":
+                # Older H packets have no check. Never infer one from the verdict alone.
+                require(final.get("update_check") == "MATCHED_RESPONSE",
+                        "operator review required before following up on an unchecked update")
             plan = accepted["plan"]
             history["used"] = plan["discovery_pointers"] + [plan["terms_pointer"]]
             history["review_required"] |= plan["review_requested"]
@@ -877,15 +881,23 @@ def integrate(p, accepted):
     reflection, test = accepted["reflection"], accepted["plan"]
     finding = reflection["finding"]
     if update:
-        check_direction(finding, test, accepted.get("tally", reflection["blind_tally"]))
+        tally = accepted.get("tally", reflection["blind_tally"])
+        check_direction(finding, test, tally)
         proposal = reflection["proposed_update"]
-        require(finding in FINDINGS["VALID"] and finding != "AMBIGUOUS"
+        require(finding in FINDINGS["VALID"] and finding not in NULLS
                 and not is_none(proposal), "no warranted belief update")
         require(p["bounded_update"] == proposal, "return any new or revised proposal to Reflection")
+        responses = test["responses"]
+        mapped = proposal in responses.values()
+        if mapped:
+            require(proposal == responses[measured_branch(test, tally)],
+                    "proposal contradicts the registered response for the recorded tally")
     if iterate:
         require(p["next_phase"] in TARGETS, "invalid iteration target")
         require(test["prior_nulls"] + int(finding in NULLS) < 3, "three null or ambiguous results")
         require(test["prior_attempts"] + 1 < test["attempt_limit"], "attempt limit reached")
+    if update:
+        p["update_check"] = "MATCHED_RESPONSE" if mapped else "OPERATOR_REVIEW_REQUIRED"
     if verdict == "RECORD_UNRESOLVED":
         require(finding in ("AMBIGUOUS", "INVALID", "NOT_RUN"), "finding is resolved")
         p["mapped_response"] = test["responses"]["uncertain"]
@@ -1174,6 +1186,9 @@ def validate(phase, p, accepted, case, history):
                 p[key] = obs[key]
     elif phase == "integrate":
         integrate(p, accepted)
+        # Only a recorded packet can carry a pending review. A pass/fail check must refuse it.
+        if p.get("update_check") == "OPERATOR_REVIEW_REQUIRED":
+            require(case is not None, "operator review required for a free-text update")
 
 
 def clock_key(phase, attempt):

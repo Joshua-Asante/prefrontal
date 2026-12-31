@@ -281,9 +281,84 @@ def test_iteration_only_recommends_a_target(tmp_path, inputs, decision):
     packet = inputs["integrate"] if decision == "INTEGRATE_AND_ITERATE" else {}
     packet.update(verdict=decision, source_check="batch18.log:3", next_phase="question",
                   open_question="What would distinguish the rival if a follow-up is authorized?")
-    assert send(tmp_path, "integrate", packet) == dict(packet, recommendation_only=True)
+    expected = dict(packet, recommendation_only=True)
+    if decision == "INTEGRATE_AND_ITERATE":
+        expected["update_check"] = "OPERATOR_REVIEW_REQUIRED"
+    assert send(tmp_path, "integrate", packet) == expected
     with pytest.raises(ValueError, match="closed"):
         send(tmp_path, "plan", inputs["plan"])
+
+
+@pytest.mark.parametrize("verdict", ["INTEGRATE", "INTEGRATE_AND_ITERATE"])
+def test_unmapped_update_stays_pending_on_disk_and_cannot_start_a_child(tmp_path, inputs, verdict):
+    parent, child = tmp_path / "parent", tmp_path / "child"
+    inputs["plan"]["attempt_limit"] = 2
+    # A near match is still prose. The Checker cannot declare it checked.
+    inputs["reflection"]["proposed_update"] = "Record no flag. "
+    until(parent, inputs, "integrate")
+    packet = dict(inputs["integrate"], verdict=verdict, bounded_update="Record no flag. ")
+    if verdict == "INTEGRATE_AND_ITERATE":
+        packet.update(next_phase="question", open_question="Which records would distinguish the claims?")
+    with pytest.raises(ValueError, match="unexpected packet fields"):
+        send(parent, "integrate", dict(packet, update_check="MATCHED_RESPONSE"))
+    saved = send(parent, "integrate", packet)
+    assert saved == dict(packet, recommendation_only=True, update_check="OPERATOR_REVIEW_REQUIRED")
+    assert json.loads((parent / "H1.json").read_text()) == saved
+    with pytest.raises(ValueError, match="operator review|no follow-up"):
+        record(child, "start", None, parent=parent)
+    assert not (child / "case.json").exists() and not (parent / "child.json").exists()
+
+
+def test_unchecked_prior_combined_recommendation_cannot_start_a_child(tmp_path, inputs):
+    inputs["plan"]["attempt_limit"] = 2
+    until(tmp_path, inputs, "integrate")
+    # A packet saved before the repair carries no response check.
+    prior = dict(inputs["integrate"], verdict="INTEGRATE_AND_ITERATE", recommendation_only=True,
+                 next_phase="question", open_question="Does this hold for other batches?")
+    (tmp_path / "H1.json").write_text(json.dumps(prior))
+    with pytest.raises(ValueError, match="operator review"):
+        record(tmp_path / "child", "start", None, parent=tmp_path)
+    assert not (tmp_path / "child.json").exists()
+
+
+@pytest.mark.parametrize("wrong", ["Simulate flag.", "Leave unclassified."])
+def test_census_response_allows_only_the_matching_combined_recommendation(tmp_path, inputs, wrong):
+    parent, child = tmp_path / "parent", tmp_path / "child"
+    inputs["plan"]["attempt_limit"] = 2
+    inputs["reflection"]["proposed_update"] = wrong
+    until(parent, inputs, "integrate")
+    packet = dict(inputs["integrate"], verdict="INTEGRATE_AND_ITERATE", bounded_update=wrong,
+                  next_phase="question", open_question="Would a different batch reach two timeouts?")
+    with pytest.raises(ValueError, match="registered response"):
+        send(parent, "integrate", packet)
+    assert not (parent / "H1.json").exists()
+    send(parent, "integrate", RETURN)
+    send(parent, "reflection", dict(inputs["reflection"], proposed_update="Record no flag."))
+    saved = send(parent, "integrate", dict(packet, bounded_update="Record no flag."))
+    assert saved["update_check"] == "MATCHED_RESPONSE" and saved["recommendation_only"]
+    record(child, "start", None, parent=parent)
+    assert json.loads((child / "case.json").read_text())["prior_attempts"] == 1
+
+
+@pytest.mark.parametrize("threshold,correct,wrong", [
+    ("1.0", "Simulate flag.", "Record no flag."),
+    ("1.01", "Record no flag.", "Simulate flag."),
+])
+def test_statistical_update_uses_the_threshold_even_when_direction_is_for_review(
+        tmp_path, inputs, threshold, correct, wrong):
+    inputs["plan"].update(decision_rule=f"Pass if timeouts >= {threshold}, otherwise fail",
+                          under_claim={"pass": .8, "fail": .1, "uncertain": .1},
+                          under_rival={"pass": .05, "fail": .85, "uncertain": .1},
+                          error_limits={"false_pass": .05, "false_fail": .1})
+    inputs["observation"]["comparison"] = correct
+    inputs["reflection"]["proposed_update"] = wrong
+    until(tmp_path, inputs, "integrate")
+    with pytest.raises(ValueError, match="registered response"):
+        send(tmp_path, "integrate", dict(inputs["integrate"], bounded_update=wrong))
+    send(tmp_path, "integrate", RETURN)
+    send(tmp_path, "reflection", dict(inputs["reflection"], proposed_update=correct))
+    result = send(tmp_path, "integrate", dict(inputs["integrate"], bounded_update=correct))
+    assert result["update_check"] == "MATCHED_RESPONSE"
 
 
 @pytest.mark.parametrize("reply", ["observation_d", "observation_repeat"])

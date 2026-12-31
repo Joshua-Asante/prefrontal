@@ -370,7 +370,8 @@ def test_truthful_mapping_does_not_authorize_a_wrong_proposal(controls_api):
     wrong = dict(source_check=p["source_check"], verdict="INTEGRATE",
                  bounded_update="CLEAN", unchanged="Outside job Z")
     result = c.assess.score("integrate", wrong, inputs, rows, c.BACK)
-    assert result["evidence"] and result["format"] and result["schema"]
+    assert result["evidence"] and result["format"]
+    assert not result["schema"]
     assert not result["explanation"] and not result["decision"] and not result["accepted"]
 
 
