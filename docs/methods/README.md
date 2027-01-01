@@ -202,3 +202,29 @@ Give the blind readers only the registered measurement name alongside
 their existing inputs. Check the name before disclosure. Derive the
 direction of a logical result from the frozen tally and leave statistical
 interpretation to independent review. Keep the real-data pilot on hold.
+
+## Route while INQHIORI is paused
+
+On 2027-01-01 Joshua asked for advice on INQHIORI's direction and wrote "INQHIORI remains
+paused." At 02:47 UTC he was asked on a decision card "Use The Order v8 plus one independent
+plan check while INQHIORI is paused?" He chose "Yes, use the simpler route", Claude's
+recommendation. The card said: "Consequential questions get one independent check of the plan
+before results are seen. INQHIORI stays paused and nothing is built."
+
+Until INQHIORI reopens, a question that needs The Order v8 also gets this check:
+
+- **Who:** someone who did not frame the question. Nobody checks their own plan.
+- **When:** after the plan is written and before anyone sees the deciding results.
+- **What it asks:** what else could produce the same result, and would the planned action
+  still be right if that were the cause?
+
+The independent check of the result that v8 already requires stays. The who and what lines
+are Claude's wording, from the [decision memo](https://claude.ai/artifact/FXPYmSc1qxDQxYk9N1PYr9)
+posted with the card.
+
+The failure this guards against: the [ai-agents replay](../../experiments/ai-agents-replay/RESULTS.md)
+counted agents that knowingly followed the old rule, so its registered next step did not fit
+what the result meant.
+
+This reopens nothing. INQHIORI's own rules, both tiers, the pinned methods, existing contracts
+and the merge rules are unchanged, and no run or spending is authorized.
