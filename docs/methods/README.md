@@ -228,3 +228,37 @@ what the result meant.
 
 This reopens nothing. INQHIORI's own rules, both tiers, the pinned methods, existing contracts
 and the merge rules are unchanged, and no run or spending is authorized.
+
+### Blind first look
+
+On 2027-01-01 at 03:07 UTC Joshua was asked on a decision card "Add a blind first look to the
+plan check, for hard-to-undo decisions only?" He chose "Yes, hard-to-undo only", Claude's
+recommendation. The card said: "The reviewer records a view before seeing the plan when the
+action is hard to undo or you ask."
+
+This is the first stage of the plan check above, not a second check. Use it when the planned
+action would be hard to undo, or when Joshua asks. If unsure, treat the action as hard to undo.
+
+- **Who:** the AI that did not write the plan, in a fresh session, or a person. The reviewer
+  has seen neither the plan nor the results.
+- **Before seeing the plan,** the reviewer gets Joshua's goal in his own words, the decision to
+  be made, the limits and the original sources. The reviewer records:
+  1. the strongest other explanation for the result we hope to see;
+  2. a result that could lead us to the wrong action;
+  3. whether the goal itself assumes something unproven.
+- **After that is saved,** the reviewer sees the plan and answers the plan check's two questions,
+  reporting either "no objection" or specific objections.
+- **Objections:** the maker fixes or answers each one once. Joshua settles what remains. "No
+  objection" is not permission to act.
+- **No independent reviewer:** record the plan as unchecked and do not take the action. Joshua
+  may override this on the record. An override is not a check.
+
+Keep the plan off GitHub and out of project memory until the first answers are saved, because a
+fresh session could read it there. The final plan then becomes v8's dated commitment, and the
+independent check of the result stays.
+
+The steps are Claude's wording, from the
+[draft recommendation](https://claude.ai/artifact/MyXBb1GhUKgqeCC24sUpg3) posted with the card.
+The failure this guards against is a reviewer who accepts the plan's framing. No case here has
+shown that the ordinary check misses it: in the ai-agents replay, the registration had already
+named the other explanation. The pinned copy of The Order v8 is unchanged.

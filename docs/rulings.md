@@ -22,6 +22,7 @@ supersession in its text instead.
 
 | Ruling | His words | Recorded in | Superseded by |
 | --- | --- | --- | --- |
+| The independent plan check starts with a blind first look when the planned action would be hard to undo or Joshua asks: the reviewer records a view before seeing the plan. Other questions keep the plan check in the row below, which this adds to and does not replace. The Order v8 is unchanged. Card choice at 03:07 UTC, in answer to "Add a blind first look to the plan check, for hard-to-undo decisions only?"; the option was Claude's recommendation | "Yes, hard-to-undo only" (card label) | `docs/methods/README.md` (Blind first look) | — |
 | While INQHIORI is paused, consequential questions use The Order v8 plus one independent check of the plan before results are seen. INQHIORI's own rules and the merge rules are unchanged, and nothing is built or run. Card choice at 02:47 UTC, in answer to "Use The Order v8 plus one independent plan check while INQHIORI is paused?"; the option was Claude's recommendation | "Yes, use the simpler route" (card label), "INQHIORI remains paused." (direct message) | `docs/methods/README.md` (Route while INQHIORI is paused) | — |
 
 ## 2026-12-31
