@@ -18,6 +18,12 @@ words" column appears in the record the row cites: a run ledger entry
 checks that every "Superseded by" cell names exactly one newer row, and that no ruling marks a
 supersession in its text instead.
 
+## 2027-01-01
+
+| Ruling | His words | Recorded in | Superseded by |
+| --- | --- | --- | --- |
+| While INQHIORI is paused, consequential questions use The Order v8 plus one independent check of the plan before results are seen. INQHIORI's own rules and the merge rules are unchanged, and nothing is built or run. Card choice at 02:47 UTC, in answer to "Use The Order v8 plus one independent plan check while INQHIORI is paused?"; the option was Claude's recommendation | "Yes, use the simpler route" (card label), "INQHIORI remains paused." (direct message) | `docs/methods/README.md` (Route while INQHIORI is paused) | — |
+
 ## 2026-12-31
 
 | Ruling | His words | Recorded in | Superseded by |
